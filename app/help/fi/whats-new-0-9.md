@@ -2,7 +2,7 @@
 title: Mitä uutta versiossa 0.9 (aiemmin)
 summary: Tulostusvaihe omalla viipaloijalla ja lähetys USB:llä, Klipperiin, OctoPrinttiin ja PrusaLinkiin, hartsiviipalointi ja tiedostolisäosat, materiaalivirta, digitaalinen kaksonen ja tehdaslattian lisäosat, NURBS-pyöristykset, paksunnus ja skannauksen sovitus, AR työmaalla sekä kymmenen kaarimenetelmää.
 keywords: mitä uutta 0.9, aiempi julkaisu, mitä uutta, julkaisutiedot, muutosloki, 0.9, tulostusvaihe, 3D-tulostus, lähetä 3D-tulostimelle, viipaloija, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, hartsi, hartsitulostus, goo, sl1, ctb, anycubic, valotustesti, materiaalivirta, digitaalinen kaksonen, tehdaslattia, plc, kuljetin, nurbs, pyöristys, paksunna, skannauksen sovitus, ar, työmaa, kaarimenetelmät, yksiköt, muutokset, 0.8, 0.8.1, versio, uudet ominaisuudet, renderointi, moottori, avaa, usd, gltf, unreal, lisäosamoottori, pinnat, loft, sweep, jatkuvuus, g0, g1, g2, zebra, step, iges, sano kohtaus, kohtaus, sää, vuorokaudenaika, vuodenaika, avustaja, materiaali valokuvasta, valokuva, luonnoskuva, kalusta, kalusta huone, vinoleikkaus, jako, tulostustarkistus, ongelmat, ominaisuusruudukko, valot, kielet, syöttölaitteet, työkalurivit, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Tämä on luettelo muutoksista: ModelCraft 0.9 verrattuna versioon 0.8.1. ModelCraft ulottuu nyt tulostimeen ja tehdaslattiaan: voit asettaa kappaleita tulostusalustalle ja lähettää ne ilman vientiä, viipaloida filamentille tai hartsille ja suunnitella materiaalinkäsittelylinjan. Tämä on CadCraft Studio 0.9 ja sen kahdeksan sovellusta; useimmat alla olevat uudet ominaisuudet ovat lisäosia.

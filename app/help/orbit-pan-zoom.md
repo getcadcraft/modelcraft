@@ -84,7 +84,7 @@ On a touch screen, one finger uses the current tool (tap to click, hold still to
 
 ## Standard views
 
-1. Click {{ui:Views}} at the right end of the toolbar.
+1. Click {{ui:Views}} in the toolbar's {{ui:Camera}} group.
 2. Choose {{ui:Iso}}, {{ui:Top}}, {{ui:Front}}, {{ui:Right}}, {{ui:Back}}, {{ui:Left}} or {{ui:Bottom}}.
 
 The view turns to that direction and fits the whole model. {{ui:Front}} looks north, along the green axis; {{ui:Top}} looks straight down with north up.

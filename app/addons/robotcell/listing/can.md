@@ -1,0 +1,12 @@
+- Open a robot from a URDF file with its STL meshes, or use the sample cell. Robot and cell.
+- Add boxes to the cell and see the robot and the cell from the side and from above at any moment of the program. Robot and cell.
+- Teach points as joint values or as tool poses, and write a program of joint moves, straight moves and planned moves. Program.
+- Find where the robot, its tool or its own links touch the cell or each other along the whole path, with the line, the pair and the moment. Program. {#robotcell-collisions}
+- Find collision-free paths between two points with a planner that gives the same path for the same seed. Program, movep. {#robotcell-plan}
+- See joint limits passed and poses near a singularity, and read the cycle time. Program. {#robotcell-singular}
+- Wire the cell's inputs and outputs to a simulated PLC and run both on one clock; a stalled wait is reported with its line. Cell signals and the PLC. {#robotcell-plc}
+- Save the program as a CSV step list, a JSON program, a ROS joint trajectory or a script for six-joint arms. Programs out.
+- Open a robot folder from a maker or your team (URDF files, package:// meshes in STL or OBJ, package.xml, joint accelerations from joint_limits.yaml). Robot package folder. {#robotcell-package}
+- Wire the cell signals to a PLC over Modbus TCP: robot outputs are written to coils, robot inputs read from coils; try it against a stand-in PLC in the page, or through Studio's device pipe. Real PLC link. {#robotcell-modbus}
+- Make a weld program for a seam (work and travel angles, torch height, heat input per length) and a paint program for a flat patch (parallel strokes, film thickness over the patch). Welding and painting. {#robotcell-weld-paint}
+- Put keep-out zones and speed zones in the cell and check the whole program against them, work out a minimum distance for a sensor, and fit measured points to the model to find the shift of the robot base. Safety zones and calibration. {#robotcell-zones}

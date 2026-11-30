@@ -1,0 +1,4 @@
+- Switch the add-on on in Settings, Add-ons, then open the Robot cells tab. The sample cell is loaded.
+- Under Program press Check the program, then drag the time slider under Robot and cell.
+- Press Program with a collision and check it again to see the report.
+- Open Cell signals and the PLC and press Run with the PLC.

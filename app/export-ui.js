@@ -99,6 +99,15 @@ export function mountExport(ctx) {
       else if (kind === 'stl') download(exportStl(model).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
       else if (kind === 'ply') { const r = exportPly(model); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
       else if (kind === 'ifc') download(exportIFC(model, { name: base() }), base() + '.ifc', 'application/x-step');
+      else if (kind === 'ifc43') {
+        // 0.11 IFC43.2: the same IFC4 file, moved to IFC 4.3 (ifc/export-schema.js → convert.js, loaded now); never saved as 4.3 unless it is
+        const { exportInSchema, noteLines } = await import('./ifc/export-schema.js');
+        const r = await exportInSchema(exportIFC(model, { name: base() }), 'IFC4X3_ADD2');
+        if (r.refused) { print(ctx.t('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
+        download(r.text, base() + '.ifc', 'application/x-step');
+        print(ctx.t('ifc.schema.exported', { version: ctx.t('ifc.schema.43'), file: base() + '.ifc' }) + (r.n ? ' ' + ctx.t('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : ''));
+        return;
+      }
       else if (kind === 'dxf' || kind === 'dwg') {
         // CAD programs: 3D faces, lines, groups and components as blocks, in the model's unit (0.4 M2)
         let r, data;

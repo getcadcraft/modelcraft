@@ -2,7 +2,7 @@
 title: 0.9 मा नयाँ के छ (पहिले)
 summary: प्रिन्ट चरण र हाम्रो आफ्नै स्लाइसर, USB, Klipper, OctoPrint र PrusaLink मा पठाउने, रेजिन स्लाइसिङ र फाइल एड-अनहरू, सामग्री प्रवाह, डिजिटल ट्विन र कारखाना तल्ला एड-अनहरू, NURBS फिलेट, मोटाइ दिने र स्क्यान फिटिङ, साइटमा AR र दस चाप विधिहरू।
 keywords: whats new 0.9, पहिलेको रिलिज, के नयाँ छ, what's new, रिलिज नोट्स, changelog, 0.9, प्रिन्ट चरण, 3d print, 3D प्रिन्टरमा पठाउनुहोस्, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, resin printing, goo, sl1, ctb, anycubic, एक्सपोजर परीक्षण, सामग्री प्रवाह, डिजिटल ट्विन, कारखाना तल्ला, plc, conveyor, nurbs, fillet, thicken, scan fit, ar, साइटमा, चाप विधिहरू, एकाइहरू, what's new, रिलिज नोट्स, changelog, परिवर्तनहरू, 0.8, 0.8.1, संस्करण, नयाँ सुविधाहरू, render engine, engine, open in, usd, gltf, unreal, add-on engine, nurbs, surfaces, loft, sweep, continuity, g0, g1, g2, zebra, step, iges, दृश्य भन्नुहोस्, scene, weather, time of day, season, assistant, फोटोबाट सामग्री, photo, sketch photo, furnish, furnish a room, slant, slanted cut, split, print check, problems, property grid, lamps, languages, input devices, toolbar rows, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 यो ModelCraft 0.9 मा 0.8.1 को तुलनामा के परिवर्तन भयो भन्ने हो। ModelCraft अब प्रिन्टर र कारखाना तल्लासम्म पुग्छ: तपाईं प्रिन्ट बेडमा वस्तु राखेर निर्यात नगरी पठाउन सक्नुहुन्छ, फिलामेन्ट वा रेजिनका लागि स्लाइस गर्न सक्नुहुन्छ, र सामग्री ह्यान्डलिङ लाइन लेआउट गर्न सक्नुहुन्छ। यो CadCraft Studio 0.9 र यसका आठ एपहरू हो; तलका धेरैजसो नयाँ सुविधाहरू एड-अन हुन्।

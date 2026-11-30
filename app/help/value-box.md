@@ -68,6 +68,7 @@ These keep their own meaning: `/3`, `3x` and `*3` after a copy, `24s` for sides,
 | {{ui:Scale}} | {{ui:Scale}} | A factor above 0: `2`, `0.5`, `1.25` |
 | {{ui:Tape}} | {{ui:Offset}} or {{ui:Length}} | A length |
 | {{ui:Divide}} | {{ui:Parts}} | How many equal parts: `5`, `5s` or `/5` (2 to 1000). See [Divide an edge or curve into equal parts](topic:divide) |
+| {{ui:Loop cut}} | {{ui:Cuts}} | `40%` (a share of the edge), a distance, `3s` (three cuts) or `/4` (four equal parts). See [Add a band of edges with Loop cut](topic:loop-cut) |
 | {{ui:Dimension}} | {{ui:Offset}}, then {{ui:Length}} | Where the dimension line goes; right after placing, a new length resizes the model |
 | {{ui:Select}} | {{ui:Value}} | With one dimension or edge selected, a new length resizes the model. See [Dimension and resize](topic:dimensions) |
 

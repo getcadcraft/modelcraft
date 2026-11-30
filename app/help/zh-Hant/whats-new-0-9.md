@@ -2,7 +2,7 @@
 title: 0.9 新功能（較早版本）
 summary: 列印階段（使用自有切片器並傳送至 USB、Klipper、OctoPrint 與 PrusaLink）、樹脂切片與檔案格式外掛、物料流、數位孿生與工廠現場外掛、NURBS 圓角、加厚與掃描擬合、AR 現場檢視，以及十種圓弧方法。
 keywords: 0.9 新功能, 較早版本, 新功能, 版本說明, 更新紀錄, 0.9, 列印階段, 3d 列印, 傳送至 3d 印表機, 切片器, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, 樹脂, 樹脂列印, goo, sl1, ctb, anycubic, 曝光測試, 物料流, 數位孿生, 工廠現場, plc, 輸送帶, nurbs, 圓角, 加厚, 掃描擬合, ar, 現場, 圓弧方法, 單位, 功能, 版本說明, 更新紀錄, 變更, 0.8, 0.8.1, 版本, 新功能, 算圖引擎, 引擎, 另開於, usd, gltf, unreal, 外掛引擎, nurbs, 曲面, 放樣, 掃掠, 連續性, g0, g1, g2, 斑馬紋, step, iges, 說出場景, 場景, 天氣, 時段, 季節, 助理, 由照片建立材質, 照片, 手繪草圖照片, 佈置, 為房間配置家具, 斜切, 列印檢查, 問題, 屬性格線, 燈光, 語言, 輸入裝置, 工具列列數, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 以下是 ModelCraft 0.9 相較於 0.8.1 的變更。ModelCraft 現已能連接印表機與工廠現場：可將物件放上列印平台直接傳送而無需匯出，可切片成絲材或樹脂，也可規劃物料搬運產線。這是 CadCraft Studio 0.9 及其八個應用程式；以下大部分新功能為外掛。

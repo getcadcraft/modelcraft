@@ -2,7 +2,7 @@
 title: Wat is er nieuw in 0.9 (eerder)
 summary: Printfase met onze eigen slicer en verzenden via USB, Klipper, OctoPrint en PrusaLink, harssnijden en bestands-add-ons, materiaalstroom, digital twin- en factory floor-add-ons, NURBS-afrondingen, verdikken en scanpassing, AR op de bouwplaats en tien boogmethoden.
 keywords: wat is er nieuw 0.9, eerdere uitgave, wat is er nieuw, release notes, wijzigingenlijst, 0.9, printfase, 3d-printen, naar 3d-printer verzenden, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, hars, harsprinten, goo, sl1, ctb, anycubic, belichtingstest, materiaalstroom, digital twin, factory floor, plc, transportband, nurbs, afronding, verdikken, scanpassing, ar, op de bouwplaats, boogmethoden, eenheden, wat is er nieuw, release notes, wijzigingen, 0.8, 0.8.1, versie, nieuwe functies, renderengine, engine, openen in, usd, gltf, unreal, add-on-engine, nurbs, oppervlakken, loft, uitvegen, continuïteit, g0, g1, g2, zebra, step, iges, scène beschrijven, scène, weer, tijd van de dag, seizoen, assistent, materiaal van een foto, foto, schetsfoto, inrichten, ruimte inrichten, schuin, schuine snede, splitsen, printcontrole, problemen, eigenschappenraster, lampen, talen, invoerapparaten, werkbalkrijen, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Dit is wat er is veranderd in ModelCraft 0.9, vergeleken met 0.8.1. ModelCraft bereikt nu de printer en de productievloer: u kunt objecten op een printbed zetten en ze verzenden zonder te exporteren, snijden voor filament of hars, en een lijn voor materiaaltransport indelen. Dit is CadCraft Studio 0.9 en de acht apps ervan; de meeste nieuwe functies hieronder zijn add-ons.

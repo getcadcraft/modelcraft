@@ -1,0 +1,5 @@
+Robot cells lets you check a robot program before a robot moves. Open a robot from a URDF file together with its meshes, put a cell of boxes around it, teach points and write a short program, and the add-on walks the whole path: it tells you where the robot, its tool or its own links would touch the cell or each other, where a joint would pass its limit, where the arm gets near a singular pose, and how long one cycle takes.
+
+It can find a collision-free path between two taught points, save the program as a step list, a JSON program, a ROS joint trajectory or a script for six-joint arms, and wire the cell's signals to a simulated PLC so you can see a robot wait for the PLC and how much time that adds. It is a design and learning aid: it does not run a robot.
+
+It also reads a maker's robot folder, writes weld and paint programs with their heat input and film thickness, checks a program against keep-out and speed zones, fits measured points to the model for calibration, and can wire its signals to a PLC over Modbus TCP (tried against a stand-in; a real PLC is for a person with one to test).

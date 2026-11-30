@@ -125,11 +125,84 @@ try {
   const st = await page.evaluate(() => Object.values(window.ccTwin.ui().runtime().bh.status).map((m) => m.status));
   ok(st.length === 3 && st.every((x) => x === 'same'), 'every job finds its face again', JSON.stringify(st));
 
+  // ---- the joint moves the part itself in the view while the twin runs, and sends it home (ModelCraft's setDisplayMatrix; display only)
+  await page.selectOption(tw('cell'), 'palletizing');
+  await page.click(tw('cell-use'));
+  await page.waitForTimeout(500);
+  const station = await page.evaluate(() => window.ccFlow.layout().items.find((i) => i.kind === 'station').id);
+  await page.evaluate((sid) => { const u = window.ccTwin.ui(), b = u.state().behaviours.find((x) => x.id === 'j1'); b.flow = sid; u.refresh(); }, station);
+  await page.click(tw('run'));
+  await page.waitForSelector(tw('play'), { timeout: 20000 });
+  // a time when a load is on the station and the joint is out at its far limit (0.02 m): from the run's own trace
+  const when = await page.evaluate(async (sid) => {
+    const J = await import('/assets/apps/modelcraft/dev/twin/jobs.js');
+    const R = window.ccTwin.ui().runtime(), b = window.ccTwin.ui().state().behaviours.find((x) => x.id === 'j1');
+    const w = J.jointWindows(R.result.trace, sid).find(([t0, t1]) => t1 - t0 > 2.5);
+    return w ? { t: w[0] + 2.2, v: J.jointValueAt(b, J.jointWindows(R.result.trace, sid), w[0] + 2.2) } : null;
+  }, station);
+  ok(!!when && Math.abs(when.v - 0.02) < 1e-9, 'the run has a load on the joint\'s station long enough to take the slide to its limit', JSON.stringify(when));
+  const look = () => page.evaluate((key) => {
+    const v = window.modelcraft.view, D = v.displayMatrixOf(key), g = (v.defGroups.get(key) || [])[0];
+    const e = g ? Array.from(g.matrix.elements) : null, base = g ? g.userData.base : null;
+    return { D, moved: e && base ? [e[12] - base[12], e[13] - base[13], e[14] - base[14]] : null, ghost: !!v.scene.getObjectByName('twin:joint:j1') };
+  }, parts[0].key);
+  const saved = () => page.evaluate(() => ({ text: JSON.stringify(window.modelcraft.file()), undo: window.modelcraft.model.undoStack.length }));
+  const before = await saved();
+  const slide = async (t) => { await page.$eval(tw('time'), (e, x) => { e.value = x; e.dispatchEvent(new Event('input', { bubbles: true })); }, t); await page.waitForTimeout(200); };
+  await slide(when.t);
+  const out = await look();
+  ok(out.D && Math.abs(out.moved[1] - 0.02) < 1e-6 && Math.abs(out.moved[0]) < 1e-6 && Math.abs(out.moved[2]) < 1e-6 && !out.ghost,
+    'at that time the part itself is drawn 0.02 m along the side face\'s normal (+Y), no copy beside it', JSON.stringify(out));
+  await shot('joint-moved');
+  await slide(0);
+  const home = await look();
+  ok(home.D === null && home.moved.every((x) => Math.abs(x) < 1e-9), 'at time 0 the joint is home and so is the part', JSON.stringify(home));
+  await slide(when.t);
+  ok((await look()).D !== null, 'out again');
+  const during = await saved();
+  ok(during.text === before.text && during.undo === before.undo, `while it is out the model file is the same text and nothing went into the undo history (${before.undo} → ${during.undo} steps)`);
+  await page.evaluate(() => { const u = window.ccTwin.ui(), b = u.state().behaviours.find((x) => x.id === 'j1'); b.on = false; });
+  await page.selectOption(tw('cell'), 'palletizing'); await page.click(tw('cell-use')); await page.waitForTimeout(500);   // a new layout: the run is dropped
+  const stopped = await look();
+  ok(stopped.D === null && stopped.moved.every((x) => Math.abs(x) < 1e-9), 'when the run is dropped the part goes home', JSON.stringify(stopped));
+  await page.evaluate(() => { const u = window.ccTwin.ui(), b = u.state().behaviours.find((x) => x.id === 'j1'); b.on = true; b.flow = ''; u.refresh(); });
+
   // ---- the part is imported again from another file: the faces are found, or the page says it cannot
   await page.setInputFiles('[data-file-import]', path.join(REPO, 'fixtures/step/box-ap242.step'));
   await page.waitForFunction(() => /Imported box-ap242\.step/.test(window.modelcraft.ui.msg.textContent), null, { timeout: 60000 });
   const lost = await page.evaluate(() => { const ui = window.ccTwin.ui(); ui.bhRecheck(); return Object.values(ui.runtime().bh.status).map((m) => m.status); });
   ok(lost.length === 3 && lost.every((x) => x === 'same' || x === 'moved'), 'the jobs are on the first box and still find it (the second import is another part)', JSON.stringify(lost));
+
+  // ---- the joint carries the second box (TW.13): ticked under the joint with a real click, it moves with the first one in the view, and is saved in the file
+  const parts2 = await page.evaluate(() => window.ccTwin.host.behaviours.parts());
+  const other = parts2.find((p) => p.key !== parts[0].key);
+  ok(parts2.length === 2 && !!other, 'two parts in the model now', JSON.stringify(parts2));
+  await page.evaluate((sid) => { const u = window.ccTwin.ui(), b = u.state().behaviours.find((x) => x.id === 'j1'); b.flow = sid; u.refresh(); }, station);
+  await openSection('behaviours');
+  const box2 = `[data-tw-bh-carry="j1:${other.key}"]`;
+  ok(await page.isVisible(box2), 'the joint row lists the other part under Carries');
+  await page.click(box2);
+  const carries = await page.evaluate(() => window.modelcraft.file().addons.twin.setup.behaviours.find((b) => b.id === 'j1').carries);
+  ok(JSON.stringify(carries) === JSON.stringify([other.key]), 'the tick is saved with the joint in the model file', JSON.stringify(carries));
+  await page.click(tw('run'));
+  await page.waitForSelector(tw('play'), { timeout: 20000 });
+  const lookOther = () => page.evaluate((key) => {
+    const v = window.modelcraft.view, D = v.displayMatrixOf(key), g = (v.defGroups.get(key) || [])[0];
+    const e = g ? Array.from(g.matrix.elements) : null, base = g ? g.userData.base : null;
+    return { D, moved: e && base ? [e[12] - base[12], e[13] - base[13], e[14] - base[14]] : null };
+  }, other.key);
+  await slide(when.t);
+  const o1 = await look(), o2 = await lookOther();
+  ok(o1.D && o2.D && Math.abs(o2.moved[1] - 0.02) < 1e-6 && Math.abs(o2.moved[0]) < 1e-6 && Math.abs(o2.moved[2]) < 1e-6,
+    'with the joint out, the carried box is drawn 0.02 m along +Y too, like the part the joint is on', JSON.stringify({ joint: o1.moved, carried: o2.moved }));
+  await shot('joint-carries');
+  await slide(0);
+  const h2 = await lookOther();
+  ok(h2.D === null && h2.moved.every((x) => Math.abs(x) < 1e-9), 'at time 0 the carried box is home too', JSON.stringify(h2));
+  await page.click(box2);
+  await slide(when.t);
+  ok((await lookOther()).D === null && (await look()).D !== null, 'untick it and only the joint\'s own part moves');
+  await page.evaluate(() => { const u = window.ccTwin.ui(), b = u.state().behaviours.find((x) => x.id === 'j1'); b.flow = ''; u.refresh(); });
   // delete the part: jobs say plainly that the part is gone
   await page.evaluate(() => { const m = window.modelcraft.model; const parts = window.ccTwin.host.behaviours.parts(); void m; void parts; });
   await page.evaluate(() => { const b = window.ccTwin.ui().state().behaviours[0]; b.part = 'dGone'; window.ccTwin.ui().bhRecheck(); window.ccTwin.ui().refresh(); });

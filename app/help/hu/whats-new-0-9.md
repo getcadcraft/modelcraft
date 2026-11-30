@@ -2,7 +2,7 @@
 title: Újdonságok a 0.9 verzióban (korábbi)
 summary: Nyomtatási szakasz saját szeletelővel és küldéssel USB-n, Klipperre, OctoPrint-re és PrusaLink-re, gyantás szeletelés és fájlbővítmények, anyagáramlás, digitális iker és gyártósor-bővítmények, NURBS-lekerekítések, vastagítás és szkennelés-illesztés, AR-es helyszíni megtekintés és tíz ívmódszer.
 keywords: újdonságok 0.9, korábbi kiadás, újdonságok, mi az új, kiadási megjegyzések, változásnapló, 0.9, nyomtatási szakasz, 3D nyomtatás, küldés 3D nyomtatóra, szeletelő, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, gyanta, gyantás nyomtatás, goo, sl1, ctb, anycubic, expozíciós teszt, anyagáramlás, digitális iker, gyártósor, plc, szállítószalag, nurbs, lekerekítés, vastagítás, szkennelés illesztése, ar, helyszín, ívmódszerek, mértékegységek, változások, 0.8, 0.8.1, verzió, új funkciók, renderelőmotor, motor, szkennelés, jelenet, időjárás, napszak, évszak, asszisztens, fénykép alapú anyag, fénykép, vázlatfénykép, berendezés, szoba berendezése, ferde vágás, felosztás, nyomtatás-ellenőrzés, problémák, tulajdonságrács, lámpák, nyelvek, beviteli eszközök, eszköztársorok, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Ez a ModelCraft 0.9 változásait mutatja a 0.8.1 verzióhoz képest. A ModelCraft mostantól eljut a nyomtatóig és a gyártósorig: elhelyezhet tárgyakat a nyomtatási tálcán, és exportálás nélkül küldheti el őket, szeletelhet filamentre vagy gyantára, és anyagmozgató vonalat rendezhet el. Ez a CadCraft Studio 0.9 és nyolc alkalmazása; az alábbi új funkciók többsége bővítmény.

@@ -165,6 +165,15 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 /* touch: the loupe above a drawing finger (modelcraft.js) */
 .mc-loupe { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none; border: var(--pen-2) solid var(--ink); }
 .mc-over.is-select { cursor: default; }
+/* the drawn crosshair and pick box (cursor-mc.js); the system pointer hides only while they show. A thin halo in the sheet
+   colour keeps them visible over dark faces. */
+.mc-over.mc-xhair-on { cursor: none; }
+.mc-xhair-clip { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; }
+.mc-xhair-clip[hidden], .mc-xhair-clip > [hidden] { display: none; }
+.mc-xhair-h, .mc-xhair-v, .mc-xhair-box { position: absolute; top: 0; left: 0; box-sizing: border-box; box-shadow: 0 0 1px 1px color-mix(in srgb, var(--sheet) 55%, transparent); }
+.mc-xhair-h { height: 1px; background: var(--ink); opacity: .85; }
+.mc-xhair-v { width: 1px; background: var(--ink); opacity: .85; }
+.mc-xhair-box { border: 1px solid var(--ink); opacity: .85; }
 .mc-hint {
   position: absolute; z-index: 2; top: 1rem; left: 1rem; max-width: min(31rem, calc(100% - 2rem));
   padding: .75rem 1rem; font-size: .875rem; background: var(--sheet-2);
@@ -240,6 +249,11 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-vcb-kbd[hidden] { display: none; }
 /* Settings › ModelCraft (settings.inc lives in the shell's dialog) */
 .mc-set-seg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mc-set-bed { display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)); gap: .75rem; margin-top: .5rem; }
+.mc-set-bed[hidden] { display: none; }
+.mc-set-bed label { display: grid; gap: .2rem; }
+.mc-set-bed input { width: 100%; font: inherit; color: var(--ink); background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); padding: .3rem .5rem; }
+.mc-set-bed input[aria-invalid="true"] { border: var(--pen-2) solid var(--danger, #b00020); }
 
 @media (max-width: 1100px) {
   .mc { grid-template-columns: 12.5rem minmax(0, 1fr) 15.5rem; }
@@ -293,6 +307,19 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-touchbar[hidden] { display: none; }
 
 /* ---- Check for 3D printing (0.5 SG.4) ---- */
+/* FX.641 (owner 2026-11-28): wider, a size smaller, and only the report scrolls: the title and the buttons stay in view */
+.mc-dialog.mc-dialog-print { width: min(48rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: hidden; }
+.mc-dialog.mc-dialog-print[open] { display: flex; flex-direction: column; }
+.mc-dialog-print > .mc-dialog-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: .875rem; line-height: 1.45; }
+.mc-dialog-print .mc-dialog-head, .mc-dialog-print .mc-dialog-foot { flex: none; }
+.mc-print-save { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
+[data-export="print3d"][aria-busy="true"], [data-cmd="export.print3d"][aria-busy="true"] { cursor: progress; }
+/* the button's icon becomes a turning ring while the check runs */
+[data-cmd="export.print3d"][aria-busy="true"] > i.bi::before { content: none; }
+[data-cmd="export.print3d"][aria-busy="true"] > i.bi { display: inline-block; box-sizing: border-box; width: 1.1em; height: 1.1em; border: .14em solid currentColor; border-right-color: transparent; border-radius: 50%; animation: mc-spin .8s linear infinite; }
+/* the progress card itself is the shell's busy card since FX.647 (app-shell.css .shell-busy, app-busy.js) */
+@keyframes mc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-cmd="export.print3d"][aria-busy="true"] > i.bi { animation-duration: 2.4s; } }
 .mc-print p, .mc-print ul { margin: 0 0 .6rem; }
 .mc-print ul { padding-left: 1.1rem; }
 .mc-print-verdict { font-weight: 700; }
@@ -474,3 +501,6 @@ html.cc-compact.cc-land .mc-tl-lanes { max-height: 4rem; }
 .mc-sec-head[data-af="closed"] .mc-linkbtn { font-size: 0; text-decoration: none; padding: .15rem .3rem; border-radius: var(--radius); line-height: 1; }
 .mc-sec-head[data-af="closed"] .mc-linkbtn .bi { font-size: 1rem; }
 .mc-sec-head[data-af="closed"] .mc-linkbtn:hover { background: var(--sheet); }
+/* Owner 2026-11-28 ("it seems to only show cursor over buttons/links -- not text ... strange ux"): the start card takes the mouse like the other apps'
+   (BimCraft, MarkupCraft, TakeoffCraft, CivilCraft): the normal pointer over its text, no click falls through to the drawing under it. */
+.mc-hint { pointer-events: auto; cursor: default; }

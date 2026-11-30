@@ -2,7 +2,7 @@
 title: Šta je novo u 0.9 (ranije)
 summary: Faza štampanja s vlastitim rezačem i slanjem preko USB-a, Klipper-a, OctoPrint-a i PrusaLink-a, rezanje za smolu i dodaci za datoteke, tok materijala, dodaci za digitalnog blizanca i proizvodni pogon, NURBS zaobljenja, zadebljivanje i prilagodba skeniranja, AR na lokaciji i deset metoda luka.
 keywords: šta je novo 0.9, ranije izdanje, šta je novo, napomene o izdanju, dnevnik promjena, 0.9, faza štampanja, 3D štampa, pošalji 3D štampaču, rezač, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, smola, štampanje smolom, goo, sl1, ctb, anycubic, test ekspozicije, tok materijala, digitalni blizanac, proizvodni pogon, plc, transporter, nurbs, zaobljenje, zadebljivanje, prilagodba skeniranja, ar, na lokaciji, metode luka, jedinice, promjene, 0.8, 0.8.1, verzija, nove funkcije, mehanizam renderovanja, mehanizam, otvori u, usd, gltf, unreal, mehanizam dodatka, površine, loft, provlačenje, kontinuitet, g0, g1, g2, zebra, step, iges, opiši scenu, scena, vremenski uslovi, doba dana, godišnje doba, asistent, materijal iz fotografije, fotografija, fotografija skice, namjesti, namjesti prostoriju, kosi rez, podijeli, provjera štampe, problemi, mreža svojstava, lampe, jezici, ulazni uređaji, redovi alatne trake, dwg, uživo
-from: 2717d1b1
+from: eded22db
 ---
 
 Ovo je šta se promijenilo u ModelCraftu 0.9, u odnosu na 0.8.1. ModelCraft sada dopire do štampača i do proizvodnog pogona: možeš postaviti stvari na podlogu za štampu i poslati ih bez izvoza, rezati za filament ili smolu i postaviti liniju za rukovanje materijalom. Ovo je CadCraft Studio 0.9 i njegovih osam aplikacija; većina novih funkcija ispod su dodaci.

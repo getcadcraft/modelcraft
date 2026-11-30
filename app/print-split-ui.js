@@ -53,7 +53,7 @@ export function splitTool(h) {
 
   const choiceSig = () => model.version + '|' + ctx.host.path.join('/') + '|' + ctx.host.sel.map((x) => x.t + x.id).join(',');
   const optsKey = () => JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout, s.connector, s.clearance, s.wall, s.numbers, s.place, ...Object.values(SIZES).flat().map(([k]) => s[k])]);
-  const bed = () => s.bed || bedSize(ctx.settings.bed) || [220, 220, 250];
+  const bed = () => s.bed || bedSize(ctx.settings.bed, ctx.settings.bedOwn) || [220, 220, 250];
 
   /** The cut places for "At places I give": numbers in mm from the low end, inside the model. 0.8 round 3 (model_PART_3, SU.929): a cut may
    *  slant — turned `tilt` degrees about another axis (`tiltAbout`), through the model's middle line at that place; the core takes any plane. */
@@ -232,7 +232,7 @@ export function splitTool(h) {
     const extra = [];
     const png = await sheetPng(assemblySheet(res)).catch(() => null);
     if (png) extra.push({ name: 'assembly.png', data: png });
-    const zip = zipStored(splitFiles(res, { format: s.format, name, bed: s.mode === 'bed' ? bed() : bedSize(ctx.settings.bed), extra }));
+    const zip = zipStored(splitFiles(res, { format: s.format, name, bed: s.mode === 'bed' ? bed() : bedSize(ctx.settings.bed, ctx.settings.bedOwn), extra }));
     const file = name.replace(/[^\p{L}\p{N}._ -]+/gu, '_') + '-pieces.zip';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));

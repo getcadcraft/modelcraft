@@ -27,6 +27,7 @@
         "noble-curves": "2.4.0",
         "noble-hashes": "2.4.0",
         "oidn-weights": "2.3.0",
+        "smlib": "1.0.2",
         "three": "0.186.1",
         "three-gpu-pathtracer": "0.0.26",
         "three-mesh-bvh": "0.9.15",
@@ -34,7 +35,7 @@
     },
     "origin": "https://getcadcraft.com",
     "packed": {
-        "at": "2026-11-23T06:13:07Z",
+        "at": "2026-11-30T05:54:35Z",
         "build": "dev"
     }
 }

@@ -44,6 +44,7 @@ export function mountActions(ctx) {
    *  (PERF.78, perf-finish-11 r2): was one 60-case switch in act(); each entry is that case's body, unchanged. */
   const ACTIONS = {
     'new': async () => { if (await confirmDiscard()) ctx.newModel(); },
+    'close': async () => { if (await confirmDiscard()) { ctx.newModel(); print(ctx.t('app.file.closed')); } },   // 0.12 FX.666 (m-1711): close = back to an empty model (asks about unsaved changes)
     'open': async () => { if (await confirmDiscard()) { const [f] = await ctx.fileHost.openFile({ types: ctx.OPEN_TYPES }).catch((err) => { print(ctx.t('app.open.failed', { error: err.message })); return []; }); await ctx.openFromHost(f, { asked: true }); } },
     'save': () => { ctx.saveModel(); },
     'saveas': () => { ctx.saveAs(); },   // 0.7 XF.9: .modelcraft or USD

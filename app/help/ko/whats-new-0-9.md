@@ -2,7 +2,7 @@
 title: 0.9 새로운 기능 (이전)
 summary: 자체 슬라이서와 USB, Klipper, OctoPrint, PrusaLink 전송을 갖춘 출력 단계, 레진 슬라이스와 파일 형식 애드온, 자재 흐름, 디지털 트윈과 공장 현장 애드온, NURBS 필렛, 두껍게 만들기와 스캔 맞추기, 현장 AR과 호 그리기 방식 10가지.
 keywords: 0.9 새로운 기능, 이전 릴리스, 새로운 기능, 릴리스 노트, 변경 로그, 0.9, 출력 단계, 3D 프린팅, 3D 프린터로 보내기, 슬라이서, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, 레진, 레진 출력, goo, sl1, ctb, anycubic, 노광 테스트, 자재 흐름, 디지털 트윈, 공장 현장, plc, 컨베이어, nurbs, 필렛, 두껍게 만들기, 스캔 맞추기, ar, 현장, 호 방식, 단위, 새로운 기능, 릴리스 노트, 변경 사항, 0.8, 0.8.1, 버전, 새 기능, 렌더 엔진, 엔진, 다른 프로그램에서 열기, usd, gltf, unreal, 애드온 엔진, nurbs, 곡면, 로프트, 스윕, 연속성, g0, g1, g2, 제브라, step, iges, 장면 말하기, 장면, 날씨, 시간대, 계절, 어시스턴트, 사진에서 재료, 사진, 스케치 사진, 가구 배치, 방 가구 배치, 기울기, 기울어진 절단, 분할, 출력 검사, 문제, 속성 그리드, 조명, 언어, 입력 장치, 도구 모음 줄, dwg, 라이브
-from: 2717d1b1
+from: eded22db
 ---
 
 이 문서는 0.8.1과 비교한 ModelCraft 0.9의 변경 사항입니다. 이제 ModelCraft는 프린터와 공장 현장까지 연결됩니다. 내보내기 없이 물체를 출력 베드에 올려 바로 보낼 수 있고, 필라멘트 또는 레진용으로 슬라이스할 수 있으며, 자재 취급 라인을 배치할 수 있습니다. 이는 CadCraft Studio 0.9와 그 여덟 개 앱이며, 아래 새 기능 대부분은 애드온입니다.

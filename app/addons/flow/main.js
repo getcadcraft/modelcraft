@@ -19,7 +19,8 @@ import { Sim, checkGraph } from '../../flow/sim.js';
 import { makePlayer } from '../../flow/playback.js';
 import { summaryRows, elementRows, toCsv, fmt } from '../../flow/report.js';
 import { createPlc, ioMap, ioCsv } from './lib/plc.js';
-import { startLink } from './lib/plc-link.js';
+import { startLink, builtDrivers, DRIVERS } from './lib/plc-link.js';
+import { createS7, s7Map, s7Csv } from './lib/s7.js';
 import { exampleLine, exampleAgv } from '../../flow/examples.js';
 import { runSim } from '../../flow/runner.js';
 import { makeRealtime } from '../../flow/realtime.js';
@@ -273,13 +274,17 @@ export function activate(api) {
   function stopAll() { stop(); if (job) job.cancel(); if (live) { unlink(); live = null; cancelAnimationFrame(liveRaf); } }
 
   // ---------------------------------------------------------------------------------------------------- PLC (Modbus TCP through Studio, step 5)
-  let plcLink = null, plcPort = 5020, plcMsg = '';
+  let plcLink = null, plcPort = 5020, plcMsg = '', plcProto = 'modbus-tcp';   // 0.12 TW.14: the protocol is a choice (Modbus TCP or Siemens S7)
   const desk = () => (typeof window !== 'undefined' && window.cadcraftDesktop && window.cadcraftDesktop.plc ? window.cadcraftDesktop : null);
   function unlink() { if (plcLink) { plcLink.stop(); plcLink = null; } }
   async function link() {
     if (!live || !live.plc || plcLink) return;
-    try { plcLink = await startLink({ desk: desk(), plc: live.plc, port: plcPort }); plcMsg = t('plc.listening', { port: plcLink.port }); }
-    catch (e) { plcMsg = t(e && e.code === 'no_link' ? 'plc.nolink' : 'plc.refused', { why: String((e && e.message) || e).slice(0, 120) }); }
+    try {
+      const side = plcProto === 's7' ? createS7({ plc: live.plc }) : live.plc;   // S7 answers from the same plant as Modbus
+      plcLink = await startLink({ desk: desk(), plc: side, port: plcPort, driver: plcProto });
+      plcMsg = t(plcProto === 's7' ? 'plc.listening.s7' : 'plc.listening', { port: plcLink.port });
+    }
+    catch (e) { plcMsg = t(e && e.code === 'no_link' ? 'plc.nolink' : e && e.code === 'studio_too_old' ? 'plc.studioOld' : 'plc.refused', { why: String((e && e.message) || e).slice(0, 120) }); }
     render();
   }
 
@@ -567,14 +572,18 @@ export function activate(api) {
         num(t('fleet.mtbf') + ' (h)', fl.mtbf, setF('mtbf'), { min: 0 }), num(t('fleet.mttr') + ' (min)', fl.mttr, setF('mttr'), { min: 0.01 }),
         h('label', { title: t('fleet.parkHint') }, h('span', { text: t('fleet.park') }), h('input', { type: 'text', value: (fl.park || []).join(', '), placeholder: t('fleet.parkPlaceholder'), onchange: (e) => setF('park')(e.target.value.split(/[\s,;]+/).filter(Boolean)) }))));
     }
-    // PLC emulation (Modbus TCP): the addresses, and the link in Studio while the model runs live
+    // PLC emulation (Modbus TCP or Siemens S7): the addresses, and the link in Studio while the model runs live
     if (layout.items.some((i) => i.kind === 'gate' || i.kind === 'sensor')) {
       const map = ioMap(built.graph), plcGates = map.coils.length;
-      const rows = [...map.di.map((x) => ['DI', x]), ...map.coils.map((x) => ['coil', x]), ...map.ir.map((x) => ['IR', x])];
+      const s7 = plcProto === 's7', s7rows = s7 ? s7Map(map) : null;
+      const rows = s7 ? s7rows.map((x) => [x.area, { address: x.address, label: x.label }]) : [...map.di.map((x) => ['DI', x]), ...map.coils.map((x) => ['coil', x]), ...map.ir.map((x) => ['IR', x])];
       p.append(h('fieldset', {}, h('legend', { text: t('plc.title') }),
-        h('p', { class: 'msg', text: plcGates ? t('plc.intro', { gates: plcGates }) : t('plc.nogate') }),
+        h('div', { class: 'row' }, h('label', {}, h('span', { text: t('plc.proto') }), h('select', { 'data-flow': 'plc-proto', disabled: !!plcLink, onchange: (e) => { plcProto = e.target.value; plcPort = DRIVERS[plcProto].port; plcMsg = ''; render(); } },
+          builtDrivers().map((d) => h('option', { value: d.id, text: d.name, selected: d.id === plcProto }))))),
+        h('p', { class: 'msg', text: plcGates ? t(s7 ? 'plc.intro.s7' : 'plc.intro', { gates: plcGates }) : t('plc.nogate') }),
+        s7 ? h('p', { class: 'msg', text: t('plc.s7.port', { port: plcPort }) }) : null,
         h('details', {}, h('summary', { text: t('plc.addresses', { n: rows.length }) }), h('table', {}, rows.map(([k, x]) => h('tr', {}, h('td', { text: k }), h('td', { class: 'num', text: String(x.address) }), h('td', { text: x.label }))))),
-        h('div', { class: 'row' }, h('button', { type: 'button', text: t('plc.csv'), onclick: () => download('flow-plc-addresses.csv', ioCsv(map), 'text/csv') })),
+        h('div', { class: 'row' }, h('button', { type: 'button', text: t('plc.csv'), onclick: () => download(s7 ? 'flow-plc-s7-addresses.csv' : 'flow-plc-addresses.csv', s7 ? s7Csv(s7rows) : ioCsv(map), 'text/csv') })),
         desk() ? h('div', { class: 'row' }, num(t('plc.port'), plcPort, (v) => { plcPort = Math.max(1024, Math.min(65535, Math.round(v))); }, { min: 1024, max: 65535, step: 1 }),
           plcLink ? h('button', { type: 'button', text: t('plc.stop'), onclick: () => { unlink(); plcMsg = ''; render(); } })
             : h('button', { type: 'button', text: t('plc.start'), title: t('plc.start.hint'), disabled: !live || !plcGates, onclick: link })) : h('p', { class: 'msg', text: t('plc.studio') }),

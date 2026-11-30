@@ -72,6 +72,14 @@ Import only. STEP is what part modelers and suppliers send: AP203, AP214 and AP2
 - **Messages:** what was skipped or drawn coarser is added to the status line ("Notes: …"); a file with no solid, a damaged file or one past the limits says why and adds nothing.
 - **Limit:** files up to 300 MB; 400 000 faces and 8 million triangles.
 
+## SolidCraft (.sc, .solidcraft)
+
+Import only. A SolidCraft design file saves the finished solids of the design beside its feature list.
+
+- **Import:** ModelCraft reads the saved solids and makes every body its own [mesh](topic:meshes) in a group named after the design, named and colored as in the design, placed as the design places it, in **millimeters**. Flat faces stay flat, curved faces become many small flat ones (within a small distance of the exact face), and a body that is closed in the file comes in closed, so it passes {{ui:Check for 3D printing…}}. One undo step.
+- **What stays in the file:** the design's dimensions and feature history do not come in, only the shapes. To change a dimension, open the file in PartCraft.
+- **Messages:** the status line says how many bodies came in and how many are closed, and names what was left out: hidden bodies, bodies that could not be read, face colors (one color per body comes in). A file with no saved solids, such as the plain `.solidcraft` text form, says so and adds nothing.
+
 ## .3dm
 
 Import only. `.3dm` files hold NURBS models: polysurfaces, surfaces, meshes, curves and blocks.

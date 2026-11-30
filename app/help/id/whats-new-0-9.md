@@ -2,7 +2,7 @@
 title: Yang baru di 0.9 (sebelumnya)
 summary: Tahap cetak dengan slicer sendiri dan pengiriman ke USB, Klipper, OctoPrint dan PrusaLink, slicing resin dan add-on file, aliran material, add-on digital twin dan lantai pabrik, fillet NURBS, penebalan dan pencocokan pindaian, AR di lokasi, serta sepuluh metode busur.
 keywords: yang baru 0.9, rilis sebelumnya, yang baru, apa yang baru, catatan rilis, changelog, 0.9, tahap cetak, cetak 3d, kirim ke printer 3d, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, cetak resin, goo, sl1, ctb, anycubic, tes paparan, aliran material, digital twin, lantai pabrik, plc, conveyor, nurbs, fillet, penebalan, pencocokan pindaian, ar, di lokasi, metode busur, satuan, yang baru, catatan rilis, changelog, perubahan, 0.8, 0.8.1, versi, fitur baru, render engine, engine, buka di, usd, gltf, unreal, engine add-on, nurbs, permukaan, loft, sweep, kontinuitas, g0, g1, g2, zebra, step, iges, ucapkan adegan, adegan, cuaca, waktu siang, musim, asisten, material dari foto, foto, foto sketsa, lengkapi, lengkapi ruang, miring, potongan miring, belah, cek cetak, masalah, property grid, lampu, bahasa, perangkat input, baris bilah alat, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Ini yang berubah di ModelCraft 0.9, dibandingkan dengan 0.8.1. ModelCraft kini menjangkau printer dan lantai pabrik: Anda dapat meletakkan benda di bed cetak dan mengirimkannya tanpa mengekspor, mengiris untuk filamen atau resin, dan menata jalur penanganan material. Ini adalah CadCraft Studio 0.9 beserta delapan aplikasinya; sebagian besar fitur baru di bawah ini adalah add-on.

@@ -10,6 +10,7 @@ import { el } from './ui-util.js';
 import { formatLength, parseLength, formatArea, formatVolume } from './units.js';
 import { massingFile, DEFAULT_FLOOR_HEIGHT } from './massing-mc.js';
 import { sendHandoff } from './handoff.js';
+import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } from './ifc/export-schema.js';
 
 let lastHeight = DEFAULT_FLOOR_HEIGHT;
 
@@ -20,6 +21,17 @@ export function openMassing(ctx) {
   const fhIn = el('input', { type: 'text', className: 'mc-input', value: formatLength(lastHeight, u), autocomplete: 'off', 'data-ms-height': '', 'aria-label': t('massing.height') });
   const list = el('div', { className: 'mc-massing-list', 'data-ms-list': '' }), err = el('p', { className: 'mc-note', role: 'alert', 'data-ms-err': '' });
   let made = null;
+  // 0.11 IFC43.2: the IFC version of the file (saved, or sent to BimCraft)
+  const schemaSel = el('select', { 'data-ms-schema': '' }, ...IFC_CHOICES.map((k) => el('option', { value: k }, t(k === 'IFC4' ? 'ifc.schema.4' : 'ifc.schema.43'))));
+  schemaSel.value = lastChoice();
+  /** The file's text in the version picked: { text, said } (text null: refused, `said` says why). */
+  const inVersion = async (m) => {
+    rememberChoice(schemaSel.value);
+    if (schemaSel.value === 'IFC4') return { text: m.text, said: '' };
+    const r = await exportInSchema(m.text, schemaSel.value);
+    if (r.refused) return { text: null, said: t('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' }) };
+    return { text: r.text, said: r.n ? t('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '' };
+  };
   const build = () => {
     const fh = parseLength(fhIn.value, u);
     made = null; err.textContent = '';
@@ -36,12 +48,19 @@ export function openMassing(ctx) {
     return made.text ? made : null;
   };
   fhIn.addEventListener('change', build); setIn.addEventListener('change', build);
-  const save = () => { const m = build(); if (!m) return; ctx.download(m.text, m.fileName, 'application/x-step'); ctx.print(t('massing.saved', { file: m.fileName, n: m.counts.masses })); dlg.close(); };
+  const save = async () => {
+    const m = build(); if (!m) return;
+    const v = await inVersion(m);
+    if (v.text === null) { err.textContent = v.said; return; }
+    ctx.download(v.text, m.fileName, 'application/x-step'); ctx.print(t('massing.saved', { file: m.fileName, n: m.counts.masses }) + (v.said ? ' ' + v.said : '')); dlg.close();
+  };
   const send = async () => {
     const m = build();
     if (!m) return;
     try {
-      await sendHandoff(ctx.bimUrl, new File([m.text], m.fileName, { type: 'application/x-step' }), 'modelcraft', { kind: 'mass', n: m.counts.masses });
+      const v = await inVersion(m);
+      if (v.text === null) { err.textContent = v.said; return; }
+      await sendHandoff(ctx.bimUrl, new File([v.text], m.fileName, { type: 'application/x-step' }), 'modelcraft', { kind: 'mass', n: m.counts.masses });
       ctx.print(t('massing.sent', { app: ctx.bimApp, n: m.counts.masses })); dlg.close();
     } catch (e) { err.textContent = t(e.code === 'blocked' ? 'massing.err.blocked' : 'massing.err.send'); }
   };
@@ -52,6 +71,7 @@ export function openMassing(ctx) {
     el('label', { className: 'mc-field' }, el('span', {}, t('massing.height')), fhIn),
     list, err,
     el('p', { className: 'mc-note' }, t('massing.rule')),
+    el('label', { className: 'mc-field' }, el('span', {}, t('ifc.schema.label')), schemaSel), el('p', { className: 'mc-note' }, t('ifc.schema.note.43')),
     el('div', { className: 'mc-dialog-foot' },
       el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { key: 'cancel' }, onclick: () => dlg.close() }, t('app.btn.cancel')),
       el('button', { type: 'button', className: 'btn-line btn-sm-cc', 'data-ms-save': '', onclick: save }, t('massing.save')),

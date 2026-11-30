@@ -2,7 +2,7 @@
 title: Mis on uut versioonis 0.9 (varem)
 summary: Printimisetapp oma viilutaja ja saatmisega USB, Klipperi, OctoPrinti ja PrusaLinki kaudu, vaikviilutamine ja failivormingute lisandmoodulid, materjalivoog, digitaalse kaksiku ja tehasepõranda lisandmoodulid, NURBS-ümardused, paksendamine ja skannimisega sobitamine, AR kohapeal ning kümme kaareviisi.
 keywords: mis on uut 0.9, varasem väljaanne, mis on uut, väljaande märkmed, muudatuste loend, 0.9, printimisetapp, 3D-printimine, saada 3D-printerisse, viilutaja, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, vaik, vaikprintimine, goo, sl1, ctb, anycubic, valotuskatse, materjalivoog, digitaalne kaksik, tehasepõrand, plc, konveier, nurbs, ümardus, paksenda, skannimise sobitamine, ar, kohapeal, kaare meetodid, ühikud, muutused, 0.8, 0.8.1, versioon, uued funktsioonid, renderdusmootor, mootor, avamine teises programmis, usd, gltf, unreal, lisandmooduli mootor, pinnad, loft, sweep, järjepidevus, g0, g1, g2, zebra, step, iges, stseeni kirjeldamine, stseen, ilm, kellaaeg, aastaaeg, assistent, materjal fotost, foto, visandi foto, sisustamine, sisusta ruum, kaldlõige, jaotamine, printimise kontroll, probleemid, omaduste ruudustik, lambid, keeled, sisendseadmed, tööriistariba read, dwg, reaalajas
-from: 2717d1b1
+from: eded22db
 ---
 
 See on, mis muutus ModelCraft 0.9-s võrreldes versiooniga 0.8.1. ModelCraft jõuab nüüd printerini ja tehase tootmispõrandani: saate asjad printimisalusele panna ja need saata ilma eksportimata, viilutada filamendi või vaigu jaoks ning kavandada materjalikäitlusliini. See on CadCraft Studio 0.9 ja selle kaheksa rakendust; enamik allpool olevaid uusi funktsioone on lisandmoodulid.

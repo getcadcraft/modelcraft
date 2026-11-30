@@ -10,9 +10,12 @@
  *   snap      snap to points, edges and axes (default on; also the Snap button in the status bar)
  *   collide   solids stop where they touch instead of passing through (default on; also the status bar button)
  *   corner    corner indicator: view cube (default) / axis icon / none
+ *   cursor    crosshair + pick box size, as CadCraft's: small / medium (default) / large / full screen (cursor-mc.js)
+ *   (own key) Offset crosshair for fingers: localStorage modelcraft.touchCrosshair (touch-crosshair-ui.js), off at the start
  *   orbitAt   orbit about the model point under the cursor ('cursor', default) / the view centre ('centre'); orbitSpeed, panSpeed 0.25–3
  *   (no key) Rendering › Your machine: read-only, filled by compute-mc.js (0.7 CU.1)
- *   bed       3D printer bed for Check for 3D printing: '' (not set, default) / 180 / 220 / 256 / 300 (printprep.js BEDS)
+ *   bed       3D printer bed for Check for 3D printing: '' (not set, default) / 180 / 220 / 256 / 300 (printprep.js BEDS) /
+ *             custom (Enter your own: bedOwn [width, depth, height] mm, each 10–5000)
  *   (own key) New models: localStorage modelcraft.template (0.7.1 71.13, model-info.js); File › Model › Preferences… opens this tab
  * Product names here only describe whose controls these resemble (nominative, plain text).
  */
@@ -49,6 +52,32 @@
   <p class="shell-hint-text"><?= Lang::e('set.snap.hint') ?></p>
 </fieldset>
 <fieldset class="shell-set">
+  <legend><?= Lang::e('set.cursor') ?></legend>
+  <div class="shell-seg" role="radiogroup" aria-label="<?= Lang::e('set.cursor_size') ?>">
+    <label><input type="radio" name="mcCursor" value="small"> <i class="bi bi-plus" aria-hidden="true"></i> <?= Lang::e('set.small') ?></label>
+    <label><input type="radio" name="mcCursor" value="medium"> <i class="bi bi-plus-lg" aria-hidden="true"></i> <?= Lang::e('set.medium') ?></label>
+    <label><input type="radio" name="mcCursor" value="large"> <i class="bi bi-crosshair" aria-hidden="true"></i> <?= Lang::e('set.large') ?></label>
+    <label><input type="radio" name="mcCursor" value="full"> <i class="bi bi-border-inner" aria-hidden="true"></i> <?= Lang::e('set.full_screen') ?></label>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('set.crosshair_pick_box_drawing') ?></p>
+</fieldset>
+<fieldset class="shell-set" data-touch-crosshair-set>
+  <legend><?= Lang::e('touchx.set.legend') ?></legend>
+  <div class="shell-seg" role="radiogroup" aria-label="<?= Lang::e('touchx.set.legend') ?>">
+    <label><input type="radio" name="ccTouchx" value="auto"> <i class="bi bi-magic" aria-hidden="true"></i> <?= Lang::e('touchx.set.auto') ?></label>
+    <label><input type="radio" name="ccTouchx" value="on"> <i class="bi bi-hand-index" aria-hidden="true"></i> <?= Lang::e('touchx.set.on') ?></label>
+    <label><input type="radio" name="ccTouchx" value="off"> <i class="bi bi-x-lg" aria-hidden="true"></i> <?= Lang::e('touchx.set.off') ?></label>
+  </div>
+  <div class="shell-seg mc-set-seg2" role="radiogroup" aria-label="<?= Lang::e('touchx.set.side') ?>">
+    <label><input type="radio" name="ccTouchxSide" value="left"> <i class="bi bi-arrow-up-left" aria-hidden="true"></i> <?= Lang::e('touchx.set.side.left') ?></label>
+    <label><input type="radio" name="ccTouchxSide" value="right"> <i class="bi bi-arrow-up-right" aria-hidden="true"></i> <?= Lang::e('touchx.set.side.right') ?></label>
+  </div>
+  <label class="d-flex align-items-center gap-2"><span><?= Lang::e('touchx.set.distance') ?></span>
+    <input type="range" class="form-range" name="ccTouchxDistance" min="24" max="240" step="4" value="72" style="max-width: 14rem">
+    <output data-touch-crosshair-distance></output></label>
+  <p class="shell-hint-text"><?= Lang::e('touchx.set.hint') ?></p>
+</fieldset>
+<fieldset class="shell-set">
   <legend><?= Lang::e('set.corner') ?></legend>
   <div class="shell-seg" role="radiogroup" aria-label="<?= Lang::e('set.corner') ?>">
     <label><input type="radio" name="mcCorner" value="cube"> <i class="bi bi-box" aria-hidden="true"></i> <?= Lang::e('set.corner.cube') ?></label>
@@ -74,10 +103,16 @@
 <fieldset class="shell-set">
   <legend><?= Lang::e('set.printbed') ?></legend>
   <div class="shell-seg" role="radiogroup" aria-label="<?= Lang::e('set.printbed') ?>">
-    <?php foreach (['', '180', '220', '256', '300'] as $__b): /* printprep.js BEDS: sizes only */ ?>
+    <?php foreach (['', '180', '220', '256', '300', 'custom'] as $__b): /* printprep.js BEDS: sizes only */ ?>
       <label><input type="radio" name="mcBed" value="<?= e($__b) ?>"> <?= Lang::e('set.printbed.' . ($__b === '' ? 'none' : $__b)) ?></label>
     <?php endforeach; ?>
   </div>
+  <div class="mc-set-bed" role="group" aria-label="<?= Lang::e('set.printbed.custom') ?>" data-mc-bed-own hidden>
+    <?php foreach (['width', 'depth', 'height'] as $__k): ?>
+      <label><?= Lang::e('set.printbed.' . $__k) ?> <input type="number" name="mcBedOwn" min="10" max="5000" step="any" inputmode="decimal"></label>
+    <?php endforeach; ?>
+  </div>
+  <p class="shell-hint-text" role="alert" data-mc-bed-bad hidden><?= Lang::e('set.printbed.bad') ?></p>
   <p class="shell-hint-text"><?= Lang::e('set.printbed.hint') ?></p>
 </fieldset>
 <?php /* 0.7.1 71.13: New models start from the open model's units, display and location (localStorage modelcraft.template; model-info.js) */ ?>

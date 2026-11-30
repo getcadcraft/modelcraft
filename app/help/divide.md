@@ -32,4 +32,4 @@ The tool is the same with the modeler keys (Settings › ModelCraft › Keys, or
 - Typed numbers go from 2 to 1000; moving the pointer gives up to 100.
 - A curve drawn with {{ui:Curve}} keeps its points: after {{ui:Edit points}}, it is drawn again from them and the new corners are gone.
 
-See also [Draw faces with lines, rectangles, circles and arcs](topic:draw-faces) and [Type exact sizes in the value box](topic:value-box).
+To cut a whole ring of faces instead of one edge, see [Add a band of edges with Loop cut](topic:loop-cut). See also [Draw faces with lines, rectangles, circles and arcs](topic:draw-faces) and [Type exact sizes in the value box](topic:value-box).

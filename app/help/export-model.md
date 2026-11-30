@@ -24,7 +24,7 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 | Render it, or use it in a visualization program | {{ui:OBJ (.obj)}} or {{ui:glTF binary (.glb)}} | OBJ is the most widely read; it writes each group placement as a separate object, but has no colors and no shared components. glTF keeps components and colors. |
 | Put it on the web, in a game engine or in AR | {{ui:glTF binary (.glb)}} | One file with everything in it. |
 | Print it in 3D | {{ui:Check for 3D printing (STL or 3MF)…}} | Checks the model is closed and faces the right way, then writes STL or 3MF in millimeters. See [Get a model ready for 3D printing](topic:print-3d). {{ui:STL for printing (.stl, millimeters)}} writes the whole model without the check. |
-| Open it in BimCraft or another BIM program | {{ui:IFC for BimCraft (.ifc)}} | Each top-level group or component becomes one building element. |
+| Open it in BimCraft or another BIM program | {{ui:IFC for BimCraft (.ifc)}} or {{ui:IFC 4.3 for BimCraft (.ifc)}} | Each top-level group or component becomes one building element. The first writes IFC4; the second writes the same file as IFC 4.3: it is written as IFC4, then moved to 4.3 with every value checked against the 4.3 schema, and the status bar says how many notes the move had. |
 
 The status bar confirms each export, for example "Exported House.stl (millimeters)." or "Exported House.dae (Collada 1.4.1, Z up, meters; components stay shared)."
 
@@ -38,7 +38,7 @@ The status bar confirms each export, for example "Exported House.stl (millimeter
 ## Send a model to BimCraft
 
 1. Make each building part a group or component and name it.
-2. Choose {{ui:Export}}, then {{ui:IFC for BimCraft (.ifc)}}.
+2. Choose {{ui:Export}}, then {{ui:IFC for BimCraft (.ifc)}} (IFC4) or {{ui:IFC 4.3 for BimCraft (.ifc)}}.
 3. Open the downloaded `.ifc` file in BimCraft.
 
 For concept massing, use {{ui:Export}} › {{ui:Massing to BimCraft…}} instead: each group goes as a massing option with floors, floor areas and volume. See [Send massing to BimCraft](topic:massing-to-bimcraft).

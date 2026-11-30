@@ -23,6 +23,7 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 | FBX (`.fbx`) | no | yes | no | Models from animation and game programs (FBX 2011 and newer). |
 | Alembic (`.abc`) | no | yes | no | Geometry caches, at their first sample. |
 | STEP (`.step`, `.stp`) | no | yes | no | Parts from part modelers and suppliers, as closed meshes at their true size. See [File formats](topic:formats). |
+| SolidCraft (`.sc`, `.solidcraft`) | no | yes | no | A design's saved solids, each body its own shape, closed where the body is closed, ready for the print stage. Dimensions and history stay in the file: open it in PartCraft to change them. See [File formats](topic:formats). |
 | `.3dm` | no | yes | no | NURBS models: polysurfaces, meshes, curves, blocks and layers, as meshes, edges, components and tags. See [Bring in a .3dm model](topic:import-3dm-files). |
 | 3MF (`.3mf`) | no | no | yes | 3D printing, with colors (in millimeters). From {{ui:Check for 3D printing (STL or 3MF)…}}: see [Get a model ready for 3D printing](topic:print-3d). |
 | IFC (`.ifc`) | no | no | yes | BIM programs, and BimCraft. |
@@ -32,6 +33,8 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 [File formats in detail](topic:formats) lists exactly what each format keeps and leaves out.
 
 ## The ModelCraft file
+
+{{ui:Close}} in the {{ui:File}} group closes the open model and leaves an empty one, asking first when there are unsaved changes.
 
 A `.modelcraft` file keeps the whole model: geometry, groups, components, guides, scenes, the units, and the camera and style you were using when you saved. It does not keep the undo history.
 

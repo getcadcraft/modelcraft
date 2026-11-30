@@ -140,7 +140,7 @@ export function mountPointer(ctx) {
       loupe.show(p);
       return;
     }
-    ui.over.setPointerCapture(e.pointerId);
+    try { ui.over.setPointerCapture(e.pointerId); } catch { /* the offset crosshair's pointer is not a real one */ }
     // a pen's eraser end (Pointer Events: button 5, buttons 32) is the Eraser while it touches; the tip brings back the tool
     // you had (Warren, 2026-10-15: "its eraser end doesn't switch to the ModelCraft Eraser tool")
     if (e.pointerType === 'pen') {
@@ -459,5 +459,5 @@ export function mountPointer(ctx) {
     view.invalidate();
   }
 
-  return { hideHint, cursorEv, cancelStep, arrowStep };
+  return { hideHint, cursorEv, cancelStep, arrowStep, markTouch };
 }

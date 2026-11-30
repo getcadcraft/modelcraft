@@ -23,6 +23,11 @@ import { getWorkspace, listWorkspaces } from './workspaces.js';
 // the well-known actions a layout names (title bar, File, options bar, view bar) → ModelCraft's registry commands
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'modify.select', clear: 'edit.select-none', fit: 'camera.extents' };
 
+// ORS4 menu: the toolbar's groups as they were numbered before the reorder, Model's own, and how many tools of a common group a tool row shows
+const WAS = ['ws', 'File', 'Draw', 'Modify', 'Organize', 'Edit', 'Camera'];   // i18n-ignore: ui.inc's group keys
+const MODEL_ONLY = new Set(['Draw', 'Modify', 'Organize']);   // i18n-ignore: group keys
+const ROW1_SHOWN = { File: 5, Edit: 4, Camera: 4, ws: 4 };
+
 export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
   // fromInput sits beside the engine (an edition may serve the shell from another folder)
   const { fromInput } = await import(new URL('./app-workspace-input.js', import.meta.resolve('cc-workspace')).href);
@@ -56,9 +61,29 @@ export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
   function toolbox() {
     const owner = new Map();
     for (const c of I.commands) { const b = c.sel ? root.querySelector(c.sel) : null; if (b && !owner.has(b)) owner.set(b, c.id); }
-    // a workspace's own groups are its context tab's (0.7.1: their buttons are registry commands now, so leave them out here)
-    return [...toolbar.querySelectorAll(':scope > [role="group"]:not([data-workspace-group])')].map((g, i) => ({ id: 'g' + i, label: g.querySelector('.mc-tool-label')?.textContent.trim() || '',
-      tools: [...g.querySelectorAll('.mc-tool-row > button')].map((b) => owner.get(b)).filter(Boolean) })).filter((g) => g.tools.length);   // the row's own buttons, not its menus' items
+    // ORS4 menu (owner 2026-11-27): the toolbar's order (File, Edit, Camera, the Workspace switcher, then the tools). Model's tools and a
+    // workspace's own groups say `away` outside their workspace, so the bars draw the open one's only; the switcher is a group of its
+    // workspaces (the adapter's own ws: ids), so every layout can reach each one. Ids stay what they were (g1 File … g6 Camera): a saved dock
+    // or a person's own layout names them. `row` / `visible`: tool rows put the common groups in row 1.
+    const now = wsNow(), simple = String(ctx?.layout || '').startsWith('simple-'), rows = !!ctx?.has('toolrows') && !ctx.has('toolbox');
+    const per = new Map(); let extra = WAS.length;
+    const list = [...toolbar.querySelectorAll(':scope > [role="group"]')].map((g) => {
+      const label = g.querySelector('.mc-tool-label')?.textContent.trim() || '', own = g.dataset.workspaceGroup;
+      if (own) {
+        const n = per.get(own) || 0; per.set(own, n + 1);
+        return { id: 'ws-' + own + '-' + n, label, tools: [...g.querySelectorAll('.mc-tool-row > button[data-cmd]')].map((b) => 'cmd:' + b.dataset.cmd),
+          row: 2, ...(own !== now ? { away: true } : {}), ...(simple ? { follow: true } : {}) };
+      }
+      const key = g.classList.contains('mc-ws-group') ? 'ws' : g.getAttribute('aria-label') || '';
+      const id = WAS.includes(key) ? 'g' + WAS.indexOf(key) : 'g' + extra++;
+      if (key === 'ws') return { id, label, tools: listWorkspaces().map((w) => 'ws:' + w.id), row: 1, ...(simple ? { follow: 'look', visible: 1 } : rows ? { visible: ROW1_SHOWN.ws } : {}) };
+      const away = now !== 'model' && MODEL_ONLY.has(key);
+      return { id, label, tools: [...g.querySelectorAll('.mc-tool-row > button')].map((b) => owner.get(b)).filter(Boolean),   // the row's own buttons, not its menus' items
+        row: MODEL_ONLY.has(key) || !ROW1_SHOWN[key] ? 2 : 1, ...(rows && ROW1_SHOWN[key] ? { visible: ROW1_SHOWN[key] } : {}), ...(away ? { away: true } : {}) };
+    }).filter((g) => g.tools.length);
+    // Simple's own Model groups (assets/workspaces/simple-modelcraft…) carry its ids: told here that they step aside outside Model
+    if (simple && now !== 'model') for (const id of ['draw', 'change', 'group', 'measure']) list.push({ id, label: '', tools: ['modify.select'], away: true });
+    return list;
   }
 
   // ---- the palettes and the browser ----
@@ -140,7 +165,7 @@ export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
       if (id.startsWith('cmd:')) { cmdBtn(id)?.click(); return; }
       return base.run(id, block, button);
     },
-    pressed: (id, block) => (id.startsWith('cmd:') ? cmdBtn(id)?.getAttribute('aria-pressed') === 'true' : base.pressed(id, block)),
+    pressed: (id, block) => (id.startsWith('cmd:') ? cmdBtn(id)?.getAttribute('aria-pressed') === 'true' : id.startsWith('ws:') ? id.slice(3) === wsNow() : base.pressed(id, block)),
     options(s) {
       const b = root.querySelector('.mc-tools [data-tool="' + CSS.escape(s.tool || 'select') + '"]');
       return { title: s.tool && s.tool !== 'select' ? s.toolLabel : spanText(b) || t('ui.tool.select'), text: b?.title || '' };

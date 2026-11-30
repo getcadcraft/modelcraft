@@ -4,7 +4,8 @@
  * shared check, unchanged). modelcraft.js draws the dialog.
  *
  *   BEDS                           {key: [x, y, z] mm} — printer bed sizes for Settings › ModelCraft › 3D printer (sizes only)
- *   bedSize(key)                   → [x, y, z] | null ('' or unknown = no bed: the size is not checked)
+ *   okBed(v)                       is v a usable typed size: three numbers, mm, each 10–5000
+ *   bedSize(key, own)              → [x, y, z] | null ('' or unknown = no bed: the size is not checked; 'custom' = own)
  *   plainReport(rep)               print3d.js report → {verdict: 'empty' | 'ready' | 'fix' | 'look', fix, look, rows:
  *                                  [{kind, level: 'fix' | 'look', n}]}: what stops a print first ('fix'), then what to look
  *                                  at ('look'); the dialog words each row as what is wrong · why it matters · what to do
@@ -20,7 +21,12 @@
 import { solidProblems, fixSolid } from './model.js';
 
 export const BEDS = { 180: [180, 180, 180], 220: [220, 220, 250], 256: [256, 256, 256], 300: [300, 300, 400] };
-export const bedSize = (key) => (Object.hasOwn(BEDS, key) ? BEDS[key].slice() : null);
+/** A typed bed size: [width, depth, height] mm, each 10–5000 (PartCraft's limits). */
+export const okBed = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);
+export const bedSize = (key, own = null) => {
+  if (key === 'custom') return okBed(own) ? own.slice() : null;
+  return Object.hasOwn(BEDS, key) ? BEDS[key].slice() : null;
+};
 
 // most serious first
 const FIX_ORDER = ['empty', 'open', 'nonmanifold', 'flipped', 'inverted', 'selfintersect'];

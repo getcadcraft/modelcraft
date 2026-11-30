@@ -1,0 +1,64 @@
+{
+ "cases": [
+  {
+   "id": "robotcell-triangles",
+   "name": "Triangle and cube cases against hand-worked answers",
+   "result": "Crossing, separate, coplanar and corner-touching triangles are told apart; two unit cubes 0.9 apart overlap and 1.1 apart do not; a cube turned 45 degrees about the vertical touches at 1.20 and clears at 1.22 (contact below 0.5 + 0.7071 = 1.2071); a small box inside a large one is found as inside (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-tree",
+   "name": "The bounding-volume tree against every triangle against every triangle",
+   "result": "On 300 random pairs of triangle soups at random poses the tree and the plain double loop give the same yes or no every time, and the tree tests under a tenth of the triangle pairs on two 32-segment spheres (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-shapes",
+   "name": "Shapes, volumes and STL files",
+   "result": "A box volume is the product of its sizes, a cylinder volume is the n-gon prism 1/2 n r squared sin(2 pi / n) times length, a binary STL written and read back keeps 12 triangles and 8 corners, and a URDF robot with its links as STL files gives the same collisions as the same robot with boxes (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-collisions",
+   "name": "Self, cell and tool collisions on a planar arm",
+   "result": "A three-link arm straight out touches nothing; folded back it touches the base and its own first and third links but not neighbours; a wall across the arm is reported against the third link; a tool is reported as a tool and an allowed pair is not reported (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-singular",
+   "name": "Singular poses against closed forms",
+   "result": "For a planar two-link arm the product of the two singular values equals l1 l2 |sin q2|; stretched and folded the smallest is zero; for the sample arm the wrist is singular when joint 5 is 0 and clear at 1 rad (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-time",
+   "name": "Cycle time against the trapezoid formulas",
+   "result": "1 rad at 1 rad/s and 2 rad/s squared takes 1.5 s; at half speed 2.5 s; 0.2 rad is triangular and takes 2 sqrt(0.1) s; with a slower second joint the move takes 2.25 s; a straight 0.1 m at 0.25 m/s and 1 m/s squared takes 0.65 s and every sample lies on the line within 1e-5 m (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-plan",
+   "name": "Planned paths checked ten times finer than they were planned",
+   "result": "Around a post that blocks the straight joint move the planner finds a path whose every edge is free of collisions at 400 samples per edge, the same seed gives the same path, and a start inside a block is refused (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-plc",
+   "name": "The robot waiting for a PLC timer",
+   "result": "With a 500 ms on-delay in the soft PLC the robot waits 0.50 to 0.53 s for its input and then moves for its planned 1.5 s; a PLC that never answers stops the run with a stall at the right line after the timeout (bin/test-robotcell.mjs)"
+  },
+  {
+   "id": "robotcell-modbus",
+   "name": "Modbus frames, a real socket and the robot waiting for a PLC",
+   "result": "Request frames equal the worked examples of the protocol specification as recalled (write coil 173 on, write ten coils CD 01, write two registers), the answer CD 6B 05 reads as the stated coil states, a client and a server on a real TCP socket round-trip coils and registers, and a program waits about 0.5 s for a soft PLC timer behind a Modbus server, with writes refused until allowed and a refused write reported (bin/test-robotcell2.mjs)"
+  },
+  {
+   "id": "robotcell-package",
+   "name": "Robot folders",
+   "result": "A folder with package.xml, a URDF, an STL mesh, an OBJ cube of six quads (12 triangles) and joint_limits.yaml loads with the right sizes and the smallest acceleration; same-named meshes in two folders stay apart; xacro and COLLADA files are named as not read (bin/test-robotcell2.mjs)"
+  },
+  {
+   "id": "robotcell-weld-paint",
+   "name": "Weld heat input and paint film against closed forms",
+   "result": "A 100 mm seam at 5 mm/s takes 20 s and 24 V at 220 A gives 0.8 x 24 x 220 / (1000 x 5) = 0.8448 kJ/mm; five strokes of a 100 mm fan at half overlap give a flat film of 0.7 x 2e-6 / (0.5 x 0.05) = 56 micrometers with variation under one part in a million, and with no overlap the mean is half that with thin lines at the seams (bin/test-robotcell2.mjs)"
+  },
+  {
+   "id": "robotcell-zones",
+   "name": "Zones, stopping distance and the calibration fit",
+   "result": "A box around the cell is entered by the arm and a far one is not, a 1 mm/s speed limit is broken, K (t1 + t2) + C = 0.84 m for the stated figures, and a known rotation and shift of six points is recovered to 1e-12 (1 mm of noise gives about 1 mm residual) (bin/test-robotcell2.mjs)"
+  }
+ ]
+}

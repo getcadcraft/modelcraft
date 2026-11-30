@@ -19,7 +19,9 @@ import * as E from './nodes/index.js';
 import { PadDetector } from './wheel-pad.js';   // D7.56: a trackpad's two-finger swipe pans
 
 export async function mountNodesMc({ parent, view, docData, t, bake = null, status = () => {} }) {
-  const { openNodesWindow } = await import('/assets/js/app-nodes.js');
+  // FX.426: the shared window from this file's place (dev/ or a release folder -> assets/js/), so a packed edition finds it too;
+  // the resolved address is still the one the page's import map names
+  const { openNodesWindow } = await import(new URL('../../../js/app-nodes.js', import.meta.url).href);
   const store = docData.forAddon('nodes');
   // the solid nodes (0.9 SU.747c) run the Booleans on ModelCraft's own manifold-3d, handed over once; a failed load leaves them saying the engine is missing
   try { N.nodesSolid.setEngine(await import('./solids.js').then((L) => L.manifold())); } catch { /* i18n-ignore: no engine, the nodes say so */ }

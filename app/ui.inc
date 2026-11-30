@@ -32,6 +32,7 @@ $__tools = [
         ['act', 'open', 'folder2-open', Lang::t('ui.tool.open'), Lang::t('ui.tool.open.title')],
         ['act', 'save', 'download', Lang::t('ui.tool.save'), Lang::t('ui.tool.save.title')],
         ['act', 'saveas', 'file-earmark-arrow-down', Lang::t('usd.save_as'), Lang::t('usd.save_as.title')],
+        ['act', 'close', 'x-square', Lang::t('ui.tool.close'), Lang::t('ui.tool.close.title')],   // 0.12 FX.666 (m-1711)
         ['act', 'import', 'box-arrow-in-down', Lang::t('ui.tool.import'), Lang::t('ui.tool.import.title')],
         ['act', 'import-sketch', 'camera', Lang::t('ui.tool.import_sketch'), Lang::t('ui.tool.import_sketch.title')],   // 0.8 EG.36 (round 3)
     ],
@@ -52,6 +53,7 @@ $__tools = [
         ['tool', 'paint', 'paint-bucket', Lang::t('ui.tool.paint'), Lang::t('ui.tool.paint.title')],
         ['tool', 'offset', 'bounding-box', Lang::t('ui.tool.offset'), Lang::t('ui.tool.offset.title')],
         ['tool', 'divide', 'distribute-horizontal', Lang::t('ui.tool.divide'), Lang::t('ui.tool.divide.title')],
+        ['tool', 'loopcut', 'distribute-vertical', Lang::t('ui.tool.loopcut'), Lang::t('ui.tool.loopcut.title')],   // DC.118
         ['tool', 'move', 'arrows-move', Lang::t('ui.tool.move'), Lang::t('ui.tool.move.title')],
         ['tool', 'rotate', 'arrow-repeat', Lang::t('ui.tool.rotate'), Lang::t('ui.tool.rotate.title')],
         ['tool', 'scale', 'arrows-angle-expand', Lang::t('ui.tool.scale'), Lang::t('ui.tool.scale.title')],
@@ -87,6 +89,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
   <h1 class="visually-hidden"><?= Lang::e('ui.page.h1', ['app' => $app['name']]) ?></h1>
 
   <div class="mc-tools" role="toolbar" aria-label="<?= Lang::e('ui.tb.aria') ?>">
+    <?php $__tools = array_merge(array_flip(['File', 'Edit', 'Camera']), $__tools); // ORS4 menu (owner 2026-11-27): File first, then Edit and View; each group keeps its key ?>
     <?php foreach ($__tools as $__group => $__items): ?>
       <div class="mc-tool-group" role="group" aria-label="<?= e($__group) ?>">
         <span class="mc-tool-label" aria-hidden="true"><?= Lang::e('ui.tb.group.' . strtolower($__group)) ?></span>
@@ -119,6 +122,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-export="usd"><?= Lang::e('usd.menu.export') ?></button>
                 <button type="button" role="menuitem" data-export="print3d"><?= Lang::e('ui.export.print3d') ?></button>
                 <button type="button" role="menuitem" data-export="ifc"><?= Lang::e('ui.export.ifc') ?></button>
+                <button type="button" role="menuitem" data-export="ifc43"><?= Lang::e('ui.export.ifc43') ?></button>
                 <button type="button" role="menuitem" data-act="storeys"><?= Lang::e('ui.export.storeys') ?></button>
                 <button type="button" role="menuitem" data-act="massing"><?= Lang::e('ui.export.massing') ?></button>
                 <?php /* 0.11 SU.1814 (su-finish-11): part-link-mc.js. Works only for a group that came from BimCraft's Part links. */ ?>
@@ -228,7 +232,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
       </div>
     <?php endforeach; ?>
     <input type="file" class="visually-hidden" accept=".modelcraft,.json,.usd,.usda,.usdc,.usdz" tabindex="-1" aria-hidden="true" data-file-open>
-    <input type="file" class="visually-hidden" accept=".skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm" tabindex="-1" aria-hidden="true" data-file-import>
+    <input type="file" class="visually-hidden" accept=".skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm,.sc,.solidcraft" tabindex="-1" aria-hidden="true" data-file-import>
     <?php /* 0.7 LC.21 (session print-07): the Beginner menu style's own commands (input-modelcraft.js, beginner-mc.js) — clicked by that style only */ ?>
     <?php foreach (['box', 'cylinder', 'sphere', 'cone', 'roof', 'hole-box', 'hole-cylinder', 'hole', 'solid', 'group', 'align-left', 'align-centerx', 'align-right', 'align-front', 'align-centery', 'align-back', 'align-bottom', 'align-centerz', 'align-top', 'drop'] as $__b): ?>
       <button type="button" hidden data-input-only data-beginner="<?= e($__b) ?>"><?= Lang::e('input.cmd.beginner.' . $__b) ?></button>

@@ -22,7 +22,7 @@ export function mountTree(ctx) {
     const sel = host.sel, has = (...ts) => sel.some((x) => ts.includes(x.t));
     for (const b of root.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
-      if (a === 'new') b.disabled = empty && !model.dirty;
+      if (a === 'new' || a === 'close') b.disabled = empty && !model.dirty;
       else if (a === 'save') b.disabled = empty && !model.dirty;
       else if (a === 'undo') b.disabled = !model.canUndo();
       else if (a === 'redo') b.disabled = !model.canRedo();
@@ -45,6 +45,7 @@ export function mountTree(ctx) {
       const ic = b.querySelector('i'), sp = b.querySelector('span');
       if (ic && sp) {
         if (b.dataset.idleIcon === undefined) { b.dataset.idleIcon = ic.className; b.dataset.idleLabel = sp.textContent; b.dataset.idleTitle = b.title; }
+        // i18n-ignore: icon class name
         if (st.icon) { ic.className = 'bi bi-' + st.icon; sp.textContent = st.label || sp.textContent; if (st.title) b.title = st.title; }
         else if (b.dataset.idleIcon !== ic.className) { ic.className = b.dataset.idleIcon; sp.textContent = b.dataset.idleLabel; b.title = b.dataset.idleTitle; }
       }

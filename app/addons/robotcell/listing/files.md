@@ -1,0 +1,2 @@
+Reads URDF files (robot, links, joints, limits, collision and visual shapes: boxes, cylinders, spheres and STL meshes) and binary or text STL files. Writes a CSV step list, a JSON program, a ROS joint trajectory as JSON, a script for six-joint arms, and a CSV list of the cell signals with their PLC addresses.
+Also reads a robot folder (URDF, STL, OBJ, package.xml, joint_limits.yaml). Weld and paint programs are written into the program text.

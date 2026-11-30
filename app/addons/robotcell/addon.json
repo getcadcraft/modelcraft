@@ -1,0 +1,24 @@
+{
+  "id": "robotcell",
+  "name": "Robot cells",
+  "version": "0.12.0",
+  "apps": [
+    "modelcraft",
+    "partcraft",
+    "supercadcraft"
+  ],
+  "api": "1.3",
+  "license": "Apache-2.0",
+  "entry": "./main.js",
+  "permissions": [
+    "panel",
+    "files",
+    "storage",
+    "problems"
+  ],
+  "description": "Robots from URDF files or a maker's robot folder, in a cell of boxes: collision checks along a program, planned paths, joint limits, singular poses, cycle time, programs out as files, cell signals on a simulated PLC or over Modbus TCP, weld and paint programs, safety zones and calibration. A design and learning aid: it does not run a robot.",
+  "author": "CadCraft",
+  "lang": "./lang/",
+  "help": "./help/help.js",
+  "default": "off"
+}

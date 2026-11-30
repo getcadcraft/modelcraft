@@ -21,6 +21,11 @@ version 5.4.1. The files that decode or encode the format name the chapters they
 `dwg2dxf` (GPL-3.0), libdxfrw's `dwg2dxf` (GPL-2.0), the ODA File Converter, and ezdxf (MIT) to read their DXF output. Comments
 that name one of them record what it reported when it read a file, nothing more.
 
+### IFC (cc-ifc, `ifc/`)
+
+Our own IFC engine, written from ISO 10303-21 (STEP physical files) and the buildingSMART IFC2X3, IFC4 and IFC4X3
+schemas. web-ifc (MPL-2.0) is used only as a test oracle (counts, bounding boxes, volumes), never shipped.
+
 ### BCF
 
 Written from buildingSMART's BCF 2.1 specification; the tests validate every file against its published XML schemas.

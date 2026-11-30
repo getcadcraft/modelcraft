@@ -49,8 +49,21 @@ Under the job the panel says what Material flow read, or why it could not (switc
 
 ## Joints in the view
 
-When a run is playing, a joint that is linked to a flow item moves while a load is on that item. It leaves its start toward the farther limit at its rate and comes back at its rate after the load has gone. You see a copy of the part in that position; the part in the model stays where it is, so the copy hides again when the joint is home. The joint does not carry other parts.
+When a run is playing, a joint that is linked to a flow item moves while a load is on that item. It leaves its start toward the farther limit at its rate and comes back at its rate after the load has gone. The part itself moves in the view. This is only how it is drawn: the model file and the undo history do not change, and the part is back where it was when the joint is home, the run is dropped, {{ui:Draw as equipment}} is switched off or the add-on is switched off.
+
+## Parts a joint carries
+
+A joint can take other parts with it, like a gripper on an arm or a box on a lift. In the list, each joint has {{ui:Carries (move with this joint in the view)}} with a tick box for every other part. Tick the parts it carries.
+
+- A carried part moves exactly as the joint's part does: turned about the same axis, or slid the same distance.
+- A carried part can have a joint of its own. Its axis is carried along, so its own motion is added on top. A part it carries in turn follows both.
+- If two joints list each other, each part still moves once; the loop is not followed round.
+- The ticks are saved with the joint in the model file. A part that is no longer in the model is skipped, and the joint says so, until it comes back.
+
+## Round faces
+
+A hole or shaft is read as a round face when every point of it sits on one circle. That holds even when the importer cut it into slanted triangles. The axis is then fitted to the points, not just taken from the triangles' directions, so a joint turns about the true axis. A face that is only nearly round, such as an oval hole, a fillet corner or a cone, stays a plain "other" face and cannot be a joint axis.
 
 ## What this does not do
 
-A joint does not carry other parts, and the part in the model itself does not move: a copy is drawn. Jobs not linked to a Material flow item only run in the physics check on the part itself. Round faces that were cut into uneven pieces on import read as plain "other" faces and cannot be a joint axis. This is not a safety validation.
+Carrying is drawn in the view only: a conveyor surface or sensor on a carried part stays where it is in the physics check. Jobs not linked to a Material flow item only run in the physics check on the part itself. This is not a safety validation.

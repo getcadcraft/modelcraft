@@ -3,7 +3,7 @@ title: Material flow: PLC mode, Soft or Real
 summary: Run a soft PLC on the model with no hardware, or connect a real PLC over Modbus TCP through Studio, and map the model's tags to its addresses.
 section: tasks
 order: 40
-keywords: plc, soft plc, real plc, modbus, modbus tcp, emulation, controls, address map, registers, coils, structured text, ladder, openplc, modpoll
+keywords: plc, soft plc, real plc, modbus, modbus tcp, siemens, s7, put/get, tia portal, db1, emulation, controls, address map, registers, coils, structured text, ladder, openplc, modpoll
 ---
 
 **Simulation only.** Never drive real machinery from this emulation unattended, and never rely on it for safety. An emergency stop here is a test input. You are responsible for what a connected PLC does.
@@ -32,6 +32,15 @@ If the PLC stops answering, or five exchanges in a row fail, the link is closed 
 
 The suite tests Real mode against a small Modbus TCP server written for the tests. To try it yourself without a PLC, run any Modbus TCP server on your own computer (for example OpenPLC or a simulator) and read and write it with a tool such as modpoll. These are separate programs you run yourself; CadCraft does not include or link them. Nothing here has been run against real PLC hardware yet.
 
-## The other direction
+## The other direction: the PLC calls the model
 
-If your PLC is the Modbus client and polls the model, use the {{ui:PLC (Modbus TCP)}} section above instead: Studio listens on this computer and the page answers with the fixed address list.
+If your PLC is the client and calls the model, use the {{ui:PLC (Modbus TCP or S7)}} section above instead. Studio listens on this computer and the page answers from a fixed address list. Pick the {{ui:Protocol}} there:
+
+- **Modbus TCP**: photo-eyes and gate states are discrete inputs, the gate commands are coils, the counters are input registers. Studio listens on port 5020 by default.
+- **Siemens S7** (S7 in the panel): the model answers as an S7 partner station, the way another CPU answers PUT and GET. Photo-eyes and gate states are inputs (I0.0 upward), the gate commands are outputs (Q0.0 upward, the only addresses a PLC may write), and the counters are words of DB1 (DB1.DBW0 upward, big-endian). Reads and writes of BOOL, BYTE, CHAR, WORD, INT, DWORD, DINT and REAL are answered. Any other DB, the M area, timers and counters are refused item by item, with S7's own return codes.
+
+{{ui:Save the address list (CSV)}} saves the list for the protocol you picked.
+
+An S7 PLC always calls port 102. Studio does not open ports below 1024 and listens on this computer only (port 1102 for S7 by default), so forward port 102 to it, or point a PLC tool at port 1102. Any rack and slot are accepted. This needs a Studio from 0.12 on; an older Studio says it cannot link S7.
+
+The S7 side was written from Apache PLC4X's published S7 description and tested against python-snap7, an independent S7 client. It has not been run against a Siemens PLC yet. S7comm-plus (the protected protocol of newer CPUs when PUT/GET is off) is not spoken.

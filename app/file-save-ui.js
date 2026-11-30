@@ -44,6 +44,7 @@ export function mountFileSave(ctx) {
     cam.eye = [9, -12, 8]; cam.target = [0, 0, 1];
     setTool('select');
     renderScenes(); scheduleInfo(); view.invalidate();
+    window.dispatchEvent(new CustomEvent('cc-doc-new'));   // DI.1: the shell starts the model's details today (created = today, author = the signed-in name)
     print(ctx.t('app.new'));
   }
   // Files go through the shell's host adapter (host.js, 0.4 W.2): the browser's picker and downloads, or the desktop
@@ -53,7 +54,7 @@ export function mountFileSave(ctx) {
   const MODEL_TYPES = [{ description: ctx.t('app.file.type.model'), extensions: ['.modelcraft'] }];
   // 0.7 XF.9: USD opens as the model too (Open) and is a choice in Save as — never the default (owner, 2026-10-20)
   const OPEN_TYPES = [...MODEL_TYPES, { description: ctx.t('usd.file.type'), extensions: ['.usd', '.usda', '.usdc', '.usdz'] }];
-  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm'] }];
+  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft'] }];
 
   // 0.8 AL.6 "This file uses …": before a save the shell records which add-ons the file's data came from ({ id: version } under `usesAddons`);
   // after an open it offers the ones this computer lacks, in a bar above the stage. The file's `addons` stay each add-on's own data.
@@ -75,7 +76,9 @@ export function mountFileSave(ctx) {
     try { window.ccAddonsFile?.offer({ addons: ST.usedRecord || {} }, el); el.hidden = !el.childNodes.length; } catch (e) { console.warn('add-on offer failed', e); }
   }
   /** The file as data; `raw`: meshes' arrays not yet base64 (Mesh.toJSON raw), for the worker that writes the text. */
-  const modelData = ({ raw = false, noDefs = false } = {}) => {   // noDefs: the file's other parts only (the autosave journal's head)
+  // stamp: a real Save (DI.1: the drawing details' "last saved" and save count move); the autosave, the hand-offs and the tests'
+  // file() read the file without counting a save
+  const modelData = ({ raw = false, noDefs = false, stamp = false } = {}) => {   // noDefs: the file's other parts only (the autosave journal's head)
     // the file keeps the current camera and style for next time, outside the undo history
     const j = model.toJSON(noDefs, { raw });
     fileIds(model, j);   // 0.11 DC.27: formatVersion, and the counters this session did not use as the file had them
@@ -93,7 +96,7 @@ export function mountFileSave(ctx) {
     if (ST.modelSite) j.site = ST.modelSite;   // 0.8 EG.63 (an optional key with its own v: no new file version)
     { const bl = ST.bimLink ? ST.bimLink.toJSON() : ST.bimLinksRaw; if (bl) j.bimLinks = bl; }   // 0.11 SU.1814: the BimCraft links (an optional key, part-link-mc.js)
     if (ST.modelInfo) j.info = ST.modelInfo;   // 0.7.1 71.13: Model info › About (an optional key: no new file version)
-    ST.shell?.save(j);   // 0.8 round 3: calc sheets + design reasons (`calcs`, `reasons`: optional keys, outside undo)
+    ST.shell?.save(j, { stamp });   // 0.8 round 3: calc sheets + design reasons (`calcs`, `reasons`: optional keys, outside undo)
     if (ST.scatterSets.length) j.view.scatter = ST.scatterSets;   // 0.7 RT.5: scatter sets (cleaned by rt/rt-scatter.js cleanScatter on use)
     if (ST.videoSettings) j.view.video = ST.videoSettings;   // 0.6 LC.10: the Render video dialog's choices
     const an = ST.timeline && ST.timeline.toJSON();
@@ -105,7 +108,7 @@ export function mountFileSave(ctx) {
     const { view: lastView, ...restOfFile } = j;   // 0.8 DC.27 H3: the camera changes on every save, so it goes last
     return { ...restOfFile, view: lastView };
   };
-  function modelText() { return prettyJson(modelData()); }
+  function modelText(stamp = false) { return prettyJson(modelData({ stamp })); }
   /**
    * 0.10 PERF.38: the same text written in the page's worker pool (file-text.js), so Save and the autosave copy do not hold
    * the page (2.5 s at 500k faces). The page only gathers the data; without workers (or if the pool fails) it is written here.
@@ -131,10 +134,10 @@ export function mountFileSave(ctx) {
     walk(j.defs, 0);
     return out;
   };
-  async function modelTextAsync() {
-    const j = modelData({ raw: true });
+  async function modelTextAsync(stamp = false) {
+    const j = modelData({ raw: true, stamp });
     const text = await inWorker('fileText', { j }, rawBuffers(j));
-    return typeof text === 'string' ? text : modelText();
+    return typeof text === 'string' ? text : prettyJson(modelData());   // the details were stamped in j already
   }
   /** 0.11 PERF.24: the autosave's first copy: the text and how each mesh reads back from it (file-text.js fileTextChecked). */
   async function baseTextChecked() {
@@ -158,7 +161,7 @@ export function mountFileSave(ctx) {
     if (!c || c === 'cancel') return false;
     if (c === 'modelcraft-older') {   // 0.11 DC.27: new ids numbered again into the range 0.10 and older read (ids-mc.js olderCopy); not this model's file
       let data;
-      try { data = prettyJson(olderCopy(modelData())); } catch { print(ctx.t('file.older.full')); return false; }
+      try { data = prettyJson(olderCopy(modelData({ stamp: true }))); } catch { print(ctx.t('file.older.full')); return false; }
       const name = base() + ' (0.10).modelcraft';   // i18n-ignore: a file name
       const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
       if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
@@ -167,7 +170,7 @@ export function mountFileSave(ctx) {
     }
     if (c === 'modelcraft') {
       const name = base() + '.modelcraft';
-      const r = await fileHost.save({ target: null, data: modelText(), name, types: MODEL_TYPES });
+      const r = await fileHost.save({ target: null, data: modelText(true), name, types: MODEL_TYPES });
       if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
       if (r.target?.writable) ST.saveTarget = r.target;
       model.dirty = false; ctx.adoc.clean();
@@ -190,7 +193,7 @@ export function mountFileSave(ctx) {
     const name = base() + '.modelcraft';
     // writing the opened file in place: the text comes from the worker pool; a save that may open the browser's dialog keeps
     // the click's activation, so its text is written here first (0.10 PERF.38)
-    const data = ST.saveTarget?.writable ? await modelTextAsync() : modelText();
+    const data = ST.saveTarget?.writable ? await modelTextAsync(true) : modelText(true);
     const r = await fileHost.save({ target: ST.saveTarget, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
     if (r.target?.writable) ST.saveTarget = r.target;

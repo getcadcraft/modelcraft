@@ -120,12 +120,13 @@ export function mountModelShell(mc) {
     /** A new file or another one opened: Suggest drops what it had pending, lessons look again. */
     opened() { if (host.fileOpened) host.fileOpened(tr('mc.shell.opened')); if (window.ccLessons) ccLessons.emit('model', {}); },
     /** The page writes the file object: the sheets and reasons go in (null = the key is not written, so an old file stays as it was). */
-    save(file) {
+    save(file, { stamp = false } = {}) {
       const c = window.ccCalc ? ccCalc.save() : kept.calcs, r = window.ccReasons ? ccReasons.save() : kept.reasons;
       if (c) file.calcs = c;
       if (r) file.reasons = r;
-      // DI.1: the drawing details, with this save's time; a file whose details were never written is left as it was
-      const di = window.ccDocInfo ? (ccDocInfo.state().written ? ccDocInfo.save() : null) : kept.docinfo;
+      // DI.1: the drawing details, with this save's time when it is a Save (stamp); the autosave and other reads of the file take
+      // them as they are, so the save count is the person's saves; a file whose details were never written is left as it was
+      const di = window.ccDocInfo ? (ccDocInfo.state().written ? (stamp ? ccDocInfo.save() : ccDocInfo.info.save()) : null) : kept.docinfo;
       if (di) file.docinfo = di;
       return file;
     },

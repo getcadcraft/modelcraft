@@ -2,7 +2,7 @@
 title: Perkara baharu dalam 0.9 (terdahulu)
 summary: Peringkat cetakan dengan slicer sendiri dan penghantaran melalui USB, Klipper, OctoPrint dan PrusaLink, penghirisan resin dan add-on format fail, add-on aliran bahan, kembar digital dan lantai kilang, fillet NURBS, penebalan dan padanan imbasan, AR di tapak dan sepuluh kaedah lengkok.
 keywords: perkara baharu 0.9, keluaran terdahulu, perkara baharu, nota keluaran, log perubahan, 0.9, peringkat cetakan, cetakan 3d, hantar ke pencetak 3d, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, cetakan resin, goo, sl1, ctb, anycubic, ujian pendedahan, aliran bahan, kembar digital, lantai kilang, plc, konveyor, nurbs, fillet, tebalkan, padanan imbasan, ar, di tapak, kaedah lengkok, unit, perkara baharu, nota keluaran, log perubahan, perubahan, 0.8, 0.8.1, versi, ciri baharu, enjin render, enjin, buka dalam, usd, gltf, unreal, enjin add-on, nurbs, permukaan, loft, sweep, kesinambungan, g0, g1, g2, zebra, step, iges, katakan adegan, adegan, cuaca, waktu siang, musim, pembantu, bahan daripada foto, foto, foto lakaran, hiaskan, hiaskan bilik, condong, potongan condong, pisah, semakan cetakan, masalah, grid sifat, lampu, bahasa, peranti input, baris bar alat, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Ini ialah perkara yang berubah dalam ModelCraft 0.9, berbanding 0.8.1. ModelCraft kini sampai ke pencetak dan lantai kilang: anda boleh meletakkan benda di atas katil cetakan dan menghantarnya tanpa mengeksport, menghiris untuk filamen atau resin, dan menyusun talian pengendalian bahan. Ini ialah CadCraft Studio 0.9 dan lapan aplikasinya; kebanyakan ciri baharu di bawah ialah add-on.

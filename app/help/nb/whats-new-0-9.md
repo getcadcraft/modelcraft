@@ -2,7 +2,7 @@
 title: Nytt i 0.9 (tidligere)
 summary: Utskriftstrinn med vår egen slicer og sending til USB, Klipper, OctoPrint og PrusaLink, harpiksslicing og filtillegg, materialflyt, digital tvilling- og fabrikkgulv-tillegg, NURBS-avrundinger, tykkelsesgivning og skanningstilpasning, AR på stedet og ti buemetoder.
 keywords: hva er nytt 0.9, tidligere utgivelse, hva er nytt, utgivelsesnotater, endringslogg, 0.9, utskriftstrinn, 3D-utskrift, send til 3D-skriver, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, harpiks, harpiksutskrift, goo, sl1, ctb, anycubic, eksponeringstest, materialflyt, digital tvilling, fabrikkgulv, plc, transportbånd, nurbs, avrunding, tykkelse, skanningstilpasning, ar, på stedet, buemetoder, hva er nytt, endringer, 0.8, 0.8.1, versjon, nye funksjoner, rendermotor, motor, åpne i, usd, gltf, unreal, tillegg-motor, nurbs, flater, loft, sveip, kontinuitet, g0, g1, g2, zebra, step, iges, si scenen, scene, vær, tid på døgnet, årstid, assistent, materiale fra et bilde, bilde, skissebilde, møbler, møbler et rom, skrått kutt, del, utskriftskontroll, problemer, egenskapsrutenett, lamper, språk, inndataenheter, verktøylinjerader, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Dette er hva som endret seg i ModelCraft 0.9, sammenlignet med 0.8.1. ModelCraft når nå skriveren og fabrikkgulvet: du kan legge ting på en utskriftsplate og sende dem uten å eksportere, slice for filament eller harpiks, og legge opp en linje for materialhåndtering. Dette er CadCraft Studio 0.9 og dets åtte apper; de fleste av de nye funksjonene nedenfor er tillegg.

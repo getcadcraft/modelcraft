@@ -56,12 +56,36 @@ export function mountPrintCheck(ctx) {
     if (document.getElementById('cc-problems')) { if (window.ccProblems) go(); else document.addEventListener('cc-problems-ready', go, { once: true }); }
   }
   /** The print check on what print3d() would check, pushed to Problems; returns what the dialog needs. */
-  async function checkForPrint() {
+  // FX.641: the check itself runs in the page's worker pool (print-job.js), so a very large model doesn't hold the page: the
+  // progress card keeps moving and Stop works. No pool (or the job fails) = the same check here, as before.
+  const PRINT_JOB = new URL('./print-job.js', import.meta.url).href;
+  const jobPool = async () => (ST.jobPool || (ST.jobPool = import('./compute/runtime.js').then((r) => r.pagePool()).catch(() => null)));
+  async function checkForPrint({ onStage = null, signal = null } = {}) {
     const [P, { printTriangles }, PP] = await Promise.all([import('./print3d.js'), import('./print-mc.js'), import('./printprep.js')]);
     const choice = { path: host.path, sel: host.sel };
+    onStage?.('gather', 0, null);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // paint the card before the gathering holds the page
     const { tris, what } = printTriangles(model, choice);
-    const bed = PP.bedSize(settings.bed);
-    const rep = P.printCheck(P.meshFromTriangles(tris), { bed });
+    const bed = PP.bedSize(settings.bed, settings.bedOwn);
+    const mesh = P.meshFromTriangles(tris);
+    const n = mesh.indices.length / 3;
+    let rep = null;
+    const pool = n ? await jobPool() : null;
+    if (pool) {
+      onStage?.('weld', 0, n, true);
+      try {
+        rep = await pool.run(PRINT_JOB, 'printCheckJob', { positions: mesh.positions, indices: mesh.indices, colors: mesh.colors, bed },
+          { priority: 5, signal, onProgress: (f, stage) => onStage?.(stage || 'cross', f, n, true) });
+      } catch (e) {
+        if (e?.code === 'cancelled' || signal?.aborted) throw Object.assign(new Error('cancelled'), { code: 'cancelled' });
+        console.warn('print check in a worker failed, checking here', e);
+      }
+    }
+    if (!rep) {
+      onStage?.('cross', 0, n, false);   // here, the page is held until it ends: the card stays, Stop can't work
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      rep = P.printCheck(mesh, { bed });
+    }
     if (ST.printSrc) { const r = printProblems(rep, { t: ctx.t, bed }); ST.printAnchors = r.anchors; ST.printRep = rep; ST.printChoice = choice; ST.printAt = model.version; ST.printSrc.set(r.problems); }
     return { P, PP, choice, what, bed, rep };
   }
@@ -77,10 +101,48 @@ export function mountPrintCheck(ctx) {
     ST.beginner ??= (await import('./beginner-mc.js')).mountBeginner({ model, host, t: ctx.t, print, setTool, afterHistory, clickAct: act });
     await ST.beginner.run(b.dataset.beginner);
   }));
+  // FX.641 (owner 2026-11-28): while the check runs, every button that starts it (File menu item, ribbon button) says
+  // "Checking…" and is off, so a second press can't start a second check
+  let checking = false;
+  function setChecking(on) {
+    for (const b of document.querySelectorAll('[data-export="print3d"], [data-cmd="export.print3d"]')) {
+      const lab = b.matches('[data-cmd]') ? b.querySelector('span') : b;
+      if (!lab) continue;
+      if (on) {
+        if (b.dataset.idleLabel != null) continue;
+        b.dataset.idleLabel = lab.textContent; b.dataset.idleOff = b.disabled ? '1' : '';
+        lab.textContent = ctx.t('app.print3d.busy'); b.disabled = true; b.setAttribute('aria-busy', 'true');
+      } else if (b.dataset.idleLabel != null) {
+        lab.textContent = b.dataset.idleLabel; b.disabled = b.dataset.idleOff === '1'; b.removeAttribute('aria-busy');
+        delete b.dataset.idleLabel; delete b.dataset.idleOff;
+      }
+    }
+  }
+  /**
+   * FX.641 (owner 2026-11-28: "we should have a visual indicator that it is processing"), on the shell's busy card since FX.647
+   * (app-busy.js, the same card add-ons get as api.ui.busy): the ring, what it is doing, the triangle count, a bar from the
+   * worker's progress, the time so far, and Stop. It opens at once (delayMs 0): the check is the person's own long action.
+   */
   async function print3d() {
-    print(ctx.t('app.print3d.checking'));
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-    const { P, PP, choice, what, bed, rep } = await checkForPrint();
+    if (checking) return;
+    checking = true; setChecking(true);
+    const fmt = (v) => v.toLocaleString(i18n.locale() === 'en-XA' ? 'en' : i18n.locale());
+    let res;
+    try {
+      print(ctx.t('app.print3d.checking'));
+      const { busy } = await import('./app-busy.js');
+      res = await busy({ title: ctx.t('app.print3d.busy.h'), delayMs: 0 }, (job) => checkForPrint({ signal: job.signal, onStage: (stage, f, n, canStop) => {
+        job.stage(ctx.t('app.print3d.stage.' + stage));
+        if (n != null) job.count(ctx.t('app.print3d.busy.tris', { n, count: fmt(n) }));
+        if (canStop !== undefined) job.canStop(canStop);
+        job.progress(stage === 'gather' ? null : f);
+      } }));
+    } catch (e) {
+      if (e?.code !== 'cancelled') throw e;
+      print(ctx.t('app.print3d.stopped'));
+      return;
+    } finally { checking = false; setChecking(false); }
+    const { P, PP, choice, what, bed, rep } = res;
     const plain = PP.plainReport(rep);
     const parts = plain.fix ? PP.partsToFix(model, choice, rep) : [];
     if (rep.ok) ST.printReady = model.version;
@@ -116,10 +178,18 @@ export function mountPrintCheck(ctx) {
       facts,
       plain.fix && !parts.length && plain.verdict !== 'empty' ? el('p', { className: 'mc-note' }, ctx.t('app.print3d.fixhint')) : null,
       rep.triangles ? el('p', { className: 'mc-prep-tools', dataset: { prepTools: '' } }, el('span', {}, ctx.t('app.ptool.lead')), ...['supports', 'walls', 'hollow', 'repair', 'split'].map((k) => el('button', { type: 'button', className: 'mc-linkbtn', dataset: { key: 'tool:' + k } }, ctx.t(k === 'split' ? 'sx.split.open' : 'app.ptool.' + k + '.open')))) : null);   // 0.7 LC.21 print-07; 'split' 0.8 SU.929 sx-split
+    // FX.641: save the report: a text file, or the browser's print window (Save as PDF there). Neither button closes the dialog.
+    if (plain.verdict !== 'empty') {
+      const when = new Date().toLocaleString(i18n.locale() === 'en-XA' ? 'en' : i18n.locale(), { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });   // dateStyle can't take a time zone name
+      const head = [ctx.t('app.print3d.title'), ctx.t('app.print3d.report.file', { name: base() }), ctx.t('app.print3d.report.when', { when })];
+      body.append(el('p', { className: 'mc-print-save', dataset: { printSave: '' } }, el('span', {}, ctx.t('app.print3d.save.lead')),
+        el('button', { type: 'button', className: 'mc-linkbtn', dataset: { printSaveAs: 'txt' }, onclick: () => saveReportText(body, head) }, ctx.t('app.print3d.save.txt')),
+        el('button', { type: 'button', className: 'mc-linkbtn', dataset: { printSaveAs: 'pdf' }, onclick: () => printReport(body, head) }, ctx.t('app.print3d.save.pdf'))));
+    }
     print(plain.verdict === 'fix' ? ctx.t('app.prep.verdict.fix', { n: plain.fix }) : ctx.t(rep.ok ? 'app.print3d.ready' : 'app.print3d.notready'));
     const buttons = !rep.triangles ? [['cancel', ctx.t('app.btn.close'), 'btn-plot']]
       : [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ...(fixable ? [['fix', ctx.t('app.prep.fixall'), 'btn-line']] : []), ['stl', ctx.t('app.print3d.stl'), 'btn-line'], ['3mf', ctx.t('app.print3d.3mf'), rep.ok ? 'btn-plot' : 'btn-line']];
-    const key = await ask({ title: ctx.t('app.print3d.title'), body, buttons });
+    const key = await ask({ title: ctx.t('app.print3d.title'), body, buttons, cls: 'mc-dialog-print' });
     if (key.startsWith('tool:')) { await openPrintTool(key.slice(5)); return; }   // 0.7 LC.21 print-07
     if (key.startsWith('show:')) {
       // open the part and select what is wrong in it, as Entity info's Show problems does
@@ -144,6 +214,60 @@ export function mountPrintCheck(ctx) {
     if (key === 'stl') download(P.stlBinary(rep.mesh, 'ModelCraft ' + base()), file, 'model/stl');   // i18n-ignore: the STL header
     else download(P.threeMF(rep.mesh, { name: base(), app: 'ModelCraft' }), file, 'model/3mf');   // i18n-ignore: an app name in the file
     print(ctx.t('app.print3d.done', { file, n: rep.mesh.indices.length / 3 }));
+  }
+
+  /** The report as it reads in the dialog, without its buttons (Show, the print tools, the save line). */
+  function reportCopy(body) {
+    const c = body.cloneNode(true);
+    c.querySelectorAll('[data-prep-tools], [data-print-save], button').forEach((n) => n.remove());
+    return c;
+  }
+  /** FX.641: the report as plain text, the same words and order as the dialog. */
+  function reportText(body, head) {
+    const out = [...head, ''];
+    for (const n of reportCopy(body).children) {
+      if (n.tagName === 'UL') {
+        for (const li of n.children) {
+          const parts = li.matches('.mc-prep-row') ? [...li.children].map((s) => (s.matches('.mc-prep-todo') ? '✓ ' : '') + s.textContent.trim()) : [li.textContent.replace(/\s+/g, ' ').trim()];
+          out.push('- ' + parts[0], ...parts.slice(1).map((s) => '  ' + s));
+        }
+        out.push('');
+      } else if (n.textContent.trim()) out.push(n.textContent.trim(), ...(n.tagName === 'H3' ? [] : ['']));
+    }
+    return out.join('\r\n').replace(/(\r\n){3,}/g, '\r\n\r\n').trim() + '\r\n';
+  }
+  function saveReportText(body, head) {
+    const file = base() + '-print-check.txt';
+    download(new Blob(['﻿' + reportText(body, head)], { type: 'text/plain;charset=utf-8' }), file, 'text/plain');
+    print(ctx.t('app.print3d.save.done', { file }));
+  }
+  /** FX.641: the report in the browser's print window, where "Save as PDF" makes the PDF (any language the browser can show). */
+  function printReport(body, head) {
+    const f = document.createElement('iframe');
+    f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.append(f);
+    const d = f.contentDocument;
+    d.open();
+    d.write('<!doctype html><html><head><meta charset="utf-8"><title></title><style>'
+      + 'body{font:10.5pt/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111;margin:18mm}'
+      + 'h1{font-size:15pt;margin:0 0 4pt}.meta{color:#555;margin:0 0 12pt}h3{font-size:11pt;margin:12pt 0 4pt}'
+      + 'ul{padding-left:14pt;margin:0 0 8pt}li{margin-bottom:5pt}p{margin:0 0 8pt}'
+      + '.mc-prep-row>span{display:block}.mc-prep-what{font-weight:600}.mc-prep-why,.mc-prep-todo,.mc-print-facts{color:#444}'
+      + '.mc-prep-todo::before{content:"\\2713\\00a0";color:#1a7f37}.mc-print-verdict{font-weight:700;font-size:12pt}'
+      + '.mc-print-verdict[data-print-ok="1"]{color:#1a7f37}.mc-print-verdict[data-print-ok="0"],.mc-print-problems .mc-prep-what{color:#b42318}'
+      + '</style></head><body></body></html>');
+    d.close();
+    d.documentElement.lang = document.documentElement.lang || 'en';
+    d.title = head[0] + ' — ' + base();
+    const h1 = d.createElement('h1'); h1.textContent = head[0];
+    const meta = d.createElement('p'); meta.className = 'meta'; meta.append(head[1], d.createElement('br'), head[2]);
+    d.body.append(h1, meta, d.importNode(reportCopy(body), true));
+    const done = () => setTimeout(() => f.remove(), 500);
+    f.contentWindow.addEventListener('afterprint', done, { once: true });
+    setTimeout(() => f.isConnected && f.remove(), 10 * 60 * 1000);   // a browser that never says afterprint
+    f.contentWindow.focus();
+    f.contentWindow.print();
   }
 
   return { openPrintTool, print3d };

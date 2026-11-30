@@ -2,7 +2,7 @@
 title: Wat is nuut in 0.9 (vroeër)
 summary: Druk-fase met ons eie snyer en stuur na USB, Klipper, OctoPrint en PrusaLink, harssnyding en lêerbyvoegings, materiaalvloei, digitale tweeling- en fabriekvloerbyvoegings, NURBS-verrondings, verdikking en skanderingspassing, AR op die terrein en tien boogmetodes.
 keywords: wat is nuut 0.9, vroeër vrystelling, wat is nuut, release notes, veranderinglys, 0.9, druk-fase, 3d-druk, stuur na 3D-drukker, snyer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, hars, harsdruk, goo, sl1, ctb, anycubic, blootstellingstoets, materiaalvloei, digitale tweeling, fabriekvloer, plc, transportband, nurbs, verronding, verdik, skanderingspassing, ar, op terrein, boogmetodes, eenhede, veranderinge, 0.8, 0.8.1, weergawe, nuwe kenmerke, weergee-enjin, enjin, oopmaak in, usd, gltf, unreal, byvoegingenjin, nurbs, oppervlaktes, loft, sweep, kontinuïteit, g0, g1, g2, zebra, step, iges, sê die toneel, toneel, weer, tyd van die dag, seisoen, assistent, materiaal uit 'n foto, foto, skets-foto, meubileer, meubileer 'n vertrek, skuins, skuins snit, verdeel, drukkontrole, probleme, eienskapsrooster, lampe, tale, invoertoestelle, nutsbalkrye, dwg, lewendig
-from: 2717d1b1
+from: eded22db
 ---
 
 Dit is wat in ModelCraft 0.9 verander het, vergeleke met 0.8.1. ModelCraft bereik nou die drukker en die fabrieksvloer: jy kan dinge op 'n druk-bed plaas en dit stuur sonder om uit te voer, sny vir filament of hars, en 'n materiaalhanteringslyn uitlê. Dit is CadCraft Studio 0.9 en sy agt toepassings; die meeste nuwe kenmerke hieronder is byvoegings.

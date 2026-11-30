@@ -77,6 +77,7 @@ import './ws-uv.js';   // 0.7 MD.5: the UV workspace (registers itself)
 import './mesh/curve-tool.js';   // 0.7 MD.6: the curve edit tool (registers itself)
 import './mesh/sculpt-tool.js';   // 0.7 MD.7: the sculpt tool (registers itself)
 import './ws-sculpt.js';   // 0.7 MD.7: the Sculpt workspace (registers itself)
+import './loopcut-tool.js';   // DC.118: the Loop cut tool of the push/pull modeler (registers itself)
 import { materials as fileMaterials, attachShading, makeMaterialFromPhoto } from './ws-shading.js';   // 0.7 MT.1: the Shading workspace (registers itself) and the file's node materials
 import { toMesh as curveToMesh } from './ws-curve.js';   // 0.7 MD.6: the Curve workspace (registers itself)
 import './ws-render.js';   // 0.7 RN.11: the Render workspace (registers itself)
@@ -105,6 +106,8 @@ import { mountViewMenu } from './view-menu-ui.js';
 import { mountActions } from './actions-ui.js';
 import { mountContextMenu } from './context-menu-ui.js';
 import { mountPointer } from './pointer-ui.js';
+import { mountCursor } from './cursor-mc.js';
+import { installTouchCrosshair } from './touch-crosshair-ui.js';
 import { mountPaintLights } from './paint-lights-ui.js';
 const { t } = i18n;
 /** The display unit in words, lower case ("feet and inches", "millimeters"). */
@@ -223,6 +226,7 @@ function init(root) {
       for (const b of tearAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === name));
       ui.over.classList.toggle('is-select', name === 'select' || name === 'erase');
       ui.over.classList.toggle('is-orbit', name === 'orbit' || name === 'pan');
+      ST.xhair?.refresh();
     },
     overlay(o) { host.overlayState = o; view.invalidate(); },
     tip(t) { ui.tip.textContent = t || ''; },
@@ -251,10 +255,26 @@ function init(root) {
       scheduleInfo(); view.invalidate();
     },
   };
-  const view = new View3D(ui.gl, ui.over, {
+  let view;
+  try { view = new View3D(ui.gl, ui.over, {
     model, cam,
     ui: () => ({ path: host.path, sel: host.sel, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden }),
-  });
+  }); } catch (e) {
+    // 2026-11-29 (DOME.36, FX.536 for BimCraft): a browser with WebGL turned off or blocked made three.js throw its own raw line and left a dead page. Say what it means,
+    // in the stage and on the status line, with the link to the help topic that explains it; any other error is thrown as before.
+    if (!/WebGL/i.test(String((e && e.message) || e))) throw e;
+    const note = document.createElement('div');
+    note.setAttribute('role', 'alert'); note.setAttribute('data-nowebgl', '');
+    note.style.cssText = 'position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:5;max-width:min(32rem,calc(100% - 2rem));padding:1rem 1.25rem;background:var(--paper,#fff);color:var(--ink,#1b1b1b);border:2px solid var(--layer-red,#b3261e);border-radius:6px;font-size:1rem;line-height:1.45';
+    const a = document.createElement('a');
+    a.href = '/tutorials/modelcraft/3d-view-will-not-start'; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('data-status-help', '3d-view-will-not-start');
+    a.textContent = t('view3d.nowebgl.help');
+    a.addEventListener('click', (ev) => { const h = window.cadcraftHelp; if (h && typeof h.open === 'function') { ev.preventDefault(); h.open('3d-view-will-not-start'); } });
+    note.append(t('view3d.nowebgl'), ' ', a);
+    ui.stage.append(note);
+    ui.msg.textContent = t('view3d.nowebgl');
+    return;
+  }
   if (/[?&]import=page(&|$)/.test(location.search)) view.slices = false;   // 0.11 PERF.7: ?import=page = the import as before it (tests' "before")
   const tools = new Tools(host);
   // 0.8 round 3: things drawn over the view that follow the camera (Problems markers, the Surfaces panel's zebra) run after each draw
@@ -303,7 +323,8 @@ function init(root) {
     render: async () => { const { mcScene } = await import('./render-mc.js'); return { scene: (s) => mcScene(model, cam, view.style, s), viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft' }; } });
 
   // ---- settings (Settings › ModelCraft; per viewer conveniences only) ----
-  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', bed: '', orbitAt: 'cursor', orbitSpeed: 1, panSpeed: 1 };
+  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSpeed: 1, panSpeed: 1 };
+  const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
   const settings = (() => {
     const out = { ...SET_DEFAULTS };
@@ -315,7 +336,9 @@ function init(root) {
       if (typeof v.snap === 'boolean') out.snap = v.snap;
       if (typeof v.collide === 'boolean') out.collide = v.collide;
       if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
-      if (['', '180', '220', '256', '300'].includes(v.bed)) out.bed = v.bed;   // 0.6 LC.21: printprep.js BEDS
+      if (['small', 'medium', 'large', 'full'].includes(v.cursor)) out.cursor = v.cursor;
+      if (['', '180', '220', '256', '300', 'custom'].includes(v.bed)) out.bed = v.bed;   // 0.6 LC.21: printprep.js BEDS; custom = bedOwn
+      if (okBedOwn(v.bedOwn)) out.bedOwn = v.bedOwn;
       if (v.orbitAt === 'cursor' || v.orbitAt === 'centre') out.orbitAt = v.orbitAt;
       if (SPEED(v.orbitSpeed)) out.orbitSpeed = v.orbitSpeed;
       if (SPEED(v.panSpeed)) out.panSpeed = v.panSpeed;
@@ -347,7 +370,14 @@ function init(root) {
       if (sn) sn.checked = settings.snap;
       if (co) co.checked = settings.collide;
       settingsDlg.querySelectorAll('input[name="mcCorner"]').forEach((r) => { r.checked = r.value === settings.corner; });
+      settingsDlg.querySelectorAll('input[name="mcCursor"]').forEach((r) => { r.checked = r.value === settings.cursor; });
       settingsDlg.querySelectorAll('input[name="mcBed"]').forEach((r) => { r.checked = r.value === settings.bed; });
+      const own = settingsDlg.querySelector('[data-mc-bed-own]');
+      if (own) {
+        own.hidden = settings.bed !== 'custom';
+        own.querySelectorAll('input').forEach((f, i) => { f.value = settings.bedOwn ? String(settings.bedOwn[i]) : ''; f.removeAttribute('aria-invalid'); });
+        settingsDlg.querySelector('[data-mc-bed-bad]').hidden = true;
+      }
       const oa = settingsDlg.querySelector('input[name="mcOrbitAt"]');
       if (oa) oa.checked = settings.orbitAt === 'cursor';
       for (const [n, k] of [['mcOrbitSpeed', 'orbitSpeed'], ['mcPanSpeed', 'panSpeed']]) {
@@ -377,7 +407,20 @@ function init(root) {
       else if (t.name === 'mcSnap') setSetting('snap', t.checked);
       else if (t.name === 'mcCollide') setSetting('collide', t.checked);
       else if (t.name === 'mcCorner') setSetting('corner', t.value);
-      else if (t.name === 'mcBed') setSetting('bed', t.value);
+      else if (t.name === 'mcCursor') { setSetting('cursor', t.value); ST.xhair?.refresh(); }
+      else if (t.name === 'mcBed') {
+        // Enter your own starts from the size that was chosen, so the check never runs on empty fields
+        if (t.value === 'custom' && !settings.bedOwn) settings.bedOwn = { 180: [180, 180, 180], 256: [256, 256, 256], 300: [300, 300, 400] }[settings.bed] || [220, 220, 250];
+        setSetting('bed', t.value);
+      }
+      else if (t.name === 'mcBedOwn') {
+        const fields = [...settingsDlg.querySelectorAll('input[name="mcBedOwn"]')], size = fields.map((f) => Number(f.value));
+        if (okBedOwn(size)) setSetting('bedOwn', size);
+        else {   // keep the last good size and what was typed, and say what is wrong
+          fields.forEach((f, i) => f.setAttribute('aria-invalid', String(!okBedOwn([size[i], 10, 10]))));
+          settingsDlg.querySelector('[data-mc-bed-bad]').hidden = false;
+        }
+      }
       else if (t.name === 'mcOrbitAt') setSetting('orbitAt', t.checked ? 'cursor' : 'centre');
     });
     // 0.7.1: the orbit and pan speed sliders act while they move
@@ -511,7 +554,7 @@ function init(root) {
 
 
 
-  const { hideHint, cursorEv, cancelStep, arrowStep } = mountPointer({
+  const { hideHint, cursorEv, cancelStep, arrowStep, markTouch } = mountPointer({
     ST, ui, cam, host, view, tools, settings, blender, toggle, print, setTool, unhideEverything, eraseSelection, closeMenus, scheduleInfo, focusView, root,
     get openCtxMenu() { return openCtxMenu; },
     get act() { return act; },
@@ -530,6 +573,15 @@ function init(root) {
     get t() { return t; },
   });
 
+  // ---- the crosshair and pick box (cursor-mc.js), and the offset crosshair for fingers (touch-crosshair-ui.js) ----
+  ST.xhair = mountCursor({ over: ui.over, tools, settings, cameraDragging: () => !!ST.camDrag });
+  host.pickRadius = () => ST.xhair.spec().pick;
+  installTouchCrosshair({
+    root, over: ui.over, el, t, status: print, settingsDlg, onTouch: markTouch,
+    view: { panBy: (dx, dy) => { cam.pan(dx, dy); view.invalidate(); }, zoomAt: (x, y, f) => { cam.zoomAt(1 / f, x, y); view.invalidate(); } },
+    toggles: { prepend: (b) => root.querySelector('[data-mc-toggle="snap"]')?.before(b) },
+    onEnter: () => { if (!tools.tool.finish?.()) tools.escape(); view.invalidate(); },
+  });
 
 
   const { openCtxMenu, sayLock, finishTransform, syncTool, toolbarEl, wsSelect, placeMesh, curveObjectFrom, curveCtx, groupModCtx, modCtx } = mountContextMenu({
@@ -852,6 +904,13 @@ function init(root) {
         if (was) { ST.tagsDrawn = ''; afterHistory(); }
         return was;
       },
+      // 0.12 DOME.13: hide / show an add-on's own groups (or the sub-group of one `in` name) through ModelCraft's own hide: the Outliner's eye icons stay true
+      setVisible(owner, ids, visible, opts = {}) {
+        const AB = addonBodiesLoaded; if (!AB) return 0;
+        const n = AB.setVisible(model, { ownerName: opts.ownerName, ids, visible: !!visible, label: opts.label || ctxLabel(visible) });
+        ST.tagsDrawn = ''; afterHistory();
+        return n;
+      },
       bodies: (owner) => { const AB = addonBodiesLoaded; return AB ? AB.listBodies(model, owner, window.ccAddons?.list?.().find((a) => (a.manifest && a.manifest.id) === owner)?.manifest?.name) : []; },
       async rooms() {
         const s = host.sel.length === 1 && host.sel[0].t === 'f' ? host.sel[0] : null;
@@ -863,6 +922,7 @@ function init(root) {
       },
     };
     let addonBodiesLoaded = null;
+    const ctxLabel = (visible) => t(visible ? 'app.undo.unhide' : 'app.undo.hide');
     import('./addon-bodies-mc.js').then((m) => { addonBodiesLoaded = m; }).catch(() => {});
   }
   const skipped = (rep) => {
@@ -884,9 +944,9 @@ function init(root) {
 
   // ---- dialogs ----
   function focusView() { if (document.activeElement === ui.over) ui.over.blur(); ui.over.focus({ preventScroll: true }); }
-  function ask({ title, text, body, buttons }) {
+  function ask({ title, text, body, buttons, cls }) {   // cls: an extra class for the dialog (FX.641: the print check's wide, scrolling one)
     return new Promise((done) => {
-      const dlg = el('dialog', { className: 'mc-dialog', 'aria-labelledby': 'mc-ask-h' },
+      const dlg = el('dialog', { className: 'mc-dialog' + (cls ? ' ' + cls : ''), 'aria-labelledby': 'mc-ask-h' },
         el('div', { className: 'mc-dialog-head' }, el('h2', { className: 'mc-h', id: 'mc-ask-h' }, title)),
         body ? el('div', { className: 'mc-dialog-text' }, body) : el('p', { className: 'mc-dialog-text' }, text),
         el('div', { className: 'mc-dialog-foot' }, ...buttons.map(([key, label, cls]) => el('button', { type: 'button', className: cls + ' btn-sm-cc', dataset: { key } }, label))));

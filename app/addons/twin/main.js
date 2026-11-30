@@ -18,6 +18,20 @@ import { makePlayer } from '../../flow/playback.js';
 import * as ANIM from '../../render/anim.js';
 import { videoSupport, createVideoSink } from '../../render/video.js';
 
+/** Column-major 4x4: A · B, and the inverse of a placement (null when it has none). */
+const mul4 = (A, B) => { const o = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += A[k * 4 + r] * B[c * 4 + k]; return o; };
+function inv4(m) {
+  const a = Array.from(m), n = 4, I = [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => (r === c ? 1 : 0))), A = [0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => a[c * 4 + r]));
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (!(Math.abs(A[p][c]) > 1e-12)) return null;
+    [A[c], A[p]] = [A[p], A[c]]; [I[c], I[p]] = [I[p], I[c]];
+    const d = A[c][c]; for (let k = 0; k < n; k++) { A[c][k] /= d; I[c][k] /= d; }
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c]; if (f) for (let k = 0; k < n; k++) { A[r][k] -= f * A[c][k]; I[r][k] -= f * I[c][k]; } }
+  }
+  const o = new Array(16); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) o[c * 4 + r] = I[r][c]; return o;
+}
+
 export function activate(api) {
   const id = (api.addon && api.addon.id) || 'twin';
   const docApi = typeof window.ccDocData === 'function' ? window.ccDocData(id) : null;
@@ -47,8 +61,35 @@ export function activate(api) {
     for (const name of ['flow-layout', 'flow-playback']) { const g = s.getObjectByName(name); if (g) g.visible = !hide; }
     mc().view.invalidate();
   };
+  // TW.13: a joint moves the model's own part in the view through ModelCraft's display hook (view3d.js setDisplayMatrix: display only, never saved, not in
+  // undo), in place of the library's moving copy; the part goes home when the joint is home, the run is dropped, the show is switched off or the add-on goes.
+  // The parts a joint carries (behaviour.carries) come in the same list, already moved along (lib/twin jobs.js carriedPoses).
+  const moved = new Set();   // definition ids this add-on has given a display matrix
+  const canMove = () => typeof mc()?.view?.setDisplayMatrix === 'function';
+  const sendHome = () => { const v = mc()?.view; if (v && typeof v.setDisplayMatrix === 'function') for (const d of moved) v.setDisplayMatrix(d, null); moved.clear(); };
+  const movePart = (poses) => {
+    const v = mc()?.view, want = new Map();
+    for (const p of poses || []) {
+      if (p.moved === false || (p.moved === undefined && !(Math.abs(p.value - p.home) > 1e-9))) continue;   // at rest (a carried part too: TW.13 carriedPoses)
+      const part = partList().find((q) => q.key === p.part), inv = part && inv4(part.M);
+      if (inv) want.set(p.part, mul4(inv, p.matrix));   // the joint's motion in the part's own frame: M⁻¹ · (M · J)
+    }
+    for (const d of [...moved]) if (!want.has(d)) { v.setDisplayMatrix(d, null); moved.delete(d); }
+    for (const [d, J] of want) if (v.setDisplayMatrix(d, J)) moved.add(d);
+  };
   const view = {
-    make: () => { const v = mc()?.view; return v && v.scene ? new TwinView(THREE, v.scene, () => v.invalidate()) : null; },
+    make: () => {
+      const v = mc()?.view; if (!v || !v.scene) return null;
+      const tv = new TwinView(THREE, v.scene, () => v.invalidate());
+      if (canMove()) {
+        const { drawFrame, dispose } = tv;
+        tv.drawJoints = (poses) => movePart(poses);
+        tv.drawFrame = function (frame, ...rest) { if (!frame) sendHome(); return drawFrame.call(this, frame, ...rest); };
+        tv.clearFrame = function () { sendHome(); return TwinView.prototype.clearFrame.call(this); };
+        tv.dispose = function () { sendHome(); return dispose.call(this); };
+      }
+      return tv;
+    },
     hideFlow, redraw: () => { const v = mc()?.view; if (v && typeof v.draw === 'function') v.draw(); }, canvas: () => mc()?.ui?.gl || null,
   };
   const model = api.model && typeof api.model.addBodies === 'function' ? {
@@ -150,5 +191,5 @@ export function activate(api) {
     const s = sig(); if (s !== seen) { const first = seen === ''; seen = s; if (!first) for (const f of listeners) f(); } }, 1000);
   seen = sig();
   window.ccTwin = { ui: () => ui, host, hitRay };
-  api.onDeactivate(() => { stopPick(); clearInterval(watch); if (ui) ui.destroy(); ui = null; hideFlow(false); style.remove(); delete window.ccTwin; });
+  api.onDeactivate(() => { stopPick(); sendHome(); clearInterval(watch); if (ui) ui.destroy(); ui = null; hideFlow(false); style.remove(); delete window.ccTwin; });
 }

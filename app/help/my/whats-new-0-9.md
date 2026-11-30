@@ -2,7 +2,7 @@
 title: 0.9 တွင် အသစ်ရှိသမျှ (ယခင်)
 summary: ကိုယ်ပိုင် slicer နှင့် USB၊ Klipper၊ OctoPrint နှင့် PrusaLink သို့ ပို့ခြင်းပါသော Print stage၊ filament နှင့် resin slicing နှင့် ဖိုင် ထပ်ဆောင်းများ၊ material flow၊ digital twin နှင့် factory floor ထပ်ဆောင်းများ၊ NURBS fillet၊ thickening နှင့် scan ကိုက်ညီမှု၊ AR on site နှင့် arc နည်းလမ်း ဆယ်ခု။
 keywords: 0.9 အသစ်ရှိသမျှ, ယခင် ဗားရှင်း, အသစ်ရှိသမျှ, what's new, release notes, changelog, 0.9, print stage, 3d print, ပရင့်ထုတ်စက်သို့ ပို့ရန်, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, resin printing, goo, sl1, ctb, anycubic, exposure test, material flow, digital twin, factory floor, plc, conveyor, nurbs, fillet, thicken, scan fit, ar, on site, arc နည်းလမ်းများ, units, changes, 0.8, 0.8.1, version, new features, render engine, engine, open in, usd, gltf, unreal, add-on engine, surfaces, loft, sweep, continuity, g0, g1, g2, zebra, step, iges, say the scene, scene, weather, time of day, season, assistant, material from a photo, photo, sketch photo, furnish, furnish a room, slant, slanted cut, split, print check, problems, property grid, lamps, languages, input devices, toolbar rows, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 ModelCraft 0.9 တွင် ပြောင်းလဲချက်များကို 0.8.1 နှင့် နှိုင်းယှဉ်ဖော်ပြထားပါသည်။ ModelCraft သည် ယခု ပရင့်ထုတ်စက်နှင့် စက်ရုံ ကြမ်းပြင်ထိ ရောက်ရှိပါပြီ။ ပို့ခြင်းမပြုဘဲ ပရင့်ခုံပေါ်တွင် အရာများ ထားပြီး ပို့နိုင်ပါသည်၊ filament သို့မဟုတ် resin အတွက် slice ပြုလုပ်နိုင်ပြီး ပစ္စည်းကိုင်တွယ်ရေး လိုင်းကို ဒီဇိုင်းဆွဲနိုင်ပါသည်။ ၎င်းသည် CadCraft Studio 0.9 နှင့် ၎င်း၏ app ရှစ်ခု ဖြစ်ပြီး အောက်ပါ အသစ်အများစုသည် ထပ်ဆောင်းများ ဖြစ်ပါသည်။

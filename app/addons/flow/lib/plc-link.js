@@ -5,7 +5,8 @@
  * Modbus TCP frame a PLC sends until the page answers it; this module polls for the frames, gives each to plc.js `handle` and hands the answer back.
  * The socket, the port and the "this computer only" rule are Studio's; the page never opens a port itself.
  *
- *   the shell bridge object `cadcraftDesktop.plc` = { start(port) → { port }, poll() → [{ id, bytes }], respond(id, bytes | null), stop() }      (bridge.js, plc.rs)
+ *   the shell bridge object `cadcraftDesktop.plc` = { start(port, framing 'modbus' | 'tpkt') → { port, framing }, poll() → [{ id, bytes }], respond(id, bytes | null), stop() }      (bridge.js, plc.rs)
+ *   (a Studio from before 0.12 TW.14 takes start(port) only, frames Modbus and answers { port }: startLink refuses S7 there with code studio_too_old)
  *   const link = await startLink({ desk, plc, port, every = 20, driver })  → { port, stop(), stats() }       throws { code } when Studio refuses (port in use …)
  *
  * The protocol is a data choice (0.9 TW.11/TW.14): DRIVERS is the table. A second protocol is a new row (and its codec file + the matching Rust framing in plc.rs),
@@ -16,7 +17,7 @@
  *  reads/writes: what the plant side can answer; spec: the public document each field is encoded from; status: built | planned (a planned row has no codec and driverFor refuses it). */
 export const DRIVERS = {
   'modbus-tcp': {
-    id: 'modbus-tcp', name: 'Modbus TCP', status: 'built', port: 5020, devicePort: 502,
+    id: 'modbus-tcp', name: 'Modbus TCP', status: 'built', port: 5020, devicePort: 502, framing: 'modbus',
     address: { syntax: 'table + 0-based number', tables: ['coil', 'discrete', 'holding', 'input'], example: 'holding 12', note: 'PLC tools often show +1 or +10001/+30001/+40001; the wire address is 0-based' },
     reads: ['bits (FC 01, 02)', '16-bit words (FC 03, 04)'], writes: ['one or many coils (FC 05, 15)', 'one or many holding registers (FC 06, 16)'],
     functionCodes: [1, 2, 3, 4, 5, 6, 15, 16],
@@ -24,10 +25,12 @@ export const DRIVERS = {
     codec: 'modbus.js', plant: 'plc.js',
   },
   's7': {
-    id: 's7', name: 'Siemens S7', status: 'planned', port: 1102, devicePort: 102,
-    address: { syntax: 'area + DB number + byte.bit', tables: [], example: 'DB1.DBX0.0' }, reads: [], writes: [], functionCodes: [],
-    spec: 'none usable yet: see docs/0.9-sessions/twin-plc-09.md (no public, permitted specification of the S7comm layer found)',
-    codec: null, plant: null,
+    id: 's7', name: 'Siemens S7', status: 'built', port: 1102, devicePort: 102, framing: 'tpkt',
+    address: { syntax: 'area + byte.bit, or DB number + word', tables: ['I', 'Q', 'DB1'], example: 'Q0.0, DB1.DBW4', note: 'the model answers as a partner station (PUT/GET); a PLC calls port 102, so forward 102 to the Studio port' },
+    reads: ['bits and bytes of I and Q, words of DB1 (BOOL, BYTE, CHAR, WORD, INT, DWORD, DINT, REAL)'], writes: ['bits or bytes of Q (the gate commands)'],
+    functionCodes: [0xf0, 0x04, 0x05],
+    spec: 'Apache PLC4X s7.mspec (Apache-2.0), apache/plc4x commit 32b77c96fe6984d1982bd556a5ac481493fdcf73: TPKT, COTP, S7 setup communication, read var, write var',
+    codec: 's7.js', plant: 'plc.js',
   },
 };
 
@@ -45,7 +48,12 @@ export async function startLink({ desk, plc, port, driver = 'modbus-tcp', every 
   const drv = driverFor(driver);
   if (port === undefined) port = drv.port;
   if (!desk || !desk.plc || typeof desk.plc.start !== 'function') throw Object.assign(new Error('no PLC link in this window'), { code: 'no_link' });
-  const started = await desk.plc.start(Math.round(port));
+  const started = await desk.plc.start(Math.round(port), drv.framing);
+  // a Studio from before TW.14 frames everything as Modbus and does not say which framing it used: S7 frames would be cut as bad Modbus
+  if (drv.framing !== 'modbus' && !(started && started.framing === drv.framing)) {
+    try { await desk.plc.stop(); } catch { /* closed */ }
+    throw Object.assign(new Error(`this Studio cannot frame ${drv.name} yet; update Studio`), { code: 'studio_too_old' });
+  }
   const stats = { frames: 0, answered: 0, ignored: 0, errors: 0 };
   let busy = false, stopped = false;
   const pump = async () => {

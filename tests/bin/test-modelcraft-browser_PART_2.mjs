@@ -60,6 +60,10 @@ async function signedInContext(opts) {
 let ctx;
 try {
   ctx = await signedInContext({ viewport: { width: 1400, height: 900 }, locale: 'en-US' });
+  // pretest-12: the first-model tour starts by itself on a fresh profile (guide-ui.js: modelcraft.tour unset) and prints its "Next: …" step into the
+  // status bar after a model change, over the message DC.64 reads ("Scene 1: camera locked" → "Next: Make it one object." 0.5 s later). Not what these
+  // checks are about: the tour's own switch (Settings › ModelCraft, modelcraft.tour.auto) is off here.
+  await ctx.addInitScript(() => { try { localStorage.setItem('modelcraft.tour.auto', 'off'); } catch (e) { /* */ } });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
   page.on('pageerror', (e) => problems.push('pageerror: ' + e.message));
@@ -145,10 +149,12 @@ try {
     await look([-6, -10, 4], [2, 1.5, 1]);
     // 2026-11-09: the right panel folds (Settings > Auto-focus panel, on by default): one section open at a time. The Style section is opened by its
     // heading (what a person does), then the Scenes section again for the row's buttons; adding a scene opens Scenes by itself (modelcraft.js).
-    await page.locator('aside.mc-right .mc-sec-head h2, aside.mc-right > section > h2').filter({ hasText: /^Style$/ }).first().click();
+    // pretest-12: a heading toggles its section (the auto-focus fold now marks the list itself, ol.mc-scenes.af-collapsed): open a section only when
+    // what the step needs is not on screen, as a person would (clicking Scenes while it was open folded it, and its Update button was hidden).
+    if (!(await page.isVisible('[data-style-edges]'))) await page.locator('aside.mc-right .mc-sec-head h2, aside.mc-right > section > h2').filter({ hasText: /^Style$/ }).first().click();
     await page.uncheck('[data-style-edges]');
     ok(await camNow() !== saved, 'orbited away from the scene');
-    await page.locator('aside.mc-right .mc-sec-head h2').filter({ hasText: /^Scenes$/ }).first().click();
+    if (!(await page.locator('[data-scenes] li').first().locator('.mc-scene-acts button').first().isVisible())) await page.locator('aside.mc-right .mc-sec-head h2').filter({ hasText: /^Scenes$/ }).first().click();
     await page.locator('[data-scenes] li').first().locator('.mc-scene-acts button').first().click();
     ok(await sceneCam() === saved, 'Update on a locked scene keeps its camera');
     ok(await page.evaluate(() => window.modelcraft.model.scenes[0].style.edges === false), '…and saves the new style (edges off)');

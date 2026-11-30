@@ -2,7 +2,7 @@
 title: Nýtt í 0.9 (eldra)
 summary: Prentstig með eigin sneiðara og sendingu um USB, Klipper, OctoPrint og PrusaLink, sneiðing fyrir plastefni og skráaviðbætur, efnisflæði, viðbætur fyrir stafrænan tvíbura og verksmiðjugólf, NURBS-rúnanir, þykknun og skannaaðlögun, AR á staðnum og tíu bogaaðferðir.
 keywords: nýtt í 0.9, eldri útgáfa, nýtt, hvað er nýtt, útgáfuskýringar, breytingaskrá, 0.9, prentstig, þrívíddarprentun, senda í þrívíddarprentara, sneiðari, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, plastefni, plastefnisprentun, goo, sl1, ctb, anycubic, lýsingarpróf, efnisflæði, stafrænn tvíburi, verksmiðjugólf, plc, færiband, nurbs, rúnun, þykkva, skönnunaraðlögun, ar, á staðnum, bogaaðferðir, einingar, breytingar, 0.8, 0.8.1, útgáfa, nýir eiginleikar, myndgerðarvél, vél, opna í, usd, gltf, unreal, vélaviðbót, yfirborð, loft, sópa, samfella, g0, g1, g2, sebra, step, iges, segðu senuna, sena, veður, tími dags, árstíð, aðstoðarmaður, efni úr mynd, mynd, skissumynd, innrétta, innrétta herbergi, skáskurður, skipting, prentathugun, vandamál, eiginleikanet, lampar, tungumál, inntakstæki, tækjastikuraðir, dwg, í beinni
-from: 2717d1b1
+from: eded22db
 ---
 
 Þetta er það sem breyttist í ModelCraft 0.9 miðað við 0.8.1. ModelCraft nær nú til prentarans og gólfs verksmiðjunnar: þú getur sett hluti á prentbakka og sent þá án útflutnings, sneitt fyrir þráð eða plastefni og skipulagt efnismeðhöndlunarlínu. Þetta er CadCraft Studio 0.9 og öppin átta; flestir nýju eiginleikarnir hér að neðan eru viðbætur.

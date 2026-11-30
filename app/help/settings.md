@@ -47,11 +47,17 @@ Collisions are checked for moves and push/pull. {{ui:Rotate}} and {{ui:Scale}} d
 
 ## 3D printer bed
 
-The size of your printer's bed: {{ui:Not set}} (the start), 180 × 180 × 180, 220 × 220 × 250, 256 × 256 × 256 or 300 × 300 × 400 mm. Pick the size closest to your printer's build volume. [Check for 3D printing](topic:print-3d) then says when a model is larger than the bed; with {{ui:Not set}}, the size is not checked.
+The size of your printer's bed: {{ui:Not set}} (the start), 180 × 180 × 180, 220 × 220 × 250, 256 × 256 × 256 or 300 × 300 × 400 mm, or {{ui:Enter your own}}. With {{ui:Enter your own}}, give the width, depth and height of your printer's build volume in millimeters, each from 10 to 5000. [Check for 3D printing](topic:print-3d) then says when a model is larger than the bed; with {{ui:Not set}}, the size is not checked.
 
 ## Orbit and pan
 
 **Orbit about what is under the cursor** (on at the start): orbit turns around the part of the model under the pointer, and pan keeps that point under the pointer; over empty space both use the center of the view. Turn it off to always orbit around the center of the view. **Orbit speed** and **Pan speed** go from 0.25× to 3× (1× is the start) and apply to the mouse, the trackpad, touch and the arrow keys. See [Orbit, pan and zoom](topic:orbit-pan-zoom).
+
+## Cursor
+
+The crosshair and pick box in the 3D view: **Small**, **Medium** (the start), **Large** or **Full screen** (the lines run edge to edge, to check what lines up). A bigger pick box also picks from a little farther away. With the {{ui:Select}} tool you see the lines and the box; while a tool picks an object, the box alone; while it takes points, the lines alone. The orbit, pan and zoom tools, a camera drag and the sculpt brush show the ordinary pointer.
+
+**Offset crosshair for fingers** (off at the start): on a touch screen, one finger moves a crosshair set off from it, so the finger does not cover the point. Press **Click** (hold it to drag) or tap with a second finger to pick. A long press or **Enter** finishes what the tool is doing. You can choose the side and the distance.
 
 ## Corner indicator
 

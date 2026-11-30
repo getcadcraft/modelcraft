@@ -101,6 +101,7 @@ export const COMMANDS = [
   C('file.import', 'file', 'bi-box-arrow-in-down', A('import')),
   C('file.import-sketch', 'file', 'bi-camera', A('import-sketch')),   // 0.8 EG.36 (round 3): a sketch photo onto the ground (sketch-photo-mc.js)
   C('file.saveas', 'file', 'bi-file-earmark-arrow-down', A('saveas'), { defKeys: ['Ctrl+Shift+S'] }),   // 0.7 XF.9 (session usd)
+  C('file.close', 'file', 'bi-x-square', A('close')),   // 0.12 FX.666 (m-1711): close the open model
   C('file.model-info', 'file', 'bi-info-circle', A('model-info')),   // 0.7.1 71.13 (File › Model)
   C('file.preferences', 'file', 'bi-gear', A('preferences')),
   C('export.glb', 'export', 'bi-box-arrow-up-right', X('glb')),
@@ -111,6 +112,7 @@ export const COMMANDS = [
   C('export.usd', 'export', 'bi-box-arrow-up-right', X('usd')),   // 0.7 XF.8 (session usd)
   C('export.print3d', 'export', 'bi-printer', X('print3d')),
   C('export.ifc', 'export', 'bi-building', X('ifc')),
+  C('export.ifc43', 'export', 'bi-building', X('ifc43')),   // 0.11 IFC43.2: the same file as IFC 4.3
   C('export.storeys', 'export', 'bi-layers', A('storeys')),
   C('export.massing', 'export', 'bi-buildings', A('massing')),   // 0.10 BK.44: push / pull massing as options for BimCraft (massing-mc.js)
   C('file.link-save-back', 'file', 'bi-box-arrow-up-right', A('link-save-back'), { label: 'partlink.mc.menu' }),   // 0.11 SU.1814: File › Export › Save back to BimCraft (part-link-mc.js; same id as PartCraft's)
@@ -158,6 +160,7 @@ export const COMMANDS = [
   C('modify.tape', 'modify', 'bi-rulers', TL('tape'), { defKeys: ['T'] }),
   C('modify.protractor', 'modify', 'bi-compass', TL('protractor')),
   C('modify.divide', 'modify', 'bi-distribute-horizontal', TL('divide')),   // 0.7 MC-DIVIDE
+  C('modify.loopcut', 'modify', 'bi-distribute-vertical', TL('loopcut')),   // DC.118
   C('modify.dim', 'modify', 'bi-arrow-left-right', TL('dim'), { defKeys: ['D'] }),
 
   C('organize.component', 'organize', 'bi-boxes', A('component'), { defKeys: ['G'] }),
@@ -256,6 +259,7 @@ export const COMMANDS = [
   C('app.settings', 'app', 'bi-gear', '[data-settings-open]', { defKeys: ['Ctrl+,'], keyOnly: true }),
   C('app.palette', 'app', 'bi-search', '[data-palette-open]', { defKeys: ['Ctrl+K'], keyOnly: true }),
   C('app.help', 'app', 'bi-question-circle', '[data-help-open]', { defKeys: ['F1'], keyOnly: true }),
+  C('app.about', 'app', 'bi-info-circle', '[data-about-open]', { keyOnly: true }),   // ABT.1: opens the shell's About dialog
 ];
 export const GROUPS = ['file', 'export', 'draw', 'modify', 'organize', 'edit', 'camera', 'aids', 'app', 'beginner', ...WS_IDS];
 
@@ -288,11 +292,11 @@ export const KEYSETS = {
 };
 
 const m = (label, items) => ({ label: 'input.m.' + label, items });
-const EXPORTS = ['export.glb', 'export.dae', 'export.obj', 'export.stl', 'export.ply', 'export.usd', 'export.ifc', 'export.storeys', 'export.massing', 'file.link-save-back', 'export.dwg', 'export.dxf'];
+const EXPORTS = ['export.glb', 'export.dae', 'export.obj', 'export.stl', 'export.ply', 'export.usd', 'export.ifc', 'export.ifc43', 'export.storeys', 'export.massing', 'file.link-save-back', 'export.dwg', 'export.dxf'];
 const IMAGES = ['export.png', 'export.png2', 'export.pdf', 'export.print', 'export.print3d', 'export.render', 'export.video'];
 const FLIPS = ['edit.flip-x', 'edit.flip-y', 'edit.flip-z', 'edit.flipcopy-x', 'edit.flipcopy-y', 'edit.flipcopy-z'];
 const VIEWS = ['camera.iso', 'camera.top', 'camera.front', 'camera.right', 'camera.back', 'camera.left', 'camera.bottom'];
-const APP = ['app.settings', 'app.palette', 'app.help'];
+const APP = ['app.settings', 'app.palette', 'app.help', 'app.about'];
 // 0.7.1: a menu per workspace (its toolbar groups between separators), for the menu-bar styles
 const WS_MENUS = WS_IDS.map((ws) => m('ws-' + ws, wsGroups(ws).flatMap((ids, i) => (i ? ['-', ...ids] : ids))));
 // the Beginner style (0.7 LC.21): a ribbon tab of big buttons, then every other tool, small, by group
@@ -310,7 +314,7 @@ const BEGINNER_MAKE = [
 // 0.7.1: the workspaces' tools on their own tab: a group per workspace, the first tool of each toolbar group shown, the rest
 // under the group's arrow
 const BEGINNER_WS = WS_IDS.map((ws) => { const gs = wsGroups(ws); return ['ws-' + ws, gs.map((ids) => ({ id: ids[0], size: 'sm' })), gs.flatMap((ids) => ids.slice(1))]; });
-const BEGINNER_FILE = ['file.new', 'file.open', 'file.save', 'file.saveas', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP];
+const BEGINNER_FILE = ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP];
 const BEGINNER_VIEW = [['b-camera', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents']], ['b-views', [...VIEWS, 'camera.persp'].map((id) => ({ id, size: 'sm' }))]];
 function beginnerRest() {
   const placed = new Set([...BEGINNER_FILE, ...[...BEGINNER_MAKE, ...BEGINNER_VIEW].flatMap(([, items]) => items.flatMap((it) => (typeof it === 'string' ? [it] : it.split || [it.id])))]);
@@ -350,12 +354,12 @@ export const STYLES = {
   pushpull: {
     format: 'cadcraft-input', version: 1, id: 'pushpull', name: 'input.style.pushpull', builtin: true, layout: 'menubar',
     menus: [
-      m('file', ['file.new', 'file.open', 'file.save', 'file.saveas', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
+      m('file', ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
       m('edit', ['edit.undo', 'edit.redo', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-in-place', 'edit.duplicate', 'edit.delete', '-', 'edit.select-all', 'edit.select-none', '-', 'edit.hide', 'edit.isolate', 'edit.unhide-all', 'edit.delete-guides', '-', 'organize.component', 'organize.group', 'organize.explode', 'organize.furnish', '-', 'edit.intersect-model', 'edit.intersect-sel']),
       m('view', ['camera.present', '-', 'camera.xray', 'camera.hide-rest', 'camera.hidden-objects', '-', 'camera.sec-planes', 'camera.sec-cuts', '-', 'camera.timeline', 'camera.vr', 'camera.ar', 'camera.guide', '-', 'export.live', 'export.live-window']),
       m('camera', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents', '-', ...VIEWS, '-', 'camera.persp', 'camera.views4']),
       m('draw', ['draw.line', 'draw.arc', 'draw.arcc', 'draw.arc-3p', 'draw.arc-sce', 'draw.arc-sca', 'draw.arc-scl', 'draw.arc-sea', 'draw.arc-sed', 'draw.arc-ser', 'draw.arc-cse', 'draw.arc-csa', 'draw.arc-csl', 'draw.curve', '-', 'draw.rect', 'draw.circle', 'draw.polygon']),
-      m('tools', ['modify.select', 'modify.erase', 'modify.paint', '-', 'modify.move', 'modify.push', 'modify.rotate', 'modify.follow', 'modify.scale', 'modify.scale-by', 'modify.offset', 'modify.divide', '-', 'organize.union', 'organize.subtract', 'organize.intersect', '-', ...FLIPS, '-', 'modify.tape', 'modify.dim', 'modify.protractor', 'draw.text3d', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset', '-', 'camera.section', '-', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.sculpt']),
+      m('tools', ['modify.select', 'modify.erase', 'modify.paint', '-', 'modify.move', 'modify.push', 'modify.rotate', 'modify.follow', 'modify.scale', 'modify.scale-by', 'modify.offset', 'modify.divide', 'modify.loopcut', '-', 'organize.union', 'organize.subtract', 'organize.intersect', '-', ...FLIPS, '-', 'modify.tape', 'modify.dim', 'modify.protractor', 'draw.text3d', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset', '-', 'camera.section', '-', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.sculpt']),
       ...WS_MENUS,   // 0.7.1
       m('window', ['aids.snap', 'aids.collide', '-', 'edit.keys-pushpull', 'edit.keys-modeler']),
     ],
@@ -366,13 +370,13 @@ export const STYLES = {
   modeler: {
     format: 'cadcraft-input', version: 1, id: 'modeler', name: 'input.style.modeler', builtin: true, layout: 'menubar',
     menus: [
-      m('file', ['file.new', 'file.open', 'file.save', 'file.saveas', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
+      m('file', ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
       m('edit', ['edit.undo', 'edit.redo', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-in-place', '-', 'aids.snap', 'aids.collide', '-', 'edit.keys-pushpull', 'edit.keys-modeler']),
       m('view', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents', '-', ...VIEWS, '-', 'camera.persp', 'camera.views4', 'camera.present', '-', 'camera.xray', 'camera.hide-rest', 'camera.hidden-objects', '-', 'camera.sec-planes', 'camera.sec-cuts', '-', 'camera.timeline', 'camera.vr', 'camera.ar', 'camera.guide', '-', 'export.live', 'export.live-window']),
       m('select', ['modify.select', 'edit.select-all', 'edit.select-none', '-', 'edit.hide', 'edit.isolate', 'edit.unhide-all', '-', 'edit.delete-guides']),
       m('add', ['draw.line', 'draw.arc', 'draw.arcc', 'draw.arc-3p', 'draw.arc-sce', 'draw.arc-sca', 'draw.arc-scl', 'draw.arc-sea', 'draw.arc-sed', 'draw.arc-ser', 'draw.arc-cse', 'draw.arc-csa', 'draw.arc-csl', 'draw.curve', 'draw.rect', 'draw.circle', 'draw.polygon', 'draw.text3d', '-', 'modify.tape', 'modify.protractor', 'modify.dim', 'camera.section']),
       m('object', ['modify.move', 'modify.rotate', 'modify.scale', 'modify.scale-by', '-', 'edit.duplicate', 'edit.delete', '-', ...FLIPS, '-', 'organize.group', 'organize.component', 'organize.explode', 'organize.furnish', '-', 'organize.union', 'organize.subtract', 'organize.intersect', '-', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset']),
-      m('mesh', ['modify.push', 'modify.follow', 'modify.offset', 'modify.divide', 'modify.erase', 'modify.paint', '-', 'edit.intersect-model', 'edit.intersect-sel', '-', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.sculpt']),
+      m('mesh', ['modify.push', 'modify.follow', 'modify.offset', 'modify.divide', 'modify.loopcut', 'modify.erase', 'modify.paint', '-', 'edit.intersect-model', 'edit.intersect-sel', '-', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.sculpt']),
       ...WS_MENUS,   // 0.7.1
     ],
     bar: ['modify.select', 'modify.move', 'modify.rotate', 'modify.scale', '-', 'modify.push', 'draw.line', 'draw.rect', 'draw.circle', '-', 'modify.tape', 'modify.dim', '-', 'camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents', '-', 'edit.undo', 'edit.redo'],
@@ -435,11 +439,16 @@ export function hooks({ t } = {}) {
     },
     // 0.7 LC.21: the Beginner style's own commands are hidden buttons (data-input-only): hidden is not "off" for them
     why(cmd, b, generic) {
+      if (cmd.id === 'app.about' && !b && document.querySelector('[data-about]')) return '';   // ABT.1: the shell's About button exists only inside the Help panel; the event opens the same dialog
       if (b && b.hasAttribute('data-input-only') && !b.disabled && b.getAttribute('aria-disabled') !== 'true') return '';
       // 0.7.1: a workspace's tool while that workspace is closed: say which one to open
       const g = b?.closest('[data-workspace-group]');
       if (g?.hidden && t) return t('input.why.ws', { ws: t('input.grp.' + g.dataset.workspaceGroup) });
       return generic(cmd, b);
+    },
+    async prepare(cmd) {
+      if (cmd.id === 'app.about' && !document.querySelector('[data-about-open]')) window.dispatchEvent(new CustomEvent('cc-about-open'));   // ABT.1
+      return '';
     },
     mouse(mm) {
       setMouse(mm);

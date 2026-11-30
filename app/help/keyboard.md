@@ -57,6 +57,8 @@ Tool letters work without modifier keys only: {{key:Shift}} with a letter does n
 | {{key:F1}} | Open or close this help (also {{ui:Help}} in the app bar; {{key:Esc}} inside the help closes it) |
 | {{key:Ctrl+Shift+F}} | Screen mode: full screen, then bars hidden, then normal (Control on a Mac too) |
 
+The File menu (and the Help menu of the menu styles) also holds {{ui:About ModelCraft}}, which shows the version and edition you are running, a link to the app's page and a {{ui:Report a problem}} button; the command palette finds it too.
+
 ## Esc
 
 {{key:Esc}} backs out one level each time you press it:

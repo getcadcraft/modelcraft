@@ -139,11 +139,13 @@ export function mountContextMenu(mnt) {
 
   // ---- workspaces (0.7: Model · Mesh · …; workspaces.js, each ws-<id>.js registers itself) ----
   const toolbarEl = root.querySelector('.mc-tools');
-  toolbarEl.prepend(wsSwitcher(el, mnt.t, 'model'));
+  // ORS4 menu (owner 2026-11-27): File, Edit and Camera come first (ui.inc), then the switcher, then Model's tools; a workspace's own groups go where Model's end
+  const coreGroup = (key) => [...toolbarEl.querySelectorAll(':scope > .mc-tool-group')].find((g) => g.getAttribute('aria-label') === key) || null;   // i18n-ignore: ui.inc's group keys
+  { const sw = wsSwitcher(el, mnt.t, 'model'), draw = coreGroup('Draw'); if (draw) draw.before(sw); else toolbarEl.prepend(sw); }   // i18n-ignore: a group key
   const wsSelect = toolbarEl.querySelector('[data-workspace]');
   {
-    const editG = [...toolbarEl.querySelectorAll(':scope > .mc-tool-group')].find((g) => g.getAttribute('aria-label') === 'Edit');   // i18n-ignore: ui.inc's group key
-    for (const w of listWorkspaces()) if (!w.builtin) for (const g of toolbarGroups(w, el, mnt.t)) toolbarEl.insertBefore(g, editG || null);
+    const end = coreGroup('Organize')?.nextSibling || null;   // i18n-ignore: a group key
+    for (const w of listWorkspaces()) if (!w.builtin) for (const g of toolbarGroups(w, el, mnt.t)) toolbarEl.insertBefore(g, end);
   }
   toolbarEl.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
     const w = getWorkspace(workspaceOfCmd(b.dataset.cmd));

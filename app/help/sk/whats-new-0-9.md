@@ -2,7 +2,7 @@
 title: Novinky vo verzii 0.9 (staršie)
 summary: Fáza tlače s vlastným slicerom a odosielaním cez USB, Klipper, OctoPrint a PrusaLink, rezanie pre živicu a doplnky formátov súborov, tok materiálu, doplnky digitálneho dvojčaťa a výrobnej haly, zaoblenia NURBS, zhrubnutie a prispôsobenie skenu, AR na mieste a desať metód oblúka.
 keywords: novinky 0.9, staršie vydanie, novinky, čo je nové, poznámky k vydaniu, changelog, 0.9, fáza tlače, 3d tlač, odoslať na 3D tlačiareň, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, živica, tlač živicou, resin, goo, sl1, ctb, anycubic, test expozície, tok materiálu, digitálne dvojča, výrobná hala, plc, dopravník, nurbs, zaoblenie, zhrubnutie, prispôsobenie skenu, ar, na mieste, metódy oblúka, jednotky, zmeny, 0.8, 0.8.1, verzia, nové funkcie, vykresľovací engine, engine, otvoriť v, usd, gltf, unreal, engine z doplnkov, plochy, loft, sweep, spojitosť, g0, g1, g2, zebra, step, iges, povedz scénu, scéna, počasie, denná doba, ročné obdobie, asistent, materiál z fotografie, fotografia, fotografia náčrtu, zariadiť, zariadiť miestnosť, šikmý rez, rozdelenie, kontrola tlače, problémy, mriežka vlastností, svetlá, jazyky, vstupné zariadenia, riadky panela nástrojov, dwg, naživo
-from: 2717d1b1
+from: eded22db
 ---
 
 Toto sa zmenilo v ModelCraft 0.9 v porovnaní s verziou 0.8.1. ModelCraft teraz komunikuje s tlačiarňou a výrobnou halou: môžete umiestniť veci na tlačovú plochu a odoslať ich bez exportu, rezať pre filament alebo živicu a navrhnúť linku manipulácie s materiálom. Toto je CadCraft Studio 0.9 a jeho osem aplikácií; väčšina nových funkcií nižšie sú doplnky.

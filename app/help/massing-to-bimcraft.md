@@ -20,6 +20,7 @@ Make each mass a **group** or **component** and name it. Each one becomes one op
 2. Choose {{ui:Export}}, then {{ui:Massing to BimCraft…}}.
 3. Type the {{ui:Name of the option set}} and the {{ui:Floor height}}.
 4. Check the list: each option's floors, footprint, gross floor area and volume.
+   Pick the {{ui:IFC version}} for the file: {{ui:IFC 4.3 (ADD2)}} or {{ui:IFC4 (ADD2 TC1)}}. It applies to Send and to Save.
 5. Choose **Send to BimCraft** to open BimCraft in a new tab with the options, or {{ui:Save as IFC}} to download the file and open it there yourself.
 
 In BimCraft the options are listed under "Massing options in the model", where one can be made the current option and developed into walls and floors.

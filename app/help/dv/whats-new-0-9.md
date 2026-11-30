@@ -2,7 +2,7 @@
 title: 0.9 ގައި އާ ކަންތައްތައް (ކުރިން)
 summary: ޕްރިންޓް ސްޓޭޖް އަމިއްލަ ސްލައިސަރާއި USB، Klipper، OctoPrint އަދި PrusaLink ނަށް ފޮނުން، ރެޒިން ސްލައިސިންގ އަދި ފައިލް އެޑް-އޮންތައް، މެޓީރިއަލް ފްލޯ، ޑިޖިޓަލް ޓްވިން އަދި ފެކްޓްރީ ފްލޯ އެޑް-އޮންތައް، NURBS ފިލެޓްސް، ތަރީޖާ އަދި ސްކޭން ފިޓިން، AR އެކަމަށް ސައިޓުގައި އަދި ދިހަ އާކް ގޮތް.
 keywords: whats new 0.9، ކުރިން ނިކުތް ޚަބަރު، ކުރިން ނިކުތް ވޭރސަން، ޚަބަރު، ރިލީޒް ނޯޓްސް، ޗޭންޖްލޮގް، 0.9، ޕްރިންޓް ސްޓޭޖް، 3d print، ޕްރިންޓަރަށް ފޮނުވާ، ސްލައިސަރ، cadcraft basic، gcode، usb، klipper، moonraker، octoprint، prusalink، kiri moto، prusaslicer، orcaslicer، bambu، resin، resin printing، goo، sl1، ctb، anycubic، exposure test، material flow، digital twin، factory floor، plc، conveyor، nurbs، fillet، thicken، scan fit، ar، on site، arc methods، ޔުނިޓްސް، dwg، live
-from: 2717d1b1
+from: eded22db
 ---
 
 މި ޚަބަރުތައް ModelCraft 0.9 ގައި 0.8.1 އާ ޚިލާފުން ބަދަލުވި ކަންތައްތަކެކެވެ. މިހާރު ModelCraft ޕްރިންޓަރާއި ފެކްޓްރީ ފްލޯ ހަމައަށް ދެވެއެވެ. ކުރަންވާނީ ބެޑުގައި އެއްޗެހި ބަހައްޓައި އެފަދައިން އެކްސްޕޯޓް ނުކޮށް ފޮނުވޭ، ފިލަމަންޓަށް ނުވަތަ ރެޒިނަށް ސްލައިސްކޮށް، އަދި މެޓީރިއަލް ހެންޑްލިންގ ލައިން ލޭއުޓްކުރޭ. މިއީ CadCraft Studio 0.9 އަދި އޭގެ އަށް އެޕްތަކެވެ؛ ތިރީގައިވާ އާ ފީޗަރުތަކުގެ ގިނަ ބައެއް އެޑް-އޮންތަކެވެ.

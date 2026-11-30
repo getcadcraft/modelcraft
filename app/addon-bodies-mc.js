@@ -11,8 +11,9 @@
  *   placeBodies(model, { owner, ownerName, group, bodies, name, label, at }) → { count, instance, tag }
  *   removeBodies(model, { owner, ownerName, group, label }) → boolean
  *   listBodies(model, owner) → [{ group, name, count }]
+ *   setVisible(model, { ownerName, ids, visible, label }) → how many of the add-on's own placements the ids name (0.12 DOME.13: `ids` are a group id, or `group/sub` for the sub-group an `in` name made)
  */
-import { vAdd, fAdd } from './model.js';
+import { vAdd, fAdd, hideSel } from './model.js';
 import { translation } from './vec.js';
 
 const MM = 1000;
@@ -78,10 +79,12 @@ export function placeBodies(model, { owner, ownerName, group, bodies, name, labe
   const list = (Array.isArray(bodies) ? bodies : []).slice(0, LIMITS.bodies);
   const tag = tagName(ownerName, group);
   const off = [Number(at[0]) || 0, Number(at[1]) || 0, Number(at[2]) || 0];
+  // i18n-ignore: developer error for an add-on author calling addBodies
   if (!off.every(okNum)) throw new Error('addBodies: at');
   let count = 0, tris = 0, instance = null;
   // check before any undo step is made: a call with nothing usable throws and changes nothing
   const probe = list.filter((b) => b && typeof b === 'object');
+  // i18n-ignore: developer error for an add-on author calling addBodies
   if (!probe.length) throw new Error('addBodies: no body');
   model.change(label, (m) => {
     for (const iid of findOurs(m, tag)) { const inst = m.root.insts.get(iid); m.root.insts.delete(iid); if (inst) dropTree(m, inst.def); }
@@ -98,6 +101,7 @@ export function placeBodies(model, { owner, ownerName, group, bodies, name, labe
       tris += n; count++;
       m.place(target, piece.id, translation([0, 0, 0]));
     }
+    // i18n-ignore: developer error for an add-on author calling addBodies
     if (!count) { dropTree(m, top.id); throw new Error('addBodies: no body could be read'); }
     instance = m.place(m.root, top.id, translation([off[0] / MM, off[1] / MM, off[2] / MM]));
     const nm = m.tag(tag) ? m.tag(tag).name : m.addTag(tag);
@@ -119,4 +123,26 @@ export function listBodies(model, owner, ownerName) {
   }
   void owner;
   return out;
+}
+
+/**
+ * 0.12 DOME.13 (session hosts2): hide or show parts of the add-on's OWN groups through ModelCraft's own hide (model.js hideSel: the `hidden` flag the Outliner's eye icons and Views > Hidden
+ * objects read, so they stay true). `ids`: 'group' (the whole group, as addBodies named it) or 'group/Name' (the sub-group the bodies' `in: 'Name'` made). Only placements of groups carrying
+ * this owner's tag are touched. Like ModelCraft's own Hide it is ONE undo step (and it is kept in the file); a call that changes nothing makes no step. Returns how many placements the
+ * ids name (hidden already or not), 0 when none of them is in the model.
+ */
+export function setVisible(model, { ownerName, ids, visible = true, label = 'Hide' } = {}) {
+  const want = [];
+  for (const raw of Array.isArray(ids) ? ids : [ids]) {
+    const s = String(raw), cut = s.indexOf('/'), g = cut < 0 ? s : s.slice(0, cut), sub = cut < 0 ? null : s.slice(cut + 1);
+    for (const iid of findOurs(model, tagName(ownerName, g))) {
+      const inst = model.root.insts.get(iid);
+      if (sub === null) { want.push([model.root, iid]); continue; }
+      const d = model.defs.get(inst.def);
+      if (d) for (const [cid, ci] of d.insts) { const cd = model.defs.get(ci.def); if (cd && cd.name === sub) want.push([d, cid]); }
+    }
+  }
+  const todo = want.filter(([d, id]) => !!d.insts.get(id).hidden === !!visible);
+  if (todo.length) model.change(label, () => { for (const [d, id] of todo) hideSel(d, [{ t: 'i', id }], !visible); }, [...new Set(todo.map(([d]) => d.id))]);
+  return want.length;
 }

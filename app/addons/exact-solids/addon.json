@@ -1,0 +1,18 @@
+{
+  "id": "exact-solids",
+  "name": "Exact Solids",
+  "version": "0.12.1",
+  "apps": [
+    "modelcraft"
+  ],
+  "api": "1.0",
+  "license": "Apache-2.0",
+  "entry": "./main.js",
+  "permissions": [],
+  "description": "Surfaces › Solids on the exact kernel: Union, Subtract and Intersect through one kernel contract, and fillets with corner blends, chamfers and shells from the SMLib engine, fetched when first needed, coming back as exact named faces. What cannot be exact is done the way ModelCraft does it without the add-on, or refused, and the status line says which.",
+  "author": "CadCraft",
+  "lang": "./lang/",
+  "help": "./help/help.js",
+  "default": "off",
+  "honesty": "Exact means analytic surfaces and edge curves in closed form, 64-bit numbers. A fillet whose rounds meet at a sharp corner holds a curve the SMLib engine fits; it cannot come back as exact faces, so the CadCraft engine's own fillet is used instead and said. While the add-on is on, the Surfaces panel has an Exact Solids group with two buttons, Chamfer edges (Exact Solids) and Shell (Exact Solids). A chamfer or a shell the SMLib engine refuses is not made, and the status line says why. ModelCraft's own model solids (Push/Pull, Solid tools) are not changed."
+}

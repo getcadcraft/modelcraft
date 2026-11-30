@@ -3,7 +3,7 @@ title: Freeform surfaces (NURBS)
 summary: Smooth curves and surfaces for product shells, car bodies and boat hulls — loft, sweep, curve networks, four-edge patches, blends, trims — with G0, G1 and G2 continuity measured on the exact surfaces, solids with union, subtract and intersect, zebra and curvature views, faces fitted to a scan with the error measured, and STEP or IGES files.
 section: tasks
 order: 106
-keywords: nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a
+keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a
 ---
 
 The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same maths other surface modellers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimetres**, whatever unit the model shows.
@@ -24,6 +24,7 @@ Curves from points take the points typed one per line (`x, y, z` in mm), or **Pi
 - **Insert knot**, **Raise degree** and **Lower degree** change how a curve is described without moving it (lowering refuses when the curve would move more than the tolerance). **Rebuild curve** gives it a new number of control points and says how far it moved.
 - **Match curve** makes one curve's end meet another's with G0 (touching), G1 (same direction) or G2 (same curvature too). **Blend curve** adds a new curve between two ends.
 - **Join curves** and **Split curve**.
+- **Tween curves** (0.12) makes a number of curves in between two curves you pick: type **how many** (1 to 500) and how points are matched. **Parameter** (the default) makes both curves compatible without changing their shape and blends them exactly, so two circles give circles of the sizes in between. **Arc length** pairs the points at the same share of each curve's length and fits the result within the tolerance. **Refit** fits each new curve again with fewer control points within the tolerance. If the two curves run opposite ways the second is turned round, so there is no twist. The new curves are added as curves and both picked curves stay; the result line says how many were made and the largest fitting error.
 
 ## Surfaces
 
@@ -84,6 +85,10 @@ The result is a table, one row per face: its kind, how many triangles it came fr
 **Stitch the surfaces to a solid** sews every shown surface that is not in a solid into one closed solid. Scan faces meet only to within the scan's own error, so it tries the smallest join distance that closes (never more than the **stitch distance** you set) and refuses in words when the faces do not close. It never patches over a gap. A box with rounded edges stitches when its fillets were found as faces of their own; the join distance that closed is in the result. The solid then works with Union, Subtract, Intersect and **Add to the model**.
 
 What it does not do: a **rim fillet** (a torus) is looked for only around the axis of a cylinder or cone already found, and a **variable fillet** only along a fairly straight edge (its sections are cut square to one direction); elsewhere they come out as free-form patches when smooth enough and are left out otherwise; spheres, cones and fillets are found by random sampling, so a very small one (a few triangles) can be missed; the deviation map shows the distance from the scan to the faces, not the other way; very large scans (over 300,000 triangles) are refused here. Faces of a full-turn cylinder are cut around holes, with the seam put where no hole is. Check every face against your scan before relying on it.
+
+## Surfaces from a SubD cage
+
+Select a mesh object made of quads (for example **Add › Grid** in the Mesh workspace, shaped as you like), open **Surfaces**, and in the **SubD cage** group choose **SubD cage to exact surfaces**. The mesh is read as a subdivision cage: every quad whose four corners each have four edges, with its neighbours all round, becomes one bicubic B-spline surface that is exactly the smooth (Catmull–Clark) surface of the cage there, not an approximation, and neighbouring surfaces meet smoothly. The result line says how many quads became surfaces and why the others did not: quads on the border of the mesh, quads that touch a corner with three, five or more edges, and quads whose neighbours do not close up. The base mesh is used, not the result of its modifiers. The surfaces are ordinary surfaces of the panel: check them, trim them, and **Export › STEP** or **IGES** writes them exactly.
 
 ## Not built yet
 

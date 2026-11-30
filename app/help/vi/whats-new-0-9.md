@@ -2,7 +2,7 @@
 title: Có gì mới trong 0.9 (trước đó)
 summary: Giai đoạn in với trình cắt lớp riêng và gửi qua USB, Klipper, OctoPrint và PrusaLink, cắt lớp nhựa lỏng và tiện ích bổ sung định dạng tệp, luồng vật liệu, tiện ích bản sao số và sàn nhà máy, bo góc NURBS, làm dày và khớp quét, AR tại công trường và mười phương pháp vẽ cung tròn.
 keywords: có gì mới 0.9, bản phát hành trước, có gì mới, ghi chú phát hành, nhật ký thay đổi, 0.9, giai đoạn in, in 3D, gửi tới máy in 3D, trình cắt lớp, cafe, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, nhựa lỏng, in nhựa lỏng, goo, sl1, ctb, anycubic, thử phơi sáng, luồng vật liệu, bản sao số, sàn nhà máy, plc, băng tải, nurbs, bo góc, làm dày, khớp quét, ar, tại công trường, phương pháp cung tròn, đơn vị, có gì mới, ghi chú phát hành, thay đổi, 0.8, 0.8.1, phiên bản, tính năng mới, bộ kết xuất, bộ máy, mở trong, usd, gltf, unreal, bộ máy tiện ích bổ sung, bề mặt, loft, quét, liên tục, g0, g1, g2, zebra, step, iges, mô tả cảnh, cảnh, thời tiết, thời điểm trong ngày, mùa, trợ lý, vật liệu từ ảnh, ảnh, ảnh phác thảo, bày đồ đạc, bày đồ đạc phòng, nghiêng, cắt nghiêng, tách, kiểm tra in, vấn đề, lưới thuộc tính, đèn, ngôn ngữ, thiết bị nhập, hàng thanh công cụ, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Đây là những gì đã thay đổi trong ModelCraft 0.9, so với 0.8.1. ModelCraft giờ kết nối tới máy in và sàn nhà máy: bạn có thể đặt vật thể lên bàn in và gửi đi mà không cần xuất, cắt lớp cho sợi nhựa hoặc nhựa lỏng, và bố trí một dây chuyền xử lý vật liệu. Đây là CadCraft Studio 0.9 và tám ứng dụng của nó; hầu hết các tính năng mới dưới đây là tiện ích bổ sung.

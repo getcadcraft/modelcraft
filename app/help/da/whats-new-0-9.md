@@ -2,7 +2,7 @@
 title: Nyheder i 0.9 (tidligere)
 summary: Printtrin med vores egen slicer og afsendelse via USB, Klipper, OctoPrint og PrusaLink, resin-slicing og filformat-add-ons, materialeflow, digital tvilling- og fabriksgulv-add-ons, NURBS-afrundinger, fortykning og scanningstilpasning, AR på stedet og ti buemetoder.
 keywords: nyheder 0.9, tidligere udgivelse, nyheder, udgivelsesnoter, changelog, 0.9, printtrin, 3D-print, send til 3D-printer, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, resin-print, goo, sl1, ctb, anycubic, eksponeringstest, materialeflow, digital tvilling, fabriksgulv, plc, transportbånd, nurbs, afrunding, fortyk, scanningstilpasning, ar, på stedet, buemetoder, enheder, ændringer, 0.8, 0.8.1, version, nye funktioner, renderingsmotor, motor, åbn i, usd, gltf, unreal, add-on-motor, overflader, loft, sweep, kontinuitet, g0, g1, g2, zebra, step, iges, beskriv scenen, scene, vejr, tid på dagen, årstid, assistent, materiale fra et foto, foto, skitsefoto, møbler, møbler et rum, skråt, skråt snit, opdel, printkontrol, problemer, egenskabsgitter, lamper, sprog, inputenheder, værktøjslinjerækker, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Dette er hvad der ændrede sig i ModelCraft 0.9 sammenlignet med 0.8.1. ModelCraft når nu printeren og fabriksgulvet: du kan lægge ting på en printplade og sende dem uden at eksportere, slice til filament eller resin, og lægge en materialehåndteringslinje op. Dette er CadCraft Studio 0.9 og dets otte apps; de fleste nye funktioner nedenfor er add-ons.

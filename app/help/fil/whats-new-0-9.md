@@ -2,7 +2,7 @@
 title: Ano ang bago sa 0.9 (dati)
 summary: Print stage na may sarili naming slicer at pagpapadala sa USB, Klipper, OctoPrint at PrusaLink, resin slicing at file add-on, material flow, digital twin at factory floor add-on, NURBS fillet, thicken at scan fit, AR sa site, at sampung arc method.
 keywords: ano ang bago sa 0.9, naunang release, ano ang bago, what's new, release notes, changelog, 0.9, print stage, 3d print, ipadala sa 3d printer, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, resin printing, goo, sl1, ctb, anycubic, exposure test, material flow, digital twin, factory floor, plc, conveyor, nurbs, fillet, thicken, scan fit, ar, sa site, arc methods, mga unit, ano ang bago, what's new, release notes, changelog, mga pagbabago, 0.8, 0.8.1, bersyon, mga bagong feature, render engine, engine, buksan sa, usd, gltf, unreal, add-on engine, nurbs, mga surface, loft, sweep, continuity, g0, g1, g2, zebra, step, iges, sabihin ang eksena, eksena, panahon, oras ng araw, season, assistant, materyal mula sa larawan, larawan, sketch na larawan, furnish, furnish a room, slant, slanted cut, split, print check, mga problema, property grid, lamp, mga wika, input device, mga row ng toolbar, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Ito ang mga pagbabago sa ModelCraft 0.9, kumpara sa 0.8.1. Naaabot na ngayon ng ModelCraft ang printer at ang plant floor: maaari kang maglagay ng mga bagay sa print bed at ipadala ang mga ito nang hindi nag-e-export, mag-slice para sa filament o resin, at mag-layout ng linya ng paghawak ng materyal. Ito ang CadCraft Studio 0.9 at ang walong app nito; karamihan sa mga bagong feature sa ibaba ay mga add-on.

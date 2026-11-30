@@ -1,13 +1,13 @@
 ---
 title: Teclas e ações do mouse
-summary: Todos os atalhos de teclado, ações do mouse, gestos do trackpad e gestos de toque do ModelCraft, agrupados pelo que fazem.
+summary: Cada atalho de teclado, ação do mouse, gesto de trackpad e gesto de toque no ModelCraft, agrupados pelo que fazem.
 keywords: teclado, atalhos, teclas, teclas de atalho, mouse, trackpad, toque, gestos, cola de atalhos, ctrl, comando, teclas de seta
-from: e2348957
+from: 5d93b4cf
 ---
 
-Estas são as teclas do estilo push-pull, aquele com que o ModelCraft começa. Para o outro estilo, veja [Teclas Modeler](topic:keyboard#modeler-keys) abaixo e [Configurações do ModelCraft](topic:settings).
+Estas são as teclas de empurrar/puxar, com as quais o ModelCraft começa. Para o outro estilo, veja [Teclas de modelagem](topic:keyboard#modeler-keys) abaixo e [Configurações do ModelCraft](topic:settings).
 
-Os atalhos funcionam quando a vista 3D ou um botão da barra de ferramentas tem o foco. Se você acabou de digitar em um campo de painel ou alterou uma lista em {{ui:Estilo}}, clique primeiro na vista 3D, senão suas teclas vão para esse campo. Veja [Teclas, mouse e trackpads](common:keys) para saber como as teclas são escritas em cada computador.
+Os atalhos funcionam quando a vista 3D ou um botão da barra de ferramentas tem o foco. Se você acabou de digitar em um campo de painel ou alterou uma lista em {{ui:Estilo}}, clique antes na vista 3D, senão suas teclas vão para esse campo. Veja [Teclas, mouses e trackpads](common:keys) para saber como as teclas são escritas em cada computador.
 
 ## Ferramentas
 
@@ -26,69 +26,71 @@ Os atalhos funcionam quando a vista 3D ou um botão da barra de ferramentas tem 
 | {{key:Q}} | {{ui:Girar}} |
 | {{key:S}} | {{ui:Escala}} |
 | {{key:E}} | {{ui:Borracha}} |
-| {{key:T}} | Medição com {{ui:Fita métrica}} |
+| {{key:T}} | Medir com {{ui:Fita métrica}} |
 | {{key:D}} | {{ui:Cota}} |
 | {{key:O}} | {{ui:Órbita}} |
 | {{key:H}} | {{ui:Pan}} |
 | {{key:Z}} | {{ui:Zoom}} |
 
-As teclas de ferramenta funcionam somente sem teclas modificadoras: {{key:Shift}} com uma letra não faz nada, exceto as duas abaixo.
+As letras das ferramentas funcionam só sem teclas modificadoras: {{key:Shift}} com uma letra não faz nada, exceto as duas abaixo.
 
 ## Modelo e arquivo
 
 | Tecla | Faz |
 |---|---|
-| {{key:G}} | Criar componente a partir da seleção |
-| {{key:Shift+G}} | Criar grupo a partir da seleção |
+| {{key:G}} | Criar componente com a seleção |
+| {{key:Shift+G}} | Criar grupo com a seleção |
 | {{key:Shift+Z}} | Zoom extensão (o modelo inteiro) |
 | {{key:Mod+Z}} | Desfazer |
 | {{key:Mod+Y}} ou {{key:Mod+Shift+Z}} | Refazer |
 | {{key:Mod+S}} | Salvar (baixa o arquivo `.modelcraft`) |
 | {{key:Mod+O}} | Abrir um modelo |
-| {{key:Mod+A}} | Selecionar tudo (no grupo aberto, se houver um) |
+| {{key:Mod+A}} | Selecionar tudo (no grupo aberto, se houver um aberto) |
 | {{key:Mod+C}} | Copiar a seleção |
 | {{key:Mod+X}} | Recortar a seleção |
-| {{key:Mod+V}} | Colar: a cópia segue o ponteiro; clique onde ela deve ir |
-| {{key:Mod+Shift+V}} | Colar no mesmo local (de onde foi copiada) |
-| {{key:Mod+D}} | Duplicar: uma cópia se move com o ponteiro; clique para posicioná-la |
+| {{key:Mod+V}} | Colar: a cópia segue o ponteiro; clique onde ela deve ficar |
+| {{key:Mod+Shift+V}} | Colar no mesmo local (de onde foi copiado) |
+| {{key:Mod+D}} | Duplicar: uma cópia se move com o ponteiro; clique para soltá-la |
 | {{key:Delete}} ou {{key:Backspace}} | Apagar a seleção |
-| {{key:PageDown}} / {{key:PageUp}} | Cena seguinte / anterior |
-| {{key:F1}} | Abrir ou fechar esta ajuda (também {{ui:Ajuda}} na barra do aplicativo; {{key:Esc}} dentro da ajuda a fecha) |
-| {{key:Ctrl+Shift+F}} | Modo de tela: tela cheia, depois barras ocultas, depois normal (Control também no Mac) |
+| {{key:PageDown}} / {{key:PageUp}} | Cena seguinte / cena anterior |
+| {{key:F1}} | Abre ou fecha esta ajuda ({{ui:Ajuda}} também está na barra do aplicativo; {{key:Esc}} dentro da ajuda a fecha) |
+| {{key:Ctrl+Shift+F}} | Modo de tela: tela cheia, depois com as barras ocultas, depois normal (Control também no Mac) |
+
+O menu {{ui:Arquivo}} (e o menu {{ui:Ajuda}} dos estilos de menu) também tem {{ui:Sobre o ModelCraft}}, que mostra a versão e a edição que você está usando, um link para a página do aplicativo e um botão {{ui:Relatar um problema}}; a paleta de comandos também o encontra.
 
 ## Esc
 
-{{key:Esc}} volta um nível a cada vez que você pressiona:
+{{key:Esc}} volta um nível cada vez que você o pressiona:
 
-1. Cancela o que a ferramenta está fazendo (uma linha sendo desenhada, um empurrar/puxar, um mover). Tudo volta ao estado anterior.
+1. Cancela o que a ferramenta está fazendo no momento (uma linha sendo desenhada, um empurrar/puxar, um mover). Tudo volta ao estado anterior.
 2. Muda para {{ui:Selecionar}}.
 3. Limpa a seleção.
 4. Fecha o grupo que você está editando.
 
-Ele também interrompe a reprodução de cenas. Na caixa de valor, {{key:Esc}} apaga o que você digitou e retorna para a vista.
+Também interrompe a reprodução de cenas. Na caixa de valor, {{key:Esc}} limpa o que você digitou e volta para a vista.
 
-## Enquanto uma ferramenta funciona
+## Enquanto uma ferramenta está em uso
 
 | Tecla | Faz |
 |---|---|
-| Um dígito, ou um dos caracteres `. , - ' " [ < * /` | Começa a digitar na caixa de valor |
+| Um dígito, ou um dos sinais `. , - ' " [ < * /` | Começa a digitar na caixa de valor |
 | {{key:Enter}} | Aplica o que você digitou na caixa de valor |
-| {{key:Right}} | Bloqueia no eixo vermelho (pressione de novo para desbloquear) |
-| {{key:Left}} | Bloqueia no eixo verde |
-| {{key:Up}} | Bloqueia no eixo azul |
-| {{key:Down}} | Bloqueia paralelo à última aresta sobre a qual você passou antes do primeiro clique |
-| Segure {{key:Shift}} | Mantém a direção em que você está encaixado, enquanto estiver pressionado |
+| {{key:Right}} | Trava no eixo vermelho (pressione de novo para destravar) |
+| {{key:Left}} | Trava no eixo verde |
+| {{key:Up}} | Trava no eixo azul |
+| {{key:Down}} | Trava paralelo à última aresta sobre a qual você passou o ponteiro antes do primeiro clique |
+| Segurar {{key:Shift}} | Mantém a direção em que você está com snap, enquanto segura |
 | {{key:Ctrl}}, {{key:Mod}} ou {{key:Alt}} (Mover) | Alterna entre mover e copiar |
 
-Os bloqueios com teclas de seta funcionam em {{ui:Linha}}, {{ui:Retângulo}}, {{ui:Círculo}}, {{ui:Polígono}}, {{ui:Mover}}, {{ui:Escala}} e {{ui:Fita métrica}} (ao medir a partir de um ponto), depois do primeiro clique. {{ui:Empurrar/puxar}} sempre se move na direção da face e não tem bloqueios. Em {{ui:Girar}}, as teclas de seta mostram uma mensagem "Bloqueado" depois do primeiro clique, mas não alteram o giro.
+Os travamentos por setas funcionam em {{ui:Linha}}, {{ui:Retângulo}}, {{ui:Círculo}}, {{ui:Polígono}}, {{ui:Mover}}, {{ui:Escala}} e {{ui:Fita métrica}} (ao medir a partir de um ponto), depois do primeiro clique. {{ui:Empurrar/puxar}} sempre se move na direção da face e não tem travamentos. Em {{ui:Girar}}, as setas mostram a mensagem "Travado" depois do primeiro clique, mas não mudam o giro.
 
-## Teclas de seta em outros momentos
+## Setas em outros momentos
 
-Quando nenhuma ferramenta está no meio de uma ação, as teclas de seta movem a câmera:
+Quando nenhuma ferramenta está no meio de uma operação, as setas movem a câmera:
 
 | Tecla | Faz |
 |---|---|
-| {{key:Left}} {{key:Right}} {{key:Up}} {{key:Down}} | Orbitar |
+| {{key:Left}} {{key:Right}} {{key:Up}} {{key:Down}} | Órbita |
 | {{key:Shift}} com uma seta | Pan |
 
 ## Mouse
@@ -96,13 +98,13 @@ Quando nenhuma ferramenta está no meio de uma ação, as teclas de seta movem a
 | Ação | Faz |
 |---|---|
 | Clique | Usa a ferramenta atual |
-| Pressionar, arrastar, soltar | Igual a dois cliques (para ferramentas de desenho); uma seleção por janela (para {{ui:Selecionar}}); apaga pelo caminho (para {{ui:Borracha}}) |
-| Clique duplo | {{ui:Selecionar}}: face com suas arestas, aresta com suas faces, abre um grupo; espaço vazio fecha o grupo. {{ui:Empurrar/puxar}}: repete a última distância |
+| Pressionar, arrastar, soltar | Igual a dois cliques (para ferramentas de desenho); uma seleção por caixa (para {{ui:Selecionar}}); apaga pelo caminho (para {{ui:Borracha}}) |
+| Clique duplo | {{ui:Selecionar}}: face com as suas arestas, aresta com as suas faces, abre um grupo; espaço vazio fecha o grupo. {{ui:Empurrar/puxar}}: repete a última distância |
 | Clique triplo | {{ui:Selecionar}}: tudo o que está conectado |
-| {{key:Shift}} + clique | {{ui:Selecionar}}: alterna entrar e sair da seleção |
+| {{key:Shift}} + clique | {{ui:Selecionar}}: entra e sai da seleção (alterna) |
 | {{key:Mod}} + clique | {{ui:Selecionar}}: adiciona à seleção |
 | {{key:Shift}} + {{key:Mod}} + clique | {{ui:Selecionar}}: remove da seleção |
-| Arrastar com o botão do meio | Orbitar, com qualquer ferramenta |
+| Arrastar com o botão do meio | Órbita, com qualquer ferramenta |
 | {{key:Shift}} + arrastar com o botão do meio | Pan, com qualquer ferramenta |
 | Arrastar com o botão direito | Pan, com qualquer ferramenta |
 | Roda | Zoom em direção ao ponteiro |
@@ -111,50 +113,50 @@ Não há menu de clique com o botão direito.
 
 ## Trackpad
 
-O que um deslize com dois dedos faz depende de {{ui:Configurações}} › {{ui:ModelCraft}} › Rolagem:
+O que um deslize com dois dedos faz depende de {{ui:Configurações}} › {{ui:ModelCraft}} › {{ui:Rolagem}}:
 
-| Gesto | Trackpad (ou deduzido) | Roda do mouse |
+| Gesto | Trackpad (ou detectado automaticamente) | Roda do mouse |
 |---|---|---|
-| Deslize com dois dedos | Orbitar | Zoom em direção ao ponteiro |
-| {{key:Shift}} + deslize com dois dedos | Pan | Zoom |
+| Deslizar com dois dedos | Órbita | Zoom em direção ao ponteiro |
+| {{key:Shift}} + deslizar com dois dedos | Pan | Zoom |
 | Pinça | Zoom em direção ao ponteiro | Zoom em direção ao ponteiro |
-| Pressionar com dois dedos e arrastar (clique secundário mantido) | Pan | Pan |
+| Pressionar e arrastar com dois dedos (clique secundário mantido) | Pan | Pan |
 
-Veja [Orbitar, pan e zoom](topic:orbit-pan-zoom#on-a-trackpad) e [Configurações do ModelCraft](topic:settings#scrolling-mouse-wheel-or-trackpad).
+Veja [Órbita, pan e zoom](topic:orbit-pan-zoom#on-a-trackpad) e [Configurações do ModelCraft](topic:settings#scrolling-mouse-wheel-or-trackpad).
 
-## Teclas Modeler
+## Teclas de modelagem
 
-Com {{ui:Configurações}} › {{ui:ModelCraft}} › Controles definidos como estilo Modeler:
+Com {{ui:Configurações}} › {{ui:ModelCraft}} › Controles definidos com o estilo {{ui:Modelagem}}:
 
 | Tecla | Faz |
 |---|---|
 | {{key:W}} ou {{key:Space}} | {{ui:Selecionar}} |
 | {{key:L}} / {{key:B}} / {{key:C}} / {{key:N}} | {{ui:Linha}} / {{ui:Retângulo}} / {{ui:Círculo}} / {{ui:Polígono}} |
 | {{key:E}} | {{ui:Empurrar/puxar}} (extrudar) |
-| {{key:T}} | Medição com {{ui:Fita métrica}} |
+| {{key:T}} | Medir com {{ui:Fita métrica}} |
 | {{key:D}} | {{ui:Cota}} |
-| {{key:G}} | Move a seleção de uma vez, a partir do ponteiro |
-| {{key:R}} | Gira a seleção em torno do seu meio (eixo azul) |
-| {{key:S}} | Escala a seleção em torno do seu meio |
-| {{key:X}} / {{key:Y}} / {{key:Z}} enquanto move ou gira | Bloqueia o eixo vermelho / verde / azul (de novo para desbloquear) |
-| Clique ou {{key:Enter}} | Solta o objeto no lugar |
-| {{key:Esc}} ou clique com o botão direito | Devolve o objeto à posição original |
+| {{key:G}} | Mover a seleção na hora, a partir do ponteiro |
+| {{key:R}} | Girar a seleção em torno do seu meio (eixo azul) |
+| {{key:S}} | Escalar a seleção em torno do seu meio |
+| {{key:X}} / {{key:Y}} / {{key:Z}} enquanto move ou gira | Trava o eixo vermelho / verde / azul (de novo para destravar) |
+| Clique ou {{key:Enter}} | Solta a seleção |
+| {{key:Esc}} ou clique com o botão direito | Devolve à posição original |
 | {{key:Shift+D}} | Duplica e move a cópia |
 | {{key:X}} ou {{key:Delete}} | Apaga a seleção |
-| {{key:A}} / {{key:Alt+A}} | Seleciona tudo / não seleciona nada |
+| {{key:A}} / {{key:Alt+A}} | Seleciona tudo / nada |
 | {{key:Tab}} | Abre o grupo ou componente selecionado; de novo para fechar |
 | {{key:Mod+G}} / {{key:Mod+Shift+G}} | Criar grupo / criar componente |
-| Teclado numérico {{key:1}} / {{key:3}} / {{key:7}} | Vista frontal / direita / superior ({{key:Mod}} para traseira / esquerda / inferior) |
-| Teclado numérico {{key:5}} | Perspectiva ligada ou desligada |
-| Teclado numérico {{key:.}} | Zoom na seleção |
+| Numpad {{key:1}} / {{key:3}} / {{key:7}} | Frontal / direita / superior ({{key:Mod}} para posterior / esquerda / inferior) |
+| Numpad {{key:5}} | Perspectiva ligada ou desligada |
+| Numpad {{key:.}} | Zoom na seleção |
 | {{key:Home}} ou {{key:Shift+C}} | Zoom extensão |
 | {{key:Shift+Tab}} | Snap ligado ou desligado |
-| Arrastar com o botão do meio / com {{key:Shift}} / com {{key:Mod}} | Orbitar / pan / zoom |
-| {{key:Alt}} + arrastar / {{key:Alt+Shift}} + arrastar | Orbitar / pan (sem precisar do botão do meio) |
+| Arrastar com o botão do meio / com {{key:Shift}} / com {{key:Mod}} | Órbita / pan / zoom |
+| {{key:Alt}} + arrastar / {{key:Alt+Shift}} + arrastar | Órbita / pan (sem precisar do botão do meio) |
 
-Copiar, colar, desfazer, salvar e abrir mantêm as teclas listadas acima. Valores digitados, a caixa de valor e {{ui:Empurrar/puxar}} funcionam da mesma forma nos dois estilos.
+Copiar, colar, desfazer, salvar e abrir mantêm as teclas listadas acima. Valores digitados, a caixa de valor e {{ui:Empurrar/puxar}} funcionam igual nos dois estilos.
 
-## Tela sensível ao toque
+## Tela de toque
 
 | Gesto | Faz |
 |---|---|
@@ -162,14 +164,14 @@ Copiar, colar, desfazer, salvar e abrir mantêm as teclas listadas acima. Valore
 | Toque duplo | Um clique duplo |
 | Pressionar, arrastar, levantar | Igual a pressionar, arrastar e soltar com o mouse |
 | Dois dedos: pinça | Zoom |
-| Dois dedos: mover juntos | Pan (Configurações › ModelCraft › Tela sensível ao toque pode fazer isso orbitar) |
-| Três dedos: mover juntos | Orbitar (Pan quando dois dedos orbitam) |
-| Manter um dedo parado | Finaliza a ferramenta, como Enter; sem nada em andamento, depois arraste para orbitar |
-| Um segundo dedo durante uma ação de um dedo | Cancela essa ação |
-| Ferramenta {{ui:Órbita}}, depois arraste com um dedo | Orbitar |
+| Dois dedos: mover juntos | Pan (em {{ui:Configurações}} › {{ui:ModelCraft}} › Tela de toque, pode virar Órbita) |
+| Três dedos: mover juntos | Órbita (Pan quando dois dedos fazem órbita) |
+| Manter um dedo parado | Conclui a ferramenta, como {{key:Enter}}; sem nada em andamento, arrastar em seguida para orbitar |
+| Um segundo dedo durante uma ação com um dedo | Cancela essa ação |
+| Ferramenta {{ui:Órbita}}, depois arrastar um dedo | Órbita |
 
-Para digitar um valor em uma tela sensível ao toque, toque na caixa de valor na parte inferior, digite e pressione a tecla Enter (ou Ir) do teclado.
+Para digitar um valor em uma tela de toque, toque na caixa de valor embaixo, digite e pressione a tecla Enter (ou Ir) do teclado.
 
-## Onde fica Mover
+## Onde fica o Mover
 
-Mover fica na ferramenta {{ui:Mover}}, tecla {{key:M}}: escolha o que mover, clique em um ponto-base e depois em um segundo ponto, ou digite uma distância. Veja [Mover, copiar e criar matrizes](topic:move-copy).
+O Mover fica na ferramenta {{ui:Mover}}, tecla {{key:M}}: escolha o que mover, clique em um ponto base e depois em um segundo ponto ou digite uma distância. Veja [Mover, copiar e criar matrizes](topic:move-copy).

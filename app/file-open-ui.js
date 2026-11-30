@@ -87,6 +87,7 @@ export function mountFileOpen(mnt) {
       ST.usdOpenNote = '';
       return true;
     } catch (err) {
+      if (!recovered) await fileHost.recent.refused(file);   // a file this app could not read leaves its Recent list
       print(err instanceof SyntaxError ? mnt.t('app.open.notjson') : err.message);
       return false;
     }

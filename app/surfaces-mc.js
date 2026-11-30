@@ -57,8 +57,19 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   let src = null, panel = null, collecting = false, quiet = false;
   const display = new NurbsDisplay(THREE, N, view.scene, { scale: 1 / MM });
   const label = (l) => t('nurbs.ui.undo.label') + ': ' + l;
-  const session = new Session(N, {
+  // ---- 0.12 KRN.1 phase 3: the Exact Solids add-on (addons/exact-solids, off unless added). While it is on (window.ccExactSolids), the
+  // panel's solid commands run through the kernel contract (the add-on's surfaces.js): Booleans by the registry's pick(), fillets with
+  // corner blends, chamfers and shells by the smlib engine. The panel (nurbs-ui) is not changed: it is handed a cc-nurbs namespace whose
+  // tools.run and command table ask the add-on first; while the add-on is off both pass straight through to cc-nurbs.
+  const xs = () => { try { const X = globalThis.ccExactSolids; return X && X.on && X.surfaces ? X : null; } catch { return null; } };
+  const xsHooks = { status: (text) => { setTimeout(() => print(text), 0); }, picks: () => session.picks };
+  const NK = { ...N, tools: { ...N.tools,
+    get COMMANDS() { const X = xs(); return X ? X.surfaces.commands(N) : N.tools.COMMANDS; },
+    run: (doc, id, args, env) => { const X = xs(); return X ? X.surfaces.run(N, doc, id, args, env, xsHooks) : N.tools.run(doc, id, args, env); } } };
+  const tx = (k, v) => { const X = typeof k === 'string' && k.startsWith('xs.') ? xs() : null; return X ? X.t(k.slice(3), v) : t(k, v); };
+  const session = new Session(NK, {
     onChange: (why) => {
+      if (why === 'cmd') { const X = xs(); if (X && session.cmd) { X.surfaces.prepare(N, session.cmd); X.startSurfaces = (cmd) => session.start(cmd); } }   // Exact Solids: a fillet, chamfer or shell fetches its engine when it is started
       if (why === 'doc' && !quiet) store.setData('doc', session.doc.items.length ? JSON.parse(N.doc.toJSON(session.doc)) : null);
       draw();
       panel?.refresh();
@@ -96,7 +107,8 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   over.addEventListener('pointerdown', onDown, true);
 
   const host = {
-    t, session, get view() { return viewOpts; },
+    groups: () => { const X = xs(); return X && X.surfaces.groups ? X.surfaces.groups() : []; },   // 0.12: the Exact Solids add-on's buttons (Chamfer edges, Shell)
+    t: tx, session, get view() { return viewOpts; },
     setView: (v) => { viewOpts = { mode: ['shaded', 'zebra', 'curvature'].includes(v.mode) ? v.mode : 'shaded', cvs: !!v.cvs }; draw(); panel?.refresh(); },
     collecting: (on) => { if (on !== collecting) { collecting = on; if (on) print(t('nurbs.ui.pick.hint')); } },
     pickPoints: () => new Promise((resolve) => {
@@ -120,6 +132,9 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     } : null,
   };
   panel = mountSurfacesPanel(box, host);
+  // 0.12 KRN.1 phase 3c: the add-on's buttons come and go with its switch (the panel reads host.groups at every draw)
+  if (typeof window !== 'undefined') window.addEventListener('cc-exact-solids', () => { try { panel.refresh(); } catch { /* the panel is gone */ } });
+  { const X = xs(); if (X) X.startSurfaces = (cmd) => session.start(cmd); }
   store.onOpen(() => fromFile());
   fromFile();
 

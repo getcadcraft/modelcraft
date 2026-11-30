@@ -10,7 +10,7 @@ The **Mesh** workspace edits a [mesh](topic:meshes) point by point: its vertices
 
 ## Open it
 
-- Pick {{ui:Mesh}} in the {{ui:Workspace}} list at the left of the toolbar. The selected mesh opens for editing; a selected group or component is turned into a mesh first (one undo step).
+- Pick {{ui:Mesh}} in the {{ui:Workspace}} list in the toolbar, after File, Edit and Camera. The selected mesh opens for editing; a selected group or component is turned into a mesh first (one undo step).
 - Or double-click a mesh, or, with the modeler keys, select it and press {{key:Tab}}.
 - With nothing selected, the panel offers meshes to add: plane, grid, cube, circle, cylinder, cone, sphere, ico sphere and torus. A new one goes where the view is looking and opens for editing.
 

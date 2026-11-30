@@ -115,11 +115,13 @@ try {
   // ------------------------------------------------------------------ part 2: a window with a Studio-like bridge (stand-in, no hardware)
   const bridge = () => {
     // the stand-in PLC: the coils/registers a Modbus server keeps, its "program" (g_open = estop_ok AND NOT sensor_1_standing), and Studio's rules
-    const S = { coil: new Uint8Array(65536), hold: new Uint16Array(65536), connected: null, log: [] };
+    const S = { coil: new Uint8Array(65536), hold: new Uint16Array(65536), connected: null, log: [], starts: [], inbox: [], outbox: [], oldStudio: false, n: 0 };
     window.__plc = S;
     const rd = (b, o) => (b[o] << 8) | b[o + 1];
     window.cadcraftDesktop = Object.freeze({ plc: Object.freeze({
-      start: async () => ({ port: 5020 }), poll: async () => [], respond: async () => null, stop: async () => null,
+      // the listener side (TW.14): Studio's start(port, framing) answers { port, framing } (an old Studio: { port } only); frames come from S.inbox, answers go to S.outbox
+      start: async (port, framing) => { S.starts.push([port, framing || null]); return S.oldStudio ? { port } : { port, framing: framing === 'tpkt' ? 'tpkt' : 'modbus' }; },
+      poll: async () => S.inbox.splice(0).map((bytes) => ({ id: ++S.n, bytes })), respond: async (id, bytes) => { S.outbox.push({ id, bytes }); return null; }, stop: async () => null,
       connect: async (host, port) => { if (!/^(10\.|192\.168\.|127\.)/.test(host)) throw new Error('only this computer and private networks are allowed'); S.connected = host + ':' + port; },
       disconnect: async () => { S.connected = null; },
       exchange: async (frame) => {
@@ -167,6 +169,36 @@ try {
   const doc2 = await two.page.evaluate(() => JSON.stringify(window.ccDocData('flow').data('plc')));
   ok(/"mode":"real"/.test(doc2) && !/192\.168|8\.8\.8\.8|host|pass|secret|token/i.test(doc2), 'the model file has the mode and no host or secret', doc2.slice(0, 120));
   await two.page.screenshot({ path: path.join(REPO, 'tmp/shots/plc-mode-real.png') }).catch(() => {});
+
+  // ---- 0.12 TW.14: the listener with S7 (the PLC calls the model): pick S7, the S7 address list, Studio asked for TPKT framing, real frames answered
+  const proto = '[data-flow="plc-proto"]';
+  await two.page.waitForSelector(proto, { timeout: 10000 });
+  ok(await two.page.evaluate((sel) => [...document.querySelector(sel).options].map((o) => o.value).join() === 'modbus-tcp,s7', proto), 'the listener offers Modbus TCP and S7');
+  await two.page.selectOption(proto, 's7');
+  await two.page.waitForTimeout(200);
+  const lst = await two.page.evaluate((sel) => document.querySelector(sel).closest('fieldset').textContent, proto);   // textContent: the list sits in a closed <details>
+  ok(/I0\.0/.test(lst) && /Q0\.0/.test(lst) && /DB1\.DBW0/.test(lst) && /port 102/.test(lst) && !/Siemens/.test(lst.replace(/Siemens S7/g, '')), 'S7 picked: the address list is I/Q/DB1 and the port-102 note shows', lst.slice(0, 300));
+  await two.page.evaluate((sel) => [...document.querySelector(sel).closest('fieldset').querySelectorAll('button')].find((b) => /Start the PLC link/.test(b.textContent)).click(), proto);
+  await two.page.waitForFunction(() => window.__plc.starts.length > 0, null, { timeout: 5000 });
+  ok(JSON.stringify(await two.page.evaluate(() => window.__plc.starts[0])) === '[1102,"tpkt"]', 'Studio is asked to listen on 1102 with TPKT framing');
+  const hx = (a) => a.map((b) => b.toString(16).padStart(2, '0')).join(' ');
+  const send = async (bytes) => { const n0 = await two.page.evaluate(() => window.__plc.outbox.length); await two.page.evaluate((b) => window.__plc.inbox.push(b), bytes); await two.page.waitForFunction((n) => window.__plc.outbox.length > n, n0, { timeout: 5000 }); return two.page.evaluate(() => window.__plc.outbox.at(-1).bytes); };
+  const cc = await send([3, 0, 0, 22, 17, 0xe0, 0, 0, 0, 1, 0, 0xc0, 1, 0x0a, 0xc1, 2, 1, 0, 0xc2, 2, 1, 2]);
+  ok(cc && hx(cc).startsWith('03 00 00 16 11 d0 00 01 00 01'), 'a COTP connection request through the page: connection confirm', cc && hx(cc));
+  const su = await send([3, 0, 0, 25, 2, 0xf0, 0x80, 0x32, 1, 0, 0, 0, 1, 0, 8, 0, 0, 0xf0, 0, 0, 1, 0, 1, 3, 0xc0]);
+  ok(su && hx(su).endsWith('01 e0'), 'setup communication: PDU 480 agreed', su && hx(su));
+  const t0 = await two.page.evaluate(() => Math.floor(window.ccFlow.liveSim().now));   // the live run goes fast (600x): the read must fall between before and after
+  const rd = await send([3, 0, 0, 31, 2, 0xf0, 0x80, 0x32, 1, 0, 0, 0, 2, 0, 14, 0, 0, 0x04, 1, 0x12, 0x0a, 0x10, 0x04, 0, 1, 0, 1, 0x84, 0, 0, 0]);
+  const secs = await two.page.evaluate(() => Math.floor(window.ccFlow.liveSim().now));
+  const got = rd ? (rd[25] << 8) | rd[26] : -1;
+  ok(rd && hx(rd.slice(21, 25)) === 'ff 04 00 10' && got >= (t0 & 0xffff) && got <= (secs & 0xffff), `read DB1.DBW0 from the live run: model seconds ${got}, between ${t0} before and ${secs} after`, rd && hx(rd));
+  await two.page.evaluate((sel) => [...document.querySelector(sel).closest('fieldset').querySelectorAll('button')].find((b) => /Stop the PLC link/.test(b.textContent)).click(), proto);
+  await two.page.evaluate(() => { window.__plc.oldStudio = true; });
+  await two.page.waitForTimeout(200);
+  await two.page.evaluate((sel) => [...document.querySelector(sel).closest('fieldset').querySelectorAll('button')].find((b) => /Start the PLC link/.test(b.textContent)).click(), proto);
+  await two.page.waitForFunction((sel) => /can only link Modbus TCP/.test(document.querySelector(sel).closest('fieldset').innerText), proto, { timeout: 5000 });
+  ok(true, 'a Studio from before TW.14 (no framing in its answer): S7 is refused with "update Studio"');
+  await two.page.screenshot({ path: path.join(REPO, 'tmp/shots/plc-s7-listener.png') }).catch(() => {});
   await two.page.evaluate(() => window.ccFlow.liveStop());
   await two.page.waitForTimeout(400);
   ok(await two.page.evaluate(() => window.__plc.connected === null && !window.ccFlow.plcMode().state().real), 'when the live run ends the link is closed');

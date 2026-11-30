@@ -2,7 +2,7 @@
 title: Neuheiten in 0.9 (früher)
 summary: Druckstufe mit eigenem Slicer und Senden über USB, Klipper, OctoPrint und PrusaLink, Harz-Slicing und Dateiformat-Add-ons, Materialfluss, Digitaler Zwilling- und Fabrikhalle-Add-ons, NURBS-Verrundungen, Verdicken und Scan-Anpassung, AR vor Ort und zehn Bogenmethoden.
 keywords: Neuheiten 0.9, früherer Release, Neuheiten, Versionshinweise, Changelog, 0.9, Druckstufe, 3D-Druck, an 3D-Drucker senden, Slicer, CadCraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, Harz, Harzdruck, goo, sl1, ctb, anycubic, Belichtungstest, Materialfluss, Digitaler Zwilling, Fabrikhalle, plc, Förderband, nurbs, Verrundung, verdicken, Scan-Anpassung, ar, vor Ort, Bogenmethoden, Einheiten, Neuheiten, Versionshinweise, Änderungen, 0.8, 0.8.1, Version, neue Funktionen, Render-Engine, Engine, öffnen in, usd, gltf, unreal, Add-on-Engine, nurbs, Flächen, Loft, Sweep, Kontinuität, g0, g1, g2, Zebra, step, iges, Szene sagen, Szene, Wetter, Tageszeit, Jahreszeit, Assistent, Material aus einem Foto, Foto, Skizzenfoto, möblieren, Raum möblieren, Schräg, schräger Schnitt, Teilen, Druckprüfung, Probleme, Eigenschaftstabelle, Lampen, Sprachen, Eingabegeräte, Werkzeugleistenzeilen, dwg, Live
-from: 2717d1b1
+from: eded22db
 ---
 
 Dies sind die Änderungen in ModelCraft 0.9 im Vergleich zu 0.8.1. ModelCraft erreicht jetzt den Drucker und die Fertigungshalle: Sie können Objekte auf ein Druckbett legen und ohne Export senden, für Filament oder Harz slicen und eine Linie zur Materialhandhabung auslegen. Dies ist CadCraft Studio 0.9 mit seinen acht Apps; die meisten der neuen Funktionen unten sind Add-ons.

@@ -1,0 +1,4 @@
+- A cell designer checking reach, clearances and cycle time before the hardware is ordered.
+- A robot programmer who wants to try a program offline and find the collisions on a screen, not in the cell.
+- A student learning joint limits, singular poses and path planning on a robot they can take apart.
+- A controls engineer testing the handshake between a robot program and a PLC program.

@@ -2,7 +2,7 @@
 title: 0.9 sürümündeki yenilikler (önceki)
 summary: Kendi dilimleyicimizle baskı aşaması ve USB, Klipper, OctoPrint ve PrusaLink'e gönderme, reçine dilimleme ve dosya eklentileri, malzeme akışı, dijital ikiz ve fabrika zemini eklentileri, NURBS köşe yuvarlatma, kalınlık verme ve tarama uydurma, sahada AR ve on yay yöntemi.
 keywords: 0.9 yenilikler, önceki sürüm, yenilikler, sürüm notları, değişiklik günlüğü, 0.9, baskı aşaması, 3B baskı, 3B yazıcıya gönder, dilimleyici, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, reçine, reçine baskı, goo, sl1, ctb, anycubic, pozlama testi, malzeme akışı, dijital ikiz, fabrika zemini, plc, konveyör, nurbs, köşe yuvarlat, kalınlık ver, tarama uydurma, ar, sahada, yay yöntemleri, birimler, yenilikler, değişiklikler, 0.8, 0.8.1, sürüm, yeni özellikler, render motoru, motor, başka programda aç, usd, gltf, unreal, eklenti motoru, nurbs, yüzeyler, loft, süpürme, süreklilik, g0, g1, g2, zebra, step, iges, sahneyi söyle, sahne, hava durumu, günün saati, mevsim, asistan, fotoğraftan malzeme, fotoğraf, eskiz fotoğrafı, odayı döşe, eğik, eğik kesim, böl, baskı denetimi, sorunlar, özellik tablosu, lambalar, diller, giriş aygıtları, araç çubuğu satırları, dwg, canlı
-from: 2717d1b1
+from: eded22db
 ---
 
 Bu, ModelCraft 0.9 ile 0.8.1 karşılaştırıldığında neyin değiştiğidir. ModelCraft artık yazıcıya ve üretim zeminine ulaşıyor: nesneleri bir baskı tablasına koyabilir ve dışa aktarmadan gönderebilir, filament veya reçine için dilimleyebilir ve bir malzeme taşıma hattı düzenleyebilirsiniz. Bu, CadCraft Studio 0.9 ve sekiz uygulamasıdır; aşağıdaki yeni özelliklerin çoğu eklentidir.

@@ -2,7 +2,7 @@
 title: Što je novo u 0.9 (ranije)
 summary: Faza ispisa s vlastitim rezačem i slanjem putem USB-a, Klipper-a, OctoPrint-a i PrusaLink-a, rezanje za smolu i dodaci za datoteke, tok materijala, dodaci digitalnog blizanca i tvorničkog poda, NURBS zaobljenja, odebljavanje i prilagodba skenu, AR na lokaciji te deset načina crtanja luka.
 keywords: što je novo 0.9, raniji izdanje, što je novo, what's new, bilješke o izdanju, dnevnik promjena, 0.9, faza ispisa, 3d ispis, slanje 3D pisaču, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, smola, ispis smolom, goo, sl1, ctb, anycubic, test ekspozicije, tok materijala, digitalni blizanac, tvornički pod, plc, transporter, nurbs, zaobljenje, odebljavanje, prilagodba skenu, ar, na lokaciji, načini luka, jedinice, što je novo, bilješke o izdanju, dnevnik promjena, promjene, 0.8, 0.8.1, verzija, nove značajke, motor prikaza, motor, otvori u, usd, gltf, unreal, motor dodataka, nurbs, plohe, loft, sweep, kontinuitet, g0, g1, g2, zebra, step, iges, reci scenu, scena, vremenski uvjeti, doba dana, godišnje doba, asistent, materijal iz fotografije, fotografija, fotografija skice, namjesti, namjesti prostoriju, kosi rez, podjela, provjera ispisa, problemi, rešetka svojstava, svjetiljke, jezici, ulazni uređaji, redovi alatne trake, dwg, live
-from: 2717d1b1
+from: eded22db
 ---
 
 Ovo je što se promijenilo u ModelCraft 0.9 u odnosu na 0.8.1. ModelCraft sada dopire do pisača i do pogona: stvari možete postaviti na podlogu za ispis i poslati ih bez izvoza, pripremiti za filament ili smolu te izraditi liniju za rukovanje materijalom. Ovo je CadCraft Studio 0.9 i njegovih osam aplikacija; većina novih značajki u nastavku su dodaci.

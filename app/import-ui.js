@@ -120,7 +120,7 @@ export function mountImport(ctx) {
     }
     const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
     const name = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || ctx.t('app.import.default');
-    if (!['skp', 'dae', 'obj', 'glb', 'gltf', 'dwg', 'dxf', 'ccbundle', 'ply', 'stl', 'abc', 'fbx', 'usd', 'usda', 'usdc', 'usdz', 'step', 'stp', '3dm'].includes(ext)) { print(ctx.t('app.import.kind', { file: file.name })); return; }
+    if (!['skp', 'dae', 'obj', 'glb', 'gltf', 'dwg', 'dxf', 'ccbundle', 'ply', 'stl', 'abc', 'fbx', 'usd', 'usda', 'usdc', 'usdz', 'step', 'stp', '3dm', 'sc', 'solidcraft'].includes(ext)) { await fileHost.recent.refused(file); print(ctx.t('app.import.kind', { file: file.name })); return; }
     try {
       if ((file.size || 0) > 300 * 1048576) throw new Error(ctx.t('app.import.toobig'));
       tools.escape();
@@ -185,6 +185,30 @@ export function mountImport(ctx) {
         const read = (n) => byName.get(String(n).split(/[\\/]/).pop().toLowerCase()) || null;
         r = model.change(ctx.t('usd.undo.import'), (m) => { const x = importUsd(m, bytes, name, { read, fileName: file.name }); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         print(ctx.t('usd.imported', { name: file.name, meshes: r.report.meshes, materials: r.report.materials }) + (r.report.notes.length ? ' ' + ctx.t('usd.note.notes', { notes: r.report.notes.slice(0, 3).join(' ') }) : ''));
+      } else if (ext === 'sc' || ext === 'solidcraft') {
+        // 0.12 (owner 2026-11-28): a SolidCraft design as shapes, one group per body; cc-sc (io/sc/) is PartCraft's reader, loaded on the first .sc
+        const bytes = await bytesOf(file);
+        print(ctx.t('io.import.sc.reading', { file: file.name }));
+        const SC = await import('./io/sc-import.js');
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        let design;
+        try { design = await SC.readScFile(bytes); } catch (err) { await fileHost.recent.refused(file); throw err && err.code ? new Error(i18n.has(err.code) ? ctx.t(err.code, err.vars) : err.code) : err; }
+        if (!design.bodies.length) {
+          const why = design.cache.why && i18n.has(design.cache.why.key) ? ' (' + ctx.t(design.cache.why.key, design.cache.why.vars || {}).replace(/\.$/, '') + ').' : '.';
+          print(ctx.t('io.import.sc.nosolids', { file: file.name, why }));
+          return;
+        }
+        const pool = SC.scWorkerRun();
+        let results;
+        try {
+          results = await SC.buildBodies(design, { run: pool ? pool.run : undefined, lanes: pool ? pool.lanes : 1,
+            onBody: async (i, res, done) => { print(ctx.t('io.import.sc.working', { done, n: design.bodies.length })); if (!pool) await new Promise((r) => setTimeout(r, 0)); } });
+        } finally { if (pool) pool.close(); }
+        r = model.change(ctx.t('app.undo.import_sc'), (m) => { const x = SC.importSc(m, design, results, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        const R = r.report;
+        print(ctx.t('io.import.sc', { file: file.name, n: R.bodies, closed: R.closed, faces: R.faces })
+          + (R.open ? ' ' + ctx.t('io.import.sc.open', { n: R.open }) : '') + (R.colours ? ' ' + ctx.t('io.import.sc.coloured', { n: R.colours }) : '')
+          + (R.notes.length ? ' ' + ctx.t('io.import.sc.notes', { notes: R.notes.slice(0, 3).join(' ') }) : '') + ctx.skipped(R) + ' ' + ctx.t('io.import.sc.stays'));
       } else if (ext === 'step' || ext === 'stp') {
         // 0.7 D7.26 (session part-08): STEP through cc-step (io/step/), every solid as triangles where the file places it
         const bytes = await bytesOf(file);

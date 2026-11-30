@@ -2,7 +2,7 @@
 title: 0.9 版新增功能（早期版本）
 summary: 打印阶段（内置切片器，可通过 USB、Klipper、OctoPrint 和 PrusaLink 发送）、树脂切片与文件格式插件、物料流、数字孪生和工厂车间插件、NURBS 圆角、加厚和扫描拟合、现场 AR 以及十种圆弧方法。
 keywords: 0.9 新增功能, 早期版本, 新增功能, 版本说明, 更新日志, 0.9, 打印阶段, 3D打印, 发送到3D打印机, 切片器, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, 树脂, 树脂打印, goo, sl1, ctb, anycubic, 曝光测试, 物料流, 数字孪生, 工厂车间, plc, 传送带, nurbs, 圆角, 加厚, 扫描拟合, ar, 现场, 圆弧方法, 单位, 变更, 0.8, 0.8.1, 版本, 新功能, 渲染引擎, 引擎, 用其他程序打开, usd, gltf, unreal, 插件引擎, 曲面, 放样, 扫描, 连续性, g0, g1, g2, 斑马纹, step, iges, 描述场景, 场景, 天气, 时间, 季节, 助手, 照片生成材质, 照片, 草图照片, 布置房间, 倾斜切割, 拆分, 打印检查, 问题, 属性网格, 灯光, 语言, 输入设备, 工具栏行数, dwg, 实时协作
-from: 2717d1b1
+from: eded22db
 ---
 
 以下是 ModelCraft 0.9 相比 0.8.1 的变化。ModelCraft 现在可以连接打印机和工厂车间：你可以把模型放到打印平台上直接发送，无需导出；可以为耗材或树脂切片；还能规划物料搬运线。这是 CadCraft Studio 0.9 及其八个应用的一部分；下面的大多数新功能都是插件。

@@ -2,7 +2,7 @@
 title: Waxa cusub ee 0.9 (hore)
 summary: Qaybta daabacaadda oo leh goynteenna iyo u dirista USB, Klipper, OctoPrint iyo PrusaLink, goynta rasiinka iyo kordhinnada faylka, socodka agabka, kordhinnada mataanaha lamahaha iyo qaybta warshadda, fillets-ka NURBS, qaro iyo waafinta scan-ka, AR goobta iyo toddobo hababka qaanso.
 keywords: waxa cusub 0.9, nooca hore, waxa cusub, waxa cusub, qoraallada nooca, changelog, 0.9, qaybta daabacaadda, daabacaad 3D, u dir daabacaha 3D, goynta, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, rasiin, daabacaadda rasiinka, goo, sl1, ctb, anycubic, tijaabada ifka, socodka agabka, mataanaha lamahaha, plc, qaylo, nurbs, fillet, qaro, waafi scan, ar, goobta, hababka qaanso, unugyada, waxa cusub, qoraallada nooca, changelog, isbeddelo, 0.8, 0.8.1, nooca, astaamaha cusub, injinka bixinta, injin, ka fur, usd, gltf, unreal, injinka kordhinta, nurbs, surfaces, loft, sweep, continuity, g0, g1, g2, zebra, step, iges, ku sheeg muuqaalka, muuqaal, cimilada, waqtiga maalinta, xilli, kaaliye, agab sawir ka, sawir, sawir gacmeed, alaab, qol alaab ku rakib, jeexid, jeexid, hubinta daabacaadda, dhibaatooyin, gridka hantida, laydhadhka, luuqadaha, aaladaha gelinta, safafka qalabka, dwg, toos
-from: 2717d1b1
+from: eded22db
 ---
 
 Tani waa waxa isbeddelay ModelCraft 0.9, marka la barbar dhigo 0.8.1. ModelCraft hadda wuxuu gaarayaa daabacaha iyo sariifka warshadda: waxaad walxaha ku dhigi kartaa sariifka daabacaadda oo waad u dir kartaa adigoon u soo saarin, goo filaamenti ama rasiin, oo waxaad habayn kartaa khadka gacan-qabsiga agabka. Tani waa CadCraft Studio 0.9 iyo sideeda kordhinood; inta badan astaamaha cusub ee hoose waa kordhinno.

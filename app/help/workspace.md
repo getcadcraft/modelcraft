@@ -23,7 +23,7 @@ The slim bar at the very top belongs to every CadCraft app. It has the app name 
 
 The toolbar is split into labeled groups. Hover a button to see its name and key.
 
-At its left, the {{ui:Workspace}} list switches what the toolbar and the right panel are for: {{ui:Model}} (push/pull modeling, the tour below), {{ui:Mesh}} ([edit a mesh](topic:mesh-edit)), {{ui:Curve}} ([curve objects](topic:curves)), {{ui:UV}} ([lay out UVs](topic:uv)), {{ui:Sculpt}} ([sculpt](topic:sculpt)), {{ui:Shading}} ([materials made with nodes](topic:shading)), {{ui:Animate}} ([animate](topic:animate)) and {{ui:Render}} ([render in the view](topic:render#render-in-the-view)).
+{{ui:File}}, {{ui:Edit}} and {{ui:Camera}} come first, then the {{ui:Workspace}} list, then the tools of the workspace you are in; the table below is Model's. In a layout with tool rows, a toolbox or tool sets, the {{ui:Workspace}} group has a button for each workspace. The {{ui:Workspace}} list switches what the toolbar and the right panel are for: {{ui:Model}} (push/pull modeling, the tour below), {{ui:Mesh}} ([edit a mesh](topic:mesh-edit)), {{ui:Curve}} ([curve objects](topic:curves)), {{ui:UV}} ([lay out UVs](topic:uv)), {{ui:Sculpt}} ([sculpt](topic:sculpt)), {{ui:Shading}} ([materials made with nodes](topic:shading)), {{ui:Animate}} ([animate](topic:animate)) and {{ui:Render}} ([render in the view](topic:render#render-in-the-view)).
 
 | Group | Buttons |
 |---|---|

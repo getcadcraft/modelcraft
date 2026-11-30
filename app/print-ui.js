@@ -55,7 +55,7 @@ export function mountPrintTools(ctx) {
   };
   /** The bed from Settings › 3D printer, centred under the model, at its lowest point. */
   function bedLines(T, z) {
-    const b = bedSize(ctx.settings.bed);
+    const b = bedSize(ctx.settings.bed, ctx.settings.bedOwn);
     if (!b || !T) return null;
     const cx = (T.lo[0] + T.hi[0]) / 2, cy = (T.lo[1] + T.hi[1]) / 2, x0 = cx - b[0] / 2, x1 = cx + b[0] / 2, y0 = cy - b[1] / 2, y1 = cy + b[1] / 2;
     return toM([x0, y0, z, x1, y0, z, x1, y0, z, x1, y1, z, x1, y1, z, x0, y1, z, x0, y1, z, x0, y0, z]);

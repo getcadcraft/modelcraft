@@ -305,6 +305,8 @@
  "twin.bh.outcome.fell": "fell off",
  "twin.bh.outcome.tipped": "tipped",
  "twin.bh.note": "The face is taken as its bounding rectangle along the direction. Not a safety validation.",
+ "twin.bh.carries": "Carries (move with this joint in the view)",
+ "twin.bh.carriesGone": "A part it carried is no longer in the model; it is skipped until it comes back.",
  "twin.bh.flow": "Material flow item",
  "twin.bh.flowNone": "(none)",
  "twin.bh.job.read": "Material flow reads: {set}.",
