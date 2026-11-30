@@ -2,7 +2,7 @@
 title: What's new in 0.10 (earlier)
 summary: Undo and glTF export on big models no longer freeze the window, render presets give a picture with no settings to learn, and massing options at concept stage come with an option comparison for client packs.
 section: start
-order: 7
+order: 8
 keywords: whats new 0.10, earlier release, whats new, what's new, 0.10, release notes, changelog, changes, version, new features, big models, large model, freeze, undo, gltf, glb, export, render, render presets, scene, exterior, interior, massing, massing options, concept stage, survey points, ground surface, boundary, building lines, option comparison, client pack, four views, pro layouts, trackpad, swipe, tour
 ---
 

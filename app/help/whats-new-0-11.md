@@ -2,7 +2,7 @@
 title: What's new in 0.11 (earlier)
 summary: Importing big glTF and OBJ models no longer freezes the page, autosave writes only the change, Push/Pull says what it touches, and Ctrl copies while rotating.
 section: start
-order: 6
+order: 7
 keywords: whats new 0.11, earlier release, whats new, what's new, 0.11, release notes, changelog, changes, version, new features, import, gltf, obj, freeze, big models, autosave, bimcraft element, part links, send to modelcraft, save back to bimcraft, push pull, stopped where it touches, rotate, ctrl copy, snap, move, dock, interface style, icons, theme
 ---
 

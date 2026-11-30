@@ -2,7 +2,7 @@
 title: What's new in 0.9 (earlier)
 summary: Print stage with our own slicer and sending to USB, Klipper, OctoPrint and PrusaLink, resin slicing and file add-ons, material flow, digital twin and factory floor add-ons, NURBS fillets, thickening and scan fitting, AR on site and ten arc methods.
 section: start
-order: 8
+order: 9
 keywords: whats new 0.9, earlier release, whats new, what's new, release notes, changelog, 0.9, print stage, 3d print, send to 3d printer, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resin, resin printing, goo, sl1, ctb, anycubic, exposure test, material flow, digital twin, factory floor, plc, conveyor, nurbs, fillet, thicken, scan fit, ar, on site, arc methods, units, whats new, what's new, release notes, changelog, changes, 0.8, 0.8.1, version, new features, render engine, engine, open in, usd, gltf, unreal, add-on engine, nurbs, surfaces, loft, sweep, continuity, g0, g1, g2, zebra, step, iges, say the scene, scene, weather, time of day, season, assistant, material from a photo, photo, sketch photo, furnish, furnish a room, slant, slanted cut, split, print check, problems, property grid, lamps, languages, input devices, toolbar rows, dwg, live
 ---
 
