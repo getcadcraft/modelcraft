@@ -12,9 +12,17 @@ Push, pull and think in three dimensions.
 
 ModelCraft is the 3D modeling for design app in the [CadCraft](https://getcadcraft.com) family: Fast push/pull modeling with groups, components, guides and inference snapping, for massing and early design.
 
-## Use it
+## Try it in a minute
 
-Use it now at https://getcadcraft.com/use/modelcraft, or install CadCraft Studio, which carries all eight apps. Your files stay on your computer either way.
+Nothing to install: it runs in the browser, and your files stay on your computer.
+
+1. Open [getcadcraft.com/use/modelcraft](https://getcadcraft.com/use/modelcraft).
+2. Press `R` for the Rectangle tool, click on the ground, type `4m,3m` and press Enter.
+3. Press `P` for Push/pull, click the rectangle, type `3m` and press Enter to make a box.
+
+## Get it
+
+CadCraft Studio carries all eight apps on the desktop. The browser edition is the same app as plain files for your own server.
 
 | Platform | Status |
 |---|---|
@@ -23,6 +31,10 @@ Use it now at https://getcadcraft.com/use/modelcraft, or install CadCraft Studio
 | [macOS](macos/) | In [CadCraft Studio 0.12.1](https://github.com/getcadcraft/studio/releases/tag/studio-v0.12.1) (universal disk image, signed and notarized by Apple) |
 | [Android](android/) | The Studio APK, on the [download page](https://getcadcraft.com/download#studio) |
 | [iPad](ios/) | From the App Store when it is released; not in the store yet |
+
+## The rest of the family
+
+ModelCraft is one of eight apps that share one desktop program, [CadCraft Studio](https://github.com/getcadcraft/studio): [CadCraft](https://github.com/getcadcraft/cadcraft), [BimCraft](https://github.com/getcadcraft/bimcraft), [MarkupCraft](https://github.com/getcadcraft/markupcraft), [TakeoffCraft](https://github.com/getcadcraft/takeoffcraft), [CivilCraft](https://github.com/getcadcraft/civilcraft), [DetailCraft](https://github.com/getcadcraft/detailcraft) and [PartCraft](https://github.com/getcadcraft/partcraft).
 
 ## Work on it
 
