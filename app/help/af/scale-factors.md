@@ -2,7 +2,7 @@
 title: Skaal volgens faktore en krimptoelae
 summary: Skaal 'n keuse volgens 'n faktor vir elke as om 'n punt wat jy kies, of maak 'n patroon groter volgens die persentasie wat 'n gegote deel sal krimp.
 keywords: skaal, nie-eenvormig, faktor, persentasie, rek, krimp, gietwerk, patroon, gietery, toelae, verander grootte
-from: 37e1bbff
+from: fd75b435
 ---
 
 Die Skaal-gereedskap ({{key:S}}) skaal eweredig of sleep 'n handvatsel om een of twee rigtings te rek. **Skaal volgens faktore…** (Gereedskap-kieslys, of die Wysig-groep) is die getikte vorm: 'n getal vir elk van die drie asse.

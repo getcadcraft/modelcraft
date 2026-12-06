@@ -2,7 +2,7 @@
 title: Nút: xây dựng mô hình bằng cách nối dây
 summary: Nối số vào điểm, điểm vào đường cong, đường cong vào bề mặt. Đổi một số và mọi thứ phía sau sẽ dựng lại. Mỗi nút cũng là một dòng CraftScript, và đồ thị được lưu trong tệp.
 keywords: nút, trình soạn nút, lập trình trực quan, tham số, đồ thị, dây nối, cổng, tự do, nurbs, chuyển tiếp, đùn, quay tròn, vòng tròn, đường cong, bề mặt, chuỗi, dải, ngẫu nhiên, danh sách, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 **Trình soạn Nút** dựng hình học bằng cách nối các hộp với nhau. Mỗi hộp (một nút) làm một việc nhỏ: tạo một số, một điểm, một vòng tròn, một chuyển tiếp. Bạn nối kết quả của nút này vào đầu vào của nút kế tiếp, và mô hình sẽ theo đó khi bạn đổi một số ở đầu.

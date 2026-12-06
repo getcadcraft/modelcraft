@@ -2,7 +2,7 @@
 title: Buat material dengan node
 summary: Bangun material dari tekstur, gambar dan rumus di ruang kerja Shading, lihat hasilnya di tampilan saat Anda bekerja, dan cat muka dengannya.
 keywords: shading, bake, baking, bake tekstur, oklusi ambien, ao, kelengkungan, bake normal, poli tinggi, poli rendah, light map, decal, stiker, logo, label, lukis tekstur, kuas, material, materialx, mtlx, openpbr, standard surface, pustaka material, librarycraft, set tekstur, pbr, impor tekstur, zip, cc0, seret, node, editor node, shader, tekstur, prosedural, noise, checker, voronoi, sel, gelombang, gradien, kotor, aus tepi, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, gambar, image texture, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Material yang dibuat di ruang kerja **Shading** menjadi milik file. Ia berupa grafik kecil: **node** yang membuat tekstur, gambar dan angka, dihubungkan ke **Material output**, yang masukannya adalah tampilan permukaan — base color, roughness, metalness, normal, opacity, emission dan sisa model OpenPBR. Anda melukis muka dengannya seperti material pustaka mana pun, dan setiap perubahan langsung tampil di tampilan.

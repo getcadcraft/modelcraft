@@ -2,7 +2,7 @@
 title: Uitvee en skoonmaak
 summary: Vee rande, groepe en gidse uit met die uitveër of die Delete-sleutel, heel gesplete vlakke, en maak vlakke reg wat die verkeerde kant toe wys.
 keywords: uitvee, uitveër, verwyder, skrap, heel, vlakke saamvoeg, skoonmaak, los lyne, keer vlak om, agterkant vlak, ontdoen
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Uitvee met die uitveër

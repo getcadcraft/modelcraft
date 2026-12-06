@@ -2,7 +2,7 @@
 title: Trynimas ir valymas
 summary: Trinkite kraštines, grupes ir kreipiamąsias linijas trintuku arba klavišu Delete, sujunkite padalytus paviršius ir ištaisykite paviršius, nukreiptus į ne tą pusę.
 keywords: trinti, trintukas, naikinti, pašalinti, sujungti, jungti paviršius, valyti, klaidžiojančios linijos, apversti paviršių, galinis paviršius, anuliuoti
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Trynimas trintuku

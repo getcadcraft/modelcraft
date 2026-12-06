@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * print-walls.js — the wall-thickness check (0.7 LC.21 item 3, session print-07): which parts of a model are thinner
- * than a printer can make, found by rays on the mesh. DOM-free; ModelCraft's alone; print-ui.js colours the result.
+ * than a printer can make, found by rays on the mesh. DOM-free; shared with PartCraft (print-split-sync.mjs copies it, never edit the copy); print-ui.js colours the result in ModelCraft, drawing-export-ui.js in PartCraft.
  *
  *   wallThickness(mesh, opts) → {
  *     values: Float32Array (one per triangle, mm: how far a ray straight in from the triangle's middle travels before it

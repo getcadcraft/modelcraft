@@ -2,7 +2,7 @@
 title: Lapok rajzolása vonalakkal, téglalapokkal, körökkel és ívekkel
 summary: Sík lapok készítése a talajon vagy más lapokon, felosztásuk vonalakkal, valamint körök és sokszögek rajzolása a kívánt oldalszámmal.
 keywords: rajzolás, vonal, téglalap, kör, sokszög, eltolás, beljebb tolás, keret, szegély, ív, görbe, spline, sima, kábel, útvonal, kidudorodás, sugár, görbe, lap, alaprajz, lábnyom, felosztás, oldalak, szakaszok, körvonal, ceruza
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 A ModelCraftban minden egy sík **lapként** kezdődik: élekkel lezárt felületként. Lapot közvetlenül rajzolhat a {{ui:Téglalap}}, a {{ui:Kör}} vagy a {{ui:Sokszög}} eszközzel, vagy egyenként, élenként körvonalazhatja a {{ui:Vonal}} eszközzel. A lapokból a [Tolás/húzás](topic:push-pull) testeket hoz létre.

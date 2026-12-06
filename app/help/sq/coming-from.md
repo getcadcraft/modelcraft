@@ -2,7 +2,7 @@
 title: Nga modelues të tjerë
 summary: Si lidhen zakonet e modelimit me shtytje/tërheqje me ModelCraft, tast për tast, dhe dallimet që befasojnë njerëzit.
 keywords: kalimi, migrim, i njohur, dallimet, modelues shtytje tërheqje, skp, shkurtore, zakonet, krahasim, kutia e masave, pasqyra e objekteve, informacioni i entitetit
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Nëse ke modeluar në SketchUp, ModelCraft do të të duket i njohur: e njëjta ide e faqeve dhe e shtytjes/tërheqjes, të njëjtat shkronja të veglave, një kuti vlerash ku shkruan pa klikuar, nxjerrje me ngjyrat e kuqe, jeshile dhe blu të boshteve, grupe, komponentë, një pasqyrë objektesh, Informacion entiteti dhe skena. Kjo faqe liston çfarë kalon drejtpërdrejt dhe, më e rëndësishmja, çfarë jo.

@@ -2,7 +2,7 @@
 title: Esborra i neteja
 summary: Esborra arestes, grups i guies amb l'esborrador o la tecla Delete, uneix les cares partides i corregeix les cares que miren en la direcció equivocada.
 keywords: esborra, esborrador, suprimeix, elimina, uneix, fusiona cares, neteja, línies soltes, inverteix la cara, cara posterior, desfés
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Esborra amb l'esborrador

@@ -2,7 +2,7 @@
 title: Die UVs eines Netzes anordnen
 summary: Nähte markieren, abwickeln, projizieren und anordnen die Texturkoordinaten eines Netzes im UV-Arbeitsbereich, und Sie prüfen sie mit einem Karomuster und den Streckfarben.
 keywords: uv, uvs, abwickeln, abwicklung, naht, nähte, textur, texturkoordinaten, atlas, anordnen, anordnung, insel, inseln, karo, streckung, verzerrung, quaderprojektion, zylinderprojektion, kugelprojektion, konform, winkelbasiert, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Eine Textur ist ein flaches Bild; ein Netz ist nicht flach. Seine **UVs** legen fest, wo jede Ecke jeder Fläche auf dem Bild liegt. Der UV-Arbeitsbereich erstellt sie: Sie schneiden das Netz entlang von **Nähten** auf, legen die Teile flach (**abwickeln**) und passen sie in das Quadrat ein (**anordnen**).

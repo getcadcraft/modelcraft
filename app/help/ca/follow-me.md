@@ -2,7 +2,7 @@
 title: Segueix-me: fes passar una cara al llarg d'un camí
 summary: Fes canonades, cables, passamans, motllures i anells fent passar una cara al llarg d'arestes, arcs o una corba.
 keywords: segueix-me, barreja, camí, canonada, cable, tub, passamà, motllura, canalera, anell, tor, torn, extruir al llarg de
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Segueix-me}} mou una cara al llarg d'un camí i construeix el sòlid pel qual passa. La cara conserva la seva forma i es manté perpendicular al camí, i a cada cantonada del camí les peces es troben en un inglet net.

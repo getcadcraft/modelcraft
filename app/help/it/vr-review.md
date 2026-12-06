@@ -2,7 +2,7 @@
 title: Rivedere il modello con un visore VR
 summary: Percorrere il modello a grandezza reale con un visore VR: spostarsi, girarsi, misurare, tagliarlo, collocare segnalazioni con un'immagine, vederlo come modello da tavolo e incontrare gli altri di una sessione Live.
 keywords: vr, realtà virtuale, visore, webxr, xr, immersivo, quest, oculus, vive, index, pico, percorrere, passeggiata, teletrasporto, revisione di progetto, revisione, misura, sezione, taglio, segnalazione, segnalazioni, bcf, tavolo, presenza, avatar, live, insieme
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Revisione in VR}} porta dentro il modello con un visore VR, a grandezza reale. Ci si trova dove si trova la camera della vista, sul pavimento sotto di essa, rivolti nella stessa direzione. Nulla viene caricato: il visore mostra ciò che il browser disegna su questo computer (oppure nel browser del visore stesso).

@@ -2,7 +2,7 @@
 title: Más modellezőkből érkezőknek
 summary: Hogyan feleltethetők meg a tolással és húzással végzett modellezés szokásai a ModelCraft-nak, billentyűnként, és azok az eltérések, amelyek meglepik az embereket.
 keywords: váltás, átállás, ismerős, eltérések, tolás húzás modellező, skp, billentyűparancsok, szokások, összehasonlítás, mérőmező, objektumlista, entitásinfó
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ha SketchUp-ban modellezett, a ModelCraft ismerősnek fog tűnni: ugyanaz a lapok és a tolás/húzás elve, ugyanazok az eszközbetűk, egy értékmező, amelybe kattintás nélkül írhat, következtetés a piros, zöld és kék tengelyekkel, csoportok, komponensek, egy objektumlista, Entitásinfó és jelenetek. Ez az oldal felsorolja, mi vihető át közvetlenül, és – ami fontosabb – mi nem.

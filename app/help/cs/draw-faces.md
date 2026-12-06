@@ -2,7 +2,7 @@
 title: Kreslení ploch úsečkami, obdélníky, kružnicemi a oblouky
 summary: Vytvořte rovné plochy na zemi nebo na jiných plochách, rozdělte je úsečkami a kreslete kružnice a mnohoúhelníky s počtem stran, jaký chcete.
 keywords: kreslit, úsečka, obdélník, kružnice, mnohoúhelník, odsazení, vnitřní odsazení, rám, ohraničení, oblouk, křivka, splajn, hladký, kabel, cesta, vyboulení, poloměr, plocha, půdorys, obrys, rozdělit plochu, strany, segmenty, obrys, tužka
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Vše v ModelCraftu začíná jako rovná **plocha**: uzavřený povrch ohraničený hranami. Plochu můžete nakreslit přímo nástroji {{ui:Obdélník}}, {{ui:Kružnice}} nebo {{ui:Mnohoúhelník}}, nebo obrys vytvořit po jedné hraně nástrojem {{ui:Úsečka}}. Plochy jsou to, z čeho [Tlač/tah](topic:push-pull) vytváří tělesa.

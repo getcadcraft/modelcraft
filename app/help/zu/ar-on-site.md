@@ -2,7 +2,7 @@
 title: Bona imodeli endaweni ngefoni ye-Android (AR)
 summary: Phakamisa ifoni ye-Android nge-Chrome ubone imodeli ngosayizi wangempela phezu kwekhamera yefoni, ilingene esakhiweni ngamaphoyinti amabili lapho umi khona, nelensi ye-x-ray nokuhlola ngokushesha ekuvakashelweni okulandelayo. Ukubuka kuphela, hhayi ukukala.
 keywords: ar, ukwandiswa kwangempela, ifoni, android, chrome, webxr, endaweni, isayithi, ikhamera, ubukhulu obugcwele, x-ray, linganisa, ukulingana, hlola futhi, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:View on site (AR, phone)}} kumenyu ye-{{ui:Views}} ibonisa imodeli ngosayizi wayo wangempela phezu kwekhamera yefoni. Isebenza ku-**ifoni ye-Android nge-Chrome**, ekhasini elivikelekile (https), lapho ifoni isekela i-AR. Ku-iPhone noma i-iPad, ikhompyutha, noma uhlelo lwe-Android oluboniswa ikhasi lewebhu kuphela, into ichaza ukuthi ayikwazi ukuqala; sebenzisa ukubuka kwe-3D lapho, noma vula leli khasi ku-Chrome kwifoni.

@@ -2,7 +2,7 @@
 title: Sula bese uhlanza
 summary: Sula imiphetho, amaqembu nemihlahlandlela ngesifafazi noma ngokhiye we-Delete, uhlanganise ubuso obuhlukene, bese ulungisa ubuso obubheke ngendlela engafanele.
 keywords: sula, isifafazi, susa, hlanganisa, hlanza, ubuso obuhlukene, hlanganisa ubuso, imigqa elahlekile, phendula ubuso, ingemuva lobuso, hlehlisa
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Sula ngesifafazi

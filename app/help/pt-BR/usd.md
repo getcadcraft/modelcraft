@@ -2,7 +2,7 @@
 title: Salvar, abrir e exportar USD
 summary: Salve o modelo inteiro como USD (.usda, .usdc ou .usdz) sem perder nada, abra-o novamente e importe cenas USD de outros programas 3D.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, salvar como, exportar, importar, montagem de cena, archviz, openpbr, materialx, pacote
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD é um formato de cena que muitos programas 3D, de renderização e de archviz compartilham. O ModelCraft grava e lê USD. `.modelcraft` continua sendo o formato que {{ui:Salvar}} grava; USD é uma opção em {{ui:Salvar como}}.

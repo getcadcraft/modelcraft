@@ -2,7 +2,7 @@
 title: Węzły: budowanie modelu przez łączenie
 summary: Łącz liczby w punkty, punkty w krzywe, krzywe w powierzchnie. Zmień liczbę, a wszystko, co od niej zależy, zbuduje się ponownie. Każdy węzeł to też linia CraftScript, a graf jest zapisany w pliku.
 keywords: węzły, edytor węzłów, skryptowanie wizualne, parametryczny, graf, przewody, porty, swobodny, freeform, nurbs, loft, wyciągnij, obróć, okrąg, krzywa, powierzchnia, seria, zakres, losowy, lista, skrypt, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Edytor **Węzły** buduje geometrię, łącząc ze sobą pudełka. Każde pudełko (węzeł) wykonuje jedno małe zadanie: tworzy liczbę, punkt, okrąg, loft. Łączysz wynik jednego z wejściem następnego, a model podąża za zmianą, gdy zmienisz liczbę na początku.

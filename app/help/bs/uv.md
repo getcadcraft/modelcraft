@@ -2,7 +2,7 @@
 title: Rasporedi UV-ove mreže
 summary: Označi šavove, razvij, projektuj i složi koordinate teksture mreže u UV radnom prostoru, i provjeri ih šahovnicom i bojama rastezanja.
 keywords: uv, uvovi, razvijanje, šav, šavovi, tekstura, koordinate teksture, atlas, slaganje, otok, otoci, šahovnica, rastezanje, izobličenje, projekcija kutije, projekcija cilindra, projekcija sfere, konformno, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstura je ravna slika; mreža nije ravna. Njeni **UV-ovi** kažu gdje se svaki ugao svake površine nalazi na slici. UV radni prostor ih pravi: mrežu rasijecaš duž **šavova**, komade razviješ ravno (**razvijanje**) i smjestiš u kvadrat (**složi**).

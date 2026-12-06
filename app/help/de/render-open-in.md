@@ -2,7 +2,7 @@
 title: Die Szene in einem anderen Programm öffnen
 summary: Die Szene als USD- oder glTF-Datei für jedes Programm speichern, das sie liest, oder sie aus Studio in einem Programm auf diesem Computer öffnen.
 keywords: Öffnen in, USD, glTF, glb, Export, Renderprogramm, Archviz, Studio, usdview, senden, Übergabe, Paket, Unreal-Ordner
-from: 812329d5
+from: 396d0d72
 ---
 
 Wählen Sie einen Eintrag **Öffnen in** in der Engine-Liste von {{ui:Bild rendern…}}, um die Szene in ein anderes Programm zu bringen. Nichts kommt zurück ins Modell.

@@ -14,7 +14,7 @@ What happens to a model while several people work on it at the same time. CadCra
 
 Everyone edits the same model, and your own edits show at once. How changes merge depends on what you change:
 
-- **Moving, naming, colouring or hiding placed groups and components** merges: two people moving two groups both keep their moves.
+- **Moving, naming, coloring or hiding placed groups and components** merges: two people moving two groups both keep their moves.
 - **The geometry inside one group** (its edges and faces: drawing, push/pull, erasing) is one piece. When two people reshape the same group at the same moment, the second change is taken back and the status bar says so. Different groups never get in each other's way.
 - **Loose geometry** (not in any group) is the model's own group: only one person can reshape it at a time.
 

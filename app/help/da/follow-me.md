@@ -2,7 +2,7 @@
 title: Følg mig: fej en flade langs en sti
 summary: Lav rør, kabler, håndlister, profillister og ringe ved at feje en flade langs kanter, buer eller en kurve.
 keywords: følg mig, fej, sti, rør, kabel, rørformet, håndliste, profillist, tagrende, ring, torus, dreje, ekstruder langs
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Følg mig}} flytter en flade langs en sti og bygger det massive legeme, den passerer igennem. Fladen beholder sin form og står lige på stien, og ved hvert hjørne af stien mødes stykkerne i en ren geringssamling.

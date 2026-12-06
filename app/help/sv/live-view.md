@@ -2,7 +2,7 @@
 title: Den levande vyn
 summary: Ett fönster bredvid modellen som visar den i realtidsutseende, med sol och skuggor, och som följer varje ändring du gör. Gå igenom den och ställ in tid på dygnet och månaden.
 keywords: dela, panorama, 360, rundtur, virtuell rundtur, fristående visare, offlinevisare, skicka till kund, video, genomgångsvideo, strö ut, spridning, gräs, äng, skog, stenar, växter, träd, folkmassa, måla växter, levande vy, realtid, realtidsrendering, genomgång, gå, gå igenom, förstapersons, presentation, kund, andra skärm, andra fönster, bildskärm, tid på dygnet, sol, årstid, månad, skuggor, ambient occlusion, reflektioner, studsljus, global belysning, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Exportera}} › {{ui:Levande vy}} öppnar en panel över appen som visar modellen i realtidsutseende: himlen och solen utifrån modellens plats och datum, solens skuggor, de utseenden och material du gett ytorna, lampor och ljus som studsar från väggar och golv. Den följer vad du gör: vrider du vyn vrids den också, och ändrar du modellen visar den ändringen en stund senare. Inget laddas upp.

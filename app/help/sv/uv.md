@@ -2,7 +2,7 @@
 title: Lägg ut ett nätobjekts UV
 summary: Markera sömmar, veckla ut, projicera och packa ett nätobjekts texturkoordinater i UV-arbetsytan, och kontrollera dem med en schackruta och sträckningsfärgerna.
 keywords: uv, uvs, unwrap, unwrapping, söm, sömmar, textur, texturkoordinater, atlas, packa, packning, ö, öar, schackruta, sträckning, förvrängning, lådprojektion, cylinderprojektion, sfärprojektion, konform, vinkelbaserad, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 En textur är en plan bild; ett nät är inte plant. Dess **UV-koordinater** anger var varje hörn av varje yta hamnar på bilden. UV-arbetsytan skapar dem: du skär upp nätet längs **sömmar**, lägger ut bitarna plant (**veckla ut**) och passar in dem i kvadraten (**packa**).

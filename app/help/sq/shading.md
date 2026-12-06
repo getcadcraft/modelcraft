@@ -2,7 +2,7 @@
 title: Bëni materiale me nyje
 summary: Ndërtoni një material nga tekstura, imazhe dhe llogaritje në hapësirën e punës Hijëzim, shikojeni në pamje ndërsa punoni, dhe lyeni sipërfaqet me të.
 keywords: hijëzim, pjekje, pjekje teksturash, bllokim ambienti, ao, lakim, pjekje normale, poli i lartë, poli i ulët, hartë drite, dekal, dekale, ngjitës, logo, etiketë, lyerje teksture, pennel, material, materiale, materialx, mtlx, openpbr, standard surface, bibliotekë materialesh, librarycraft, grup teksturash, pbr, importo tekstura, zip, cc0, tërhiq, nyje, nyjet, redaktor nyjesh, shader, tekstura, procedurale, zhurmë, kuadrate, voronoi, qeliza, valë, tulla, pllaka, dru, mermer, gradient, papastërti, konsumim skaji, rampë ngjyrash, përzierje, bump, hartë normale, ashpërsi, metalikë, opacitet, prerje, emetim, shkëlqim, zhvendosje, hartëzim me kuti, triplanar, uv, imazh, nyje imazhi, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Një material i bërë në hapësirën e punës **Hijëzim** i përket skedarit. Është një grafik i vogël: **nyje** që krijojnë tekstura, imazhe dhe numra, të lidhura me **Daljen e materialit**, ku hyrjet janë pamja e sipërfaqes — ngjyra bazë, ashpërsia, metalikja, normalja, opaciteti, emetimi dhe pjesa tjetër e modelit OpenPBR. Lyeni sipërfaqet me të si çdo material biblioteke, dhe çdo ndryshim shfaqet në pamje menjëherë.

@@ -224,7 +224,7 @@
   "msg.redone": "Done again.",
   "msg.running": "Running the simulation…",
   "msg.noWorker": "(Ran on the page itself: this browser could not start a worker.)",
-  "msg.cancelled": "Run cancelled.",
+  "msg.cancelled": "Run canceled.",
   "msg.runFailed": "The run failed: {why}",
   "msg.liveNo": "The layout cannot go live.",
   "msg.live": "Live: the model runs at the pace you choose. Pause or stop it below.",

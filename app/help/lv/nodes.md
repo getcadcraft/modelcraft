@@ -2,7 +2,7 @@
 title: Mezgli: modeļa veidošana, savienojot
 summary: Savienojiet skaitļus ar punktiem, punktus ar līknēm, līknes ar virsmām. Mainiet skaitli, un viss pakārtotais tiek pārbūvēts. Katrs mezgls ir arī CraftScript rindiņa, un grafs tiek saglabāts failā.
 keywords: mezgli, mezglu redaktors, vizuālā skriptēšana, parametrisks, grafs, vadi, porti, brīvforma, freeform, nurbs, lofts, izvilkšana, rotācija, aplis, līkne, virsma, sērija, diapazons, nejaušs, saraksts, skripts, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Redaktors **Mezgli** veido ģeometriju, savienojot kastītes. Katra kastīte (mezgls) veic vienu nelielu uzdevumu: izveido skaitli, punktu, apli, lofu. Vienas kastītes rezultātu savienojat ar nākamās ievadi, un modelis seko, kad maināt skaitli sākumā.

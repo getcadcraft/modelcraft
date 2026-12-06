@@ -2,7 +2,7 @@
 title: Oʻchirish va tozalash
 summary: Oʻchirgich yoki Delete tugmasi bilan qirralar, guruhlar va yoʻriqnomalarni oʻchiring, boʻlingan yuzalarni birlashtiring va notoʻgʻri tomonga qaragan yuzalarni tuzating.
 keywords: oʻchirish, oʻchirgich, delete, olib tashlash, birlashtirish, yuzalarni birlashtirish, tozalash, ortiqcha chiziqlar, yuzani teskari aylantirish, orqa yuza, ortga qaytarish
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Oʻchirgich bilan oʻchirish

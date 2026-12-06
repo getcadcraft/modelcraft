@@ -2,7 +2,7 @@
 title: Stili Fillestar
 summary: Disa butona të mëdhenj për të filluar modelimin 3D: vendos forma, bëj vrima, zhvendos dhe radhit, grupo që vrimat të presin, dhe kontrollo rezultatin për printim 3D.
 keywords: fillestar, fillestarë, lehtë, e thjeshtë, modeli i parë, fëmijë, shkollë, forma, kuti, cilindër, sferë, kon, çati, vrimë, vrima, prerje, zbritje, radhit, grup, ule në tokë, stili i menusë, shirit
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 I ri në 3D? Stili i menusë **{{ui:Fillestar}}** vendos disa butona të mëdhenj në skedën e parë, që të mund të ndërtosh gjëra nga forma dhe vrima para se të mësosh të vizatosh faqe dhe t'i shtyjsh lart. Zgjidhe në {{ui:Cilësimet}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menutë, tastet dhe miu}} › {{ui:Fillestar}}. Çdo stil tjetër mbetet siç ishte; kthehu te ai kur të duash.

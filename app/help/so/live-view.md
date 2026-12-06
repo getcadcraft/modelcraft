@@ -2,7 +2,7 @@
 title: Muuqaalka tooska ah
 summary: Daaqad ku taal moodeelka oo muujisa habka wakhtiga dhabta ah, oo leh qorrax iyo hooska, oo raacda isbeddel kasta oo aad samayso; ku soco gudihiisa, oo dej saacadda maalinta iyo bilaha.
 keywords: wadaag, panorama, 360, safar, safarka virtual, muuqaal madaxbannaan, muuqaaliye offline, u dir macmiil, fiidiyow, fiidiyowga socodka, scatter, kala firid, cawska, buuraha, dhagaxyada, dhirta, geedaha, dad badan, rinji dhirta, wakhtiga dhabta ah, realtime, rendar wakhtiga dhabta ah, socod, qof koowaad, soo bandhigid, macmiil, shaashad labaad, daaqad labaad, monitor, saacadda maalinta, qorrax, xilli, bil, hooska, occlusion, muuqaalka dib u celinta, iftiinka dib u celinta, global illumination, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Muuqaalka tooska ah}} wuxuu furaa panel dusha ku taal app-ka oo muujisa moodeelka habka wakhtiga dhabta ah: samada iyo qorraxda meesha moodeelka iyo taariikhdiisa, hooska qorraxda, muuqaalka iyo agabka aad siisay wejiyada, laambadaha, iyo iftiinka oo darbiyada iyo dhulka ka dib u soo noqda. Wixii aad samayso wuu raacaa: muuqaalka u wareeji oo wuu wareegayaa, moodeelka beddel oo wuxuu muujiyaa isbeddelka wakhtiga yar kadib. Waxba lama soo rarayo.

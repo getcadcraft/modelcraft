@@ -2,7 +2,7 @@
 title: Çarpanlarla ölçekleme ve büzülme payı
 summary: Seçimi, seçtiğiniz bir nokta etrafında her eksen için bir çarpanla ölçekleyin ya da döküm yapılacak bir parçanın büzüleceği yüzde kadar bir modeli büyütün.
 keywords: ölçek, düzgün olmayan, çarpan, yüzde, gerdirme, büzülme, küçülme, döküm, model, dökümhane, pay, yeniden boyutlandır
-from: 37e1bbff
+from: fd75b435
 ---
 
 Ölçekle aracı ({{key:S}}) eşit biçimde ölçekler ya da bir, iki yönü gerdirmek için bir tutamacı sürükler. **Çarpanlarla ölçekle…** (Araçlar menüsü ya da Değiştir grubu), üç eksenin her biri için bir sayı yazdığınız yazılı biçimdir.

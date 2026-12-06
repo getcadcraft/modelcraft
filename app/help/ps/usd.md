@@ -2,7 +2,7 @@
 title: د USD خوندي کول، پرانیستل او صادرول
 summary: ټول ماډل د USD په توګه (.usda، .usdc یا .usdz) خوندي کړئ پرته له کوم شي له لاسه ورکولو، بیا یې پرانیزئ، او د نورو 3D پروګرامونو USD صحنې وارد کړئ.
 keywords: usd، usda، usdc، usdz، openusd، universal scene description، خوندي کول په، صادرول، وارول، د صحنې ټولول، archviz، openpbr، materialx، بسته
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD هغه صحنې بڼه ده چې ډېر 3D، رینډر او archviz پروګرامونه یې شریکوي. ModelCraft یې لیکي او لولي. `.modelcraft` هغه بڼه پاتې کېږي چې {{ui:Save}} یې لیکي؛ USD په {{ui:Save as}} کې یو انتخاب دی.

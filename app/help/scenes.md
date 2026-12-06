@@ -32,6 +32,8 @@ Each scene in the list has three small buttons after its name:
 
 Adding, updating, renaming and deleting scenes are steps in undo, like changes to the model.
 
+A scene made with [Match photo](topic:match-photo) also holds a photograph behind the model. Choosing it brings the photo back; orbiting hides it.
+
 ## Lock a scene's camera
 
 When you render the same view again and again as the design changes, lock that scene's camera so the view never moves by accident.

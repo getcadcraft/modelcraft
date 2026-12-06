@@ -2,7 +2,7 @@
 title: Mtindo wa Mwanzilishi
 summary: Vitufe vikubwa vichache vya kuanza uundaji wa 3D: weka maumbo, tengeneza mashimo, hamisha na panga, kundisha ili mashimo yakate, kisha kagua matokeo kwa uchapishaji wa 3D.
 keywords: mwanzilishi, wanaoanza, rahisi, kwa urahisi, modeli ya kwanza, watoto, shule, maumbo, kisanduku, silinda, tufe, koni, paa, shimo, mashimo, kata, ondoa, panga, kikundi, dondosha chini, mtindo wa menyu, utepe
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Mpya kwa 3D? Mtindo wa menyu **Mwanzilishi** unaweka vitufe vichache vikubwa kwenye kichupo cha kwanza, ili uweze kujenga vitu kutoka maumbo na mashimo kabla ya kujifunza kuchora nyuso na kuzisukuma juu. Uchague katika {{ui:Mipangilio}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menyu, vitufe na panya}} › {{ui:Mwanzilishi}}. Mitindo mingine yote inabaki kama ilivyokuwa; badilisha kurudi wakati wowote.

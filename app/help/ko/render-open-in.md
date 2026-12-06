@@ -2,7 +2,7 @@
 title: 장면을 다른 프로그램에서 열기
 summary: 장면을 USD 또는 glTF 파일로 저장해 이를 읽는 모든 프로그램에서 쓰거나, Studio에서 이 컴퓨터의 프로그램으로 열기.
 keywords: 열기, usd, gltf, glb, 내보내기, 렌더링 프로그램, archviz, studio, usdview, 보내기, 넘기기, 패키지, unreal 폴더
-from: 812329d5
+from: 396d0d72
 ---
 
 {{ui:Render a picture…}}의 엔진 목록에서 **다음에서 열기** 항목을 골라 장면을 다른 프로그램으로 가져가십시오. 모델로 되돌아오는 것은 없습니다.

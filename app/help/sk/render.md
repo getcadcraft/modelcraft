@@ -3,7 +3,7 @@ title: Vykreslenie obrázka modelu
 summary: Vytvorte obrázok, ktorý vyzerá ako denné svetlo: obloha, slnko podľa miesta a dátumu modelu, mäkké tiene, vzhľad skla a kovu, potom ho uložte ako PNG.
 keywords: vykreslenie, predvoľba, predvoľby, predvoľba scény, interiér, exteriér, pohľad na rez, noc, jedno kliknutie, vykresľovanie, path tracing, sledovanie lúčov, globálne osvetlenie, odrazy, lom svetla, vysoká kvalita, fotografia, fotorealistické, realistické, obraz, obrázok, png, statický, obloha, slnko, denné svetlo, tiene, mäkké tiene, ambientná okluzia, sklo, kov, lesklý, materiály, expozícia, jas, zamračené, súmrak, štúdio, prezentácia, hmla, opar, jemná hmla, dym, oblak, objem, svetelné lúče, lúče slnka, kaustiky, adaptívne vzorkovanie, šum
 
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render a picture…}} vytvorí obrázok pohľadu, ktorý vyzerá ako denné svetlo, a nie ako kresba: oblohu, slnko tam, kam ho zaradia miesto a dátum modelu, mäkké tiene, svetlo z celej oblohy, ktoré stmavuje rohy a medzery, a farby, ktoré môžu pôsobiť ako sklo, kov alebo lesklý náter. Model sa nemení.

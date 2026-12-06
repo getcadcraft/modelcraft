@@ -2,7 +2,7 @@
 title: I-render ang larawan ng model
 summary: Gumawa ng larawang mukhang liwanag ng araw: langit, araw mula sa lugar at petsa ng model, malalambot na anino, itsura ng salamin at metal, at saka i-save bilang PNG.
 keywords: render, preset, presets, scene preset, panloob, panlabas, section view, gabi, isang click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, larawan, photo, photoreal, realistic, picture, image, png, still, langit, araw, daylight, shadows, soft shadows, ambient occlusion, salamin, metal, glossy, materyal, exposure, liwanag, overcast, dusk, studio, presentation, fog, haze, ambon, usok, ulap, volume, light shafts, god rays, caustics, adaptive sampling, noise
-from: 517ba4d3
+from: ceed2b79
 ---
 
 Ang {{ui:I-render ang larawan…}} ay gumagawa ng larawan ng view na mukhang liwanag ng araw at hindi drawing: isang langit, ang araw kung saan ito ilalagay ng lugar at petsa ng model, malalambot na anino, liwanag mula sa buong langit na nagpapadilim sa mga sulok at siwang, at mga kulay na maaaring magmukhang salamin, metal o gloss na pintura. Hindi binabago ang model.

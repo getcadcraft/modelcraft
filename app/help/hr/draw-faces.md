@@ -2,7 +2,7 @@
 title: Crtanje ploha linijama, pravokutnicima, kružnicama i lukovima
 summary: Napravite ravne plohe na tlu ili na drugim plohama, podijelite ih linijama i crtajte kružnice i poligone sa željenim brojem stranica.
 keywords: crtaj, linija, pravokutnik, kružnica, poligon, odmakni, okvir, obrub, luk, krivulja, spline, glatko, kabel, putanja, ispupčenje, radijus, krivulja, ploha, tlocrt, otisak, podijeli, stranice, segmenti, obris, olovka
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Sve u ModelCraftu počinje kao ravna **ploha**: površina zatvorena bridovima. Plohu možete nacrtati izravno s {{ui:Pravokutnik}}, {{ui:Kružnica}} ili {{ui:Poligon}}, ili je obrubiti brid po brid s {{ui:Linija}}. Plohe su ono što [Potisni/povuci](topic:push-pull) pretvara u tijela.

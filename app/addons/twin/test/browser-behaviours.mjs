@@ -74,7 +74,7 @@ try {
   const hitTop = await page.evaluate(() => { const h = window.ccTwin.hitRay({ o: [0.025, 0.02, 1], d: [0, 0, -1] }); return h; });
   ok(hitTop && hitTop.face >= 0, 'a ray from above finds a face of the part', JSON.stringify(hitTop));
   const xy = await page.evaluate(() => { const c = window.modelcraft.cam, p = c.project([0.025, 0.02, 0.03]), r = window.modelcraft.ui.gl.getBoundingClientRect(); return p ? [r.left + p[0], r.top + p[1], c.ray(p[0], p[1]).d] : null; });
-  ok(!!xy, 'the top face centre is on screen');
+  ok(!!xy, 'the top face center is on screen');
   await page.mouse.click(xy[0], xy[1]);
   await page.waitForTimeout(300);
   const picked = await page.evaluate(() => window.ccTwin.ui().runtime().bh.picked);

@@ -58,11 +58,11 @@ section('report and CSV');
   const sum = RP.summaryRows(r, t);
   ok(sum.find((x) => x.key === 'done').value === r.done && sum.some((x) => x.key === 'type:A'), 'summary rows: done, per hour, lead times, per type');
   const er = RP.elementRows(r, t);
-  ok(er.find((x) => x.id === 'station-1').cells.some((c) => c.key === 'utilisation' && /%$/.test(c.value)), 'station rows show utilisation as a percentage');
+  ok(er.find((x) => x.id === 'station-1').cells.some((c) => c.key === 'utilisation' && /%$/.test(c.value)), 'station rows show utilization as a percentage');
   const csv = RP.toCsv(r, t);
   const lines = csv.trim().split('\r\n');
   ok(lines[0] === 'csv.element,csv.kind,csv.measure,csv.value' && lines.every((l) => l.split(',').length >= 4), 'CSV: a header and four columns');
-  ok(lines.some((l) => l.startsWith('station-1,station,utilisation,')) && lines.some((l) => l === `,run,done,${r.done}`), 'CSV carries station utilisation and the run totals at full precision');
+  ok(lines.some((l) => l.startsWith('station-1,station,utilisation,')) && lines.some((l) => l === `,run,done,${r.done}`), 'CSV carries station utilization and the run totals at full precision');
   ok(RP.toCsv({ ...r, elements: { '=cmd': { type: 'sink', done: 1 } }, vehicles: [] }, t).includes("'=cmd"), 'a cell starting like a formula is quoted');
   ok(RP.fmt(0.123456) === '0.12' && RP.fmt(12.345) === '12.3' && RP.fmt(1234.5) === '1235', 'numbers rounded for people');
 }

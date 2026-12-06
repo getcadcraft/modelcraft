@@ -2,7 +2,7 @@
 title: Estilo Principiante
 summary: Mbohapy botón guasu 3D modelado-pe: ojapo forma, ojapo agujero, ojoaju ha ojoaju, grupo ojekorta haguã ha mboheko impresión 3D-pe.
 keywords: principiante, principiantes, fácil, simple, primer modelo, chiquillos, escuela, forma, caja, cilindro, esfera, cono, techo, agujero, agujeros, cortar, restar, alinear, grupo, bajar al suelo, estilo menú, cinta
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 ¿Ndaha'éi 3D-pe? El menú estilo **Principiante** omoĩ mbohapy botón guasu primera pestaña-pe, ikatu ndeporu formas ha agujeros, ántes de aprender ojapo caras ha ojapo ipysóva. Eligi {{ui:Configuración}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menús, teclas y mouse}} › {{ui:Principiante}}. Ambue estilo oiko ojekuaáva; ejeréva jey ko ojeguerekóva.

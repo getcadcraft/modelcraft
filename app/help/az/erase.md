@@ -2,7 +2,7 @@
 title: Silin və təmizləyin
 summary: Silgi və ya Delete düyməsi ilə kənarları, qrupları və bələdçiləri silin, bölünmüş üzləri birləşdirin və səhv istiqamətə baxan üzləri düzəldin.
 keywords: silmək, silgi, sil, çıxarmaq, bərpa, üzləri birləşdirmək, təmizləmək, səpələnmiş xətlər, üzü çevirmək, arxa üz, geri qaytarmaq
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Silgi ilə silmək

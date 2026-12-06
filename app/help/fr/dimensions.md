@@ -2,7 +2,7 @@
 title: Coter et redimensionner ce que vous avez dessiné
 summary: Placez des cotes entre des coins, sur des arcs et des cercles, ou entre deux arêtes ; saisissez une nouvelle longueur pour redimensionner le modèle. Ressaisissez la longueur d'une arête, ou la largeur, la profondeur et la hauteur d'un groupe, dans les infos sur l'entité.
 keywords: cote, cotes, redimensionner, changer la taille, modifier la taille, longueur, largeur, profondeur, hauteur, étirer, cote pilotante, annoter, mesurer, après coup, rayon, diamètre, angle, angulaire, arc, cercle, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Les tailles dans ModelCraft ne sont pas figées une fois qu'un élément est dessiné. Une cote affiche une longueur sur le modèle, et saisir une nouvelle longueur dans la cote redimensionne le modèle en conséquence. Vous pouvez aussi ressaisir la longueur d'une arête, ou la largeur, la profondeur et la hauteur d'un groupe, dans {{ui:Infos sur l'entité}}.

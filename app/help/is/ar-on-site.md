@@ -2,7 +2,7 @@
 title: Sjáðu líkanið á byggingarstað með Android-síma (AR)
 summary: Haltu upp Android-síma með Chrome og sjáðu líkanið í fullri stærð yfir myndavélinni, samstillt við bygginguna með tveimur punktum sem þú stendur á, með röntgenlinsu og fljótlegri endurathugun við næstu heimsókn. Til að skoða, ekki til útsetningar.
 keywords: ar, aukinn veruleiki, sími, android, chrome, webxr, á byggingarstað, staður, myndavél, full stærð, röntgen, samstilla, stilla saman, endurathuga, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Skoða á byggingarstað (AR, sími)}} í valmyndinni {{ui:Sýnir}} sýnir líkanið í raunstærð yfir myndavél símans. Það virkar á **Android-síma með Chrome**, á öruggri (https) síðu, þar sem síminn styður AR. Á iPhone eða iPad, tölvu, eða Android-forriti sem sýnir aðeins vefsíðu segir atriðið hvers vegna það getur ekki byrjað; notaðu þrívíddarsýnina þar, eða opnaðu þessa síðu í Chrome í símanum.

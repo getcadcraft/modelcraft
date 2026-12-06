@@ -2,7 +2,7 @@
 title: Een groot model splitsen voor printen
 summary: Snijd een model dat te groot is voor uw printer in stukken die op het bed passen, met pennen, sleutels, zwaluwstaarten, penhout- of magneetgaten en het nummer van de verbinding op beide vlakken, en download elk stuk en een montageblad in één zip.
 keywords: 3d-printen, splitsen, schuin, schuine snede, hoekige snede, schuin snijden, splitser, snede, te groot, bedformaat, bouwvolume, stukken, onderdelen, verbindingsstukken, pennen, sleutels, zwaluwstaart, penhout, magneet, speling, tolerantie, onderdeelnummers, montage, explosietekening, zip, stl, 3mf, licentie, license, usb-sleutel, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Wanneer een model groter is dan het bed van uw printer, knipt **Splitsen voor printen** het in stukken die erin passen, voegt verbindingsstukken toe zodat de stukken op elkaar aansluiten wanneer u ze samenvoegt, en graveert hetzelfde nummer op beide vlakken van elke verbinding. Open {{ui:Exporteren}} › {{ui:Controleren op 3D-printen (STL of 3MF)…}}; de regel **Printtools** in het dialoogvenster heeft {{ui:Splitsen voor printen}}. Het opent als kaart over de weergave.

@@ -1,5 +1,7 @@
 {
   "@locale": "gn",
+  "@name": "Avañeʼẽ",
+  "@note": "Draft translation, not yet reviewed by a native speaker",
   "factory.title": "Piso de fábrica",
   "factory.lede": "Máquinas y células, leídas en vivo, con pantalla de operador sobre el plano, cola de trabajos, historial y OEE. Primero lectura: nada de acá escribe en una máquina salvo que active la escritura para ese único equipo y confirme cada escritura.",
   "factory.safety": "No es un sistema de seguridad y nunca forma parte de una cadena de seguridad. Las únicas funciones de seguridad son las protecciones, bloqueos y paradas de emergencia propios de las máquinas.",

@@ -2,7 +2,7 @@
 title: Cabbir oo dib u cabbir wax aad sawirtay
 summary: Dhig cabbirro between geesaha, qaansooyin iyo goobooyin, ama laba geesood; qor dherer cusub si aad moodeelka u cabbirto. Dib u qor dherer geesta ama ballac, qoto iyo joogta kooxda gudaha Entity info.
 keywords: cabbir, cabbirro, dib u cabbir, beddel cabbirka, tafatir cabbirka, dherer, ballac, qoto, joog, balaadhin, cabbir wadid, faallo, cabbir, dhexroor, radius, dhexroor, xagal, qaanso, goobo, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Cabbirka ModelCraft ma aha mid go'an markii wax la sawiro. **Cabbir** wuxuu muujiyaa dherer moodeelka ku saabsan, qorista dherer cusub oo ku dhex-dhigtaa wuxuu moodeelka u beddelaa si uu u la mid noqdo. Waxaad sidoo kale dib u qori kartaa dherer geesta, ama ballaca, qotada iyo joogta kooxda, {{ui:Entity info}} gudaheeda.

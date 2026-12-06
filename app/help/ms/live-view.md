@@ -2,7 +2,7 @@
 title: Pandangan langsung
 summary: Tetingkap di sebelah model yang menunjukkannya dalam rupa masa nyata, dengan matahari dan bayang, dan mengikut setiap perubahan yang anda buat; berjalan melaluinya, dan tetapkan masa siang serta bulan.
 keywords: kongsi, panorama, 360, lawatan, lawatan maya, penonton berdiri sendiri, penonton luar talian, hantar kepada klien, video, video panduan, taburan, menabur, rumput, padang, hutan, batu, tumbuhan, pokok, orang ramai, cat tumbuhan, pandangan langsung, masa nyata, render masa nyata, panduan langkah demi langkah, berjalan, orang pertama, pembentangan, klien, skrin kedua, tetingkap kedua, monitor, masa siang, matahari, musim, bulan, bayang, oklusi ambien, pantulan, cahaya pantulan, pencahayaan global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Eksport}} › {{ui:Pandangan langsung}} membuka panel di atas aplikasi yang menunjukkan model dalam rupa masa nyata: langit dan matahari dari tempat dan tarikh model anda, bayang matahari, rupa dan bahan yang anda beri pada permukaan, lampu, serta cahaya yang dipantulkan dari dinding dan lantai. Ia mengikut apa yang anda buat: pusingkan paparan dan ia turut berpusing, ubah model dan ia menunjukkan perubahan sejurus kemudian. Tiada apa-apa dimuat naik.

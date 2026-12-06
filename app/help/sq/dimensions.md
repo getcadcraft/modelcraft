@@ -2,7 +2,7 @@
 title: Përmaso dhe ndrysho madhësinë e asaj që vizatove
 summary: Vendos përmasa midis cepave, mbi harqe dhe rrathë, ose midis dy skajesh; shkruaj një gjatësi të re për të ndryshuar madhësinë e modelit. Rishkruaj gjatësinë e një skaji, ose gjerësinë, thellësinë dhe lartësinë e një grupi te Informacioni i entitetit.
 keywords: përmasë, përmasa, ndrysho madhësinë, redakto madhësinë, gjatësi, gjerësi, thellësi, lartësi, shtrije, përmasë drejtuese, shëno, mat, pas faktit, rreze, diametër, kënd, këndor, hark, rreth, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Madhësitë në ModelCraft nuk janë të fiksuara pasi diçka është vizatuar. Një përmasë tregon një gjatësi mbi modelin, dhe shkrimi i një gjatësie të re te ajo e ndryshon modelin për t'u përshtatur. Mund të rishkruash edhe gjatësinë e një skaji, ose gjerësinë, thellësinë dhe lartësinë e një grupi, te {{ui:Entity info}}.

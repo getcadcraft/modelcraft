@@ -2,7 +2,7 @@
 title: Yenza imodeli ndawonye ne-Live TeamWork
 summary: Yini eshintsha kumodeli ngesikhathi useseSessionini ye-Live TeamWork ku-CadCraft Studio: amaqembu nezingxenye zabo bonke kumodeli eyodwa, ubani angahlela ukubumba kanye, ukuhlehlisa kwakho, nokujoyina usebenzisa isiphequluli esisenethiwekhini elifanayo.
 keywords: live, live teamwork, studio live, ndawonye, sebenzisana, session, yabelana live, joyina, iqembu, ingxenye, sunduza/hudula, isikhombi, pointer, bonana, amabala, ukukhetha, ukuhlehlisa, umphathi
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Okuzofunda

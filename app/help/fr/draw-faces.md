@@ -2,7 +2,7 @@
 title: Dessiner des faces avec des lignes, des rectangles, des cercles et des arcs
 summary: Créer des faces planes sur le sol ou sur d'autres faces, les découper avec des lignes, et dessiner des cercles et des polygones avec le nombre de côtés souhaité.
 keywords: dessiner, ligne, rectangle, cercle, polygone, décaler, retrait, cadre, bordure, arc, courbe, spline, lisse, câble, chemin, bombement, rayon, courbe, face, plan d'étage, empreinte, découper, côtés, segments, contour, crayon
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Tout dans ModelCraft commence par une **face** plane : une surface fermée par des arêtes. Vous pouvez dessiner directement une face avec {{ui:Rectangle}}, {{ui:Cercle}} ou {{ui:Polygone}}, ou la contourner arête par arête avec {{ui:Ligne}}. Les faces sont ce que [Pousser/tirer](topic:push-pull) transforme en solides.

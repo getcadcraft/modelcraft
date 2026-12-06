@@ -2,7 +2,7 @@
 title: Tengeneza nyenzo kwa nodi
 summary: Jenga nyenzo kutoka kwa umbile, picha na hesabu katika nafasi ya kazi ya Ushadi, ione kwenye mwonekano unapoendelea, na upake nyuso nayo.
 keywords: ushadi, nyenzo, oka, kuoka umbile, ambient occlusion, ao, curvature, oka kawaida, poly ya juu, poly ya chini, ramani ya mwanga, dekali, kibandiko, nembo, lebo, upakaji wa umbile, paka umbile, brashi, materialx, mtlx, openpbr, standard surface, maktaba ya nyenzo, librarycraft, seti ya umbile, pbr, leta umbile, zip, cc0, buruta, nodi, mhariri wa nodi, shader, umbile, procedural, kelele, checker, voronoi, seli, mawimbi, matofali, vigae, mbao, marumaru, gradient, uchafu, uchakavu wa kingo, color ramp, mchanganyiko, bump, ramani ya kawaida, roughness, metalness, opacity, kukata, emission, mwangaza, displacement, box mapping, triplanar, uv, picha, umbile la picha, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Nyenzo iliyotengenezwa katika nafasi ya kazi ya **Ushadi** ni ya faili. Ni grafu ndogo: **nodi** zinazotengeneza umbile, picha na namba, zilizounganishwa na **Matokeo ya Nyenzo**, ambayo ingizo zake ni mwonekano wa uso — rangi ya msingi, ukali, metali, kawaida, uwazi, mwangaza na mengine ya modeli ya OpenPBR. Unapaka nyuso nayo kama nyenzo yoyote ya maktaba, na kila mabadiliko yanaonekana kwenye mwonekano mara moja.

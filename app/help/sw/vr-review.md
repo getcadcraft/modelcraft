@@ -2,7 +2,7 @@
 title: Kagua modeli kwa kifaa cha uhalisia pepe
 summary: Tembea kwenye modeli kwa ukubwa kamili ukiwa na kifaa cha VR: ruka, geuka, pima, kata wazi, weka matatizo kwa picha, uione kama modeli ya meza, na ukutane na wengine wa kipindi cha moja kwa moja.
 keywords: vr, uhalisia pepe, kifaa cha kichwani, webxr, xr, kuzama, quest, oculus, vive, index, pico, tembea, teleport, kagua muundo, kagua, pima, sehemu, kata, tatizo, matatizo, bcf, meza, modeli ya kiwango, uwepo, avatar, moja kwa moja, pamoja
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Kagua kwa VR}} inakuweka ndani ya modeli ukiwa na kifaa cha VR, kwa ukubwa kamili. Unasimama pale kamera ya mwonekano ilipo, kwenye sakafu chini yake, ukitazama upande uleule. Hakuna kinachopakiwa: kifaa cha kichwani kinaonyesha kile kivinjari kinachochora kwenye kompyuta hii (au kwenye kivinjari cha kifaa chenyewe).

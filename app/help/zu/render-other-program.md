@@ -2,7 +2,7 @@
 title: Dweba isithombe ngolunye uhlelo
 summary: Umlandeli wethu wendlela udweba isithombe se-Render; olunye uhlelo lungadweba kuphela ngesengezo se-render-engine ku-CadCraft Studio. Yini ethuthelwa kwenye indawo, nokuthi kungani ezinye izinhlelo zingakaze zinikezwe.
 keywords: render, injini, uhlelo langaphandle, injini ye-add-on, studio, ingemuva, umugqa, usd, gltf, kudwetshwe ngu, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Isithombe se-{{ui:Renda isithombe…}} sidwetshwa **yizinjini zethu**: Ngokushesha ne-Path tracer, kusiphequluli nasku-CadCraft Studio. Olunye uhlelo lungadweba kuphela uma i-**add-on yenjini yokurenda** ilethe kuyo: bona [Engeza injini yokurenda nge-add-on](topic:render-engine-addons). Ukuthatha isigcawu kolunye uhlelo ukuze uqhubeke usebenza khona, sebenzisa [Vula isigcawu kolunye uhlelo](topic:render-open-in) noma [Thumela isigcawu kwinjini yemidlalo](topic:render-unreal).

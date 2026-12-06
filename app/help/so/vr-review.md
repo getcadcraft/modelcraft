@@ -2,7 +2,7 @@
 title: Dib u eeg moodeelka madadaalka VR
 summary: Ku soco moodeelka cabbir buuxa madadaalka VR: u boodo meel kasta, leexo, cabbir, jar, ku dar dhibaato sawir, ku arag sida moodeel miis saaran, oo la kulan kuwa kale ee kalfadhiga toosa ah.
 keywords: vr, virtual reality, madadaal, webxr, xr, immersive, quest, oculus, vive, index, pico, ku soco, dib u eeg, teleport, cabbir, muuqaal, jar, dhibaato, bcf, miis, scale model, joogitaan, avatars, toos, wada
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Dib u eeg VR}} wuxuu ku geliyaa moodeelka gudihiisa madadaalka VR, cabbir buuxa. Waxaad istaagaysaa meesha kaamerada aragta ku taal, dhulka ka hooseeya, adigoo u jeeda isla dhinaca. Waxba lama soo geliyo: madadaalku wuxuu muujiyaa waxa browser-ku kombiyuutarkan (ama browser-ka madadaalka laftiisa) sawirayo.

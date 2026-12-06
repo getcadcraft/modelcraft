@@ -2,7 +2,7 @@
 title: USD 저장, 열기 및 내보내기
 summary: 모델 전체를 아무것도 잃지 않고 USD(.usda, .usdc 또는 .usdz)로 저장하고, 다시 열며, 다른 3D 프로그램의 USD 장면을 가져옵니다.
 keywords: usd, usda, usdc, usdz, openusd, 범용 장면 기술, 다른 이름으로 저장, 내보내기, 가져오기, 장면 조립, 건축 시각화, openpbr, materialx, 패키지
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD는 많은 3D, 렌더링 및 건축 시각화 프로그램이 공유하는 장면 형식입니다. ModelCraft는 USD를 쓰고 읽습니다. `.modelcraft`는 {{ui:Save}} 명령이 쓰는 형식으로 남습니다. USD는 {{ui:Save as}}에서 선택할 수 있습니다.

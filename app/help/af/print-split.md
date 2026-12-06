@@ -2,7 +2,7 @@
 title: Verdeel 'n groot model vir druk
 summary: Sny 'n model wat te groot is vir jou drukker in stukke wat op die bed pas, met pinne, sleutels, swaelstertverbindings, dowel- of magneetgate en die verbinding se nommer op albei vlakke, en laai elke stuk en 'n samestellingsblad in een zip-lêer af.
 keywords: 3d-druk, verdeel, skuins, skuins snit, hoekige snit, oblique, verdeler, snit, te groot, beddgrootte, bouvolume, stukke, dele, verbindings, pinne, sleutels, swaelstert, dowel, magneet, speling, toleransie, onderdeelnommers, samestelling, ontplooide aansig, zip, stl, 3mf, lisensie, usb-sleutel, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Wanneer 'n model groter is as jou drukker se bed, sny **Verdeel vir druk** dit in stukke wat pas, voeg verbindings by sodat die stukke aanmekaar pas wanneer jy hulle saamsit, en graveer dieselfde nommer op albei vlakke van elke verbinding. Open {{ui:Voer uit}} › {{ui:Kontroleer vir 3D-druk (STL of 3MF)…}}; die dialoog se **Drukgereedskap**-reël het {{ui:Verdeel vir druk}}. Dit open as 'n kaart oor die aansig.

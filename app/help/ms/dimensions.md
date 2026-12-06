@@ -2,7 +2,7 @@
 title: Ukur dan ubah saiz apa yang anda lukis
 summary: Letakkan dimensi antara penjuru, pada lengkok dan bulatan, atau antara dua tepi; taip panjang baharu untuk mengubah saiz model. Taip semula panjang tepi, atau lebar, kedalaman dan tinggi kumpulan, dalam Maklumat entiti.
 keywords: dimensi, dimension, ubah saiz, tukar saiz, sunting saiz, panjang, lebar, kedalaman, tinggi, regang, dimensi pemacu, anotasi, ukur, selepas kejadian, jejari, diameter, sudut, lengkok, bulatan, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Saiz dalam ModelCraft tidak tetap selepas sesuatu dilukis. Dimensi menunjukkan panjang pada model, dan menaip panjang baharu ke dalamnya mengubah saiz model supaya sepadan. Anda juga boleh menaip semula panjang tepi, atau lebar, kedalaman dan tinggi kumpulan, dalam {{ui:Maklumat entiti}}.

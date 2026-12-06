@@ -2,7 +2,7 @@
 title: 在現場以 Android 手機檢視模型（AR）
 summary: 舉起搭載 Chrome 的 Android 手機，即可在攝影機畫面上以實際大小看到模型，並以你站立的兩個點對齊建築物；另有 X 光鏡片，以及下次造訪時的快速重新檢查。僅供檢視，不適用於放樣。
 keywords: AR, 擴增實境, 手機, Android, Chrome, WebXR, 現場, 工地, 攝影機, 實際大小, X光, 對齊, 重新檢查, ARCore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:現場檢視（AR，手機）}}位於{{ui:視圖}}功能表中，會以實際大小在手機攝影機的畫面上顯示模型。它適用於**搭載 Chrome 的 Android 手機**，且需在安全（https）的頁面上，並且手機支援 AR 時。在 iPhone 或 iPad、電腦，或僅顯示網頁的 Android 應用程式上，該項目會說明為何無法啟動；此時請使用 3D 視圖，或在手機的 Chrome 中開啟此頁面。

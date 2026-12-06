@@ -2,7 +2,7 @@
 title: Inferencia y ajuste
 summary: Qué significan los marcadores de colores, qué ajuste prevalece y cómo bloquear una dirección con las teclas de flecha o Shift.
 keywords: inferencia, ajuste, ajustar, extremo, punto medio, centro de cara, centro, en arista, en cara, eje, eje rojo, eje verde, eje azul, paralelo, perpendicular, bloqueo, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mientras una herramienta de dibujo o edición está en curso, ModelCraft mira lo que hay bajo el puntero y se ajusta a lo más útil de alrededor. Un marcador muestra lo que ha encontrado, y la sugerencia de la esquina inferior izquierda lo nombra.

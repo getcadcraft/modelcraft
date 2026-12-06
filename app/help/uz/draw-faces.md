@@ -2,7 +2,7 @@
 title: Chiziqlar, toʻrtburchaklar, aylanalar va yoylar bilan yuzalar chizish
 summary: Yer yoki boshqa yuzalarda tekis yuzalar yasang, ularni chiziqlar bilan boʻling va kerakli tomonlar soni bilan aylana va koʻpburchaklar chizing.
 keywords: chizish, chiziq, toʻrtburchak, aylana, koʻpburchak, siljitish, ichkariga siljitish, ramka, chegara, yoy, egri chiziq, spline, silliq, kabel, yoʻl, bukish, radius, yuza, qavat rejasi, tayanch izi, boʻlish, tomonlar, segmentlar, kontur, qalam
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 ModelCraftʼda hamma narsa tekis **yuza**dan boshlanadi: qirralar bilan yopilgan sirt. Yuzani toʻgʻridan-toʻgʻri {{ui:Toʻrtburchak}}, {{ui:Aylana}} yoki {{ui:Koʻpburchak}} bilan chizishingiz mumkin, yoki {{ui:Chiziq}} bilan bitta qirrani bir vaqtda chizib kontur hosil qilishingiz mumkin. Yuzalar [Itarish/tortish](topic:push-pull) orqali yaxlit jismlarga aylanadi.

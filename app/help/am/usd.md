@@ -2,7 +2,7 @@
 title: USD ማስቀመጥ፣ መክፈትና ወደ ውጭ መላክ
 summary: ሙሉውን ሞዴል እንደ USD (.usda፣ .usdc ወይም .usdz) ምንም ሳይጠፋ አስቀምጥ፣ እንደገና ክፈተው፣ እና ከሌሎች 3D ፕሮግራሞች USD ትዕይንቶችን አስመጣ።
 keywords: usd, usda, usdc, usdz, openusd, ዩኒቨርሳል የትዕይንት መግለጫ, እንደ አስቀምጥ, ላክ, አስመጣ, የትዕይንት ስብሰባ, archviz, openpbr, materialx, ጥቅል
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD ብዙ 3D፣ የማሳያና archviz ፕሮግራሞች የሚጋሩት የትዕይንት ቅርጸት ነው። ModelCraft ይጽፈዋል እና ያነበዋል። `.modelcraft` የ{{ui:አስቀምጥ}} የሚጽፈው ቅርጸት ሆኖ ይቀራል፤ USD በ{{ui:እንደ አስቀምጥ}} ውስጥ ምርጫ ነው።

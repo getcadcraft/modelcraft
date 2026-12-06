@@ -2,7 +2,7 @@
 title: Helyszín átvétele a CivilCraftból
 summary: Nyissa meg a CivilCraft által készített cím–helyszín fájlt, és adja hozzá a körülötte lévő épületeket és a telket tömegként és helyszínvonalként, csak azokat, amelyeket bejelöl.
 keywords: helyszín, civilcraft, cím, telek, szomszédos épületek, tömegek, környezet, ccsite, nyílt adatok, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 A CivilCraft meg tud keresni egy címet, és elmenteni, amit a nyílt adatforrások tudnak róla: a szomszédos épületeket, a telket, valamint az árvíz-, övezeti és talajkörvonalakat. A ModelCraft ezt a fájlt javaslatként kezeli. Semmi nem kerül hozzáadásra, amíg nem mondja ki.

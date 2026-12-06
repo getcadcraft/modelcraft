@@ -2,7 +2,7 @@
 title: Rishiko modelin në një kufje VR
 summary: Ec nëpër model në madhësi reale me një kufje VR: kërce, kthehu, mat, prit, vendos probleme me një foto, shiko si model mbi tavolinë, dhe takoi të tjerët e një sesioni të drejtpërdrejtë.
 keywords: vr, realitet virtual, kufje, webxr, xr, imersiv, quest, oculus, vive, index, pico, ec nëpër, shëtitje, teleportim, rishikim projekti, rishikim, mat, prerje, çështje, probleme, bcf, sipërfaqe tavoline, model shkalle, prani, avatarë, i drejtpërdrejtë, bashkë
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Rishiko në VR}} të vendos brenda modelit me një kufje VR, në madhësi reale. Qëndron aty ku është kamera e pamjes, mbi dyshemenë poshtë saj, duke parë nga e njëjta anë. Asgjë nuk ngarkohet: kufja shfaq atë që shfletuesi vizaton në këtë kompjuter (ose në shfletuesin e vetë kufjes).

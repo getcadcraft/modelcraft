@@ -12,6 +12,7 @@ import { decalMeshes } from './decals-mc.js';
 import { materials as fileMaterials } from './ws-shading.js';
 import { formatLength, parseLength } from './units.js';
 import { norm, cross, add, mul } from './vec.js';
+import { isSolo, soloPlan, duplicateLight } from './lights-solo-mc.js';   // 0.13 ORS4.44: solo a lamp, duplicate a lamp
 
 export function mountPaintLights(mnt) {
   const { ST, ui, model, cam, host, view, tools, print, setTool, scheduleInfo, root } = mnt;
@@ -155,6 +156,21 @@ export function mountPaintLights(mnt) {
     if (ST.selLight === null || !model.lights.has(ST.selLight)) return;
     try { model.change(mnt.t('app.undo.light'), (m) => m.setLight(ST.selLight, patch), []); host.changed(); renderLights(true); } catch (e) { print(e.message); }
   };
+  /** Solo (0.13 ORS4.44): only this lamp lights the picture; again brings the others back as they were. One undo step. */
+  function soloLight(id) {
+    const plan = soloPlan(model.lights, id, ST.lightWas);
+    if (!plan.patches.length) { print(mnt.t('app.light.solo.nothing')); return; }
+    model.change(mnt.t(plan.was ? 'app.undo.light.solo' : 'app.undo.light.unsolo'), (m) => { for (const [k, patch] of plan.patches) m.setLight(k, patch); }, []);
+    ST.lightWas = plan.was; ST.selLight = id; host.changed(); renderLights(true);
+    print(mnt.t(plan.was ? 'app.light.solo.on' : 'app.light.solo.off', { name: lightName(id, model.lights.get(id)) }));
+  }
+  function duplicateSel() {
+    const id = ST.selLight; if (id === null || !model.lights.has(id)) return;
+    let nid = null;
+    model.change(mnt.t('app.undo.light.duplicate'), (m) => { nid = m.addLight(duplicateLight(m.lights.get(id), 0.5)); }, []);
+    ST.selLight = nid; host.changed(); renderLights(true); view.invalidate();
+    print(mnt.t('app.light.duplicated', { name: lightName(nid, model.lights.get(nid)) }));
+  }
   function renderLights(force = false) {
     const key = model.version + '|' + ST.selLight + '|' + model.units;
     if (!force && key === ST.lightsSeen) return;
@@ -165,7 +181,9 @@ export function mountPaintLights(mnt) {
       on.addEventListener('change', () => { ST.selLight = id; changeLight({ on: on.checked }); });
       const name = el('button', { type: 'button', className: 'mc-linkbtn', 'aria-pressed': String(id === ST.selLight), dataset: { lightPick: String(id) } }, lightName(id, L));
       name.addEventListener('click', () => { ST.selLight = id === ST.selLight ? null : id; renderLights(true); view.invalidate(); });
-      return el('li', { className: id === ST.selLight ? 'is-sel' : '' }, on, ' ', name);
+      const solo = el('button', { type: 'button', className: 'mc-linkbtn', 'aria-pressed': String(isSolo(model.lights, id)), title: mnt.t('app.light.solo.tip'), dataset: { lightSolo: String(id) } }, mnt.t('app.light.solo'));
+      solo.addEventListener('click', () => soloLight(id));
+      return el('li', { className: id === ST.selLight ? 'is-sel' : '' }, on, ' ', name, ' ', solo);
     }));
     lightEdit.hidden = ST.selLight === null;
     if (ST.selLight === null) { lightEdit.replaceChildren(); return; }
@@ -210,7 +228,8 @@ export function mountPaintLights(mnt) {
         model.change(mnt.t('app.undo.light.delete'), (m) => m.deleteLight(id), []);
         ST.selLight = null; host.changed(); renderLights(true); print(mnt.t('app.light.deleted', { name: nm }));
       });
-      lightEdit.replaceChildren(host2, el('div', { className: 'mc-row mc-grid-actions' }, presets2, del2));
+      const dup2 = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { lightDuplicate: '' } }, mnt.t('app.light.duplicate')); dup2.addEventListener('click', duplicateSel);
+      lightEdit.replaceChildren(host2, el('div', { className: 'mc-row mc-grid-actions' }, presets2, dup2, del2));
       return;
     }
     const lum = el('input', { type: 'number', id: 'mc-light-lm', className: 'mc-input', min: '1', max: '200000', step: '50', value: String(L.lumens), dataset: { lightLumens: '' } });
@@ -239,7 +258,8 @@ export function mountPaintLights(mnt) {
       model.change(mnt.t('app.undo.light.delete'), (m) => m.deleteLight(id), []);
       ST.selLight = null; host.changed(); renderLights(true); print(mnt.t('app.light.deleted', { name: nm }));
     });
-    lightEdit.replaceChildren(...rows, el('span'), del);
+    const dup = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { lightDuplicate: '' } }, mnt.t('app.light.duplicate')); dup.addEventListener('click', duplicateSel);
+    lightEdit.replaceChildren(...rows, el('span'), dup, del);
   }
   // the lamps' marks: a disc in the lamp's colour (a spot with its aim, a panel as its outline); dashed when off
   view.drawExtra = (g, project, c) => {

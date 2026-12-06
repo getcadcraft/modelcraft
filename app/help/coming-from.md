@@ -33,7 +33,7 @@ If you have modeled in SketchUp, ModelCraft will feel familiar: the same idea of
 | Double-click a group to edit it; Esc to close | The same |
 | Draw a line across a face to split it; erase an edge between coplanar faces to heal them | The same |
 | Push a window rectangle through a wall to cut it | The same |
-| Back faces in blue-grey; Reverse Faces | The same color; {{ui:Reverse face}} in {{ui:Entity info}} |
+| Back faces in blue-gray; Reverse Faces | The same color; {{ui:Reverse face}} in {{ui:Entity info}} |
 | Scenes as tabs over the view, Page Up and Page Down | The same, with {{ui:Play}} in the {{ui:Scenes}} panel |
 | Shadows from date, time, latitude and longitude, with north on green | The same, in the {{ui:Style}} panel |
 

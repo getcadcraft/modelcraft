@@ -2,7 +2,7 @@
 title: Rever o modelo num visor de RV
 summary: Percorrer o modelo em tamanho real num visor de RV: saltar, rodar, medir, cortar, colocar questões com uma imagem, ver como maqueta de mesa e encontrar os outros de uma sessão em direto.
 keywords: rv, vr, realidade virtual, visor, webxr, xr, imersivo, quest, oculus, vive, index, pico, passeio virtual, teletransporte, revisão de projeto, revisão, medir, corte, questão, questões, bcf, maqueta de mesa, maqueta à escala, presença, avatares, em direto, em conjunto
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Rever em RV}} coloca-o dentro do modelo com um visor de RV, em tamanho real. Fica de pé onde está a câmara da vista, no chão por baixo dela, virado para o mesmo lado. Nada é enviado para lado nenhum: o visor mostra o que o navegador desenha neste computador (ou no navegador do próprio visor).

@@ -2,7 +2,7 @@
 title: Xóa và dọn dẹp
 summary: Xóa cạnh, nhóm và đường dẫn bằng tẩy hoặc phím Delete, tự gộp các mặt bị tách, và sửa các mặt quay sai hướng.
 keywords: xóa, tẩy, delete, gỡ bỏ, gộp, tự gộp, gộp mặt, dọn dẹp, đường thừa, đảo ngược mặt, mặt sau, hoàn tác
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Xóa bằng tẩy

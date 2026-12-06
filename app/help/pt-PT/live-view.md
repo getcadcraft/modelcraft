@@ -2,7 +2,7 @@
 title: A vista em direto
 summary: Uma janela ao lado do modelo que o mostra com o aspeto em tempo real, com sol e sombras, e que acompanha cada alteração feita; percorra-o a pé e defina a hora do dia e o mês.
 keywords: partilhar, panorama, 360, visita, visita virtual, visualizador autónomo, visualizador offline, enviar a um cliente, vídeo, vídeo de percurso, dispersão, dispersar, relva, prado, floresta, rochas, plantas, árvores, multidão, pintar plantas, vista em direto, tempo real, renderização em tempo real, percurso, percorrer a pé, primeira pessoa, apresentação, cliente, segundo ecrã, segunda janela, monitor, hora do dia, sol, estação, mês, sombras, oclusão ambiente, reflexos, luz refletida, iluminação global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Exportar}} › {{ui:Vista em direto}} abre um painel sobre a aplicação que mostra o modelo com o aspeto em tempo real: o céu e o sol a partir do local e da data do modelo, as sombras do sol, os aspetos e materiais que atribuiu às faces, as lâmpadas e a luz refletida nas paredes e nos pavimentos. Acompanha o que faz: rode a vista e ele também roda; altere o modelo e mostra a alteração pouco depois. Nada é enviado.

@@ -2,7 +2,7 @@
 title: Acotar y redimensionar lo dibujado
 summary: Coloque cotas entre esquinas, en arcos y círculos, o entre dos aristas; escriba una nueva longitud para redimensionar el modelo. Vuelva a escribir la longitud de una arista o el ancho, la profundidad y la altura de un grupo en Información de entidad.
 keywords: cota, cotas, redimensionar, cambiar tamaño, editar tamaño, longitud, ancho, profundidad, altura, estirar, cota controladora, anotar, medir, a posteriori, radio, diámetro, ángulo, angular, arco, círculo, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Los tamaños en ModelCraft no quedan fijos una vez dibujado algo. Una cota muestra una longitud en el modelo, y escribir una nueva longitud en ella redimensiona el modelo para que coincida. También puede volver a escribir la longitud de una arista, o el ancho, la profundidad y la altura de un grupo, en {{ui:Información de entidad}}.

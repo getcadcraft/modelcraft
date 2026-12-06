@@ -47,3 +47,5 @@ Detail only adds triangles; it does not take away ones that became tiny. A Remes
 :::
 
 See also [Edit a mesh](topic:mesh-edit), [Meshes](topic:meshes) and [Modifiers on a mesh](topic:modifiers).
+
+A shape made with Inflate (see [Curves](topic:curves)) is linked to its curve; sculpting it asks first, then ends the link.

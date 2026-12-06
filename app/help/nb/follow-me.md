@@ -2,7 +2,7 @@
 title: Følg meg: dra en flate langs en bane
 summary: Lag rør, kabler, rekkverk, lister og ringer ved å sveipe en flate langs kanter, buer eller en kurve.
 keywords: følg meg, sveip, bane, rør, kabel, tube, rekkverk, håndlist, list, takrenne, ring, torus, dreie, ekstruder langs
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Følg meg}} flytter en flate langs en bane og bygger volumlegemet den passerer gjennom. Flaten beholder formen sin og står vinkelrett på banen, og i hvert hjørne av banen møtes delene i en ren gjæring.

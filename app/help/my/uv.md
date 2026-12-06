@@ -2,7 +2,7 @@
 title: mesh ၏ UV များကို စီစဉ်ခြင်း
 summary: Seam များကို အမှတ်အသားပြုခြင်း၊ unwrap၊ project နှင့် pack လုပ်ခြင်း mesh ၏ texture coordinates များကို UV workspace တွင်၊ checker နှင့် stretch အရောင်များဖြင့် စစ်ဆေးခြင်း။
 keywords: uv, uvs, unwrap, unwrapping, ချုပ်ရိုး, ချုပ်ရိုးများ, texture, texture ညွှန်းကိန်း, atlas, pack, packing, island, islands, checker, stretch, distortion, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Texture သည် ပြားချပ်သော ပုံတစ်ပုံ ဖြစ်သည်၊ mesh မှာ ပြားချပ်မနေပါ။ ၎င်း၏ **UV** များက face တစ်ခုစီ၏ corner တစ်ခုစီသည် ပုံပေါ်တွင် ဘယ်နေရာ ရောက်သည်ကို ပြောသည်။ UV workspace က ၎င်းတို့ကို ဖန်တီးသည်- mesh ကို **seam** များအတိုင်း ဖြတ်ဖွင့်၊ အပိုင်းများကို ပြားချပ်ခြင်း (**unwrap**)၊ ထို့နောက် စတုရန်းထဲသို့ ထည့်သွင်းခြင်း (**pack**)။

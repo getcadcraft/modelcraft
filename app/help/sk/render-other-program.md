@@ -2,7 +2,7 @@
 title: Nakreslenie obrázka iným programom
 summary: Náš vlastný path tracer nakreslí obrázok Vykresliť; iný program ho môže nakresliť len cez doplnok render enginu v CadCraft Studio. Čo sa prenáša a prečo niektoré programy nikdy nie sú ponúkané.
 keywords: vykresliť, engine, externý program, engine doplnku, studio, pozadie, fronta, usd, gltf, nakreslené, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Obrázok v {{ui:Vykresliť obrázok…}} nakreslia **naše vlastné enginy**: Rýchly a Path tracer, v prehliadači aj v CadCraft Studio. Iný program ho môže nakresliť len vtedy, keď ho prinesie **doplnok render enginu**: pozrite [Pridanie render enginu pomocou doplnku](topic:render-engine-addons). Ak chcete scénu preniesť do iného programu a pokračovať v práci tam, použite [Otvorenie scény v inom programe](topic:render-open-in) alebo [Odoslanie scény do herného enginu](topic:render-unreal).

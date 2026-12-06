@@ -2,7 +2,7 @@
 title: Pisahkan model besar untuk cetakan
 summary: Potong model yang terlalu besar untuk pencetak anda kepada keping yang muat di katil, dengan pasak, kunci, dovetail, lubang dowel atau magnet serta nombor sambungan pada kedua-dua muka, dan muat turun setiap keping serta helaian pemasangan dalam satu zip.
 keywords: cetakan 3d, pisah, potong condong, potongan condong, serong, pemisah, potong, terlalu besar, saiz katil, isipadu bina, keping, bahagian, penyambung, pasak, kunci, dovetail, dowel, magnet, kelegaan, toleransi, nombor bahagian, pemasangan, pandangan letupan, zip, stl, 3mf, lesen, kunci usb, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Apabila model lebih besar daripada katil pencetak anda, **Pisahkan untuk pencetakan** memotongnya kepada keping yang muat, menambah penyambung supaya keping sejajar apabila dicantumkan, dan mengukir nombor yang sama pada kedua-dua muka setiap sambungan. Buka {{ui:Eksport}} › {{ui:Semak untuk cetakan 3D (STL atau 3MF)…}}; baris **Alatan cetakan** dalam kotak dialog mempunyai {{ui:Pisahkan untuk pencetakan}}. Ia dibuka sebagai kad di atas paparan.

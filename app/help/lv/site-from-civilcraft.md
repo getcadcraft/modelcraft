@@ -2,7 +2,7 @@
 title: Teritorijas importēšana no CivilCraft
 summary: Atveriet adreses un teritorijas failu, ko veido CivilCraft, un pievienojiet apkārtējās ēkas un zemesgabalu kā masas un teritorijas līniju — tikai tās, ko atzīmējat.
 keywords: teritorija, civilcraft, adrese, zemesgabals, kaimiņu ēkas, masas, konteksts, ccsite, atvērtie dati, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft var meklēt adresi un saglabāt to, ko atvērto datu avoti zina par apkārtni: kaimiņu ēkas, zemesgabalu, kā arī applūdes, zonējuma un augsnes kontūras. ModelCraft šo failu izmanto kā ieteikumus. Nekas netiek pievienots, kamēr to neapstiprināt.

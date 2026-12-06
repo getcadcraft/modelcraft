@@ -2,7 +2,7 @@
 title: Die Live-Ansicht
 summary: Ein Fenster neben dem Modell, das es im Echtzeit-Look mit Sonne und Schatten zeigt und jeder Änderung folgt; darin gehen Sie umher und stellen Tageszeit und Monat ein.
 keywords: teilen, Panorama, 360, Tour, virtuelle Tour, eigenständiger Betrachter, Offline-Betrachter, an Kunden senden, Video, Rundgangvideo, Streuung, streuen, Gras, Wiese, Wald, Felsen, Pflanzen, Bäume, Menschenmenge, Pflanzen malen, Live-Ansicht, Echtzeit, Echtzeit-Rendering, Rundgang, durchgehen, Ego-Perspektive, Präsentation, Kunde, zweiter Bildschirm, zweites Fenster, Monitor, Tageszeit, Sonne, Jahreszeit, Monat, Schatten, Umgebungsverdeckung, Spiegelungen, indirektes Licht, globale Beleuchtung, WebGPU, WebGL
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} öffnet ein Fenster über der App, das das Modell im Echtzeit-Look zeigt: den Himmel und die Sonne am Ort und Datum Ihres Modells, die Sonnenschatten, die Looks und Materialien, die Sie den Flächen gegeben haben, Lampen und das Licht, das von Wänden und Böden zurückgeworfen wird. Es folgt dem, was Sie tun: Drehen Sie die Ansicht, dreht es sich mit; ändern Sie das Modell, zeigt es die Änderung kurz danach. Nichts wird hochgeladen.

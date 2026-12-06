@@ -2,7 +2,7 @@
 title: Ukubuka okuphilayo
 summary: Iwindi eliseceleni kwemodeli elibonisa ngesimo sesikhathi sangempela, ngelanga nezithunzi, futhi lilandela yonke inguquko oyenzayo; hamba kulo, futhi usethe isikhathi sosuku nenyanga.
 keywords: yabelana, ipanorama, 360, uhambo, uhambo oluyisiqondiso, isibukeli esizimele, isibukeli esingaxhunyiwe, thumela kumakhasimende, ividiyo, ividiyo yokuhamba, hlakaza, ukuhlakazeka, utshani, idlelo, ihlathi, amatshe, izitshalo, izihlahla, isixuku, pendela izitshalo, ukubuka okuphilayo, isikhathi sangempela, renda yesikhathi sangempela, ukuhamba, hamba, hamba ngaphakathi, umuntu wokuqala, ukwethulwa, ikhasimende, isikrini sesibili, iwindi lesibili, imonitha, isikhathi sosuku, ilanga, isizini, inyanga, izithunzi, ukuvinjwa kwesithunzi, izibonakaliso, ukukhanya okubuyayo, ukukhanya kwejometri yonke, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} ivula iphaneli phezu kohlelo elibonisa imodeli ngesimo sesikhathi sangempela: isibhakabhaka nelanga kusuka endaweni nosuku lwemodeli yakho, izithunzi zelanga, izimo nezinto ozinikeze izindawo ezingaphezulu, izibane, nokukhanya okubuyiswa ezindongeni nasemgqeni. Ilandela okwenzayo: uma uphendula ukubuka, kuyaphenduka nalo; uma ushintsha imodeli, iyabonisa ushintsho ngemuva kwesikhashana. Akukho okulayishwayo.

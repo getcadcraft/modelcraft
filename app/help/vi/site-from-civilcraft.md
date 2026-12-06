@@ -2,7 +2,7 @@
 title: Lấy mặt bằng từ CivilCraft
 summary: Mở tệp địa chỉ-sang-mặt-bằng mà CivilCraft tạo, rồi thêm các công trình và thửa đất xung quanh dưới dạng khối và đường mặt bằng, chỉ những mục bạn đánh dấu.
 keywords: mặt bằng, civilcraft, địa chỉ, thửa đất, công trình lân cận, khối, bối cảnh, ccsite, dữ liệu mở, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft có thể tra một địa chỉ và lưu lại những gì các nguồn dữ liệu mở biết xung quanh nó: các công trình lân cận, thửa đất, và các đường bao lũ lụt, quy hoạch và đất. ModelCraft dùng tệp đó làm gợi ý. Không có gì được thêm vào cho đến khi bạn yêu cầu.

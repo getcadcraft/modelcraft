@@ -2,7 +2,7 @@
 title: Vlakken tekenen met lijnen, rechthoeken, cirkels en bogen
 summary: Maak vlakke vlakken op de grond of op andere vlakken, splits ze met lijnen, en teken cirkels en veelhoeken met het aantal zijden dat u wilt.
 keywords: tekenen, lijn, rechthoek, cirkel, veelhoek, offset, insprong, kader, rand, boog, kromme, spline, glad, kabel, pad, bolling, straal, kromme, vlak, plattegrond, voetafdruk, splitsen, zijden, segmenten, omtrek, potlood
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Alles in ModelCraft begint als een **vlak**: een oppervlak dat door randen is afgesloten. U kunt een vlak direct tekenen met {{ui:Rechthoek}}, {{ui:Cirkel}} of {{ui:Veelhoek}}, of één rand tegelijk omtrekken met {{ui:Lijn}}. Vlakken zijn wat [Duwen en trekken](topic:push-pull) in volumes verandert.

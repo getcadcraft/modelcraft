@@ -2,7 +2,7 @@
 title: Nacrtaj sliku drugim programom
 summary: Naši vlastiti motori crtaju sliku za renderovanje; drugi program je može nacrtati samo kroz dodatak motora za renderovanje u CadCraft Studiju. Šta se prenosi i zašto neki programi nikad nisu ponuđeni.
 keywords: render, motor, vanjski program, dodatak motora, studio, pozadina, red, usd, gltf, nacrtao, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Slika u {{ui:Renderuj sliku…}} crta **naš vlastiti motor**: Brzi i Praćenje putanje, u pregledniku i u CadCraft Studiju. Drugi program je može nacrtati samo kad je donese **dodatak motora za renderovanje**: vidi [Dodaj motor za renderovanje dodatkom](topic:render-engine-addons). Da odneseš scenu drugom programu i nastaviš tamo, koristi [Otvori scenu u drugom programu](topic:render-open-in) ili [Pošalji scenu motoru za igre](topic:render-unreal).

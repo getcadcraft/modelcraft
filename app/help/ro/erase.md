@@ -2,7 +2,7 @@
 title: Ștergerea și curățarea
 summary: Ștergeți muchii, grupuri și ghidaje cu instrumentul de ștergere sau cu tasta Delete, unificați fețele divizate și corectați fețele orientate în direcția greșită.
 keywords: ștergere, gumă, Delete, eliminare, unire, unire fețe, curățare, linii rătăcite, inversare față, spatele feței, anulare
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Ștergerea cu instrumentul de ștergere

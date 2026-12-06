@@ -2,7 +2,7 @@
 title: Rozložení UV souřadnic sítě
 summary: Označte švy, rozbalte, promítněte a srovnejte texturovací souřadnice sítě v pracovním prostoru UV a zkontrolujte je šachovnicí a barvami natažení.
 keywords: uv, uvs, rozbalit, rozbalování, šev, švy, textura, souřadnice textury, atlas, srovnat, srovnávání, ostrov, ostrovy, šachovnice, natažení, zkreslení, promítnutí krabice, promítnutí válce, promítnutí koule, konformní, podle úhlů, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Textura je plochý obrázek; síť plochá není. Její **UV souřadnice** určují, kde na obrázku leží každý roh každé plochy. Pracovní prostor UV je vytvoří: síť rozřežete podél **švů**, kusy rozložíte naplocho (**rozbalit**) a vejdou se do čtverce (**srovnat**).

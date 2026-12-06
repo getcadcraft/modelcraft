@@ -2,7 +2,7 @@
 title: Iesācēju stils
 summary: Daži lieli pogas 3D modelēšanas sākšanai: nomest formas, veidot caurumus, pārvietot un līdzināt, grupēt, lai caurumi izgrieztos, un pārbaudīt rezultātu 3D drukāšanai.
 keywords: iesācējs, iesācēji, viegli, vienkārši, pirmais modelis, bērni, skola, formas, kaste, cilindrs, sfēra, konuss, jumts, caurums, caurumi, griezt, atņemt, līdzināt, grupa, nomest uz zemes, izvēlnes stils, lente
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Jauns 3D modelēšanā? Izvēlnes stils **Iesācējs** pirmajā cilnē novieto dažas lielas pogas, lai varētu veidot lietas no formām un caurumiem, pirms iemācāties zīmēt virsmas un tās stumt augšup. Izvēlieties to sadaļā {{ui:Iestatījumi}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Izvēlnes, taustiņi un pele}} › {{ui:Iesācējs}}. Citi stili paliek nemainīti; atpakaļ var pārslēgties jebkurā brīdī.

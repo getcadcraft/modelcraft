@@ -2,7 +2,7 @@
 title: Begynderstilen
 summary: Nogle få store knapper til at komme i gang med 3D-modellering: slip former, lav huller, flyt og justér, gruppér så hullerne skærer, og kontrollér resultatet til 3D-print.
 keywords: begynder, begyndere, nem, enkel, første model, børn, skole, former, boks, cylinder, kugle, kegle, tag, hul, huller, skær, træk fra, justér, gruppe, slip ned på jorden, menustil, bånd
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Ny til 3D? Menustilen **Begynder** lægger nogle få store knapper på den første fane, så du kan bygge ting af former og huller, før du lærer at tegne flader og skubbe dem op. Vælg den i {{ui:Indstillinger}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menuer, taster og mus}} › {{ui:Begynder}}. Alle andre stilarter forbliver, som de var; skift tilbage, når som helst du vil.

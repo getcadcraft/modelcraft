@@ -2,7 +2,7 @@
 title: Merrni një vend nga CivilCraft
 summary: Hapni skedarin adresë-në-vend që krijon CivilCraft dhe shtoni ndërtesat dhe parcelën përreth si masa dhe një vijë vendi, vetëm ato që zgjidhni.
 keywords: vend, civilcraft, adresë, parcelë, ndërtesa fqinje, masa, kontekst, ccsite, të dhëna të hapura, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft mund të kërkojë një adresë dhe të ruajë atë që burimet e të dhënave të hapura dinë përreth: ndërtesa fqinje, parcelën, dhe kontura të përmbytjes, zonimit dhe tokës. ModelCraft e merr atë skedar si sugjerime. Asgjë nuk shtohet derisa ta thoni ju.

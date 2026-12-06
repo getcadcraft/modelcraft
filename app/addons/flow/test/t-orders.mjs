@@ -17,7 +17,7 @@ section('orders file: columns, units, time base');
   ok(O.parseOrders('clock\n06:00\n06:10\n', { clockBase: 6 * 3600 - 60 }).rows[0].t === 60, 'or from a base the person gives');
   const d = O.parseOrders('﻿# a note\r\nTime_S;Length_MM;Source;Order\r\n\r\n1;400;source-1;"PO 7, rush"\r\n');
   ok(d.ok && d.rows[0].length === 0.4 && d.rows[0].source === 'source-1' && d.rows[0].label === 'PO 7, rush', 'semicolons, byte-order mark, comment and blank lines, quotes, mm, any case', JSON.stringify(d));
-  ok(O.parseOrders('time_s,colour\n1,red\n').ignored.join() === 'colour', 'a column it does not know is named, not used');
+  ok(O.parseOrders('time_s,color\n1,red\n').ignored.join() === 'colour', 'a column it does not know is named, not used');
   const e = O.parseOrders('time_s,type\n5,A\n5,B\n5,C\n1,D\n');
   ok(e.rows.map((r) => r.type).join('') === 'DABC', 'equal times keep the file order');
   ok(O.ordersCsv(e.rows).split('\n')[1] === '1,D,,,,' && O.parseOrders(O.ordersCsv(e.rows)).rows.length === 4, 'written back it reads the same');

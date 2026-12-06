@@ -2,7 +2,7 @@
 title: Stoor, maak oop en voer USD uit
 summary: Stoor die hele model as USD (.usda, .usdc of .usdz) sonder enige verlies, maak dit weer oop, en voer USD-tonele uit ander 3D-programme in.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, stoor as, uitvoer, invoer, toneelsamestelling, archviz, openpbr, materialx, pakket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD is 'n tonelformaat wat baie 3D-, weergawe- en argitektuurvisualiseringsprogramme deel. ModelCraft skryf en lees dit. `.modelcraft` bly die formaat wat {{ui:Save}} skryf; USD is 'n keuse in {{ui:Save as}}.

@@ -46,7 +46,7 @@ section('belt breakdowns: the loads stand still while it is down');
   ok(r.done <= 1 && r.elements.c.failures >= 1, 'nothing was lost or doubled');
 }
 
-section('belt breakdowns: the catalogue, the layout and the checks');
+section('belt breakdowns: the catalog, the layout and the checks');
 {
   ok(C.KIND.conveyor.params.mtbf && C.KIND.curve.params.mttr && C.KIND.incline.params.mtbf, 'straight, curved and inclined belts have Time between breakdowns and Mean repair time');
   ok(checkGraph(line({ mtbf: 100 })).some((x) => x.code === 'bad-param' && x.key === 'mttr'), 'an MTBF with no MTTR is refused on a belt too');

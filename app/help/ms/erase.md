@@ -2,7 +2,7 @@
 title: Padam dan bersihkan
 summary: Padam tepi, kumpulan dan panduan dengan pemadam atau kekunci Delete, sambung muka yang terbelah, dan betulkan muka yang menghadap arah yang salah.
 keywords: padam, pemadam, delete, alih keluar, sambung, gabung muka, bersihkan, garisan terbiar, balikkan muka, muka belakang, buat asal
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Padam dengan pemadam

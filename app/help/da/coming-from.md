@@ -2,7 +2,7 @@
 title: Fra andre modelleringsprogrammer
 summary: Hvordan push/pull-modelleringsvaner svarer til ModelCraft, nøgle for nøgle, og de forskelle, der overrasker folk.
 keywords: skift, migrér, velkendt, forskelle, push pull-modellerer, skp, genveje, vaner, sammenlign, målebokse, oversigt, objektinfo
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Hvis du har modelleret i SketchUp, vil ModelCraft føles velkendt: den samme idé med flader og push/pull, de samme værktøjsbogstaver, en værdiboks, du skriver i uden at klikke, ledning med de røde, grønne og blå akser, grupper, komponenter, en Oversigt, Objektinfo og scener. Denne side lister, hvad der flytter sig direkte over, og endnu vigtigere, hvad der ikke gør.

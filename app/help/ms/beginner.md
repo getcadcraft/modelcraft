@@ -2,7 +2,7 @@
 title: Gaya Pemula
 summary: Beberapa butang besar untuk mula memodel 3D: lepaskan bentuk, buat lubang, alih dan jajarkan, kumpulkan supaya lubang terpotong, dan semak hasilnya untuk cetakan 3D.
 keywords: pemula, pemula baharu, mudah, ringkas, model pertama, kanak-kanak, sekolah, bentuk, kotak, silinder, sfera, kon, bumbung, lubang, lubang-lubang, potong, tolak, jajar, kumpulan, jatuhkan ke tanah, gaya menu, reben
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Baharu dalam 3D? Gaya menu **Pemula** meletakkan beberapa butang besar pada tab pertama, supaya anda boleh membina benda daripada bentuk dan lubang sebelum anda belajar melukis muka dan menariknya ke atas. Pilih dalam {{ui:Settings}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menus, keys and mouse}} › {{ui:Beginner}}. Gaya lain kekal seperti sediakala; tukar semula pada bila-bila masa.

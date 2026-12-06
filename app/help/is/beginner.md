@@ -2,7 +2,7 @@
 title: Byrjandastíllinn
 summary: Nokkrir stórir hnappar til að byrja þrívíddarmótun: settu inn form, gerðu göt, færðu og jafnaðu, hópaðu svo götin skeri, og athugaðu niðurstöðuna fyrir þrívíddarprentun.
 keywords: byrjandi, byrjendur, auðvelt, einfalt, fyrsta líkan, börn, skóli, form, kassi, strokkur, kúla, keila, þak, gat, göt, skera, draga frá, jafna, hópur, fella niður á jörðina, valmyndarstíll, borði
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Ný í þrívídd? Valmyndarstíllinn **Byrjandi** setur nokkra stóra hnappa á fyrsta flipann, svo þú getir búið til hluti úr formum og götum áður en þú lærir að teikna fleti og toga þá upp. Veldu hann í {{ui:Stillingar}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Valmyndir, takkar og mús}} › {{ui:Byrjandi}}. Aðrir stílar haldast eins og þeir voru; þú getur skipt til baka hvenær sem er.

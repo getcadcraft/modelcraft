@@ -2,7 +2,7 @@
 title: Dispor as UV dunha malla
 summary: Marcar costuras, desdobrar, proxectar e empaquetar as coordenadas de textura dunha malla no espazo de traballo UV, e comprobalas cun cadriculado e as cores de estiramento.
 keywords: uv, uvs, desdobrar, desdobramento, costura, costuras, textura, coordenadas de textura, atlas, empaquetar, empaquetado, illa, illas, cadriculado, estiramento, distorsión, proxección de caixa, proxección de cilindro, proxección de esfera, conforme, baseado en ángulos, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Unha textura é unha imaxe plana; unha malla non é plana. As súas **UV** indican onde cae cada esquina de cada cara na imaxe. O espazo de traballo UV créaas: vostede corta a malla ao longo das **costuras**, estende as pezas no plano (**desdobrar**) e as encaixa no cadrado (**empaquetar**).

@@ -2,7 +2,7 @@
 title: La vista en vivo
 summary: Peteĩ ventana modelo ndive ohechauka tiempo real apariencia-pe, sol ha sombra ndive, ha ojeheka opa ojecambia; eiporavo upépe, emoĩ hora ára ha mes.
 keywords: compartir, panorama, 360, recorrido, recorrido virtual, visor independiente, visor sin conexión, enviar a cliente, video, video de recorrido, esparcir, dispersión, pasto, pradera, bosque, rocas, plantas, árboles, multitud, pintar plantas, vista en vivo, tiempo real, render en tiempo real, recorrido, caminar, primera persona, presentación, cliente, segunda pantalla, segunda ventana, monitor, hora del día, sol, estación, mes, sombras, oclusión ambiental, reflexiones, luz de rebote, iluminación global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} ohorýi peteĩ panel aplicación ári, ohechauka modelo tiempo real apariencia-pe: cielo ha sol modelo-pe ojeikuaáva ha ára-pe, sol-kuéra sombra, cara-kuéra looks ha materiales, lámparakuéra, ha luz paredes ha pisos-gui ojehupytýva. Ojeheka nde ojapóva: ejejoko vista ha upe ojejoko avei, modelo ojecambia ha omboguejy ijetu'u rire. Mba'eve ndojeguerahaʼái.

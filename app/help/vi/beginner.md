@@ -2,7 +2,7 @@
 title: Kiểu Người mới
 summary: Vài nút lớn để bắt đầu mô hình hóa 3D: thả các hình khối, tạo lỗ, di chuyển và căn chỉnh, nhóm để các lỗ cắt, và kiểm tra kết quả cho in 3D.
 keywords: người mới, mới bắt đầu, dễ, đơn giản, mô hình đầu tiên, trẻ em, trường học, hình khối, hộp, hình trụ, hình cầu, hình nón, mái, lỗ, cắt, trừ, căn chỉnh, nhóm, thả xuống mặt đất, kiểu menu, dải lệnh
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Mới làm quen với 3D? Kiểu menu **Người mới** đặt vài nút lớn trên thẻ đầu tiên, để bạn dựng mọi thứ từ các hình khối và lỗ trước khi học vẽ mặt rồi đẩy chúng lên. Hãy chọn nó trong {{ui:Cài đặt}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menu, phím và chuột}} › {{ui:Người mới}}. Mọi kiểu khác giữ nguyên như cũ; bạn có thể chuyển lại bất cứ lúc nào.

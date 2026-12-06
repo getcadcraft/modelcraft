@@ -2,7 +2,7 @@
 title: Desenhar a imagem com outro programa
 summary: O nosso próprio Path tracer desenha a imagem de Renderizar; outro programa só a pode desenhar através de um suplemento de motor de renderização no CadCraft Studio. O que é transportado e porque alguns programas nunca são oferecidos.
 keywords: renderizar, motor, programa externo, motor de suplemento, studio, segundo plano, fila, usd, gltf, desenhado por, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 A imagem em {{ui:Renderizar uma imagem…}} é desenhada pelos **nossos próprios motores**: Rápido e Path tracer, no navegador e no CadCraft Studio. Outro programa só a pode desenhar quando um **suplemento de motor de renderização** o traz: veja [Adicionar um motor de renderização com um suplemento](topic:render-engine-addons). Para levar a cena a outro programa e continuar a trabalhar aí, use [Abrir a cena noutro programa](topic:render-open-in) ou [Enviar a cena para um motor de jogo](topic:render-unreal).

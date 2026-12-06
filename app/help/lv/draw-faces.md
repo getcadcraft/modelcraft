@@ -2,7 +2,7 @@
 title: Zīmēt virsmas ar līnijām, taisnstūriem, riņķiem un lokiem
 summary: Veidojiet plakanas virsmas uz zemes vai uz citām virsmām, dališ tās ar līnijām un zīmējiet riņķus un daudzstūrus ar vajadzīgo malu skaitu.
 keywords: zīmēt, līnija, taisnstūris, riņķis, daudzstūris, nobīde, iekšējā nobīde, rāmis, apmale, loks, līkne, spline, gluds, kabelis, ceļš, izliekums, rādiuss, līkne, virsma, stāvplāns, pamats, sadalīt, malas, segmenti, kontūra, zīmulis
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Viss ModelCraft sākas kā plakana **virsma**: slēgta ar malām. Virsmu var zīmēt tieši ar {{ui:Taisnstūris}}, {{ui:Riņķis}} vai {{ui:Daudzstūris}}, vai veidot pa vienai malai ar {{ui:Līnija}}. Virsmas ir tas, ko [Stumt/vilkt](topic:push-pull) pārvērš cietos ķermeņos.

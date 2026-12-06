@@ -2,7 +2,7 @@
 title: Að koma frá öðrum mótunarforritum
 summary: Hvernig vanar aðferðir við push/pull-mótun færast yfir í ModelCraft, lykill fyrir lykil, og þau atriði sem koma fólki á óvart.
 keywords: skipti, flytja, kunnuglegt, mismunur, push pull mótari, skp, flýtilyklar, vanar, bera saman, mælingakassi, útlínuyfirlit, upplýsingar um eind
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ef þú hefur mótað í SketchUp mun ModelCraft líða kunnuglega: sama hugmynd um fleti og push/pull, sömu verkfæraslaufur, gildiskassi sem þú skrifar í án þess að smella, ályktun með rauðum, grænum og bláum ásum, hópar, einingar, útlínuyfirlit, Upplýsingar um eind og senur. Þessi síða listar hvað flyst beint yfir og, mikilvægara, hvað ekki.

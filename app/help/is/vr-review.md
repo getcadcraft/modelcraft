@@ -2,7 +2,7 @@
 title: Skoðaðu líkanið í VR-heyrnartóli
 summary: Gakktu um líkanið í fullri stærð með VR-heyrnartóli: stökktu, snúðu, mældu, skerðu það opið, settu vandamál með mynd, sjáðu það sem borðlíkan og hittu hina í lifandi lotu.
 keywords: vr, sýndarveruleiki, heyrnartól, webxr, xr, sökkvandi, quest, oculus, vive, index, pico, ganga í gegnum, gönguferð, hvarfa, hönnunarrýni, rýni, mæling, snið, skurður, vandamál, bcf, borðplata, skalalíkan, nærvera, avatarar, lifandi, saman
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Yfirfara í VR}} setur þig inni í líkaninu með VR-heyrnartóli, í fullri stærð. Þú stendur þar sem myndavél sýnarinnar er, á gólfinu undir henni, og snýrð í sömu átt. Ekkert er hlaðið upp: heyrnartólið sýnir það sem vafrinn teiknar á þessari tölvu (eða í vafra heyrnartólsins sjálfs).

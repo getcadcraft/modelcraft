@@ -2,7 +2,7 @@
 title: Sawirka barnaamij kale ku sawir
 summary: Matoorkeenna path tracer-ka ayaa sawirka Rendar sameeya; barnaamij kale wuxuu sawiri karaa kaliya kordhin matoor rendar oo CadCraft Studio ku jira. Waxa la wareejiyo iyo sababta barnaamijyada qaarkood aan waligood loo soo bandhigin.
 keywords: rendar, matoor, barnaamij dibada, kordhin matoor, studio, gadaal, safka, usd, gltf, lagu sawiray, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Sawirka {{ui:Rendar sawir…}} waxaa sameeya **matoorradeenna**: Dhakhso iyo Path tracer, browser-ka iyo CadCraft Studio. Barnaamij kale wuxuu sawiri karaa kaliya marka **kordhin matoor rendar** keeno: eeg [Ku dar matoor rendar kordhin ahaan](topic:render-engine-addons). Si aad muuqaalka barnaamij kale ugu qaaddo oo aad ka sii shaqeyso, isticmaal [Muuqaalka barnaamij kale ku fur](topic:render-open-in) ama [U dir muuqaalka matoorka ciyaarta](topic:render-unreal).

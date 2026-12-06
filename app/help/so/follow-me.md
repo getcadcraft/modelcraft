@@ -2,7 +2,7 @@
 title: Iga raac: u dhaqaaji wajig jid ah
 summary: Samee tuubooyin, kable, gacan-qabsiyo, qaab-jaranjar iyo giraan adigoo wajig u dhaqaajinaya geesaha, qaansada ama qalin.
 keywords: iga raac, dhaqaaji, jid, tuubo, kable, tuub, gacan-qabsi, qaab-jaranjar, mirood, giraan, torus, khraad, jirjiri jid ku dhex
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Iga raac}} wuxuu wajig u dhaqaajiyaa jid, wuxuuna dhisaa jirka uu marayo. Wajigu wuxuu ilaalinayaa qaabkiisa oo wuxuu ku sii joogaa xagal-xaga jidka; geesta kasta oo jidka ah qaybaha way isugu yimaadaan xagal-xaga nadiif ah.

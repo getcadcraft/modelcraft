@@ -2,7 +2,7 @@
 title: Acote y cambie el tamaño de lo que dibujó
 summary: Coloque cotas entre esquinas, sobre arcos y círculos, o entre dos aristas; escriba una nueva longitud para cambiar el tamaño del modelo. Reescriba la longitud de una arista, o el ancho, la profundidad y la altura de un grupo, en Información de entidad.
 keywords: cota, cotas, cambiar tamaño, redimensionar, cambiar medida, editar tamaño, longitud, ancho, profundidad, altura, estirar, cota impulsora, anotar, medir, a posteriori, radio, diámetro, ángulo, angular, arco, círculo, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Los tamaños en ModelCraft no quedan fijos una vez que algo está dibujado. Una cota muestra una longitud en el modelo, y escribir una nueva longitud en ella cambia el tamaño del modelo para que coincida. También puede volver a escribir la longitud de una arista, o el ancho, la profundidad y la altura de un grupo, en {{ui:Información de entidad}}.

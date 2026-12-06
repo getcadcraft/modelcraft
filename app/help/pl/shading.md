@@ -2,7 +2,7 @@
 title: Tworzenie materiałów z węzłów
 summary: Zbuduj materiał z tekstur, obrazów i obliczeń w obszarze roboczym Cieniowanie, obserwuj go w widoku na bieżąco i maluj nim ściany.
 keywords: cieniowanie, wypalanie, wypalanie tekstur, okluzja otoczenia, ao, krzywizna, wypalanie normalnych, wysoka poligonalność, niska poligonalność, mapa oświetlenia, kalkomania, naklejka, logo, etykieta, malowanie tekstury, pędzel, materiał, materiały, materialx, mtlx, openpbr, standard surface, biblioteka materiałów, librarycraft, zestaw tekstur, pbr, importuj tekstury, zip, cc0, przeciągnij, węzeł, węzły, edytor węzłów, shader, tekstura, proceduralny, szum, szachownica, voronoi, komórki, fale, cegły, płytki, drewno, marmur, gradient, brud, zużycie krawędzi, rampa kolorów, mieszanie, bump, mapa normalnych, chropowatość, metaliczność, przezroczystość, wycinanie, emisja, poświata, przemieszczenie, mapowanie pudełkowe, triplanarne, uv, obraz, tekstura obrazu, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Materiał utworzony w obszarze roboczym **Cieniowanie** należy do pliku. Jest to mały graf: **węzły** tworzące tekstury, obrazy i liczby, połączone z **Wyjściem materiału**, którego wejścia określają wygląd powierzchni — kolor podstawowy, chropowatość, metaliczność, normalną, przezroczystość, emisję i resztę modelu OpenPBR. Malujesz nim ściany jak każdym materiałem z biblioteki, a każda zmiana od razu widać w widoku.

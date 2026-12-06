@@ -10,12 +10,12 @@ When a model is bigger than your printer's bed, **Split for printing** cuts it i
 
 It works on what prints: the selection, or everything shown when nothing is selected. What prints must be a closed solid; if the check finds holes, use [Repair](topic:print-tools#repair) first.
 
-It runs in ModelCraft, on your computer: no licence server, no USB key, nothing uploaded.
+It runs in ModelCraft, on your computer: no license server, no USB key, nothing uploaded.
 
 ## How to cut
 
 - **Fit the bed, fewest pieces**: give the bed's width, depth and height (they start from {{ui:Settings}} › ModelCraft › 3D printer). The card says how many pieces it takes and how big each is; it cuts the model into equal pieces, as few as fit. A piece may lie on its side in the files if that is what makes it fit. The connectors that stand out of a piece count toward its size.
-- **At places I give**: pick the axis to cut across and type where, in millimetres from the low end of the model, with commas between (`100, 200` makes three pieces).
+- **At places I give**: pick the axis to cut across and type where, in millimeters from the low end of the model, with commas between (`100, 200` makes three pieces).
   **Slant** turns the cuts by up to 60° about one of the two other axes (a cut across Z slanted about X, for example): each slanting cut runs through the model's middle line at its place, gives the pieces more gluing area and hides the joint better on a sloping surface. Connectors stand square to the cut.
 
 The cut planes are drawn round the model as dashed lines while the card is open.

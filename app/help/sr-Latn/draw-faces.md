@@ -2,7 +2,7 @@
 title: Crtanje površina linijama, pravougaonicima, krugovima i lukovima
 summary: Pravi ravne površine na tlu ili na drugim površinama, deli ih linijama i crtaj krugove i poligone sa željenim brojem strana.
 keywords: crtanje, linija, pravougaonik, krug, poligon, odmak, uvlačenje, okvir, granica, luk, kriva, splajn, glatko, kabl, putanja, izbočina, poluprečnik, površina, tlocrt, obris, podela, strane, segmenti, kontura, olovka
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Sve u ModelCraft-u počinje kao ravna **površina**: površ zatvorena ivicama. Površinu možeš nacrtati direktno alatkama {{ui:Pravougaonik}}, {{ui:Krug}} ili {{ui:Poligon}}, ili jednu po jednu ivicu alatkom {{ui:Linija}}. Površine su ono što [Guranje/vučenje](topic:push-pull) pretvara u tela.

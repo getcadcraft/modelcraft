@@ -2,7 +2,7 @@
 title: Mål og endre størrelse på det du tegnet
 summary: Plasser måltilsettinger mellom hjørner, på buer og sirkler, eller mellom to kanter; skriv inn en ny lengde for å endre størrelsen på modellen. Skriv en kants lengde eller en gruppes bredde, dybde og høyde på nytt i Elementinfo.
 keywords: mål, måltilsetting, måltilsettinger, endre størrelse, størrelse, lengde, bredde, dybde, høyde, strekk, drivende mål, annoter, mål etterpå, radius, diameter, vinkel, bue, sirkel, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Størrelser i ModelCraft er ikke låst når noe er tegnet. En måltilsetting viser en lengde på modellen, og når du skriver inn en ny lengde i den, endres modellen tilsvarende. Du kan også skrive en kants lengde, eller en gruppes bredde, dybde og høyde, på nytt i {{ui:Elementinfo}}.

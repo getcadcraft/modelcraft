@@ -2,7 +2,7 @@
 title: Võta asukoht CivilCraftist
 summary: Ava aadressi-asukoha fail, mille CivilCraft teeb, ja lisa ümbritsevad hooned ning krunt massidena ja asukohajoonena, ainult need, mille märgid.
 keywords: asukoht, civilcraft, aadress, krunt, naaberhooned, massid, kontekst, ccsite, avaandmed, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft saab otsida aadressi üles ja salvestada, mida avaandmete allikad selle ümber teavad: naaberhooned, krundi ning üleujutuse, tsoneeringu ja pinnase piirjooned. ModelCraft võtab selle faili soovitustena. Midagi ei lisata enne, kui sa ütled.

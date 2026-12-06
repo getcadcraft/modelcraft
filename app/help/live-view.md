@@ -46,7 +46,7 @@ The line at the bottom says what draws the view (WebGPU or WebGL 2), the quality
 
 | Control | What it does |
 |---|---|
-| {{ui:Per m²}} | How many items on each square metre |
+| {{ui:Per m²}} | How many items on each square meter |
 | {{ui:Keep away (m)}} | No items closer than this to other objects, and none under a roof or a table. 0 turns it off |
 | {{ui:Turn (°)}} | How far each item is turned at random about the vertical |
 | {{ui:Steepest (°)}} | No items where the surface is steeper |
@@ -55,7 +55,7 @@ The line at the bottom says what draws the view (WebGPU or WebGL 2), the quality
 | {{ui:Lean with the surface}} | 0 keeps items upright; 1 stands them square to a slope |
 | {{ui:Seed}}, {{ui:Shuffle}} | The same seed always gives the same scatter; Shuffle picks another |
 
-The sets are saved in the .modelcraft file and follow the faces they cover when you change them. How many items the live view draws at most is set by [your machine](topic:your-machine)'s level: 20 000 for {{ui:Processor only}}, 100 000 for {{ui:Graphics card, basic}}, a million for {{ui:Graphics card, high}}. The panel says how many are placed of how many the density asks for: fewer are placed when the budget is reached, or where objects keep them out. Items close to the camera are drawn as themselves; far ones as simple shapes in their colours.
+The sets are saved in the .modelcraft file and follow the faces they cover when you change them. How many items the live view draws at most is set by [your machine](topic:your-machine)'s level: 20 000 for {{ui:Processor only}}, 100 000 for {{ui:Graphics card, basic}}, a million for {{ui:Graphics card, high}}. The panel says how many are placed of how many the density asks for: fewer are placed when the budget is reached, or where objects keep them out. Items close to the camera are drawn as themselves; far ones as simple shapes in their colors.
 
 :::note
 Scattered items are in the live view (and its walk, panoramas and the standalone viewer). Render a picture does not draw them yet.
@@ -99,7 +99,7 @@ Light that bounces off a sunlit wall onto the floor, and the darker inside of a 
 This is an approximation for a live view, not a rendered picture: small details between the points get the bounce light of the points near them. For a finished picture use [Render a picture](topic:render).
 :::
 
-## Brightness and colours
+## Brightness and colors
 
 The live view uses the same brightness, white balance, contrast and view transform (ACES, AgX, filmic or standard) as [Render a picture](topic:render): set them there and the live view follows.
 

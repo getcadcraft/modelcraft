@@ -2,7 +2,7 @@
 title: Usmeravanje i hvatanje
 summary: Šta znače obojeni markeri, koje hvatanje pobeđuje i kako zaključati pravac strelicama ili tasterom Shift.
 keywords: usmeravanje, hvatanje, krajnja tačka, središnja tačka, centar površi, na ivici, na površi, osa, crvena osa, zelena osa, plava osa, paralelno, upravno, zaključavanje, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Dok alat za crtanje ili uređivanje radi, ModelCraft gleda šta je pod pokazivačem i hvata se za najkorisnije obližnje. Marker pokazuje šta je našao, a vrh u donjem levom uglu ga imenuje.

@@ -2,7 +2,7 @@
 title: Vizato faqe me vija, drejtkëndësha, rrethe dhe harqe
 summary: Krijo faqe të sheshta mbi tokë ose mbi faqe të tjera, ndaji me vija, dhe vizato rrethe e shumëkëndësha me numrin e anëve që dëshiron.
 keywords: vizato, vijë, drejtkëndësh, rreth, shumëkëndësh, ofset, zhvendosje brenda, kornizë, kufi, hark, kurbë, spline, e lëmuar, kabllo, rrugë, fryrje, rreze, kurbë, faqe, plan dyshemeje, gjurmë, ndaj, anë, segmente, përvijim, laps
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Çdo gjë në ModelCraft fillon si një **faqe** e sheshtë: një sipërfaqe e mbyllur nga skajet. Mund të vizatosh drejtpërdrejt një faqe me {{ui:Drejtkëndësh}}, {{ui:Rreth}} ose {{ui:Shumëkëndësh}}, ose ta përvijosh një skaj çdo herë me {{ui:Vijë}}. Faqet janë ato që [Shtyp/tërhiq](topic:push-pull) i kthen në trupa të ngurtë.

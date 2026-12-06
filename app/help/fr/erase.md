@@ -2,7 +2,7 @@
 title: Effacer et nettoyer
 summary: Effacer des arêtes, des groupes et des guides avec la gomme ou la touche Suppr, réparer les faces découpées et corriger les faces tournées dans le mauvais sens.
 keywords: effacer, gomme, supprimer, retirer, réparer, fusionner les faces, nettoyer, lignes parasites, inverser la face, face arrière, annuler
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Effacer avec la gomme

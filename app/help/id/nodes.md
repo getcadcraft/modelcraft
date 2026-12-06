@@ -2,7 +2,7 @@
 title: Node: membangun model dengan menyambungkan
 summary: Sambungkan angka ke titik, titik ke kurva, dan kurva ke permukaan. Ubah sebuah angka dan semua yang berada di hilirnya ikut dibangun ulang. Setiap node juga merupakan satu baris CraftScript, dan grafiknya disimpan di dalam file.
 keywords: node, editor node, skrip visual, parametrik, grafik, kabel, port, bentuk bebas, freeform, nurbs, loft, ekstrusi, revolusi, lingkaran, kurva, permukaan, deret, rentang, acak, daftar, skrip, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Editor **Node** membangun geometri dengan menyambungkan kotak-kotak. Setiap kotak (sebuah node) melakukan satu tugas kecil: membuat angka, titik, lingkaran, atau loft. Anda menyambungkan hasil satu node ke input node berikutnya, dan model mengikuti saat Anda mengubah angka di awal.

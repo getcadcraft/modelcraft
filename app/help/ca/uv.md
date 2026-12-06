@@ -2,7 +2,7 @@
 title: Disposa les UV d'una malla
 summary: Marqueu les costures, desplegueu, projecteu i empaqueteu les coordenades de textura d'una malla a l'espai de treball UV, i comproveu-les amb un escaquejat i els colors d'estirament.
 keywords: uv, uvs, desplegar, desplega, costura, costures, textura, coordenades de textura, atles, empaquetar, empaqueta, illa, illes, escaquejat, estirament, distorsió, projecció de caixa, projecció de cilindre, projecció d'esfera, conforme, basat en angles, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Una textura és una imatge plana; una malla no és plana. Les seves **UV** indiquen on és cada cantonada de cada cara dins la imatge. L'espai de treball UV les crea: obriu la malla al llarg de les **costures**, estengueu les peces planes (**desplegueu**) i les ajusteu dins del quadrat (**empaqueteu**).

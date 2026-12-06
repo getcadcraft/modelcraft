@@ -30,6 +30,17 @@ Click the eye next to a tag. Everything with that tag goes out of view, wherever
 
 If you are editing inside a group whose tag you hide, the group closes.
 
+## Sort the tree by tag
+
+The {{ui:Outliner}} has a sort choice above its list: {{ui:As built}}, {{ui:Name}} or {{ui:Tag}}. With {{ui:Tag}} the list reads as headings, one per tag in the order of the {{ui:Tags}} panel, each with its count and the objects under it by name (Chair 2 before Chair 10). {{ui:Untagged}} comes last. A tag with no objects at that level has no heading.
+
+- A hidden tag's heading is grayed, its objects still listed. Its eye shows it again.
+- Click a heading, or press {{key:Enter}} on it, to select all its objects at that level. The arrow keys step through headings and rows.
+- Drag an object onto a heading and it takes that tag. Drop it on {{ui:Untagged}} and the tag is cleared. Each drop is one undo step.
+- Inside a group you have opened, that level is grouped the same way. Groups nested under a row stay as built.
+
+The choice is kept in this browser only, not in the file: a file opens {{ui:As built}} on another computer. Sorting does not change the model or the order the objects were made in.
+
 ## Delete a tag
 
 Click the bin next to it. What had the tag becomes {{ui:Untagged}}, and shows.

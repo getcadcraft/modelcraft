@@ -2,7 +2,7 @@
 title: Stil Početnik
 summary: Nekoliko velikih gumba za početak 3D modeliranja: spuštanje oblika, izrada rupa, pomicanje i poravnavanje, grupiranje da rupe režu i provjera rezultata za 3D ispis.
 keywords: početnik, početnici, jednostavno, prvi model, djeca, škola, oblici, kutija, valjak, kugla, stožac, krov, rupa, rupe, rezanje, oduzimanje, poravnavanje, grupa, spusti na tlo, stil izbornika, vrpca
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Novi ste u 3D-u? Stil izbornika **Početnik** stavlja nekoliko velikih gumba na prvu karticu, pa možete graditi od oblika i rupa prije nego naučite crtati plohe i izvlačiti ih. Odaberite ga u {{ui:Postavke}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Izbornici, tipke i miš}} › {{ui:Početnik}}. Svi ostali stilovi ostaju kakvi jesu; možete se vratiti u bilo kojem trenutku.

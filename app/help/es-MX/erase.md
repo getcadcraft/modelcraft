@@ -2,7 +2,7 @@
 title: Borrar y limpiar
 summary: Borre aristas, grupos y guías con el borrador o con la tecla Delete, una las caras divididas y corrija las caras que miran en sentido contrario.
 keywords: borrar, borrador, eliminar, quitar, reparar, combinar caras, limpiar, líneas sueltas, invertir cara, cara trasera, deshacer
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Borrar con el borrador

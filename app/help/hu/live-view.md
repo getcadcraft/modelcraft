@@ -2,7 +2,7 @@
 title: Az élő nézet
 summary: A modell melletti ablak, amely valós idejű megjelenésben, nappal és árnyékokkal mutatja a modellt, és követ minden módosítást; járjon benne, és állítsa be a napszakot és a hónapot.
 keywords: megosztás, panoráma, 360, túra, virtuális túra, önálló megjelenítő, offline megjelenítő, ügyfélnek küldés, videó, bejárási videó, szórás, szóródás, fű, rét, erdő, sziklák, növények, fák, tömeg, növények festése, élő nézet, valós idő, valós idejű render, bejárás, séta, sétálás, első személy, bemutató, ügyfél, második képernyő, második ablak, monitor, napszak, nap, évszak, hónap, árnyékok, környezeti elzáródás, tükröződés, visszaverődő fény, globális megvilágítás, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 A {{ui:Exportálás}} › {{ui:Élő nézet}} menüpont egy panelt nyit az alkalmazás fölött, amely a modellt valós idejű megjelenésben mutatja: az eget és a napot a modell helyéről és dátumáról, a nap árnyékait, a felületeknek adott kinézetet és anyagokat, a lámpákat, valamint a falakról és padlókról visszaverődő fényt. Követi, amit csinál: ha elforgatja a nézetet, ő is elfordul; ha módosítja a modellt, a változás egy pillanat múlva látszik. Semmi nem töltődik fel.

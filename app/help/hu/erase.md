@@ -2,7 +2,7 @@
 title: Törlés és tisztítás
 summary: Élek, csoportok és segédvonalak törlése a radírral vagy a Delete billentyűvel, a felosztott lapok összeolvasztása, valamint a rossz irányba néző lapok javítása.
 keywords: törlés, radír, Delete, eltávolítás, összeolvasztás, lapok egyesítése, tisztítás, eltévedt vonalak, lap megfordítása, hátsó lap, visszavonás
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Törlés radírral

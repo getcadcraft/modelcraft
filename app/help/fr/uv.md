@@ -2,7 +2,7 @@
 title: Disposer les UV d'un maillage
 summary: Marquer les coutures, déplier, projeter et ranger les coordonnées de texture d'un maillage dans l'espace UV, puis les vérifier avec un damier et les couleurs d'étirement.
 keywords: uv, uvs, déplier, dépliage, couture, coutures, texture, coordonnées de texture, atlas, ranger, rangement, îlot, îlots, damier, étirement, distorsion, projection boîte, projection cylindre, projection sphère, conforme, angles, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Une texture est une image plane ; un maillage ne l'est pas. Ses **UV** indiquent où se trouve chaque coin de chaque face sur l'image. L'espace UV les crée : vous découpez le maillage le long de **coutures**, vous étalez les morceaux à plat (**déplier**) et vous les ajustez dans le carré (**ranger**).

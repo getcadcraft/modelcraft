@@ -2,7 +2,7 @@
 title: በኖዶች ቁሳቁሶችን ስራ
 summary: ከሸካራዎች፣ ስዕሎች እና ቁጥሮች በ{{ui:ጥላ አሰጣጥ}} የስራ ቦታ ቁሳቁስ ይስሩ፣ ሲሰሩ በእይታው ውስጥ ያዩታል፣ ፊቶችንም በእሱ ይቀቡ።
 keywords: ጥላ አሰጣጥ, ጋገር, የሸካራ መጋገር, የአካባቢ ጥላ, ao, ኩርባ, normal bake, high poly, low poly, light map, ዲካል, ተለጣፊ, ሎጎ, ምልክት, ሸካራ መቀባት, ብሩሽ, ቁሳቁስ, ቁሳቁሶች, materialx, mtlx, openpbr, standard surface, የቁሳቁስ ቤተ-መጻሕፍት, librarycraft, የሸካራ ስብስብ, pbr, ሸካራዎች አስገባ, zip, cc0, ጎትት, ኖድ, ኖዶች, shader, ሸካራ, ፕሮሲጀራል, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, ስዕል, image texture
-from: d7368b21
+from: c69928b3
 ---
 
 በ**ጥላ አሰጣጥ** የስራ ቦታ የተሠራ ቁሳቁስ የፋይሉ ነው። ሸካራዎችን፣ ስዕሎችን እና ቁጥሮችን የሚሠሩ **ኖዶች** ያሉበት ትንሽ ግራፍ ነው፣ ከ**የቁሳቁስ ውጤት** ጋር የተገናኘ — ግብዓቶቹ የገጹን መልክ ይገልጻሉ፦ መሠረታዊ ቀለም፣ ሻካራነት፣ ብረታማነት፣ ኖርማል፣ ኦፓሲቲ፣ ብርሃን መልቀቅ እና የቀረው የOpenPBR ሞዴል። ፊቶችን እንደ ማንኛውም የቤተ-መጻሕፍት ቁሳቁስ ይቀባሉ፣ እና እያንዳንዱ ለውጥ ወዲያው በእይታው ላይ ይታያል።

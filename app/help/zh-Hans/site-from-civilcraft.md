@@ -2,7 +2,7 @@
 title: 从 CivilCraft 导入场地
 summary: 打开 CivilCraft 生成的地址到场地文件，并将周边建筑和地块添加为体块和场地线，仅添加你勾选的项目。
 keywords: 场地, civilcraft, 地址, 地块, 周边建筑, 体块, 环境, ccsite, 开放数据, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft 可以查询一个地址，并保存开放数据源中所知的周边信息：周边建筑、地块，以及洪水、分区和土壤轮廓。ModelCraft 会将该文件作为建议使用。在你确认之前，不会添加任何内容。

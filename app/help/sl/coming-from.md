@@ -2,7 +2,7 @@
 title: Prihod od drugih modelarjev
 summary: Kako se navade modeliranja s potiskanjem in povlačenjem preslikajo v ModelCraft, tipko za tipko, ter razlike, ki presenetijo ljudi.
 keywords: preklapljanje, selitev, znano, razlike, potisni povleci, skp, bližnjice, navade, primerjava, okno meritev, struktura, podatki o entiteti
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Če ste modelirali v SketchUpu, se vam bo ModelCraft zdel znan: enaka zamisel ploskev in potiskanja/povlačenja, enake črke orodij, polje za vrednosti, v katerega vpisujete brez klika, sklepanje z rdečo, zeleno in modro osjo, skupine, komponente, struktura, podatki o entiteti in prizori. Ta stran našteje, kaj se preslika neposredno in, kar je pomembneje, kaj ne.

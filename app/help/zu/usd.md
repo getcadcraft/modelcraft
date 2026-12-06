@@ -2,7 +2,7 @@
 title: Londoloza, vula futhi khipha i-USD
 summary: Londoloza imodeli yonke njenge-USD (.usda, .usdc noma .usdz) ngaphandle kokulahlekelwa lutho, uyivule futhi, bese wenza ungenise izimo ze-USD kwezinye izinhlelo ze-3D.
 keywords: usd, usda, usdc, usdz, openusd, incazelo yesimo esiphelele, londoloza njenge, khipha, ngenisa, ukuhlanganisa isimo, archviz, openpbr, materialx, iphakheji
-from: 73d299f9
+from: 5dbd6190
 ---
 
 I-USD iwuhlobo lwesimo olwabelwana izinhlelo eziningi ze-3D, zokurenda nezokwakha. I-ModelCraft iyabhala futhi iyafunda. `.modelcraft` isahlala uhlobo {{ui:Londoloza}} alubhalayo; i-USD iyinketho ku-{{ui:Londoloza njenge}}.

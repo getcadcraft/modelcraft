@@ -2,7 +2,7 @@
 title: Si veniu d'altres modeladors
 summary: Com els hàbits de modelatge amb prem/estira s'hi corresponen a ModelCraft, tecla per tecla, i les diferències que sorprenen la gent.
 keywords: canvi, migra, familiar, diferències, modelador prem estira, skp, dreceres, hàbits, compara, quadre de mesures, outliner, informació de l'entitat
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Si heu modelat a SketchUp, ModelCraft us semblarà familiar: la mateixa idea de cares i prem/estira, les mateixes lletres d'eina, un quadre de valor on escriviu sense fer clic, la inferència amb els eixos vermell, verd i blau, grups, components, un Outliner, Informació de l'entitat i escenes. Aquesta pàgina enumera el que es transfereix directament i, més important, el que no.

@@ -2,7 +2,7 @@
 title: Het model op de bouwplaats bekijken met een Android-telefoon (AR)
 summary: Houd een Android-telefoon met Chrome omhoog en zie het model op ware grootte over het camerabeeld, uitgelijnd op het gebouw door twee punten waarop u staat, met een röntgenlens en een snelle controle bij het volgende bezoek. Om te bekijken, niet om uit te zetten.
 keywords: ar, augmented reality, telefoon, android, chrome, webxr, bouwplaats, op locatie, site, camera, ware grootte, röntgen, uitlijnen, opnieuw controleren, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Weergave op de bouwplaats (AR, telefoon)}} in het menu {{ui:Weergaven}} toont het model op zijn werkelijke grootte over het camerabeeld van de telefoon. Het werkt op een **Android-telefoon met Chrome**, op een beveiligde (https) pagina, waar de telefoon AR ondersteunt. Op een iPhone of iPad, een computer, of een Android-app die alleen een webpagina toont, geeft het item aan waarom het niet kan starten; gebruik daar de 3D-weergave, of open deze pagina in Chrome op de telefoon.

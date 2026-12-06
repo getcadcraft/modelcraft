@@ -2,7 +2,7 @@
 title: Vedeți modelul pe șantier cu un telefon Android (AR)
 summary: Ridicați un telefon Android cu Chrome și vedeți modelul la mărime reală peste camera foto, aliniat la clădire prin două puncte în care staționați, cu o lentilă raze X și o reverificare rapidă la următoarea vizită. Pentru vizualizare, nu pentru trasare.
 keywords: ar, realitate augmentată, telefon, android, chrome, webxr, pe șantier, șantier, amplasament, cameră, mărime reală, raze X, aliniere, aliniază, reverificare, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Vizualizare pe teren (AR, telefon)}} din meniul {{ui:Vederi}} arată modelul la mărimea lui reală peste camera telefonului. Funcționează pe un **telefon Android cu Chrome**, pe o pagină sigură (https), acolo unde telefonul acceptă AR. Pe un iPhone sau iPad, pe un calculator sau pe o aplicație Android care doar arată o pagină web, opțiunea spune de ce nu poate porni; folosiți vederea 3D acolo sau deschideți această pagină în Chrome pe telefon.

@@ -2,7 +2,7 @@
 title: Ver o modelo no local com um telemóvel Android (AR)
 summary: Erga um telemóvel Android com o Chrome e veja o modelo em tamanho real sobre a câmara, alinhado com o edifício por dois pontos onde fica de pé, com uma lente de raio-X e uma verificação rápida na visita seguinte. Para observar, não para implantar.
 keywords: ar, realidade aumentada, telemóvel, android, chrome, webxr, no local, local, câmara, tamanho real, raio-x, alinhar, alinhamento, verificar de novo, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Ver no local (AR, telemóvel)}} no menu {{ui:Vistas}} mostra o modelo com o seu tamanho real sobre a câmara do telemóvel. Funciona num **telemóvel Android com Chrome**, numa página segura (https), onde o telemóvel suporta AR. Num iPhone ou iPad, num computador, ou numa aplicação Android que só mostra uma página web, o item indica porque não pode arrancar; use aí a vista 3D, ou abra esta página no Chrome do telemóvel.

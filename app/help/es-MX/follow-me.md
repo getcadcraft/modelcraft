@@ -2,7 +2,7 @@
 title: Sígueme: barrido de una cara a lo largo de una trayectoria
 summary: Cree tubos, cables, pasamanos, molduras y anillos haciendo un barrido de una cara a lo largo de aristas, arcos o una curva.
 keywords: sígueme, barrido, trayectoria, tubo, cable, tubería, pasamanos, moldura, canaleta, anillo, toro, torno, extruir a lo largo
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Sígueme}} mueve una cara a lo largo de una trayectoria y construye el sólido que atraviesa. La cara conserva su forma y se mantiene perpendicular a la trayectoria, y en cada esquina de la trayectoria las piezas se unen en un inglete limpio.

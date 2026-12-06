@@ -2,7 +2,7 @@
 title: Modelning rasmini renderlash
 summary: Kun yorugʻiga oʻxshash rasm yarating: osmon, modelingiz joyi va sanasiga mos quyosh, yumshoq soyalar, shisha va metall koʻrinishlari, soʻng rasmni PNG sifatida saqlang.
 keywords: render, tayyor sozlama, tayyor sozlamalar, ichki, tashqi, kesim koʻrinishi, tun, bir bosishda, renderlash, nurni kuzatish, nur kuzatish, global yoritish, aks etish, sinish, yuqori sifat, foto, fotorealistik, realistik, rasm, tasvir, png, statik, osmon, quyosh, kun yorugʻi, soyalar, yumshoq soyalar, atrof-muhit okklyuziyasi, shisha, metall, yaltiroq, materiallar, ekspozitsiya, yorugʻlik, bulutli, alacakaranlik, studiya, taqdimot, tuman, xiralik, tumanlik, tutun, bulut, hajm, yorugʻlik nurlari, quyosh nurlari, kaustika, moslashuvchan namuna olish, shovqin
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Rasm renderini yaratish…}} koʻrinishning rasmini chizma emas, balki kun yorugʻidagidek qilib yaratadi: osmon, modelingiz joyi va sanasi qoʻyadigan quyosh, yumshoq soyalar, burchak va boʻshliqlarni qorongilashtiradigan butun osmondan tushgan yorugʻlik hamda shisha, metall yoki yaltiroq boʻyoq koʻrinishidagi ranglar. Model oʻzgarmaydi.

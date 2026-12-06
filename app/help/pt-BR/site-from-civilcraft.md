@@ -2,7 +2,7 @@
 title: Trazer um terreno do CivilCraft
 summary: Abra o arquivo de endereço para terreno que o CivilCraft cria e adicione as edificações e o lote ao redor como massas e uma linha do terreno, apenas as que você marcar.
 keywords: terreno, civilcraft, endereço, lote, edificações vizinhas, massas, contexto, ccsite, dados abertos, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 O CivilCraft pode buscar um endereço e salvar o que as fontes de dados abertos conhecem ao redor: edificações vizinhas, o lote, e os contornos de enchente, zoneamento e solo. A ModelCraft usa esse arquivo como sugestões. Nada é adicionado até que você confirme.

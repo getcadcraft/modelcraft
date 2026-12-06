@@ -2,7 +2,7 @@
 title: Dari pemodel lain
 summary: Bagaimana kebiasaan pemodelan push/pull dipetakan ke ModelCraft, tombol demi tombol, dan perbedaan yang sering mengejutkan.
 keywords: beralih, migrasi, akrab, perbedaan, pemodel push pull, skp, pintasan, kebiasaan, bandingkan, kotak pengukuran, outliner, info entitas
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Jika Anda pernah memodelkan di SketchUp, ModelCraft akan terasa familier: ide yang sama tentang muka dan push/pull, huruf alat yang sama, kotak nilai tempat Anda mengetik tanpa mengkliknya, inferensi dengan sumbu merah, hijau, dan biru, grup, komponen, Outliner, Info Entitas, dan scene. Halaman ini mencantumkan apa yang langsung terpetakan dan, yang lebih penting, apa yang tidak.

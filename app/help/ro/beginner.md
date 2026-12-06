@@ -2,7 +2,7 @@
 title: Stilul Începător
 summary: Câteva butoane mari pentru a începe modelarea 3D: plasați forme, creați găuri, mutați și aliniați, grupați ca găurile să taie și verificați rezultatul pentru imprimare 3D.
 keywords: începător, începători, ușor, simplu, primul model, copii, școală, forme, cutie, cilindru, sferă, con, acoperiș, gaură, găuri, tăiere, scădere, aliniere, grup, coborâre la sol, stil de meniu, panglică
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Sunteți nou în 3D? Stilul de meniu **Începător** pune câteva butoane mari pe prima filă, ca să puteți construi din forme și găuri înainte să învățați să desenați fețe și să le împingeți în sus. Alegeți-l în {{ui:Setări}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Meniuri, taste și mouse}} › {{ui:Începător}}. Fiecare alt stil rămâne cum era; reveniți oricând.

@@ -2,7 +2,7 @@
 title: Başlanğıc üslubu
 summary: 3D modelləşdirməyə başlamaq üçün bir neçə böyük düymə: formalar yerləşdirin, deşiklər yaradın, köçürün və düzləşdirin, deşiklər kəsilsin deyə qruplaşdırın və nəticəni 3D çap üçün yoxlayın.
 keywords: başlanğıc, başlanğıclar, asan, sadə, ilk model, uşaqlar, məktəb, formalar, qutu, silindr, kürə, konus, dam, deşik, deşiklər, kəs, çıxart, düzləşdir, qrup, yerə endir, menyu üslubu, lent
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 3D-də yenisiniz? **Başlanğıc** menyu üslubu ilk sekmədə bir neçə böyük düymə yerləşdirir, beləliklə üzləri çəkib itələməyi öyrənməmişdən əvvəl formalar və deşiklərdən şeylər qura bilərsiniz. Onu {{ui:Parametrlər}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menyular, düymələr və siçan}} › {{ui:Başlanğıc}} bölməsində seçin. Digər üslublar dəyişməz qalır; istənilən vaxt geri qayıda bilərsiniz.

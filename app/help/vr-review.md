@@ -13,7 +13,7 @@ keywords: vr, virtual reality, headset, webxr, xr, immersive, quest, oculus, viv
 - A headset the browser can drive (WebXR): a standalone headset's own browser, or Chrome or Edge on a PC with a headset connected.
 - ModelCraft open on a secure page (https), as it is on this site.
 
-When there is no headset, {{ui:Review in VR}} is greyed out and says why.
+When there is no headset, {{ui:Review in VR}} is grayed out and says why.
 
 ## Start
 

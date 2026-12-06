@@ -2,7 +2,7 @@
 title: Málsettu og breyttu stærð á því sem þú teiknaðir
 summary: Settu málsetningar milli hornpunkta, á boga og hringi, eða milli tveggja brúna; skrifaðu nýja lengd til að breyta stærð líkansins. Skrifaðu aftur lengd brúnar, eða breidd, dýpt og hæð hóps, í Upplýsingum um eind.
 keywords: málsetning, málsetningar, breyta stærð, stærð, breyta stærð, lengd, breidd, dýpt, hæð, teygja, akstursmálsetning, athugasemd, mæla, eftir á, radíus, þvermál, horn, bogi, hringur, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Stærðir í ModelCraft eru ekki fastar þegar eitthvað hefur verið teiknað. Málsetning sýnir lengd á líkaninu, og ef þú skrifar nýja lengd í hana breytist líkanið í samræmi við það. Þú getur líka skrifað aftur lengd brúnar, eða breidd, dýpt og hæð hóps, í {{ui:Upplýsingar um eind}}.

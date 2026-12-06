@@ -2,7 +2,7 @@
 title: Sahnani boshqa dasturda ochish
 summary: Sahnani USD yoki glTF fayl sifatida oʻqiydigan istalgan dastur uchun saqlang yoki CadCraft Studio dan kompyuterdagi dasturda oching.
 keywords: ochish, usd, gltf, glb, eksport, render dasturi, archviz, studio, usdview, yuborish, uzatish, paket, unreal jildi
-from: 812329d5
+from: 396d0d72
 ---
 
 {{ui:Render a picture…}} ning Dvigatel roʻyxatidagi **… da ochish** yozuvlaridan birini tanlang, va sahnani boshqa dasturga olib boring. Modelga hech narsa qaytmaydi.

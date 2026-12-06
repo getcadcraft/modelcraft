@@ -2,7 +2,7 @@
 title: Skala mengikut faktor dan elaun pengecutan
 summary: Skalakan pilihan mengikut faktor bagi setiap paksi sekitar titik pilihan anda, atau besarkan corak mengikut peratus yang akan dikecutkan oleh bahagian tuangan.
 keywords: skala, tidak sekata, faktor, peratus, regang, pengecutan, kecut, tuangan, corak, kilang tuangan, elaun, ubah saiz
-from: 37e1bbff
+from: fd75b435
 ---
 
 Alat Skala ({{key:S}}) menskala secara sekata atau menyeret genggam untuk meregang satu atau dua arah. **{{ui:Skala mengikut faktor…}}** (menu Alat, atau kumpulan Ubah suai) ialah bentuk menaip: satu nombor bagi setiap tiga paksi.

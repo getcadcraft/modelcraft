@@ -2,7 +2,7 @@
 title: Ein Bild des Modells rendern
 summary: Ein Bild erstellen, das wie Tageslicht aussieht: Himmel, Sonne am Ort und Datum Ihres Modells, weiche Schatten, Glas- und Metalloptik, dann als PNG speichern.
 keywords: rendern, Vorgabe, Vorgaben, Szenenvorgabe, Innen, Außen, Schnittansicht, Nacht, ein Klick, Rendering, Path Tracing, path traced, Ray Tracing, globale Beleuchtung, Spiegelungen, Brechung, hohe Qualität, Foto, fotorealistisch, realistisch, Bild, Abbildung, png, Standbild, Himmel, Sonne, Tageslicht, Schatten, weiche Schatten, Umgebungsverdeckung, Glas, Metall, glänzend, Materialien, Belichtung, Helligkeit, bedeckt, Dämmerung, Studio, Präsentation, Nebel, Dunst, Rauch, Wolke, Volumen, Lichtstrahlen, Gottesstrahlen, Kaustiken, adaptives Sampling, Rauschen
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Bild rendern…}} erstellt ein Bild der Ansicht, das wie Tageslicht statt wie eine Zeichnung aussieht: ein Himmel, die Sonne an der Stelle, die Ort und Datum Ihres Modells ergeben, weiche Schatten, Licht vom ganzen Himmel, das Ecken und Spalten abdunkelt, und Farben, die wie Glas, Metall oder glänzende Farbe wirken können. Das Modell wird nicht verändert.

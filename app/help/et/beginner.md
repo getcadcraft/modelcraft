@@ -2,7 +2,7 @@
 title: Algaja stiil
 summary: Mõned suured nupud 3D-modelleerimise alustamiseks: lohista kujundeid, tee auke, teisalda ja joonda, grupeeri nii, et augud lõikuksid, ning kontrolli tulemust 3D-printimiseks.
 keywords: algaja, algajad, lihtne, lihtsad, esimene mudel, lapsed, kool, kujundid, kast, silinder, sfäär, koonus, katus, auk, augud, lõika, lahuta, joonda, grupeeri, langeta maapinnale, menüü stiil, lint
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Uus 3D-modelleerimisega? Menüüstiil **Algaja** paneb esimesse sakki mõned suured nupud, nii et saad ehitada asju kujunditest ja aukudest, enne kui õpid nägusid joonistama ja neid üles tõstma. Vali see jaotises {{ui:Sätted}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menüüd, klahvid ja hiir}} › {{ui:Algaja}}. Kõik teised stiilid jäävad samaks; tagasi saad lülituda igal ajal.

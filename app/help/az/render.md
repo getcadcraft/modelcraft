@@ -2,7 +2,7 @@
 title: Modelin şəklini render edin
 summary: Gün işığına bənzər şəkil yaradın: səma, modelin yerinə və tarixinə görə günəş, yumşaq kölgələr, şüşə və metal görünüşləri, sonra PNG kimi saxlayın.
 keywords: render, preset, presetlər, səhnə preseti, interyer, eksteryer, kəsik görünüşü, gecə, bir klik, render etmə, yol izləmə, yol izlənmiş, şüa izləmə, qlobal işıqlanma, əks olunmalar, sınma, yüksək keyfiyyət, foto, fotorealistik, realistik, şəkil, image, png, still, səma, günəş, gün işığı, kölgələr, yumşaq kölgələr, ambient occlusion, şüşə, metal, parlaq, materiallar, ekspozisiya, parlaqlıq, buludlu, alatoranlıq, studiya, təqdimat, duman, dumanlılıq, dumanlıq, tüstü, bulud, həcm, işıq şüaları, kaustika, adaptiv seçmə, küy
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Şəkil render edin…}} görünüşün gün işığına bənzər şəklini yaradır, çertyoj kimi yox: səma, modelin yerinə və tarixinə görə günəş, yumşaq kölgələr, künc və boşluqları qaraldan bütün səmadan gələn işıq və şüşə, metal və parlaq boya kimi görünən rənglər. Model dəyişmir.

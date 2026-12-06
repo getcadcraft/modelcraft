@@ -2,7 +2,7 @@
 title: USD ကို သိမ်း၊ ဖွင့်နှင့် ပို့ခြင်း
 summary: မော်ဒယ်တစ်ခုလုံးကို USD (.usda၊ .usdc သို့မဟုတ် .usdz) အဖြစ် ဘာမျှ မဆုံးရှုံးဘဲ သိမ်းပါ၊ ပြန်ဖွင့်ပါ၊ အခြား 3D program များမှ USD scene များကို သွင်းပါ။
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, အဖြစ်သိမ်း, export, import, scene စုစည်းခြင်း, archviz, openpbr, materialx, package
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD သည် 3D၊ rendering နှင့် archviz program များ မျှဝေသော scene format ဖြစ်သည်။ ModelCraft က ရေးပြီး ဖတ်သည်။ `.modelcraft` သည် {{ui:Save}} ရေးသော format ဖြစ်ဆဲဖြစ်သည်; USD သည် {{ui:Save as}} တွင် ရွေးချယ်မှု ဖြစ်သည်။

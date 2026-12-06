@@ -2,7 +2,7 @@
 title: Xem lại mô hình trong kính VR
 summary: Đi bộ trong mô hình ở kích thước thật bằng kính VR: nhảy quanh, xoay, đo, cắt mở, đặt vấn đề bằng hình ảnh, xem như mô hình để bàn, và gặp những người khác trong phiên trực tiếp.
 keywords: vr, thực tế ảo, kính, webxr, xr, nhập vai, quest, oculus, vive, index, pico, đi qua, đi bộ, dịch chuyển, xem lại, xem lại thiết kế, đo, mặt cắt, cắt, vấn đề, bcf, để bàn, mô hình tỷ lệ, hiện diện, hình đại diện, trực tiếp, cùng nhau
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Xem lại trong VR}} đưa bạn vào bên trong mô hình bằng kính VR, ở kích thước thật. Bạn đứng tại vị trí camera của khung nhìn, trên sàn bên dưới, hướng về cùng một phía. Không có gì được tải lên: kính hiển thị những gì trình duyệt vẽ trên máy tính này (hoặc trong trình duyệt của chính kính).

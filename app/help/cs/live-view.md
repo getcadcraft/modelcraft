@@ -2,7 +2,7 @@
 title: Živý pohled
 summary: Okno vedle modelu, které zobrazuje model v reálném čase se sluncem a stíny a sleduje každou vaši změnu; procházejte jím a nastavte denní dobu a měsíc.
 keywords: sdílet, panorama, 360, prohlídka, virtuální prohlídka, samostatný prohlížeč, offline prohlížeč, poslat klientovi, video, video procházky, rozptyl, rozptylování, tráva, louka, les, skály, rostliny, stromy, dav, malování rostlin, živý pohled, reálný čas, vykreslení v reálném čase, procházka, projít, pohled první osoby, prezentace, klient, druhá obrazovka, druhé okno, monitor, denní doba, slunce, roční období, měsíc, stíny, ambient occlusion, odrazy, odražené světlo, globální osvětlení, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Živý pohled}} otevře panel nad aplikací, který zobrazuje model v reálném čase: oblohu a slunce podle místa a data vašeho modelu, sluneční stíny, vzhled a materiály, které jste plochám dali, lampy a světlo odražené od stěn a podlah. Sleduje, co děláte: otočíte pohled a otočí se i on, změníte model a o chvíli později se změna zobrazí. Nic se nenahrává.

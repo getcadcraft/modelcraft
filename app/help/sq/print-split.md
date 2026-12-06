@@ -2,7 +2,7 @@
 title: Ndaj një model të madh për printim
 summary: Pritni në copa që përshtaten në shtrat një model shumë të madh për printerin tuaj, me kunja, çelësa, bisht dallëndyshe, vrima kunjash ose magnetësh dhe numrin e lidhjes në të dy faqet, dhe shkarkoni çdo copë dhe një fletë montimi në një zip.
 keywords: printim 3d, ndarje, prerje e prirur, prerje me kënd, prerje e pjerrët, oblik, ndarës, prerje, shumë e madhe, madhësia e shtratit, vëllimi i ndërtimit, copa, pjesë, lidhës, kunja, çelësa, bisht dallëndyshe, kunjë, magnet, hapësirë lirie, tolerancë, numrat e pjesëve, montim, pamje e shpërndarë, zip, stl, 3mf, licencë, çelës usb, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kur një model është më i madh se shtrati i printerit tuaj, **Ndaj për printim** e pret në copa që përshtaten, shton lidhës që copat të përputhen kur i bashkoni, dhe gdhend të njëjtin numër në të dy faqet e çdo lidhjeje. Hapni {{ui:Eksporto}} › {{ui:Kontrollo për printim 3D (STL ose 3MF)…}}; rreshti **Mjetet e printimit** në dialog ka {{ui:Ndaj për printim}}. Hapet si kartë mbi pamjen.

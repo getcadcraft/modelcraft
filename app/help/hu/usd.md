@@ -2,7 +2,7 @@
 title: USD mentése, megnyitása és exportálása
 summary: Mentse az egész modellt USD-ként (.usda, .usdc vagy .usdz) veszteség nélkül, nyissa meg újra, és importáljon USD-jeleneteket más 3D-programokból.
 keywords: usd, usda, usdc, usdz, openusd, univerzális jelenetleírás, mentés másként, exportálás, importálás, jelenetösszeállítás, építészeti vizualizáció, openpbr, materialx, csomag
-from: 73d299f9
+from: 5dbd6190
 ---
 
 Az USD egy jelenetformátum, amelyet sok 3D-, renderelő és építészeti vizualizációs program használ. A ModelCraft ír és olvas USD-t. A `.modelcraft` marad az a formátum, amelyet a {{ui:Mentés}} ír; az USD a {{ui:Mentés mint}} alatt választható.

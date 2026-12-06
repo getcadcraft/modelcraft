@@ -2,7 +2,7 @@
 title: Matmenys ir nubrėžto dydžio keitimas
 summary: Dėkite matmenis tarp kampų, ant lankų ir apskritimų ar tarp dviejų briaunų; įveskite naują ilgį, kad pakeistumėte modelio dydį. Iš naujo įveskite briaunos ilgį ar grupės plotį, gylį ir aukštį objekto informacijoje.
 keywords: matmuo, matmenys, dydžio keitimas, keisti dydį, redaguoti dydį, ilgis, plotis, gylis, aukštis, tempimas, valdantis matmuo, anotuoti, matuoti, po fakto, spindulys, skersmuo, kampas, kampinis, lankas, apskritimas, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Modelio dydžiai ModelCraft nėra fiksuoti, kai kažkas jau nubrėžta. Matmuo rodo ilgį ant modelio, o įvedus į jį naują ilgį, modelis pakeičia dydį atitinkamai. Taip pat galite iš naujo įvesti briaunos ilgį arba grupės plotį, gylį ir aukštį {{ui:Objekto informacija}} skiltyje.

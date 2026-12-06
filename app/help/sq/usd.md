@@ -2,7 +2,7 @@
 title: Ruaj, hap dhe eksporto USD
 summary: Ruaj gjithë modelin si USD (.usda, .usdc ose .usdz) pa humbur asgjë, hape sërish, dhe importo skena USD nga programe të tjera 3D.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, ruaj si, eksporto, importo, montim skene, archviz, openpbr, materialx, paketë
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD është një format skenash që shumë programe 3D, renderimi dhe archviz ndajnë. ModelCraft e shkruan dhe e lexon. `.modelcraft` mbetet formati që shkruan {{ui:Ruaj}}; USD është një zgjedhje te {{ui:Ruaj si}}.

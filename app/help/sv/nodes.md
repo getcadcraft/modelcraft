@@ -2,7 +2,7 @@
 title: Noder: bygg en modell genom att koppla ihop
 summary: Koppla siffror till punkter, punkter till kurvor och kurvor till ytor. Ändrar du en siffra byggs allt efter den om. Varje nod är också en rad CraftScript, och grafen sparas i filen.
 keywords: noder, nodredigerare, visuell skriptning, parametrisk, graf, trådar, portar, fri form, freeform, nurbs, loft, extrudera, revolvera, cirkel, kurva, yta, serie, intervall, slumpmässig, lista, skript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Redigeraren **{{ui:Noder}}** bygger geometri genom att koppla ihop rutor. Varje ruta (en nod) gör ett litet jobb: skapar en siffra, en punkt, en cirkel, en loft. Du kopplar resultatet från en till indatan på nästa, och modellen följer med när du ändrar en siffra i början.

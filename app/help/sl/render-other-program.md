@@ -2,7 +2,7 @@
 title: Narišite sliko z drugim programom
 summary: Naš lastni sledilnik poti nariše sliko Upodobi; drug program jo lahko nariše samo prek dodatka pogona v CadCraft Studio. Kaj se prenese in zakaj nekateri programi nikoli niso ponujeni.
 keywords: upodobi, pogon, zunanji program, dodatek pogona, studio, ozadje, vrsta, usd, gltf, nariše, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Sliko v {{ui:Upodobi sliko…}} narišejo **naši lastni pogoni**: Hitri in Sledilnik poti, v brskalniku in v CadCraft Studio. Drug program jo lahko nariše samo, ko jo prinese **dodatek upodobitvenega pogona**: glejte [Dodajte upodobitveni pogon z dodatkom](topic:render-engine-addons). Da prizor odnesete v drug program in tam delate naprej, uporabite [Odprite prizor v drugem programu](topic:render-open-in) ali [Pošljite prizor v pogon za igre](topic:render-unreal).

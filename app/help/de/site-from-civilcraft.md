@@ -2,7 +2,7 @@
 title: Ein Grundstück aus CivilCraft übernehmen
 summary: Öffnen Sie die Adresse-zu-Grundstück-Datei, die CivilCraft erstellt, und fügen Sie die Gebäude und das Flurstück darum als Baukörper und Grundstückslinie hinzu, nur die, die Sie markieren.
 keywords: Grundstück, civilcraft, Adresse, Flurstück, Nachbargebäude, Baukörper, Kontext, ccsite, offene Daten, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft kann eine Adresse nachschlagen und speichern, was die offenen Datenquellen darum herum kennen: Nachbargebäude, das Flurstück sowie Umrisse für Hochwasser, Bauleitplanung und Boden. ModelCraft übernimmt diese Datei als Vorschläge. Nichts wird hinzugefügt, bis Sie es bestätigen.

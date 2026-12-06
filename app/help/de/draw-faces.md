@@ -2,7 +2,7 @@
 title: Flächen mit Linien, Rechtecken, Kreisen und Bögen zeichnen
 summary: Flache Flächen auf dem Boden oder auf anderen Flächen erstellen, sie mit Linien teilen, sowie Kreise und Polygone mit der gewünschten Seitenzahl zeichnen.
 keywords: zeichnen, Zeichnung, Linie, Rechteck, Kreis, Polygon, Versatz, versetzen, Rahmen, Umrandung, Bogen, Kurve, Spline, glatt, Kabel, Pfad, Ausbuchtung, Radius, Fläche, Grundriss, Grundfläche, teilen, Seiten, Segmente, Umriss, Bleistift
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Alles in ModelCraft beginnt als flache **Fläche**: eine von Kanten geschlossene Oberfläche. Sie können eine Fläche direkt mit {{ui:Rechteck}}, {{ui:Kreis}} oder {{ui:Polygon}} zeichnen oder sie Kante für Kante mit {{ui:Linie}} umreißen. Aus Flächen macht [Drücken/Ziehen](topic:push-pull) Volumenkörper.

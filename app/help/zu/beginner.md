@@ -2,7 +2,7 @@
 title: Isitayela Oqalayo
 summary: Izinkinobho ezimbalwa ezinkulu zokuqala ukumodela nge-3D: beka izimo, yenza izimbobo, hambisa nelinganise, yenza iqembu ukuze izimbobo zisike, bese uhlola umphumela ukuze uprinte nge-3D.
 keywords: oqalayo, abaqalayo, lula, kulula, imodeli yokuqala, izingane, isikole, izimo, ibhokisi, isilinda, ibhola, ikhoni, uphahla, umgodi, imigodi, sika, susa, linganisa, iqembu, yehlisa emhlabathini, isitayela semenyu, ibhande
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Usaqala ku-3D? Isitayela se-**Oqalayo** sibeka izinkinobho ezimbalwa ezinkulu ethebhini lokuqala, ukuze wakhe izinto ngezimo nezimbobo ngaphambi kokuthi ufunde ukudweba ubuso nokubusunda phezulu. Khetha kwi-{{ui:Izilungiselelo}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Imenyu, okhiye nemouse}} › {{ui:Oqalayo}}. Ezinye izitayela zonke zihlala njengoba zinjalo; shintsha ubuyele kwenye noma nini.

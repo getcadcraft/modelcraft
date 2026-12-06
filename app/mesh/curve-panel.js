@@ -8,6 +8,7 @@
  *   curvePanel(ctx) → element    ctx = {def, el, t, units, formatLength, parseLength, print, change, selPoints?: [{s, i}], text?(string)}
  */
 import { sample } from './curve.js';
+import { inflatePanel } from './inflate-panel.js';
 
 export function curvePanel(ctx) {
   const { def, el, t } = ctx, c = def.curve;
@@ -36,6 +37,11 @@ export function curvePanel(ctx) {
     const tx = el('input', { type: 'text', id: 'mc-curve-text', className: 'mc-input', value: c.text.string, spellcheck: false });
     tx.addEventListener('change', () => ctx.text?.(tx.value));
     field('mc-curve-text', t('app.curve.text'), tx);
+  }
+  if (c.inflate) {   // 0.13 MW.84: an inflated object has its own settings and no outline shape of its own
+    const put = (k, v) => ctx.change(t('app.inflate.undo.settings'), (cv) => { cv.inflate[k] = v; });
+    box.append(props, inflatePanel({ settings: c.inflate, el, t, units: ctx.units, formatLength: ctx.formatLength, parseLength: ctx.parseLength, print: ctx.print, put }));
+    return box;
   }
   const dim = el('select', { id: 'mc-curve-dim', className: 'mc-select', onchange: (e) => set(t('app.curve.undo.shape'), (cv) => { cv.dim = e.target.value; }) },
     el('option', { value: '3d' }, t('app.curve.dim.3d')), el('option', { value: '2d' }, t('app.curve.dim.2d')));

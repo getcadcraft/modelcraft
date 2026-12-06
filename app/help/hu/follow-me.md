@@ -2,7 +2,7 @@
 title: Követés: lap végighúzása útvonal mentén
 summary: Csövek, kábelek, korlátok, díszlécek és gyűrűk készítése egy lap élek, ívek vagy görbe mentén való végighúzásával.
 keywords: követés, végighúzás, útvonal, cső, kábel, cső, korlát, díszléc, díszlécezés, ereszcsatorna, gyűrű, tórusz, esztergálás, útvonal mentén kihúzás
-from: ec7b3839
+from: e447f877
 ---
 
 A {{ui:Követés}} eszköz egy lapot egy útvonal mentén mozgat, és felépíti azt a testet, amelyen áthalad. A lap megtartja az alakját, és az útvonalra merőlegesen marad; az útvonal minden sarkánál pedig a darabok tiszta gérvágásban találkoznak.

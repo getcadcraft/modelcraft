@@ -2,7 +2,7 @@
 title: Acotar i canviar la mida del que heu dibuixat
 summary: Col·loqueu cotes entre cantonades, sobre arcs i cercles, o entre dues arestes; escriviu una longitud nova per redimensionar el model. Torneu a escriure la longitud d'una aresta o l'amplada, la profunditat i l'alçada d'un grup a Informació de l'entitat.
 keywords: cota, cotes, redimensiona, canvia la mida, edita la mida, longitud, amplada, profunditat, alçada, estira, cota de control, anota, mesura, a posteriori, radi, diàmetre, angle, angular, arc, cercle, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Les mides a ModelCraft no són fixes un cop s'ha dibuixat alguna cosa. Una cota mostra una longitud del model, i escriure'n una de nova la redimensiona perquè coincideixi amb el model. També podeu tornar a escriure la longitud d'una aresta, o l'amplada, la profunditat i l'alçada d'un grup, a {{ui:Informació de l'entitat}}.

@@ -2,7 +2,7 @@
 title: Päättely ja tartunta
 summary: Mitä värilliset merkit tarkoittavat, mikä tartunta voittaa, ja miten suunta lukitaan nuolinäppäimillä tai Shift-näppäimellä.
 keywords: päättely, tartunta, päätepiste, keskikohta, pinnan keskipiste, reuna, pinta, akseli, punainen akseli, vihreä akseli, sininen akseli, yhdensuuntainen, kohtisuora, lukitus, shift, kohteen tartunta
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Kun piirto- tai muokkaustyökalu toimii, ModelCraft katsoo, mitä osoittimen alla on, ja tarttuu lähimpään hyödylliseen kohteeseen. Merkki näyttää, mitä se löysi, ja kärki vasemmassa alakulmassa nimeää sen.

@@ -2,7 +2,7 @@
 title: Nasleduj ma: ťahanie plochy po dráhe
 summary: Vytvorte potrubia, káble, zábradlia, lišty a prstence ťahaním plochy po hranách, oblúkoch alebo krivke.
 keywords: nasleduj ma, ťahanie, dráha, potrubie, kábel, rúra, zábradlie, lišta, žľab, prstenec, torus, sústruženie, ťahanie po dráhe
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Nasleduj ma}} posunie plochu po dráhe a vytvorí teleso, ktorým prechádza. Plocha si zachová svoj tvar a zostane kolmo na dráhu a v každom rohu dráhy sa časti stretnú na čistom skosení.

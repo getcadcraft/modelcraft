@@ -2,7 +2,7 @@
 title: Chora picha kwa programu nyingine
 summary: Kifuatiliaji chetu cha njia huchora picha ya Tengeneza picha; programu nyingine inaweza kuchora tu kupitia programu-jalizi ya injini ya kutengeneza picha katika CadCraft Studio. Kinachobebwa, na kwa nini programu nyingine hazitolewi kamwe.
 keywords: tengeneza picha, injini, programu ya nje, injini ya programu-jalizi, studio, usuli, foleni, usd, gltf, inachorwa na, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Picha katika {{ui:Tengeneza picha…}} inachorwa na **injini zetu wenyewe**: Haraka na Kifuatiliaji cha njia, kwenye kivinjari na katika CadCraft Studio. Programu nyingine inaweza kuchora tu wakati **programu-jalizi ya injini ya kutengeneza picha** inaileta: ona [Ongeza injini ya kutengeneza picha kwa programu-jalizi](topic:render-engine-addons). Ili kupeleka tukio kwa programu nyingine na kuendelea kufanya kazi huko, tumia [Fungua tukio kwenye programu nyingine](topic:render-open-in) au [Tuma tukio kwa injini ya michezo](topic:render-unreal).

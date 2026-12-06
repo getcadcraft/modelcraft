@@ -2,7 +2,7 @@
 title: Mät och ändra storlek på det du ritat
 summary: Sätt mått mellan hörn, på bågar och cirklar, eller mellan två kanter; skriv en ny längd för att ändra modellens storlek. Skriv om en kants längd eller en grupps bredd, djup och höjd i Entitetsinfo.
 keywords: mått, måttsättning, ändra storlek, ändra storlek, redigera storlek, längd, bredd, djup, höjd, töj, drivande mått, annotera, mät, i efterhand, radie, diameter, vinkel, vinkelmått, båge, cirkel, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Storlekar i ModelCraft är inte fasta när något är ritat. Ett mått visar en längd på modellen, och om du skriver en ny längd i det ändras modellen så att den passar. Du kan också skriva om en kants längd, eller en grupps bredd, djup och höjd, i {{ui:Entity info}}.

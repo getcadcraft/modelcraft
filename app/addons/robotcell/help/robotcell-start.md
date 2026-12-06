@@ -18,8 +18,8 @@ keywords: robot, robot cell, URDF, mesh, STL, collision, interference, joint lim
 
 One statement a line:
 
-- `point NAME joints a b c …` teaches a point as joint values (degrees; metres for a slide).
-- `point NAME pose x y z` or `point NAME pose x y z roll pitch yaw` teaches a tool point in the cell (metres and degrees). The joint values come from inverse kinematics, and a point out of reach is reported.
+- `point NAME joints a b c …` teaches a point as joint values (degrees; meters for a slide).
+- `point NAME pose x y z` or `point NAME pose x y z roll pitch yaw` teaches a tool point in the cell (meters and degrees). The joint values come from inverse kinematics, and a point out of reach is reported.
 - `movej NAME` moves all joints together, `movel NAME` moves the tool point in a straight line, and `movep NAME` finds a collision-free path (a planned move). Add `speed 50` for half speed.
 - `out N on` and `out N off` set a robot output, `waitin N on` waits for an input (add `timeout 5` for seconds), `wait 0.5` pauses.
 

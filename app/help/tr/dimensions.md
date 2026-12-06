@@ -2,7 +2,7 @@
 title: Çizdiklerinizi ölçülendirin ve yeniden boyutlandırın
 summary: Köşeler, yaylar ve daireler arasına ya da iki kenar arasına ölçülendirme yerleştirin; modeli yeniden boyutlandırmak için yeni bir uzunluk yazın. Bir kenarın uzunluğunu ya da bir grubun genişliğini, derinliğini ve yüksekliğini Öğe bilgisi içinde yeniden yazın.
 keywords: ölçülendirme, ölçülendirmeler, yeniden boyutlandır, boyutu değiştir, boyutu düzenle, uzunluk, genişlik, derinlik, yükseklik, esnet, sürülen ölçülendirme, açıklama, ölç, sonradan, yarıçap, çap, açı, açısal, yay, daire, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 ModelCraft'ta boyutlar, bir şey çizildikten sonra sabit değildir. Bir ölçülendirme modelde bir uzunluk gösterir ve ona yeni bir uzunluk yazmak modeli buna uyacak şekilde yeniden boyutlandırır. Ayrıca bir kenarın uzunluğunu ya da bir grubun genişliğini, derinliğini ve yüksekliğini {{ui:Öğe bilgisi}} içinde yeniden yazabilirsiniz.

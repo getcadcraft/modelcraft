@@ -2,7 +2,7 @@
 title: Render gambar model
 summary: Buat gambar yang tampak seperti cahaya siang: langit, matahari dari lokasi dan tanggal model Anda, bayangan lembut, tampilan kaca dan logam, lalu simpan sebagai PNG.
 keywords: render, preset, presets, preset scene, interior, eksterior, tampilan potongan, malam, satu klik, rendering, path tracing, path traced, ray tracing, global illumination, pantulan, refraksi, kualitas tinggi, foto, fotorealistik, realistis, gambar, image, png, diam, langit, matahari, bayangan, bayangan lembut, ambient occlusion, kaca, logam, mengilap, material, eksposur, kecerahan, mendung, senja, studio, presentasi, kabut, haze, kabut tipis, asap, awan, volume, berkas cahaya, god rays, kaustik, sampel adaptif, derau
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render gambar…}} membuat gambar tampilan yang terlihat seperti cahaya siang, bukan seperti gambar garis: langit, matahari sesuai lokasi dan tanggal model Anda, bayangan lembut, cahaya dari seluruh langit yang menggelapkan sudut dan celah, serta warna yang bisa tampak seperti kaca, logam, atau cat mengilap. Model tidak diubah.

@@ -2,7 +2,7 @@
 title: Inference at snapping
 summary: Ano ang ibig sabihin ng mga kulay na marker, aling snap ang nananaig, at paano i-lock ang direksyon gamit ang arrow key o Shift.
 keywords: inference, snap, snapping, endpoint, midpoint, center ng face, centre, on edge, on face, axis, red axis, green axis, blue axis, parallel, perpendicular, lock, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Habang gumagana ang isang drawing o editing tool, tumitingin ang ModelCraft sa nasa ilalim ng pointer at sumusnap sa pinakakapaki-pakinabang na nasa malapit. Ipinapakita ng marker kung ano ang nahanap nito, at ipinapangalan ito ng tip sa ibabang kaliwa.

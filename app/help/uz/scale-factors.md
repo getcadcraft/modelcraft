@@ -2,7 +2,7 @@
 title: Koeffitsiyentlar boʻyicha masshtablash va qisqarish uchun tuzatish
 summary: Tanlovni tanlagan nuqtangiz atrofida har bir oʻq uchun koeffitsiyent bilan masshtablang yoki quyiladigan detal sovigandan keyin qisqaradigan foizga qarab quyma modelni kattalashtiring.
 keywords: masshtab, notekis, koeffitsiyent, foiz, choʻzish, qisqarish, qisqartirish, quyish, quyma model, quyish sexi, tuzatish, qayta oʻlchamlash
-from: 37e1bbff
+from: fd75b435
 ---
 
 {{ui:Masshtab}} asbobi ({{key:S}}) bir xil tarzda masshtablaydi yoki bir yoki ikki yoʻnalishda choʻzish uchun dastani sudraydi. **{{ui:Koeffitsiyentlar boʻyicha masshtablash…}}** (Asboblar menyusi yoki Oʻzgartirish guruhi) esa yoziladigan shakl: uchta oʻqning har biri uchun bitta son.

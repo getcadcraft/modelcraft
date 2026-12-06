@@ -2,7 +2,7 @@
 title: Atidarykite sceną kitoje programoje
 summary: Įrašykite sceną kaip USD ar glTF failą bet kuriai programai, kuri juos skaito, arba atidarykite ją iš Studio programoje šiame kompiuteryje.
 keywords: atidaryti, usd, gltf, glb, eksportas, atvaizdavimo programa, archviz, studio, usdview, siųsti, perdavimas, paketas, unreal aplankas
-from: 812329d5
+from: 396d0d72
 ---
 
 Pasirinkite įrašą **Atidaryti** {{ui:Atvaizduoti paveikslėlį…}} variklių sąraše, kad nuvestumėte sceną į kitą programą. Į modelį nieko negrįžta.

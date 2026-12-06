@@ -2,7 +2,7 @@
 title: Kotiraj i promijeni veličinu onoga što si nacrtao
 summary: Postavi kote između uglova, na lukovima i krugovima ili između dvije ivice; upiši novu dužinu da promijeniš veličinu modela. Ponovo upiši dužinu ivice ili širinu, dubinu i visinu grupe u Podaci o entitetu.
 keywords: kota, kote, promjena veličine, promijeni veličinu, uredi veličinu, dužina, širina, dubina, visina, rastezanje, kota koja upravlja, označavanje, mjerenje, naknadno, poluprečnik, prečnik, ugao, kutni, luk, krug, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Veličine u ModelCraft-u nisu fiksne kad je nešto nacrtano. Kota prikazuje dužinu na modelu, a upisivanje nove dužine u nju mijenja veličinu modela da se poklopi. Takođe možeš ponovo upisati dužinu ivice, ili širinu, dubinu i visinu grupe, u {{ui:Podaci o entitetu}}.

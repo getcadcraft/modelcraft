@@ -2,7 +2,7 @@
 title: Leggja út UV-hnit möskva
 summary: Merktu sauma, afvefðu, vörpuðu og raðaðu áferðarhnitum möskva í UV-vinnusvæðinu, og athugaðu þau með skákborði og teygjulitum.
 keywords: uv, uv-hnit, afvefja, saumur, saumar, áferð, áferðarhnit, atlas, raða, röðun, eyja, eyjur, skákborð, teygja, aflögun, kassavörpun, strokksvörpun, kúluvörpun, formrétt, horn, conformal, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Áferð er flöt mynd; möskvi er það ekki. **UV-hnitin** hans segja til um hvar hvert horn á hverjum fleti lendir á myndinni. UV-vinnusvæðið býr þau til: þú sker möskvann opinn eftir **saumum**, leggur stykkin flöt (**afvefja**) og raðar þeim inn í ferninginn (**raða**).

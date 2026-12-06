@@ -2,7 +2,7 @@
 title: Ukuphonsa nokubamba
 summary: Okusho izimaki ezinemibala, ukubamba okunqoba, nokuthi ungakhiya kanjani inkomba ngamakhiye okhomba noma i-Shift.
 keywords: ukuphonsa, bamba, ukubamba, iphoyinti lokuphela, iphakathi, isikhungo sohlangothi, ohlangothini lomphetho, ohlangothini lohlangothi, i-axis, i-axis ebomvu, i-axis eluhlaza, i-axis ezolile, ihambisana, ibheke, khiya, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Ngenkathi ithuluzi lokudweba noma lokuhlela lisebenza, i-ModelCraft ibheka okungaphansi kwesikhombi ibambe into ewusizo kakhulu eseduze. Isimaki sikhombisa okuthole, futhi isiqondiso esingezansi kwesobunxele sichaza.

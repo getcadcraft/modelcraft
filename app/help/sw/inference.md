@@ -2,7 +2,7 @@
 title: Makisio na kunasa
 summary: Alama za rangi zinamaanisha nini, kunasa gani kunashinda, na jinsi ya kufunga mwelekeo kwa vitufe vya mishale au Shift.
 keywords: makisio, kunasa, nasa, ncha, katikati, katikati ya uso, kwenye ukingo, kwenye uso, mhimili, mhimili mwekundu, mhimili wa kijani, mhimili wa bluu, sambamba, pembe-kulia, funga, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Wakati chombo cha kuchora au kuhariri kinafanya kazi, ModelCraft inaangalia kilicho chini ya kielekezi na kunasa kwenye kitu chenye manufaa zaidi kilicho karibu. Alama inaonyesha kilichopatikana, na ncha chini kushoto inakitaja.

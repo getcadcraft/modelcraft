@@ -2,7 +2,7 @@
 title: Divizarea unui model mare pentru imprimare
 summary: Tăiați un model prea mare pentru imprimantă în piese care încap pe pat, cu știfturi, chei, cozi de rândunică, găuri pentru dibluri sau magneți și numărul îmbinării pe ambele fețe, și descărcați toate piesele și o fișă de ansamblu într-o singură arhivă zip.
 keywords: imprimare 3D, divizare, tăiere înclinată, tăiere unghiulară, oblic, divizor, tăiere, prea mare, dimensiune pat, volum de imprimare, piese, conectori, știfturi, chei, coadă de rândunică, diblu, magnet, joc, toleranță, numere de piesă, ansamblu, vedere explodată, zip, stl, 3mf, licență, cheie USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Când un model este mai mare decât patul imprimantei, **Divizare pentru imprimare** îl taie în piese care încap, adaugă conectori ca piesele să se alinieze când le puneți împreună și gravează același număr pe ambele fețe ale fiecărei îmbinări. Deschideți {{ui:Exportare}} › {{ui:Verificare pentru imprimare 3D (STL sau 3MF)…}}; rândul **Instrumente de imprimare** din caseta de dialog are {{ui:Divizare pentru imprimare}}. Se deschide ca o fișă peste vizualizare.

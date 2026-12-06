@@ -2,7 +2,7 @@
 title: Prati putanju: provlačenje plohe duž putanje
 summary: Pravite cijevi, kabele, ograde, profile i prstenove provlačenjem plohe duž bridova, lukova ili krivulje.
 keywords: prati putanju, provlačenje, putanja, cijev, kabel, cijev, ograda, profilacija, oluk, prsten, torus, tokarenje, izvuci duž
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Prati putanju}} pomiče plohu duž putanje i gradi tijelo kroz koje prolazi. Ploha zadržava svoj oblik i ostaje okomita na putanju, a na svakom kutu putanje dijelovi se spajaju na čisti pokošeni spoj.

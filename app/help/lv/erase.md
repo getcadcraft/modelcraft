@@ -2,7 +2,7 @@
 title: Dzēšana un tīrīšana
 summary: Dzēsiet malas, grupas un palīglīnijas ar dzēšgumiju vai taustiņu Delete, sapludiniet sadalītās virsmas un labojiet virsmas, kas vērstas nepareizi.
 keywords: dzēst, dzēšgumija, Delete, noņemt, sapludināt, apvienot virsmas, tīrīt, klaiņojošas līnijas, apgriezt virsmu, aizmugure, atsaukt
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Dzēšana ar dzēšgumiju

@@ -2,7 +2,7 @@
 title: Rozdělení velkého modelu pro tisk
 summary: Rozřežte model, který se nevejde na vaši tiskárnu, na díly, které se vejdou na podložku, s kolíky, klíny, rybinovými spoji, otvory pro spojovací kolíky nebo magnety a s číslem spoje na obou stranách. Stáhněte všechny díly a list sestavy v jednom zipu.
 keywords: 3D tisk, rozdělení, šikmý řez, zkosený řez, úhlový řez, rozdělovač, řez, příliš velký, velikost podložky, tiskový prostor, díly, části, spojovací prvky, kolíky, klíny, rybinový spoj, spojovací kolík, magnet, vůle, tolerance, čísla dílů, sestava, rozložený pohled, zip, stl, 3mf, licence, licenční klíč, USB klíč, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Když je model větší než podložka vaší tiskárny, **Rozdělit pro tisk** jej rozřeže na díly, které se vejdou, přidá spojovací prvky, aby díly po sestavení lícovaly, a na obou stranách každého spoje vyryje stejné číslo. Otevřete {{ui:Export}} › {{ui:Zkontrolovat pro 3D tisk (STL nebo 3MF)…}}; v řádku **Nástroje pro tisk** v dialogu je {{ui:Rozdělit pro tisk}}. Otevře se jako karta nad zobrazením.

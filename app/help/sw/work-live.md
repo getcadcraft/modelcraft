@@ -2,7 +2,7 @@
 title: Modeli pamoja na Live TeamWork
 summary: Kinachobadilika kwenye ModelCraft ukiwa kwenye kipindi cha Live TeamWork kutoka CadCraft Studio: vikundi na vijenzi vya kila mtu kwenye modeli moja, nani anaweza kubadilisha nini kwa wakati mmoja, kutendua kwako mwenyewe, na kujiunga kutoka kivinjari kwenye mtandao uleule.
 keywords: live, live teamwork, studio live, pamoja, kushirikiana, kipindi, shiriki moja kwa moja, jiunge, kikundi, kijenzi, sukuma vuta, kielekezi, pointer, kuonana, majina, rangi, uteuzi, kutendua, mwenyeji
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Utakachojifunza

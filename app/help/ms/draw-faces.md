@@ -2,7 +2,7 @@
 title: Lukis muka dengan garisan, segi empat tepat, bulatan dan lengkok
 summary: Buat muka rata di atas tanah atau di atas muka lain, bahagikannya dengan garisan, dan lukis bulatan serta poligon dengan bilangan sisi yang anda mahu.
 keywords: lukis, garisan, segi empat tepat, bulatan, poligon, ofset, inset, bingkai, sempadan, lengkok, lengkung, splin, licin, kabel, laluan, bonjol, jejari, lengkung, muka, pelan lantai, jejak kaki, bahagi, sisi, segmen, garis luar, pensel
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Segala-galanya dalam ModelCraft bermula sebagai **muka** rata: permukaan yang ditutup oleh tepi. Anda boleh melukis muka secara langsung dengan {{ui:Segi empat tepat}}, {{ui:Bulatan}} atau {{ui:Poligon}}, atau menggaris luar satu tepi pada satu masa dengan {{ui:Garisan}}. Muka ialah apa yang [Tolak/tarik](topic:push-pull) tukarkan kepada pepejal.

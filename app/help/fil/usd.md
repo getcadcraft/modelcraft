@@ -2,7 +2,7 @@
 title: I-save, buksan at i-export ang USD
 summary: I-save ang buong model bilang USD (.usda, .usdc o .usdz) nang walang nawawala, buksan itong muli, at mag-import ng USD scene mula sa ibang 3D program.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, i-save bilang, export, import, scene assembly, archviz, openpbr, materialx, package
-from: 73d299f9
+from: 5dbd6190
 ---
 
 Ang USD ay format ng scene na sabay-sabay na ginagamit ng maraming 3D, rendering at archviz program. Nagsusulat at nagbabasa nito ang ModelCraft. Ang `.modelcraft` ay nananatiling format na isinusulat ng {{ui:Save}}; ang USD ay isang pagpipilian sa {{ui:Save as}}.

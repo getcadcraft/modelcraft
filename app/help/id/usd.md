@@ -2,7 +2,7 @@
 title: Simpan, buka, dan ekspor USD
 summary: Simpan seluruh model sebagai USD (.usda, .usdc, atau .usdz) tanpa kehilangan apa pun, buka lagi, dan impor scene USD dari program 3D lain.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, simpan sebagai, ekspor, impor, perakitan scene, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD adalah format scene yang digunakan bersama oleh banyak program 3D, rendering, dan archviz. ModelCraft menulis dan membacanya. `.modelcraft` tetap menjadi format yang ditulis {{ui:Simpan}}; USD adalah pilihan di {{ui:Simpan sebagai}}.

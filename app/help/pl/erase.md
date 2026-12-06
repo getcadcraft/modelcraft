@@ -2,7 +2,7 @@
 title: Usuń i uporządkuj
 summary: Usuwaj krawędzie, grupy i prowadnice gumką lub klawiszem Delete, scalaj podzielone ściany i napraw ściany zwrócone w złą stronę.
 keywords: usuń, gumka, delete, usuwanie, scal, scal ściany, porządkowanie, luźne linie, odwróć ścianę, tylna ściana, cofnij
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Usuń gumką

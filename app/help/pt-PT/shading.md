@@ -2,7 +2,7 @@
 title: Criar materiais com nós
 summary: Construa um material a partir de texturas, imagens e cálculos no espaço de trabalho Sombreamento, veja-o na vista à medida que avança, e pinte faces com ele.
 keywords: sombreamento, shading, bake, baking, fazer bake, oclusão ambiente, ao, curvatura, bake de normais, alto polígono, baixo polígono, mapa de luz, decalque, decalques, autocolante, logótipo, rótulo, pintura de textura, pintar textura, pincel, material, materiais, materialx, mtlx, openpbr, standard surface, biblioteca de materiais, librarycraft, conjunto de texturas, pbr, importar texturas, zip, cc0, arrastar, nó, nós, editor de nós, shader, textura, procedural, ruído, xadrez, voronoi, células, ondas, tijolos, ladrilhos, madeira, mármore, gradiente, sujidade, desgaste de arestas, rampa de cores, mistura, relevo, mapa de normais, rugosidade, metalicidade, opacidade, recorte, emissão, brilho, deslocamento, mapeamento de caixa, triplanar, uv, imagem, textura de imagem, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Um material criado no espaço de trabalho **Sombreamento** pertence ao ficheiro. É um pequeno grafo: **nós** que criam texturas, imagens e números, ligados à **Saída de material**, cujas entradas são o aspeto da superfície — cor base, rugosidade, metalicidade, normal, opacidade, emissão e o restante modelo OpenPBR. Pinta-se faces com ele como com qualquer material da biblioteca, e cada alteração aparece na vista de imediato.

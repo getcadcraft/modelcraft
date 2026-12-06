@@ -2,7 +2,7 @@
 title: Kết xuất ảnh của mô hình
 summary: Tạo ảnh trông như ánh sáng ban ngày: bầu trời, mặt trời theo vị trí và ngày của mô hình, bóng mềm, kiểu kính và kim loại, rồi lưu thành PNG.
 keywords: kết xuất, bộ cài sẵn, bộ cảnh, nội thất, ngoại thất, khung nhìn mặt cắt, ban đêm, một cú nhấp, kết xuất, path tracing, ray tracing, chiếu sáng toàn cục, phản chiếu, khúc xạ, chất lượng cao, ảnh chụp, chân thực, ảnh, hình ảnh, png, ảnh tĩnh, bầu trời, mặt trời, ánh sáng ban ngày, bóng, bóng mềm, ambient occlusion, kính, kim loại, bóng loáng, vật liệu, phơi sáng, độ sáng, nhiều mây, chạng vạng, studio, thuyết trình, sương mù, màn mờ, sương, khói, mây, khối, tia sáng xuyên sương, tia god, caustics, lấy mẫu thích ứng, nhiễu
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Kết xuất ảnh…}} tạo ảnh của khung nhìn trông như ánh sáng ban ngày thay vì một bản vẽ: một bầu trời, mặt trời theo vị trí và ngày của mô hình, bóng mềm, ánh sáng từ cả bầu trời làm tối các góc và khe hở, và các màu có thể trông như kính, kim loại hoặc sơn bóng. Mô hình không bị thay đổi.

@@ -2,7 +2,7 @@
 title: Bố trí UV của lưới
 summary: Đánh dấu đường nối, trải phẳng, chiếu và xếp tọa độ texture của lưới trong không gian làm việc UV, rồi kiểm tra bằng ô cờ và màu độ co giãn.
 keywords: uv, uvs, trải phẳng, đường nối, texture, tọa độ texture, atlas, xếp, đóng gói, đảo, ô cờ, co giãn, biến dạng, chiếu hộp, chiếu trụ, chiếu cầu, bảo giác, theo góc, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Texture là một hình ảnh phẳng; còn lưới thì không phẳng. **UV** của nó cho biết mỗi góc của mỗi mặt nằm ở đâu trên hình ảnh. Không gian làm việc UV tạo ra chúng: bạn cắt lưới ra dọc theo các **đường nối**, trải các mảnh phẳng (**trải phẳng**), rồi xếp chúng vào hình vuông (**xếp**).

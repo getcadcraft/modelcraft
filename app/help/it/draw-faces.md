@@ -2,7 +2,7 @@
 title: Disegnare facce con linee, rettangoli, cerchi e archi
 summary: Creare facce piane sul terreno o su altre facce, dividerle con linee e disegnare cerchi e poligoni con il numero di lati desiderato.
 keywords: disegna, linea, rettangolo, cerchio, poligono, offset, rientranza, cornice, bordo, arco, curva, spline, liscia, cavo, percorso, rigonfiamento, raggio, curva, faccia, pianta, impronta, dividi, lati, segmenti, contorno, matita
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Tutto in ModelCraft inizia come una **faccia** piana: una superficie chiusa da spigoli. Si può disegnare una faccia direttamente con {{ui:Rettangolo}}, {{ui:Cerchio}} o {{ui:Poligono}}, oppure tracciarne il contorno uno spigolo alla volta con {{ui:Linea}}. Le facce sono ciò che [Spinge o tira](topic:push-pull) trasforma in solidi.

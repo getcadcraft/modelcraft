@@ -2,7 +2,7 @@
 title: Slet og ryd op
 summary: Slet kanter, grupper og hjælpelinjer med viskelæderet eller Delete-tasten, sammenlæg delte flader, og ret flader, der vender den forkerte vej.
 keywords: slet, viskelæder, delete, fjern, reparér, sammenlæg flader, ryd op, løse linjer, vend fladen om, bagside, fortryd
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Slet med viskelæderet

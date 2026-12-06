@@ -2,7 +2,7 @@
 title: Buka adegan dalam program lain
 summary: Simpan adegan sebagai fail USD atau glTF untuk mana-mana program yang membacanya, atau buka dari Studio dalam program pada komputer ini.
 keywords: buka dalam, usd, gltf, glb, eksport, program render, archviz, studio, usdview, hantar, serah, pakej, folder unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Pilih entri **Buka dalam** dalam senarai Enjin bagi {{ui:Render imej…}} untuk membawa adegan ke program lain. Tiada apa yang dikembalikan kepada model.

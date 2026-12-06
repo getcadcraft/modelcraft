@@ -2,7 +2,7 @@
 title: Teikna fleti með línum, rétthyrningum, hringjum og bogum
 summary: Búðu til slétta fleti á jörðinni eða á öðrum fleti, skiptu þeim með línum, og teiknaðu hringi og marghyrninga með þeim fjölda hliða sem þú vilt.
 keywords: teikna, lína, rétthyrningur, hringur, marghyrningur, jafnfjarlægð, innskot, rammi, kantur, bogi, ferill, spline, slétt, kapall, slóð, bunga, radíus, flötur, grunnmynd, fótspor, skipta, hliðar, hlutar, útlína, blýantur
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Allt í ModelCraft byrjar sem flatur **flötur**: yfirborð lokað af jöðrum. Þú getur teiknað flöt beint með {{ui:Rectangle}}, {{ui:Circle}} eða {{ui:Polygon}}, eða dregið útlínu einn jaðar í einu með {{ui:Line}}. Fletir eru það sem [Ýta/toga](topic:push-pull) breytir í rúmtök.

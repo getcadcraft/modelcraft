@@ -2,7 +2,7 @@
 title: Habka Bilowga
 summary: Badhamo waaweyn oo yar si aad u bilowdo nidaaminta 3D: ku dhig qaabab, samee godad, guuri oo isku toosi, isku koox samee si godadku u gooyaan, oo hubi natiijada daabacaadda 3D.
 keywords: bilowga, bilowgii, fudud, sahlan, moodelka ugu horreeya, carruur, dugsi, qaabab, sanduuq, silindar, kubbad, koon, saqaf, god, godad, gooy, gooyn, isku toosi, koox, ku dhac dhulka, habka menyuga, saxanka sare
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Ma cusub baa 3D? **Habka menyuga Bilowga** wuxuu tab-ka koowaad ku saaraa dhowr badhan oo waaweyn, si aad wax uga dhisto qaabab iyo godad ka hor intaadan baran sida wejiyada loo sawiro oo loo riixo. Dooro {{ui:Dejinta}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menyuyaasha, furayaasha iyo mouse-ka}} › {{ui:Bilowga}}. Hababka kale oo dhan way sii joogaan sidii ay ahaayeen; mar kasta waad dib ugu beddeli kartaa.

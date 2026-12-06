@@ -2,7 +2,7 @@
 title: Apagar e limpar
 summary: Apagar arestas, grupos e guias com a borracha ou a tecla Delete, reparar faces divididas e corrigir faces viradas para o lado errado.
 keywords: apagar, borracha, eliminar, Delete, remover, reparar, unir faces, limpar, linhas perdidas, inverter face, face traseira, anular
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Apagar com a borracha

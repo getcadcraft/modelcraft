@@ -2,7 +2,7 @@
 title: Seuraa minua: pyyhkäise pinta polkua pitkin
 summary: Tee putkia, kaapeleita, kaiteita, listoja ja renkaita pyyhkäisemällä pinta särmien, kaarien tai käyrän mukaan.
 keywords: seuraa minua, pyyhkäise, polku, putki, kaapeli, putki, kaide, lista, räystäs, rengas, torus, sorvaus, pursota polkua pitkin
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Seuraa minua}} siirtää pintaa polkua pitkin ja rakentaa kiintokappaleen, jonka läpi se kulkee. Pinta säilyttää muotonsa ja pysyy kohtisuorassa polkuun nähden, ja polun jokaisessa kulmassa osat kohtaavat siistissä viistossa.

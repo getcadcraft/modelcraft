@@ -2,7 +2,7 @@
 title: Katso malli työmaalla Android-puhelimella (AR)
 summary: Nosta Android-puhelin, jossa on Chrome, ja näe malli todellisessa koossaan kameran kuvan päällä, kohdistettuna rakennukseen kahden pisteen avulla, joissa seisot; röntgenlinssillä ja pikatarkistuksella seuraavalla käynnillä. Katseluun, ei maastoon merkitsemiseen.
 keywords: ar, lisätty todellisuus, puhelin, android, chrome, webxr, työmaa, kamera, todellinen koko, röntgen, kohdistus, kohdista, tarkista uudelleen, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Näkymä työmaalla (AR, puhelin)}} kohdassa {{ui:Näkymät}}-valikko näyttää mallin todellisessa koossaan puhelimen kameran päällä. Se toimii **Android-puhelimella, jossa on Chrome**, suojatulla (https) sivulla, jos puhelin tukee AR:ää. iPhonessa tai iPadissa, tietokoneella tai Android-sovelluksessa, joka vain näyttää verkkosivun, kohta kertoo, miksi se ei voi käynnistyä; käytä siellä 3D-näkymää tai avaa tämä sivu puhelimen Chromessa.

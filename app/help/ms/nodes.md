@@ -2,7 +2,7 @@
 title: Nod: bina model dengan pendawaian
 summary: Sambungkan nombor kepada titik, titik kepada lengkung, dan lengkung kepada permukaan. Tukar satu nombor dan semua yang bergantung padanya dibina semula. Setiap nod juga ialah satu baris CraftScript, dan graf disimpan dalam fail.
 keywords: nod, penyunting nod, pengaturcaraan visual, parametrik, graf, wayar, port, bentuk bebas, bentuk-bebas, nurbs, loft, ekstrud, putar, bulatan, lengkung, permukaan, siri, julat, rawak, senarai, skrip, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Penyunting **Nod** membina geometri dengan menyambungkan kotak bersama. Setiap kotak (nod) melakukan satu kerja kecil: membuat nombor, titik, bulatan, loft. Anda menyambungkan hasil satu nod kepada input nod seterusnya, dan model mengikutinya apabila anda menukar nombor di permulaan.

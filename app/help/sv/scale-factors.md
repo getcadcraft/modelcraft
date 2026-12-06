@@ -2,7 +2,7 @@
 title: Skala med faktorer och krympmån
 summary: Skala ett markerat område med en faktor för varje axel kring en punkt du väljer, eller gör ett mönster större med den procent som en gjuten del krymper.
 keywords: skala, icke-enhetlig, faktor, procent, töj, krympning, krympmån, gjutning, mönster, gjuteri, tillägg, ändra storlek
-from: 37e1bbff
+from: fd75b435
 ---
 
 Skalverktyget ({{key:S}}) skalar jämnt eller drar i ett handtag för att töja en eller två riktningar. **Skala med faktorer…** (menyn Verktyg, eller gruppen Ändra) är den inskrivna formen: ett tal för var och en av de tre axlarna.

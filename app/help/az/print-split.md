@@ -2,7 +2,7 @@
 title: Böyük modeli çap üçün bölün
 summary: Printeriniz üçün çox böyük olan modeli çap masasına sığan parçalara kəsin; mıxlar, açarlar, quyruqvari çıxıntılar, ştift və ya maqnit deşikləri ilə, birləşmənin nömrəsi isə hər iki üzdə. Hər parçanı və yığım vərəqini bir zip faylında yükləyin.
 keywords: 3d çap, bölmək, maili kəsik, maillik, bucaqlı kəsik, oblik, bölücü, kəsik, çox böyük, masanın ölçüsü, çap həcmi, parçalar, hissələr, birləşdiricilər, mıxlar, açarlar, quyruqvari, ştift, maqnit, boşluq, tolerantlıq, hissə nömrələri, yığım, partlamış görünüş, zip, stl, 3mf, lisenziya, license, USB açar, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Modelin çap masası böyük olduqda **Çap üçün bölün** onu sığan parçalara kəsir, birləşdiriciləri əlavə edir ki, parçalar bir-birinə yığıldıqda düz düşsün və hər birləşmənin eyni nömrəsini hər iki üzdə həkk edir. {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}} açın; dialoqdakı **Çap alətləri** sətrində {{ui:Split for printing}} var. O, görünüşün üstündə kart kimi açılır.

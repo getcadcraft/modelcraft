@@ -2,7 +2,7 @@
 title: Chuyển từ các phần mềm dựng hình khác
 summary: Thói quen mô hình hóa bằng đẩy/kéo ánh xạ sang ModelCraft như thế nào, từng phím một, và những khác biệt dễ gây nhầm.
 keywords: chuyển đổi, di chuyển, quen thuộc, khác biệt, mô hình đẩy kéo, skp, phím tắt, thói quen, so sánh, hộp số đo, cây đối tượng, thông tin đối tượng
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Nếu bạn đã dựng hình trong SketchUp, ModelCraft sẽ quen thuộc: cùng ý tưởng về mặt và đẩy/kéo, cùng ký tự công cụ, một ô giá trị để gõ vào mà không cần nhấp, suy luận với các trục đỏ, xanh lá và xanh dương, nhóm, cấu kiện, một cây đối tượng, thông tin đối tượng và cảnh. Trang này liệt kê những gì ánh xạ trực tiếp và, quan trọng hơn, những gì thì không.

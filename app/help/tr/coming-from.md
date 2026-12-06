@@ -2,7 +2,7 @@
 title: Diğer modelleyicilerden geçiş
 summary: Push/pull modelleme alışkanlıklarının ModelCraft'a tuş tuş nasıl karşılık geldiği ve insanları şaşırtan farklılıklar.
 keywords: geçiş, taşıma, tanıdık, farklılıklar, push pull modelleyici, skp, kısayollar, alışkanlıklar, karşılaştır, ölçü kutusu, değer kutusu, ağaç görünümü, öğe bilgisi
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 SketchUp'ta modelleme yaptıysanız ModelCraft tanıdık gelecek: aynı yüz ve push/pull fikri, aynı araç harfleri, tıklamadan yazabileceğiniz bir değer kutusu, kırmızı, yeşil ve mavi eksenlerle çıkarım, gruplar, bileşenler, bir Ağaç görünümü, Öğe bilgisi ve sahneler. Bu sayfa doğrudan aktarılanları ve daha önemlisi aktarılmayanları listeler.

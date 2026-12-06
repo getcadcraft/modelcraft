@@ -50,6 +50,7 @@
     "partlink"
   ],
   "input": "input-modelcraft.js",
-  "workspaces": { "layouts": ["docked", "toolbox", "autorev", "duncan", "vector", "sketch", "rhino", "pro-cad1", "pro-cad2", "pro-cad3", "pro-cad4", "drafting", "simple-modelcraft"], "adapter": "workspace-modelcraft.js" },
+  "inputGroup": "keys",
+  "workspaces": { "layouts": ["docked", "toolbox", "autorev", "duncan", "vector", "sketch", "rhino", "pro-cad1", "pro-cad2", "pro-cad3", "pro-cad4", "drafting", "simple"], "adapter": "workspace-modelcraft.js" },
   "engines": true
 }

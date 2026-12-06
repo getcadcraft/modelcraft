@@ -2,7 +2,7 @@
 title: Vaata mudelit objektil Android-telefoniga (AR)
 summary: Hoia Android-telefon Chrome'iga üles ja vaata mudelit täissuuruses kaamerapildi peal, joondatud hoone järgi kahe punkti abil, kus seisad, koos röntgenläätsega ja kiire kontrolliga järgmisel külastusel. Vaatamiseks, mitte märkimiseks.
 keywords: ar, liitreaalsus, telefon, android, chrome, webxr, objektil, objekt, kaamera, täissuurus, röntgen, joonda, joondamine, kontrolli uuesti, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Vaade objektil (AR, telefon)}} menüüs {{ui:Vaated}} näitab mudelit tegelikus suuruses telefoni kaamera peal. See töötab **Android-telefonil Chrome'iga**, turvalisel (https) lehel, kus telefon AR-i toetab. iPhone'is või iPadis, arvutis või Android-rakenduses, mis näitab ainult veebilehte, ütleb üksus, miks see ei saa käivituda; kasuta sel juhul 3D-vaadet või ava see leht telefonis Chrome'is.

@@ -2,7 +2,7 @@
 title: Živi pogled
 summary: Okno ob modelu, ki ga prikazuje v videzu v realnem času, s soncem in senco, in sledi vsaki vaši spremembi; se sprehodite po njem ter nastavite čas dneva in mesec.
 keywords: deli, panorama, 360, ogled, virtualni ogled, samostojni pregledovalnik, brez povezave, pošiljanje stranki, video, video sprehoda, raztros, raztrosi, trava, travnik, gozd, skale, rastline, drevesa, množica, slikanje rastlin, živi pogled, realni čas, upodobitev v realnem času, sprehod, hoja, v prvi osebi, predstavitev, stranka, drugi zaslon, drugo okno, monitor, čas dneva, sonce, letni čas, mesec, sence, ambientna okluzija, odsevi, odbita svetloba, globalna osvetlitev, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Izvozi}} › {{ui:Živi pogled}} odpre ploščo nad aplikacijo, ki prikazuje model v videzu v realnem času: nebo in sonce z lokacijo in datumom vašega modela, sončne sence, videze in materiale, ki ste jih dali ploskvam, svetilke ter svetlobo, odbito od sten in tal. Sledi vašim dejanjem: zavrtite pogled in se zavrti tudi on, spremenite model in sprememba se pokaže čez trenutek. Ničesar se ne naloži.

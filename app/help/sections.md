@@ -42,3 +42,4 @@ In {{ui:Views}}:
 - What is cut away cannot be clicked or snapped to, so you can draw on what the cut shows.
 - Section planes, which one is active and the two switches are saved in the ModelCraft file. Each change is one undo step.
 - Exports always contain the whole model: a section is a view, not an edit.
+- To keep the cut as curves, use [Contours](topic:contours-from-objects).

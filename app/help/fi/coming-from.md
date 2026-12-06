@@ -2,7 +2,7 @@
 title: Siirtyminen muista mallintajista
 summary: Miten push/pull-mallinnuksen tavat vastaavat ModelCraftia näppäin kerrallaan, ja erot, jotka yllättävät ihmiset.
 keywords: vaihtaminen, siirtyminen, tutut, erot, push pull -mallintaja, skp, pikanäppäimet, tavat, vertailu, mittalaatikko, kohdeluettelo, kohteen tiedot
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Jos olet mallintanut SketchUpilla, ModelCraft tuntuu tutulta: sama ajatus pinnoista ja push/pullista, samat työkalukirjaimet, arvolaatikko, johon kirjoitat napsauttamatta, päättely punaisten, vihreiden ja sinisten akselien avulla, ryhmät, komponentit, kohdeluettelo, kohteen tiedot ja näkymät. Tämä sivu luettelee, mikä siirtyy suoraan, ja tärkeämpänä, mikä ei.

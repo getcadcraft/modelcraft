@@ -2,7 +2,7 @@
 title: Vir mense wat van ander modelleerders af kom
 summary: Hoe stoot/trek-modelleringsgewoontes na ModelCraft afbeeld, sleutel vir sleutel, en die verskille wat mense laat val.
 keywords: oorskakel, migreer, bekend, verskille, stoot trek-modelleerder, skp, sneltoetse, gewoontes, vergelyk, metingsblokkie, uitlyner, entiteitinligting
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 As jy in SketchUp gemodelleer het, sal ModelCraft bekend voel: dieselfde idee van vlakke en stoot/trek, dieselfde gereedskapletters, 'n waardeblokkie waarin jy tik sonder om te klik, afleiding met rooi, groen en blou asse, groepe, komponente, 'n Uitlyner, Entiteitinligting en tonele. Hierdie bladsy lys wat direk oorgaan en, belangriker, wat nie.

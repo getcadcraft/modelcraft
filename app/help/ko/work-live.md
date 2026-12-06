@@ -2,7 +2,7 @@
 title: Live TeamWork와 함께 모델링하기
 summary: CadCraft Studio의 Live TeamWork 세션에 있을 때 ModelCraft에서 바뀌는 것들. 모두의 그룹과 구성요소가 한 모델에 들어가며, 동시에 형상을 바꿀 수 있는 사람, 자신의 실행 취소, 같은 네트워크의 브라우저에서 참여하는 방법을 설명합니다.
 keywords: 라이브, 라이브 TeamWork, Studio 라이브, 함께, 공동 작업, 세션, 라이브 공유, 참여, 그룹, 구성요소, 밀기/당기기, 커서, 포인터, 서로 보기, 이름, 색, 선택, 실행 취소, 호스트
-from: d8d2f282
+from: 6da85965
 ---
 
 ## 학습 내용

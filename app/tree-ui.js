@@ -8,6 +8,7 @@ import { getWorkspace, workspaceOfCmd } from './workspaces.js';
 import { el } from './ui-util.js';
 import { hideSel, isStacked } from './model.js';
 import { limitSelect, onUnitsChange } from './unit-prefs.js';
+import { treeRows, SORTS } from './tree-sort.js';
 
 export function mountTree(ctx) {
   const { ST, ui, model, selListeners, host, view, tools, print, setTool, afterHistory, ctxDef, renderScenes, scheduleInfo, root } = ctx;
@@ -15,7 +16,7 @@ export function mountTree(ctx) {
   // ---- panels: outliner, components, entity info ----
   ST.infoTimer = 0;
   // Toolbar and menu availability: a button that cannot do anything right now is greyed out
-  const NEEDS_SEL = new Set(['copy', 'cut', 'duplicate', 'delete', 'hide', 'isolate', 'group', 'component', 'select-none', 'intersect-sel', 'terrain-contours',
+  const NEEDS_SEL = new Set(['copy', 'cut', 'duplicate', 'delete', 'hide', 'isolate', 'group', 'component', 'select-none', 'intersect-sel', 'terrain-contours', 'contours',
     'flip-x', 'flip-y', 'flip-z', 'flipcopy-x', 'flipcopy-y', 'flipcopy-z', 'solid-union', 'solid-intersect']);   // Subtract picks its two pieces in turn: no selection needed
   function renderToolbar() {
     const def = model.root, empty = !(def.edges.size || def.faces.size || def.insts.size || model.dims.size || model.guides.size);
@@ -62,6 +63,20 @@ export function mountTree(ctx) {
   // Outliner heading = the top level, last; each drop one undo step, keeping where it is in the world. Pointer events, not
   // HTML drag and drop: a desktop web view's own file-drop handling (Studio on macOS) swallows HTML drops (FIX-061-OUTLINER).
   ST.treeFilter = ''; ST.treeDrag = null; ST.treeClickEat = false;
+  // 0.13 MW.74: Sort (As built, Name, Tag) above the list, kept in this browser only (never in the file)
+  const SORT_KEY = 'modelcraft.treeSort';
+  const readSort = () => { try { const v = globalThis.localStorage?.getItem(SORT_KEY); return SORTS.includes(v) ? v : 'built'; } catch { return 'built'; } };
+  ST.treeSort = readSort();
+  const sortLabels = { built: 'app.tree.sort.built', name: 'app.tree.sort.name', tag: 'app.tree.sort.tag' };
+  ui.treeSortSel = el('select', { className: 'mc-input mc-tree-sort', 'aria-label': ctx.t('app.tree.sort'), title: ctx.t('app.tree.sort'), dataset: { treeSort: '' } },
+    ...SORTS.map((k) => el('option', { value: k }, ctx.t(sortLabels[k]))));
+  ui.treeSortSel.value = ST.treeSort;
+  ui.treeSearch.after(ui.treeSortSel);
+  ui.treeSortSel.addEventListener('change', () => {
+    ST.treeSort = ui.treeSortSel.value;
+    try { globalThis.localStorage?.setItem(SORT_KEY, ST.treeSort); } catch { /* private mode: it lasts this page */ }
+    renderTree();
+  });
   ui.treeSearch.addEventListener('input', () => { ST.treeFilter = ui.treeSearch.value.trim().toLowerCase(); renderTree(); });
   ui.treeSearch.addEventListener('keydown', (e) => { if (e.key === 'Escape') { ui.treeSearch.value = ''; ST.treeFilter = ''; renderTree(); } });
   /** Move the placement f {parent, iid} into the group open at `to`, before/after `ref` (null: last) — one undo step. */
@@ -77,11 +92,24 @@ export function mountTree(ctx) {
     afterHistory();
     return true;
   }
+  /** Drop on a tag heading: the placement takes the tag ('' = untagged), one undo step; the same model.setTag the Entity info Tag box calls. */
+  function tagRow(f, tag) {
+    const def = model.context(f.parent).def, inst = def.insts.get(f.iid);
+    if (!inst || (inst.tag || '') === tag) return false;
+    try { model.change(ctx.t('app.undo.tree_tag'), (m) => m.setTag(m.context(f.parent).def, [f.iid], tag || null), [def.id]); }
+    catch (err) { print(err.message); return false; }
+    const name = model.def(inst.def).name;
+    print(tag ? ctx.t('app.tree.tagged', { name, tag }) : ctx.t('app.tree.untagged', { name }));
+    afterHistory();
+    return true;
+  }
   /** Where a drag at (x, y) would drop: {to, ref, where, el, cls} or null (not over the Outliner, or onto itself / inside itself). */
   function treeTarget(x, y, f = ST.treeDrag?.from) {
     const hitEl = document.elementFromPoint(x, y);
     if (!f || !hitEl) return null;
     if (ui.treeTop.contains(hitEl)) return { to: [], ref: null, where: 'before', el: ui.treeTop, cls: 'is-drop' };
+    const head = hitEl.closest('.mc-tree-head');   // 0.13 MW.74: a tag heading: the object takes that tag (only an object of that level)
+    if (head && ui.tree.contains(head)) return head.dataset.path === f.parent.join('.') ? { tag: head.dataset.tag, el: head, cls: 'is-drop' } : null;
     const row = hitEl.closest('.mc-node');
     if (!row || !ui.tree.contains(row)) return ui.tree.contains(hitEl) || hitEl === ui.tree ? { to: [], ref: null, where: 'before', el: ui.treeTop, cls: 'is-drop' } : null;
     const p = row.dataset.path.split('.').map(Number), iid = p[p.length - 1], parent = p.slice(0, -1);
@@ -109,7 +137,8 @@ export function mountTree(ctx) {
     const tg = commit && e ? treeTarget(e.clientX, e.clientY, d.from) : null;
     treeMark(null);
     ST.treeClickEat = true; setTimeout(() => { ST.treeClickEat = false; }, 0);   // the click after a drag is not a select
-    if (tg) moveRow(d.from, tg.to, tg.ref, tg.where);
+    if (tg && tg.tag !== undefined) tagRow(d.from, tg.tag);
+    else if (tg) moveRow(d.from, tg.to, tg.ref, tg.where);
   }
   function treeDragStart(e, from) {
     if (e.button !== 0 || ST.treeFilter) return;   // a filtered list hides rows: no drops between what can't be seen
@@ -137,6 +166,14 @@ export function mountTree(ctx) {
   ui.tree.addEventListener('touchmove', (e) => { if (ST.treeDrag?.on) e.preventDefault(); }, { passive: false });
   ui.tree.addEventListener('contextmenu', (e) => { if (ST.treeDrag) e.preventDefault(); });
   ui.tree.addEventListener('click', (e) => { if (ST.treeClickEat) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // arrow keys step through the headings and rows (a heading is a button too: Enter selects its group)
+  ui.tree.addEventListener('keydown', (e) => {
+    if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.target.tagName === 'INPUT') return;
+    const all = [...ui.tree.querySelectorAll('.mc-node, .mc-head')], i = all.indexOf(e.target.closest('.mc-node, .mc-head'));
+    if (i < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+  });
   function renameRow(btn, d) {
     const nm = btn.querySelector('.nm');
     const inp = el('input', { type: 'text', className: 'mc-input mc-tree-name', value: d.name, maxLength: 120, 'aria-label': ctx.t('app.info.name') });
@@ -161,6 +198,7 @@ export function mountTree(ctx) {
     const counts = model.instanceCounts();
     const selIds = new Set(host.sel.filter((s) => s.t === 'i').map((s) => s.id));
     ui.treeSearch.hidden = model.root.insts.size < 2 && !ST.treeFilter;
+    ui.treeSortSel.hidden = model.root.insts.size < 2;
     // with a search: a row shows when its name matches, or something inside it does
     const matches = new Map();
     const hit = (def, depth = 0) => {
@@ -171,9 +209,25 @@ export function mountTree(ctx) {
       matches.set(def.id, any);
       return any;
     };
+    const sameP = (a, b) => a.length === b.length && a.every((x, i) => b[i] === x);
     const walk = (def, path, ul, depth) => {
       if (depth > 12) return;
-      for (const [iid, inst] of def.insts) {
+      // the top level and the level open for editing are regrouped by the Sort choice; levels nested under a row stay as built
+      const rows = treeRows(model, path, { sort: sameP(path, []) || sameP(path, host.path) ? ST.treeSort : 'built' });
+      const here = path.join('.');
+      for (const row of rows) {
+        if (row.type === 'head') {
+          const visible = ST.treeFilter ? row.iids.filter((i) => { const dd = model.def(def.insts.get(i).def); return dd && (dd.name.toLowerCase().includes(ST.treeFilter) || hit(dd)); }) : row.iids;
+          if (!visible.length) continue;
+          const label = row.untagged ? ctx.t('app.tag.untagged') : row.tag;
+          const sum = ctx.t('app.tree.head', { tag: label, n: visible.length });
+          const hb = el('button', { type: 'button', className: 'mc-head', title: ctx.t('app.tree.head.title', { tag: label }), 'aria-label': sum, onclick: () => { host.path = path; host.setSel(visible.map((i) => ({ t: 'i', id: i }))); } },
+            el('i', { className: 'bi bi-tag', 'aria-hidden': 'true' }), el('span', { className: 'nm' }, label), el('span', { className: 'n', 'aria-hidden': 'true' }, String(visible.length)));
+          ul.append(el('li', { className: 'mc-tree-head' + (row.hidden ? ' is-off' : ''), dataset: { tag: row.tag, path: here } },
+            el('div', { className: 'mc-node-row' }, hb, row.untagged ? null : tagEye(row.tag, !row.hidden))));
+          continue;
+        }
+        const { iid, inst } = row;
         const d = model.def(inst.def);
         if (!d) continue;
         const own = !ST.treeFilter || d.name.toLowerCase().includes(ST.treeFilter);
@@ -244,14 +298,18 @@ export function mountTree(ctx) {
       });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { inp.value = name; inp.blur(); } else if (e.key === 'Enter') inp.blur(); });
       rows.push(el('li', { className: on ? '' : 'is-off', dataset: { tag: name } },
-        el('button', { type: 'button', className: 'mc-eye', 'aria-pressed': String(on), title: ctx.t(on ? 'app.tag.hide' : 'app.tag.show', { name }), 'aria-label': ctx.t(on ? 'app.tag.hide' : 'app.tag.show', { name }), onclick: () => showTag(name, !on) },
-          el('i', { className: on ? 'bi bi-eye' : 'bi bi-eye-slash', 'aria-hidden': 'true' })),
+        tagEye(name, on),
         inp,
         el('span', { className: 'n' }, String(counts.get(name) || 0)),
         el('button', { type: 'button', className: 'mc-del', title: ctx.t('app.tag.delete', { name }), 'aria-label': ctx.t('app.tag.delete', { name }), onclick: () => deleteTagNamed(name) },
           el('i', { className: 'bi bi-trash3', 'aria-hidden': 'true' }))));
     }
     ui.tags.replaceChildren(...rows);
+  }
+  /** The eye of a tag: Tags panel rows and the Outliner's tag headings share it. */
+  function tagEye(name, on) {
+    return el('button', { type: 'button', className: 'mc-eye', 'aria-pressed': String(on), title: ctx.t(on ? 'app.tag.hide' : 'app.tag.show', { name }), 'aria-label': ctx.t(on ? 'app.tag.hide' : 'app.tag.show', { name }), onclick: () => showTag(name, !on) },
+      el('i', { className: on ? 'bi bi-eye' : 'bi bi-eye-slash', 'aria-hidden': 'true' }));
   }
   function showTag(name, on) {
     tools.escape();

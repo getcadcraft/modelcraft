@@ -2,7 +2,7 @@
 title: Het model beoordelen in een VR-headset
 summary: Loop in ware grootte door het model met een VR-headset: spring rond, draai, meet, snijd het open, plaats problemen met een afbeelding, bekijk het als tafelmodel en ontmoet de anderen van een live-sessie.
 keywords: vr, virtual reality, headset, webxr, xr, immersief, quest, oculus, vive, index, pico, doorlopen, rondloop, teleporteren, ontwerpbeoordeling, beoordeling, meten, doorsnede, snijden, probleem, problemen, bcf, tafelblad, schaalmodel, aanwezigheid, avatars, live, samen
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Bekijken in VR}} zet u met een VR-headset in het model, op ware grootte. U staat waar de camera van de weergave is, op de vloer eronder, en kijkt dezelfde kant op. Er wordt niets geüpload: de headset toont wat de browser op deze computer tekent (of in de eigen browser van de headset).

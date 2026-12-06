@@ -2,7 +2,7 @@
 title: Sek mane: paviršiaus slinkimas palei kelią
 summary: Kurkite vamzdžius, kabelius, turėklus, profilius ir žiedus slinkdami paviršių palei kraštines, lankus ar kreivę.
 keywords: sek mane, slinkimas, kelias, vamzdis, kabelis, vamzdelis, turėklas, profilis, latakas, žiedas, toras, tekinimas, ištraukti palei
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Sek mane}} perkelia paviršių palei kelią ir sukuria kūną, per kurį jis praeina. Paviršius išlaiko savo formą ir lieka statmenas keliui, o kiekviename kelio kampe gabalai susijungia švariu įstrižu sujungimu.

@@ -2,7 +2,7 @@
 title: Rysuj ściany linią, prostokątami, okręgami i łukami
 summary: Twórz płaskie ściany na ziemi lub na innych ścianach, dziel je liniami i rysuj okręgi oraz wielokąty o wybranej liczbie boków.
 keywords: rysuj, linia, prostokąt, okrąg, wielokąt, odsunięcie, ramka, obramowanie, łuk, krzywa, spline, gładka, kabel, ścieżka, wybrzuszenie, promień, ściana, rzut podłogi, obrys, podział, boki, segmenty, kontur, ołówek
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Wszystko w ModelCraft zaczyna się jako płaska **ściana**: powierzchnia zamknięta krawędziami. Ścianę możesz narysować bezpośrednio za pomocą {{ui:Prostokąt}}, {{ui:Okrąg}} lub {{ui:Wielokąt}}, albo obrysować ją krawędź po krawędzi za pomocą {{ui:Linia}}. Ściany to właśnie to, co [Wypchnij/pociągnij](topic:push-pull) zamienia w bryły.

@@ -2,7 +2,7 @@
 title: Crea materials amb nodes
 summary: Construïu un material a partir de textures, imatges i operacions a l'espai de treball Ombrejat, veieu-lo a la vista mentre avanceu, i pinteu cares amb ell.
 keywords: ombrejat, precàlcul, precàlcul de textures, oclusió ambiental, ao, curvatura, precàlcul de normals, alt polígon, baix polígon, mapa de llum, decal, decals, adhesiu, logotip, etiqueta, pintura de textura, pinzell, material, materials, materialx, mtlx, openpbr, standard surface, biblioteca de materials, librarycraft, conjunt de textures, pbr, importa textures, zip, cc0, arrossega, node, nodes, editor de nodes, shader, textura, procedural, soroll, escacat, voronoi, cel·les, ones, maons, rajoles, fusta, marbre, degradat, brutícia, desgast de vora, rampa de color, barreja, relleu, mapa de normals, rugositat, metalness, opacitat, retall, emissió, brillantor, desplaçament, mapatge de caixa, triplanar, uv, imatge, textura d'imatge, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Un material fet a l'espai de treball **Ombrejat** pertany al fitxer. És un graf petit: **nodes** que fan textures, imatges i números, enllaçats a la **Sortida de material**, les entrades de la qual són l'aspecte de la superfície (color base, rugositat, metalness, normal, opacitat, emissió i la resta del model OpenPBR). Pinteu cares amb ell com amb qualsevol material de la biblioteca, i cada canvi es veu a la vista a l'instant.

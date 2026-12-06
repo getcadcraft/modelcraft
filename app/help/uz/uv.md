@@ -2,7 +2,7 @@
 title: Mesh ning UV larini joylashtirish
 summary: Choklarni belgilang, yoying, proyeksiyalang va mesh ning tekstura koordinatalarini UV ish maydonida joylashtiring, ularni katakli naqsh va choʻzilish ranglari bilan tekshiring.
 keywords: uv, uvlar, yoyish, unwrap, chok, choklar, tekstura, tekstura koordinatalari, atlas, joylashtirish, pack, orol, orollar, katakli naqsh, choʻzilish, buzilish, quti proyeksiyasi, silindr proyeksiyasi, sfera proyeksiyasi, konform, burchakka asoslangan, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstura tekis rasm; mesh esa tekis emas. Uning **UV** lari har bir yoqning har bir burchagi rasmda qayerda turishini belgilaydi. UV ish maydoni ularni yaratadi: meshni **choklar** boʻylab kesib ochasiz, boʻlaklarni tekislaysiz (**yoyish**) va ularni kvadratga joylashtirasiz (**joylashtirish**).

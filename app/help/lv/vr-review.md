@@ -2,7 +2,7 @@
 title: Modeļa pārskatīšana VR austiņās
 summary: Pārvietojieties pa modeli pilnā izmērā VR austiņās, lēkājiet, pagriezieties, mēriet, pārgriezt to, ievietojiet problēmas ar attēlu, skatiet to kā galda modeli un satieciet citus tiešraides sesijas dalībniekus.
 keywords: vr, virtuālā realitāte, austiņas, webxr, xr, imersīvs, quest, oculus, vive, index, pico, staigāt, pārstaigāt, teleportēties, dizaina pārskatīšana, pārskatīšana, mērīt, griezums, pārgriezt, problēma, problēmas, bcf, galda modelis, mēroga modelis, klātbūtne, avatari, tiešraide, kopā
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Pārskatīt VR}} ļauj atrasties modeļa iekšpusē VR austiņās, pilnā izmērā. Jūs stāvat tur, kur atrodas skata kamera, uz grīdas zem tās, vērsti uz to pašu pusi. Nekas netiek augšupielādēts: austiņās rāda to, ko pārlūkprogramma zīmē šajā datorā (vai austiņu pašas pārlūkprogrammā).

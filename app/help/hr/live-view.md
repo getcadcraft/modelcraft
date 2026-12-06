@@ -2,7 +2,7 @@
 title: Prikaz uživo
 summary: Prozor uz model koji ga prikazuje u stvarnom vremenu, sa suncem i sjenama, i prati svaku vašu promjenu; prođite kroz njega i postavite doba dana i mjesec.
 keywords: dijeljenje, panorama, 360, obilazak, virtualni obilazak, samostalni preglednik, izvanmrežni preglednik, slanje klijentu, video, video obilaska, raspršivanje, trava, livada, šuma, stijene, biljke, drveće, gužva, sadnja biljaka, prikaz uživo, stvarno vrijeme, render u stvarnom vremenu, obilazak, hodanje, prvo lice, prezentacija, klijent, drugi zaslon, drugi prozor, monitor, doba dana, sunce, godišnje doba, mjesec, sjene, ambijentalna okluzija, odrazi, odbijeno svjetlo, globalno osvjetljenje, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Izvezi}} › {{ui:Prikaz uživo}} otvara ploču preko aplikacije koja prikazuje model u izgledu stvarnog vremena: nebo i sunce s mjesta i datuma vašeg modela, sunčane sjene, izglede i materijale koje ste dali plohama, svjetiljke i svjetlo odbijeno od zidova i podova. Prati ono što radite: zakrenete li prikaz, i ona se zakreće; promijenite li model, pokaže promjenu nakon trenutka. Ništa se ne učitava.

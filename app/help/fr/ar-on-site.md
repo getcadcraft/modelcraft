@@ -2,7 +2,7 @@
 title: Voir le modèle sur chantier avec un téléphone Android (RA)
 summary: Tenez un téléphone Android avec Chrome et voyez le modèle à taille réelle par-dessus la caméra, aligné sur le bâtiment grâce à deux points où vous vous tenez, avec une lentille rayons X et une vérification rapide lors de la visite suivante. Pour regarder, non pour implanter.
 keywords: ra, réalité augmentée, téléphone, android, chrome, webxr, sur chantier, chantier, caméra, taille réelle, rayons X, aligner, alignement, revérifier, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Vue sur chantier (RA, téléphone)}} dans le menu {{ui:Vues}} affiche le modèle à sa taille réelle par-dessus la caméra du téléphone. Cela fonctionne sur un **téléphone Android avec Chrome**, sur une page sécurisée (https), lorsque le téléphone prend en charge la RA. Sur un iPhone ou un iPad, un ordinateur, ou une application Android qui n'affiche qu'une page web, l'élément indique pourquoi il ne peut pas démarrer ; utilisez alors la vue 3D, ou ouvrez cette page dans Chrome sur le téléphone.

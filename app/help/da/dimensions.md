@@ -2,7 +2,7 @@
 title: Målsæt og ændr størrelse på det, du har tegnet
 summary: Placér målsætninger mellem hjørner, på buer og cirkler, eller mellem to kanter; skriv en ny længde for at ændre modellens størrelse. Skriv en kants længde eller en gruppes bredde, dybde og højde igen i Objektinfo.
 keywords: målsætning, målsætninger, målsæt, ændr størrelse, størrelse, redigér størrelse, længde, bredde, dybde, højde, stræk, styrende målsætning, annotér, mål, bagefter, radius, diameter, vinkel, vinkelret, bue, cirkel, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Størrelser i ModelCraft er ikke låst fast, når noget er tegnet. En målsætning viser en længde på modellen, og hvis du skriver en ny længde i den, ændrer modellen sig til at passe. Du kan også skrive en kants længde om, eller en gruppes bredde, dybde og højde, i {{ui:Objektinfo}}.

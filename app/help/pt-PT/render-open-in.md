@@ -2,7 +2,7 @@
 title: Abrir a cena noutro programa
 summary: Guarde a cena como um ficheiro USD ou glTF para qualquer programa que os leia, ou abra-a a partir do Studio num programa deste computador.
 keywords: abrir em, usd, gltf, glb, exportar, programa de renderização, archviz, studio, usdview, enviar, entrega, pacote, pasta do unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Escolha uma entrada **Abrir em** na lista Motor de {{ui:Renderizar uma imagem…}} para levar a cena a outro programa. Nada volta para o modelo.

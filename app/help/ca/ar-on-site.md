@@ -2,7 +2,7 @@
 title: Veure el model a l'obra amb un telèfon Android (RA)
 summary: Aixequeu un telèfon Android amb Chrome i veieu el model a mida real sobre la càmera, alineat amb l'edifici amb dos punts on us situeu, amb una lupa de raigs X i una comprovació ràpida en la pròxima visita. És per mirar, no per replantejar.
 keywords: ra, realitat augmentada, telèfon, android, chrome, webxr, a l'obra, obra, càmera, mida real, raigs X, alinea, alineació, comprova de nou, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Vista a l'obra (RA, telèfon)}} al menú {{ui:Vistes}} mostra el model a la seva mida real sobre la càmera del telèfon. Funciona en un **telèfon Android amb Chrome**, en una pàgina segura (https), quan el telèfon admet RA. En un iPhone o un iPad, en un ordinador, o en una aplicació Android que només mostra una pàgina web, l'element indica per què no es pot iniciar; useu la vista 3D en aquest cas, o obriu aquesta pàgina amb Chrome al telèfon.

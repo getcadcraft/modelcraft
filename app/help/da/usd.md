@@ -2,7 +2,7 @@
 title: Gem, åbn og eksportér USD
 summary: Gem hele modellen som USD (.usda, .usdc eller .usdz) uden tab, åbn den igen, og importér USD-scener fra andre 3D-programmer.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, gem som, eksport, import, scenesamling, archviz, openpbr, materialx, pakke
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD er et scene-format, som mange 3D-, renderings- og archviz-programmer deler. ModelCraft skriver og læser det. `.modelcraft` er stadig formatet, {{ui:Gem}} skriver; USD er et valg i {{ui:Gem som}}.

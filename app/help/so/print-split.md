@@ -2,7 +2,7 @@
 title: Kala qaybi moodeel weyn daabacaadda
 summary: Ka jar moodeel ka weyn daabacahaaga qaybo ku habboon darbiga, oo leh dhimbiil, furayaal, dovetail, godad dowel ama magnet, iyo lambarka isku xidhka labada dhinac, iyo inaad soo deegsato qayb kasta iyo warqadda isku dhisidda hal zip.
 keywords: daabacaadda 3d, kala qaybi, jiifsi, jar jiifsan, jar xagal, jiif, kala qaybiye, jar, aad u weyn, cabirka darbiga, mugga dhismaha, qaybaha, qayb, xidhiidhiyayaal, dhimbiil, furayaal, dovetail, dowel, magnet, kiliyaransi, dulqaad, lambarada qaybaha, isku-dhis, muuqaal kala fidsan, zip, stl, 3mf, liisan, license, furaha usb, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Marka moodeelku uu ka weyn yahay darbiga printer-kaaga, **Kala qaybi daabacaadda** wuxuu jarayaa qaybo ku habboon, wuxuuna ku daraa xidhiidhiyayaal si qaybaha isugu jira marka aad isku geliso, wuxuuna isla lambar ku qoraa labada dhinac ee isku xidh kasta. Fur {{ui:Soo saar}} › {{ui:Hubi daabacaadda 3D (STL ama 3MF)…}}; sanduuqa **Qalabka daabacaadda** wuxuu leeyahay **Kala qaybi daabacaadda**. Wuxuu ku furmaa kaar oo ku taal muuqaalka.

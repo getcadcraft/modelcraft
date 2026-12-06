@@ -2,7 +2,7 @@
 title: Ein großes Modell für den Druck teilen
 summary: Ein Modell, das für Ihren Drucker zu groß ist, in Teile schneiden, die auf das Druckbett passen, mit Zapfen, Keilen, Schwalbenschwänzen, Dübel- oder Magnetlöchern und der Fugennummer auf beiden Seiten, und jedes Teil sowie ein Montageblatt in einer ZIP-Datei herunterladen.
 keywords: 3D-Druck, teilen, schräg, Schrägschnitt, schräger Schnitt, Schneider, schneiden, zu groß, Druckbettgröße, Bauraum, Teile, Bauteile, Verbinder, Zapfen, Keile, Schwalbenschwanz, Dübel, Magnet, Spiel, Toleranz, Teilenummern, Montage, Explosionsdarstellung, ZIP, STL, 3MF, Lizenz, USB-Schlüssel, Dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Wenn ein Modell größer als das Druckbett Ihres Druckers ist, schneidet **Für den Druck teilen** es in Teile, die passen, fügt Verbinder hinzu, damit die Teile beim Zusammensetzen fluchten, und graviert dieselbe Nummer auf beide Seiten jeder Fuge. Öffnen Sie {{ui:Exportieren}} › {{ui:Auf 3D-Druck prüfen (STL oder 3MF)…}}; die Zeile **Druckwerkzeuge** im Dialogfeld enthält {{ui:Für den Druck teilen}}. Es öffnet sich als Karte über der Ansicht.

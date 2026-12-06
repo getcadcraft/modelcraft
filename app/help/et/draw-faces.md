@@ -2,7 +2,7 @@
 title: Joonista tahke joonte, ristkülikute, ringide ja kaartega
 summary: Tee lameda tahke maapinnale või teistele tahkudele, jaga neid joontega ning joonista ringe ja hulknurki soovitud külgede arvuga.
 keywords: joonista, joon, ristkülik, ring, hulknurk, nihe, sisemine nihe, raam, ääris, kaar, kõver, splain, sujuv, kaabel, tee, ümarus, raadius, tahk, korrusplaan, jalajälg, jaga, küljed, lõigud, kontuur, pliiats
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Kõik ModelCraftis algab lameda **tahuna**: pinnana, mida piiravad servad. Tahu saab otse joonistada tööriistadega {{ui:Ristkülik}}, {{ui:Ring}} või {{ui:Hulknurk}}, või joonistada ühe serva korraga tööriistaga {{ui:Joon}}. Tahud on need, millest [Lükka/tõmba](topic:push-pull) teeb tahked kehad.

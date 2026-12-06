@@ -3,7 +3,7 @@ title: ލައިވް ވިއު
 summary: މޮޑެލުގެ ކައިރީގައި ވާ ކުލައިގެ ވިންޑޯ، ސުރުޖު އަދި ހިރުތައް ހިމެނޭ، ކޮންމެ ބަދަލަށް ފޮލޯ ކުރޭ؛ އެތަނުގައި ހިނގާ، ދުވަހުގެ ގަޑި އަދި މަހު ޚިޔާރުކުރޭ.
 keywords: share, panorama, 360, tour, virtual tour, standalone viewer, offline viewer, send to a client, video, walkthrough video, scatter, scattering, grass, meadow, forest, rocks, plants, trees, crowd, paint plants, live view, real time, realtime, real-time render, walkthrough, walk, walk through, first person, presentation, client, second screen, second window, monitor, time of day, sun, season, month, shadows, ambient occlusion, reflections, bounce light, global illumination, webgpu, webgl
 
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} އެ ކަމުގައި ފެށޭ ފޭނެއް އެޕުގެ މައްޗަށް، މޮޑެލް ރިއަލް-ޓައިމް ގޮތުން ފަންނޭ: އެ ދުވަހާއި މޮޑެލްގެ ތަނުން ސުރުޖާއި އުޑު، ސުރުޖުގެ ހިރުތައް، ފަރާތްތަކަށް ދެވި ސްޓައިލާއި މެޓީރިއަލްތައް، ލޭމްޕްތަކާއި ފާރު އަދި ފަރުޝުން ފިއްތާފައިވާ ރޯޝަން. އެ ކޮންމެ ކަމެއްގެ ފަހުން ދާ: ފެނުން އަނބުރާފައި ފެނި، މޮޑެލް ބަދަލުކުރާއިރު ކުޑަ ވަގުތަކުން ބަދަލު ފެނޭ. އެއްވެސް ކަމެއް އަޕްލޯޑު ނުކުރެވޭ.

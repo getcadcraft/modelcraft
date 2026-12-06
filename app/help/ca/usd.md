@@ -2,7 +2,7 @@
 title: Desa, obre i exporta USD
 summary: Deseu tot el model com a USD (.usda, .usdc o .usdz) sense perdre res, torneu-lo a obrir, i importeu escenes USD d'altres programes 3D.
 keywords: usd, usda, usdc, usdz, openusd, descripció universal d'escenes, desa com a, exporta, importa, muntatge d'escena, archviz, openpbr, materialx, paquet
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD és un format d'escena que comparteixen molts programes 3D, de renderització i d'arquitectura visual. ModelCraft l'escriu i el llegeix. `.modelcraft` continua sent el format que escriu {{ui:Desa}}; USD és una opció a {{ui:Desa com a}}.

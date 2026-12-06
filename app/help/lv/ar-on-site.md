@@ -2,7 +2,7 @@
 title: Apskatīt modeli uz vietas ar Android tālruni (AR)
 summary: Paceliet Android tālruni ar Chrome un redziet modeli pilnā izmērā pāri kamerai, izlīdzinātu pret ēku ar diviem punktiem, kur stāvat, ar rentgena lēcu un ātru pārbaudi nākamajā apmeklējumā. Skatīšanai, nevis nospraušanai.
 keywords: ar, papildinātā realitāte, tālrunis, android, chrome, webxr, uz vietas, vieta, kamera, pilns izmērs, rentgens, izlīdzināt, izlīdzināšana, pārbaudīt vēlreiz, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Skats vietā (AR, tālrunis)}} izvēlnē {{ui:Skati}} parāda modeli tā īstajā izmērā pāri tālruņa kamerai. Tas darbojas **Android tālrunī ar Chrome**, drošā (https) lapā, ja tālrunis atbalsta AR. Uz iPhone vai iPad, datorā vai Android lietotnē, kas tikai rāda tīmekļa lapu, vienums paskaidro, kāpēc to nevar sākt; tur izmantojiet 3D skatu vai atveriet šo lapu tālrunī ar Chrome.

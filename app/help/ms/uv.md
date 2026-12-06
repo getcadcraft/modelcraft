@@ -2,7 +2,7 @@
 title: Susun UV bagi jejaring
 summary: Tandakan jahitan, buka lipatan, unjurkan dan pek koordinat tekstur sesebuah jejaring dalam ruang kerja UV, dan semak dengan dam dan warna regangan.
 keywords: uv, uvs, unwrap, unwrapping, jahitan, seam, seams, tekstur, texture, koordinat tekstur, texture coordinates, atlas, pek, pemekatan, pulau, island, islands, dam, checker, regang, stretch, herotan, distortion, unjuran kotak, box projection, unjuran silinder, cylinder projection, unjuran sfera, sphere projection, konformal, conformal, berasaskan sudut, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstur ialah gambar rata; jejaring tidak rata. **UV**nya menyatakan di mana setiap bucu bagi setiap muka terletak pada gambar. Ruang kerja UV menghasilkannya: anda memotong jejaring terbuka sepanjang **jahitan**, meratakan kepingan (**Unwrap**), dan memasukkannya ke dalam petak (**pek**).

@@ -2,7 +2,7 @@
 title: O estilo Principiante
 summary: Uns poucos botóns grandes para comezar a modelar en 3D: pousar formas, facer ocos, mover e aliñar, agrupar para que os ocos corten e comprobar o resultado para a impresión 3D.
 keywords: principiante, principiantes, fácil, simple, primeiro modelo, nenos, escola, formas, caixa, cilindro, esfera, cono, cuberta, oco, ocos, cortar, restar, aliñar, agrupar, pousar no chan, estilo de menú, cinta
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Novo en 3D? O estilo de menú **Principiante** pon uns poucos botóns grandes na primeira lapela, para que poida construír cousas con formas e ocos antes de aprender a debuxar caras e empurralas cara arriba. Escóllao en {{ui:Configuración}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menús, teclas e rato}} › {{ui:Principiante}}. Os demais estilos quedan como estaban; pode volver atrás en calquera momento.

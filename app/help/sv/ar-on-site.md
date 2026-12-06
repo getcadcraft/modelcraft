@@ -2,7 +2,7 @@
 title: Se modellen på plats med en Android-telefon (AR)
 summary: Håll upp en Android-telefon med Chrome och se modellen i full storlek över kameran, inriktad mot byggnaden med två punkter du står vid, med en röntgenlins och en snabb kontroll vid nästa besök. För att titta, inte för utsättning.
 keywords: ar, förstärkt verklighet, telefon, android, chrome, webxr, på plats, plats, kamera, full storlek, röntgen, rikta in, linjera, kontrollera igen, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:View on site (AR, phone)}} i menyn {{ui:Views}} visar modellen i sin verkliga storlek över telefonens kamera. Det fungerar på en **Android-telefon med Chrome**, på en säker (https) sida, där telefonen stöder AR. På en iPhone eller iPad, en dator, eller en Android-app som bara visar en webbsida säger objektet varför det inte kan starta; använd 3D-vyn där, eller öppna den här sidan i Chrome på telefonen.

@@ -2,7 +2,7 @@
 title: Schalen met factoren en krimptoeslag
 summary: Schaal een selectie met een factor per as rond een punt dat u kiest, of maak een patroon groter met het percentage waarmee een gegoten onderdeel krimpt.
 keywords: schalen, niet-uniform, factor, percentage, uitrekken, krimp, krimpen, gieten, patroon, gieterij, toeslag, formaat wijzigen
-from: 37e1bbff
+from: fd75b435
 ---
 
 Het schaalgereedschap ({{key:S}}) schaalt gelijkmatig, of sleept een grip om één of twee richtingen uit te rekken. **{{ui:Schalen met factoren…}}** (menu Extra, of de groep Wijzigen) is de getypte vorm: een getal voor elk van de drie assen.

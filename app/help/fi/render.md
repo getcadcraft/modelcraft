@@ -2,7 +2,7 @@
 title: Renderöi kuva mallista
 summary: Tee kuva, joka näyttää päivänvalolta: taivas, aurinko mallisi paikan ja päivämäärän mukaan, pehmeät varjot, lasin ja metallin ilmeet. Tallenna se PNG-tiedostona.
 keywords: renderöinti, esiasetus, esiasetukset, kohtauksen esiasetus, sisätila, ulkotila, leikkausnäkymä, yö, yhdellä napsautuksella, renderöinti, polunjäljitys, polunjäljitetty, säteenseuranta, globaali valaistus, heijastukset, taittuminen, korkea laatu, valokuva, fotorealistinen, realistinen, kuva, kuvatiedosto, png, pysäytyskuva, taivas, aurinko, päivänvalo, varjot, pehmeät varjot, ympäristön okkluusio, lasi, metalli, kiiltävä, materiaalit, valotus, kirkkaus, pilvinen, hämärä, studio, esitys, sumu, utu, savu, pilvi, tilavuus, valopilarit, jumalansäteet, kaustiikka, mukautuva näytteistys, kohina
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderöi kuva…}} tekee näkymästä kuvan, joka näyttää päivänvalolta eikä piirrokselta: taivaan, auringon sijaintinsa ja päivämääränsä mukaan, pehmeät varjot, kokonaistaivaasta tulevan valon, joka tummentaa kulmat ja raot, sekä värit, jotka voivat näyttää lasilta, metallilta tai kiiltävältä maalilta. Mallia ei muuteta.

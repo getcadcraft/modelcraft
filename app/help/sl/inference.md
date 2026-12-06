@@ -2,7 +2,7 @@
 title: Sklepanje in lovljenje
 summary: Kaj pomenijo barvne oznake, kateri zaskok prevlada in kako zakleniti smer s puščičnimi tipkami ali Shift.
 keywords: sklepanje, lovljenje, krajišče, razpolovišče, središče ploskve, na robu, na ploskvi, os, rdeča os, zelena os, modra os, vzporedno, pravokotno, zaklepanje, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Med delom orodja za risanje ali urejanje ModelCraft pogleda, kaj je pod kazalko, in se lovi na najuporabnejšo stvar v bližini. Oznaka pokaže, kaj je našel, namig v spodnjem levem kotu pa to poimenuje.

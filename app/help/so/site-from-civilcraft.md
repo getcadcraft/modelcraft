@@ -2,7 +2,7 @@
 title: Qaado goob CivilCraft ka
 summary: Fur faylka cinwaanka-ilaa-goobta ah ee CivilCraft sameeyo oo ku dar dhismayaasha iyo parcel-ka ku wareegsan sida mass-yo iyo xariiq goob, kuwa aad calaamadiso oo keliya.
 keywords: goob, civilcraft, cinwaan, parcel, dhismayaasha deriska ah, masses, context, ccsite, xog furan, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft wuxuu raadin karaa cinwaan oo kaydin wuxa ay ilaha xogta furan ogyihiin ku wareegsan: dhismayaasha deriska ah, parcel-ka, iyo qaabka daadka, qorshaynta iyo ciidda. ModelCraft wuxuu faylkaas u qaataa soo jeedin. Waxba lagu ma darin ilaa aad sheegto.

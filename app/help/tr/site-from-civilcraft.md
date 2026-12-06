@@ -2,7 +2,7 @@
 title: CivilCraft'tan bir arsa alın
 summary: CivilCraft'ın oluşturduğu adresten-arsaya dosyasını açın ve çevredeki binaları ve parseli, yalnızca işaretlediklerinizi, kütle ve arsa çizgisi olarak ekleyin.
 keywords: arsa, civilcraft, adres, parsel, komşu binalar, kütleler, bağlam, ccsite, açık veri, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft bir adresi arayabilir ve açık veri kaynaklarının bildiklerini çevresine kaydedebilir: komşu binalar, parsel ve sel, imar ve zemin çizgileri. ModelCraft bu dosyayı öneri olarak alır. Siz söyleyene kadar hiçbir şey eklenmez.

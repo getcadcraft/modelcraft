@@ -2,7 +2,7 @@
 title: Canlı görünüş
 summary: Modelin yanında real vaxt görünüşündə, günəş və kölgələrlə göstərən pəncərə; etdiyiniz hər dəyişikliyi izləyir. Onun içində gəzin, günün vaxtını və ayı təyin edin.
 keywords: paylaş, panorama, 360, tur, virtual tur, müstəqil baxış, oflayn baxış, müştəriyə göndərmək, video, gəzinti videosu, səpələmə, səpələnmə, ot, çəmənlik, meşə, qayalar, bitkilər, ağaclar, izdiham, bitkiləri boyamaq, canlı görünüş, real vaxt, real vaxt render, gəzinti, gəzmək, birinci şəxs, təqdimat, müştəri, ikinci ekran, ikinci pəncərə, monitor, günün vaxtı, günəş, fəsil, ay, kölgələr, ətraf okklüziya, əks olunmalar, işığın əks olunması, qlobal işıqlandırma, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:İxrac}} › {{ui:Canlı görünüş}} proqramın üstündə pəncərə açır, o modeli real vaxt görünüşündə göstərir: modelinizin yerinə və tarixinə uyğun səma və günəş, günəşin kölgələri, üzlərə verdiyiniz görünüşlər və materiallar, lampalar və divarlardan, döşəmələrdən əks olunan işıq. O, etdiklərinizi izləyir: görünüşü çevirsəniz, o da çevrilir; modeli dəyişsəniz, dəyişikliyi bir az sonra göstərir. Heç nə yüklənmir.

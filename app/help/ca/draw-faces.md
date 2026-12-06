@@ -2,7 +2,7 @@
 title: Dibuixa cares amb línies, rectangles, cercles i arcs
 summary: Fes cares planes sobre el terra o sobre altres cares, parteix-les amb línies, i dibuixa cercles i polígons amb el nombre de costats que vulguis.
 keywords: dibuixa, línia, rectangle, cercle, polígon, desfasament, interior, marc, vora, arc, corba, spline, suau, cable, camí, bombament, radi, cara, planta, petjada, parteix, costats, segments, contorn, llapis
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Tot en ModelCraft comença com una **cara** plana: una superfície tancada per arestes. Podeu dibuixar una cara directament amb {{ui:Rectangle}}, {{ui:Circle}} o {{ui:Polygon}}, o traçar-ne el contorn una aresta cada vegada amb {{ui:Line}}. Les cares són el que [Prem/Estira](topic:push-pull) converteix en sòlids.

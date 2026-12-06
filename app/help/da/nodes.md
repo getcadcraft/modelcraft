@@ -2,7 +2,7 @@
 title: Knuder: byg en model ved at forbinde
 summary: Forbind tal til punkter, punkter til kurver og kurver til overflader. Ændr et tal, og alt nedstrøms genopbygges. Hver knude er også en linje CraftScript, og grafen gemmes i filen.
 keywords: knuder, knudeeditor, visuel scripting, parametrisk, graf, ledninger, porte, frit form, freeform, nurbs, loft, ekstruder, drej, cirkel, kurve, overflade, serie, interval, tilfældig, liste, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Editoren **Knuder** bygger geometri ved at forbinde bokse. Hver boks (en knude) gør en lille opgave: laver et tal, et punkt, en cirkel, et loft. Du forbinder resultatet af én til indgangen på den næste, og modellen følger med, når du ændrer et tal i starten.

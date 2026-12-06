@@ -2,7 +2,7 @@
 title: Lukis imej dengan program lain
 summary: Penjejak laluan kami sendiri melukis imej Render; program lain hanya boleh melukisnya melalui add-on enjin render dalam CadCraft Studio. Apa yang dibawa dan mengapa sesetengah program tidak pernah ditawarkan.
 keywords: render, enjin, program luar, enjin add-on, studio, latar belakang, giliran, usd, gltf, dilukis oleh, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Imej dalam {{ui:Render imej…}} dilukis oleh **enjin kami sendiri**: Pantas dan Penjejak laluan, dalam pelayar dan dalam CadCraft Studio. Program lain hanya boleh melukisnya apabila **add-on enjin render** membawanya masuk: lihat [Tambah enjin render dengan add-on](topic:render-engine-addons). Untuk membawa adegan ke program lain dan terus bekerja di sana, gunakan [Buka adegan dalam program lain](topic:render-open-in) atau [Hantar adegan ke enjin permainan](topic:render-unreal).

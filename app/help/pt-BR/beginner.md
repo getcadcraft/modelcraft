@@ -2,7 +2,7 @@
 title: O estilo Iniciante
 summary: Alguns botões grandes para começar a modelar em 3D: inserir formas, fazer furos, mover e alinhar, agrupar para que os furos cortem e verificar o resultado para impressão 3D.
 keywords: iniciante, iniciantes, fácil, simples, primeiro modelo, crianças, escola, formas, caixa, cilindro, esfera, cone, telhado, furo, furos, cortar, subtrair, alinhar, agrupar, baixar até o chão, estilo de menu, faixa de opções
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Novo no 3D? O estilo de menu **Iniciante** coloca alguns botões grandes na primeira guia, para você construir peças com formas e furos antes de aprender a desenhar faces e empurrá-las. Escolha-o em {{ui:Configurações}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menus, teclas e mouse}} › {{ui:Iniciante}}. Todos os outros estilos continuam como estavam; volte a eles quando quiser.

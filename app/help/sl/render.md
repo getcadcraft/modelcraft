@@ -2,7 +2,7 @@
 title: Upodobi sliko modela
 summary: Make a picture that looks like daylight: sky, sun from your model's place and date, soft shadows, glass and metal looks, then save it as a PNG.
 keywords: upodobitev, prednastavitev, prednastavitve, prednastavitev prizora, notranjost, zunanjost, pogled prereza, noč, en klik, upodabljanje, sledenje poti, path traced, sledenje žarkom, globalna osvetlitev, odsevi, lom, visoka kakovost, fotografija, fotorealistično, realistično, slika, png, nepremična, nebo, sonce, dnevna svetloba, sence, mehke sence, ambientna okluzija, steklo, kovina, sijajno, materiali, osvetlitev, svetlost, oblačno, mrak, studio, predstavitev, megla, zamegljenost, dim, oblak, prostornina, svetlobni snopi, kavstika, prilagodljivo vzorčenje, šum
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Upodobi sliko…}} ustvari sliko pogleda, ki je videti kot dnevna svetloba, ne kot risba: nebo, sonce na mestu in ob datumu vašega modela, mehke sence, svetlobo z vsega neba, ki zatemni kote in reže, ter barve, ki so lahko videti kot steklo, kovina ali sijajna barva. Model se ne spremeni.

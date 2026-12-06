@@ -2,7 +2,7 @@
 title: Das Modell vor Ort mit einem Android-Handy sehen (AR)
 summary: Ein Android-Handy mit Chrome hochhalten und das Modell in Originalgröße über der Kamera sehen, auf dem Gebäude ausgerichtet durch zwei Punkte, an denen Sie stehen, mit einer Röntgenlinse und einer schnellen Nachprüfung beim nächsten Besuch. Zum Betrachten, nicht zum Abstecken.
 keywords: ar, erweiterte Realität, Augmented Reality, Handy, Android, Chrome, WebXR, vor Ort, Baustelle, Kamera, Originalgröße, Röntgen, ausrichten, einpassen, Nachprüfung, ARCore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Ansicht vor Ort (AR, Handy)}} im Menü {{ui:Ansichten}} zeigt das Modell in seiner echten Größe über der Kamera des Handys. Es funktioniert auf einem **Android-Handy mit Chrome**, auf einer sicheren (https) Seite, wenn das Handy AR unterstützt. Auf einem iPhone oder iPad, einem Computer oder einer Android-App, die nur eine Webseite zeigt, nennt der Eintrag den Grund, warum er nicht starten kann. Nutzen Sie dort die 3D-Ansicht, oder öffnen Sie diese Seite auf dem Handy in Chrome.

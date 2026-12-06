@@ -2,7 +2,7 @@
 title: Sahneyi başka bir programda açın
 summary: Sahneyi, okuyan herhangi bir program için bir USD dosyası ya da glTF dosyası olarak kaydedin ya da Studio'dan bu bilgisayardaki bir programda açın.
 keywords: şununla aç, usd, gltf, glb, dışa aktar, render programı, archviz, studio, usdview, gönder, devir, paket, unreal klasörü
-from: 812329d5
+from: 396d0d72
 ---
 
 Sahneyi başka bir programa götürmek için {{ui:Resim render et…}} öğesinin Motor listesinde bir **Şununla aç** girdisi seçin. Modele hiçbir şey geri gelmez.

@@ -2,7 +2,7 @@
 title: "Takip et: bir yüzeyi bir yol boyunca süpürün"
 summary: Kenarlar, yaylar veya bir eğri boyunca bir yüzeyi süpürerek boru, kablo, korkuluk, silme ve halka yapın.
 keywords: takip et, süpürme, yol, boru, kablo, tüp, korkuluk, silme, oluk, halka, simit, torna, boyunca ekstrüzyon
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Takip et}}, bir yüzeyi bir yol boyunca hareket ettirir ve geçtiği katıyı oluşturur. Yüzey şeklini korur ve yola dik kalır; yolun her köşesinde parçalar temiz bir köşe birleşimiyle (mitre) buluşur.

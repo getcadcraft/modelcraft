@@ -2,7 +2,7 @@
 title: Katta modelni bosma uchun boʻlish
 summary: Printer stoliga sigʻmaydigan modelni stolga mos boʻlaklarga kesing, qoziq, kalit, dumcha, shponka yoki magnit teshiklari bilan, har bir boʻgʻinning raqami ikki yuzida, va barcha boʻlaklar hamda yigʻma varagʻini bitta zip faylda yuklab oling.
 keywords: 3d bosma, boʻlish, qiya, qiya kesim, burchakli kesim, oblik, boʻluvchi, kesish, juda katta, stol oʻlchami, bosma hajmi, boʻlaklar, qismlar, ulagichlar, qoziqlar, kalitlar, dumcha, shponka, magnit, tirqish, tolerantlik, qism raqamlari, yigʻma, yoyilgan koʻrinish, zip, stl, 3mf, litsenziya, license, usb kalit, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Model printer stolidan katta boʻlganda, **Bosma uchun boʻlish** uni sigʻadigan boʻlaklarga kesadi, boʻlaklar yigʻilganda bir-biriga mos tushishi uchun ulagichlar qoʻshadi va har bir boʻgʻinning bir xil raqamini ikkala yuzaga oʻyib yozadi. {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}} ni oching; dialogdagi **Bosma vositalari** qatorida {{ui:Split for printing}} bor. U koʻrinish ustida karta sifatida ochiladi.

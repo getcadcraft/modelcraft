@@ -2,7 +2,7 @@
 title: Emoaplana peteĩ malla UVs
 summary: Emombyry costura, desenvuelve, proyecta ha empaqueta peteĩ malla textura coordenadas UV workspace-pe, ha ehecha checker ha estiramiento color rupi.
 keywords: uv, uvs, desenvolver, costura, costuras, textura, coordenadas de textura, atlas, empaquetar, empaquetado, isla, islas, checker, estiramiento, distorsión, proyección caja, proyección cilindro, proyección esfera, conforme, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Peteĩ textura ha'e peteĩ imagen plana; peteĩ malla ndaha'éi plana. Sus **UVs** omombe'u mbáva peteĩ punto opa cara esquina-pe imagen-pe. UV workspace-pe ojapo: ejopa malla **costuras** rupi, emoaplana hína pedaso (**desenvolver**), ha emoĩ cuadrado-pe (**empaquetar**).

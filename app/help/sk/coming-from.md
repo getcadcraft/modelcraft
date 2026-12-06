@@ -2,7 +2,7 @@
 title: Prechod z iných modelovacích nástrojov
 summary: Ako sa návyky modelovania tlač/ťah premietajú do ModelCraft, klávesa po klávese, a rozdiely, na ktoré ľudia najčastejšie doplatia.
 keywords: prechod, presun, známe, rozdiely, modelovanie tlač ťah, skp, klávesové skratky, návyky, porovnanie, pole mier, zoznam objektov, informácie o entite
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ak ste modelovali v SketchUp, ModelCraft vám bude pripadať povedomý: rovnaká predstava plôch a tlače/ťahu, rovnaké písmená nástrojov, pole hodnôt, do ktorého píšete bez klikania, odvodzovanie pomocou červenej, zelenej a modrej osi, skupiny, komponenty, zoznam objektov, informácie o entite a scény. Táto stránka uvádza, čo sa prenáša priamo a, čo je dôležitejšie, čo nie.

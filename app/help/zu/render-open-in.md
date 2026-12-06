@@ -2,7 +2,7 @@
 title: Vula isigcawu kolunye uhlelo
 summary: Londoloza isigcawu njengefayela le-USD noma le-glTF kunoma yiluphi uhlelo olufunda lezi, noma uvule kusuka ku-Studio kuhlelo oluselwini lalesi sikhompyutha.
 keywords: vula ku, usd, gltf, glb, khipha, uhlelo lokurenda, archviz, studio, usdview, thumela, hand-off, iphakheji, folda ye-unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Khetha inkinobho ethi **Vula ku…** ohlwini lwe-Injini lwe-{{ui:Renda isithombe…}} ukuthatha isigcawu kolunye uhlelo. Akukho okubuyela emodelini.

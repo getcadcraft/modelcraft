@@ -2,7 +2,7 @@
 title: Gaya Pemula
 summary: Beberapa tombol besar untuk memulai pemodelan 3D: jatuhkan bentuk, buat lubang, pindahkan dan sejajarkan, kelompokkan agar lubang memotong, dan periksa hasilnya untuk pencetakan 3D.
 keywords: pemula, mudah, sederhana, model pertama, anak, sekolah, bentuk, kotak, silinder, bola, kerucut, atap, lubang, potong, kurangi, sejajarkan, grup, turunkan ke tanah, gaya menu, pita
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Baru mengenal 3D? Gaya menu **Pemula** menaruh beberapa tombol besar di tab pertama, sehingga Anda dapat membangun sesuatu dari bentuk dan lubang sebelum belajar menggambar muka lalu mendorongnya ke atas. Pilih di {{ui:Pengaturan}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menu, tombol, dan mouse}} › {{ui:Pemula}}. Gaya lain tetap seperti semula; Anda dapat kembali kapan saja.

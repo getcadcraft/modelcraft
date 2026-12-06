@@ -35,7 +35,7 @@ If a wall or floor shows lines you don't want (left over from drawing), erase th
 
 ## A face facing the wrong way
 
-A face seen from behind is blue-grey. If a face shows blue-grey on the outside of your model:
+A face seen from behind is blue-gray. If a face shows blue-gray on the outside of your model:
 
 1. Select the face.
 2. Click {{ui:Reverse face}} in {{ui:Entity info}}.

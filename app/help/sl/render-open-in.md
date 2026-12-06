@@ -2,7 +2,7 @@
 title: Odprite prizor v drugem programu
 summary: Shranite prizor kot datoteko USD ali glTF za kateri koli program, ki ju bere, ali ga odprite iz Studia v programu na tem računalniku.
 keywords: odpri v, usd, gltf, glb, izvoz, program za upodabljanje, archviz, studio, usdview, pošlji, predaja, paket, mapa Unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Izberite vnos **Odpri v** na seznamu Pogon v {{ui:Upodobi sliko…}}, da prizor odnesete v drug program. Nič se ne vrne v model.

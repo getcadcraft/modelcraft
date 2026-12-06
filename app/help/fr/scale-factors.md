@@ -2,7 +2,7 @@
 title: Mettre à l'échelle par facteurs et majoration de retrait
 summary: Mettez une sélection à l'échelle par un facteur pour chaque axe autour d'un point choisi, ou agrandissez un modèle du pourcentage dont une pièce moulée va se rétracter.
 keywords: échelle, non uniforme, facteur, pourcentage, étirer, retrait, rétrécissement, moulage, modèle, fonderie, majoration, redimensionner
-from: 37e1bbff
+from: fd75b435
 ---
 
 L'outil Échelle ({{key:S}}) met à l'échelle uniformément ou fait glisser une poignée pour étirer une ou deux directions. **{{ui:Mettre à l'échelle par facteurs…}}** (menu Outils, ou le groupe Modifier) est la forme saisie : un nombre pour chacun des trois axes.

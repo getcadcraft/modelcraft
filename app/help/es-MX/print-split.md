@@ -2,7 +2,7 @@
 title: Dividir un modelo grande para imprimir
 summary: Corte un modelo demasiado grande para su impresora en piezas que quepan en la cama, con clavijas, llaves, colas de milano, orificios para espigas o imanes y el número de la unión en ambas caras, y descargue cada pieza y una hoja de ensamblaje en un solo zip.
 keywords: impresión 3d, dividir, inclinado, corte inclinado, corte en ángulo, oblicuo, divisor, cortar, demasiado grande, tamaño de la cama, volumen de impresión, piezas, componentes, conectores, clavijas, llaves, cola de milano, espiga, imán, holgura, tolerancia, números de pieza, ensamblaje, vista explosionada, zip, stl, 3mf, licencia, llave USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Cuando un modelo es más grande que la cama de su impresora, **Dividir para imprimir** lo corta en piezas que sí caben, agrega conectores para que las piezas alineen al unirlas y graba el mismo número en ambas caras de cada unión. Abra {{ui:Exportar}} › {{ui:Revisar para impresión 3D (STL o 3MF)…}}; la línea **Herramientas de impresión** del diálogo tiene {{ui:Dividir para imprimir}}. Se abre como una tarjeta sobre la vista.

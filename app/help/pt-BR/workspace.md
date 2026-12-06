@@ -2,7 +2,7 @@
 title: A tela do ModelCraft
 summary: Um tour pela barra de ferramentas, pelos painéis de cada lado, pela vista 3D e pela barra de status, pelos nomes que aparecem na tela.
 keywords: tela, layout, barra de ferramentas, painéis, estrutura, informações da entidade, estilo, cenas, barra de status, caixa de valor, unidades, interface, tour
-from: f162dcb4
+from: a4012c9c
 ---
 
 De cima para baixo: a barra do aplicativo, a barra de ferramentas, as três colunas (painéis da esquerda, vista 3D, painéis da direita) e a barra de status.

@@ -2,7 +2,7 @@
 title: Inferens och fångst
 summary: Vad de färgade markörerna betyder, vilken fångst som vinner och hur du låser en riktning med piltangenterna eller Shift.
 keywords: inferens, fångst, fånga, slutpunkt, mittpunkt, ytans centrum, centrum, på kant, på yta, axel, röd axel, grön axel, blå axel, parallell, vinkelrät, lås, shift, objektfångst
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Medan ett rit- eller redigeringsverktyg arbetar tittar ModelCraft på det som finns under pekaren och fångar det mest användbara i närheten. En markör visar vad den hittade, och hjälptexten nere till vänster namnger det.

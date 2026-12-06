@@ -2,7 +2,7 @@
 title: Inferens dan snap
 summary: Maksud penanda berwarna, snap mana yang menang, dan cara mengunci arah dengan kekunci anak panah atau Shift.
 keywords: inferens, snap, snapping, titik hujung, titik tengah, pusat muka, tengah, pada tepi, pada muka, paksi, paksi merah, paksi hijau, paksi biru, selari, serenjang, kunci, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Semasa alat lukisan atau penyuntingan berfungsi, ModelCraft melihat apa yang berada di bawah penunjuk dan melekat pada perkara yang paling berguna berdekatan. Penanda menunjukkan apa yang dijumpainya, dan petua di bahagian kiri bawah menamakannya.

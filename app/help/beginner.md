@@ -18,7 +18,7 @@ New to 3D? The **Beginner** menu style puts a few big buttons on the first tab, 
 
 A hole is a shape that cuts into the shapes it is grouped with.
 
-- Drop a {{ui:Box hole}} or a {{ui:Round hole}} (they are grey), or select any shape and click {{ui:Make it a hole}}. {{ui:Make it solid}} turns a hole back into a shape.
+- Drop a {{ui:Box hole}} or a {{ui:Round hole}} (they are gray), or select any shape and click {{ui:Make it a hole}}. {{ui:Make it solid}} turns a hole back into a shape.
 - Place the hole where it should cut: through a shape, or partly into it.
 - Select the shapes and the holes ({{key:Shift}}+click adds one), then click {{ui:Group}}. The holes are cut out and the result is one part. {{key:Mod+Z}} takes it apart again.
 

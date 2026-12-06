@@ -2,7 +2,7 @@
 title: Zmazanie a vyčistenie
 summary: Zmažte hrany, skupiny a pomocné čiary gumou alebo klávesom Delete, spojte rozdelené plochy a opravte plochy obrátené zlým smerom.
 keywords: zmazať, guma, delete, odstrániť, spojiť, zlúčiť plochy, vyčistiť, bludné čiary, obrátiť plochu, zadná plocha, späť
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Zmazanie gumou

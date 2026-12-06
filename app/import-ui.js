@@ -147,9 +147,23 @@ export function mountImport(ctx) {
         }
         // other programs' 3D solids (ACIS, 0.7 D7.25): cc-acis loads with the drawing, the first read only asks for units
         const acis = await import('./acis/index.js');
-        r = model.change(ctx.t('app.undo.import_site'), (m) => { const x = read(m, { unit: unit || undefined, acis }); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        // MW.88: a file with solids asks how finely their curved faces are drawn (with the triangles that comes to); the choice is kept in Settings
+        const uiq = await import('./acis/ui.js');
+        const solidData = [];
+        read(new Model(), { unit: unit || undefined, acis, acisCollect: solidData });
+        let choice = uiq.cleanChoice(ctx.acisQuality);
+        if (solidData.length) {
+          const estimateAll = async (c) => { await new Promise((r) => setTimeout(r, 0)); const q = uiq.qualityOf(c); let n = 0; for (const d of solidData) n += acis.estimateAcis(d, q); return n; };
+          const ctl = uiq.qualityControls({ value: choice, idPrefix: 'mcImportQ', estimate: estimateAll });
+          const body = el('div', { dataset: { acisImportQuality: '' } }, el('p', {}, ctx.t('ccacis.q.import.text', { n: solidData.length })), ctl.el);
+          const go = await ask({ title: ctx.t('ccacis.q.import.h'), body, buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['go', ctx.t('ccacis.q.import.go'), 'btn-plot']] });
+          if (go !== 'go') return;
+          choice = ctl.get();
+          ctx.setAcisQuality(choice);
+        }
+        r = model.change(ctx.t('app.undo.import_site'), (m) => { const x = read(m, { unit: unit || undefined, acis, acisQuality: uiq.qualityOf(choice) }); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const R = r.report;
-        const solidsNote = (R.solids ? ' ' + ctx.t('ccacis.app.import', { n: R.solids, closed: R.solidsClosed }) : '') + (R.acisNotDrawn?.length ? ' ' + ctx.t('ccacis.not_drawn', { list: acis.notDrawnText(acis.addNotDrawn(new Map(), R.acisNotDrawn)) }) : '');
+        const solidsNote = (R.solids ? ' ' + ctx.t('ccacis.app.import', { n: R.solids, closed: R.solidsClosed }) : '') + (R.solids ? ' ' + ctx.t('ccacis.q.used', { used: uiq.qualityName(R.acisLimited ? R.acisLimited.used : { name: choice.preset === 'custom' ? '' : choice.preset, angle: choice.angle, sag: choice.sag, maxEdge: choice.maxEdge }), n: (R.acisTriangles || 0).toLocaleString('en-US') }) : '') + (R.acisLimited ? ' ' + uiq.limitNote(R.acisLimited) : '') + (R.acisNotDrawn?.length ? ' ' + ctx.t('ccacis.not_drawn', { list: acis.notDrawnText(acis.addNotDrawn(new Map(), R.acisNotDrawn)) }) : '');
         if (!r.def.edges.size && R.solids) print(solidsNote.trim() + ctx.skipped(R));
         else if (!r.def.edges.size) print(ctx.t('app.import.site.empty', { file: file.name }) + ctx.skipped(R) + solidsNote);
         else print(ctx.t('app.import.site', { file: file.name, edges: r.def.edges.size }) + (r.def.faces.size ? ' ' + ctx.t('app.import.site.faces', { n: r.def.faces.size }) : '') + (R.texts ? ' ' + ctx.t('app.import.site.texts', { n: R.texts }) : '') + ' ' + ctx.t('app.import.site.group') + ctx.skipped(R) + solidsNote + dynamicNote(dwgModel));

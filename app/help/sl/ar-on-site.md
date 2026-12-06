@@ -2,7 +2,7 @@
 title: Oglejte si model na gradbišču z Android telefonom (AR)
 summary: Dvignite Android telefon s Chromom in si oglejte model v naravni velikosti čez kamero, poravnan z zgradbo z dvema točkama, na katerih stojite, z rentgensko lečo in hitrim ponovnim preverjanjem ob naslednjem obisku. Za ogled, ne za zakoličbo.
 keywords: ar, obogatena resničnost, telefon, android, chrome, webxr, na gradbišču, gradbišče, kamera, naravna velikost, rentgen, poravnava, poravnaj, ponovno preveri, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Pogled na gradbišču (AR, telefon)}} v meniju {{ui:Pogledi}} prikaže model v pravi velikosti čez kamero telefona. Deluje na **Android telefonu s Chromom**, na varni (https) strani, kjer telefon podpira AR. Na iPhonu ali iPadu, računalniku ali Android aplikaciji, ki prikazuje samo spletno stran, element pove, zakaj se ne more zagnati; tam uporabite 3D pogled ali odprite to stran v Chromu na telefonu.

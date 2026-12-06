@@ -2,7 +2,7 @@
 title: Nubraižykite paveikslėlį kita programa
 summary: Mūsų pačių kelio sekiklis nubraižo atvaizdavimo paveikslėlį; kita programa gali jį nubraižyti tik per atvaizdavimo variklio priedą CadCraft Studio. Kas perduodama ir kodėl kai kurios programos niekada nesiūlomos.
 keywords: atvaizdavimas, variklis, išorinė programa, priedo variklis, studio, fonas, eilė, usd, gltf, nubraižyta, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Paveikslėlį {{ui:Atvaizduoti paveikslėlį…}} nubraižo **mūsų pačių varikliai**: Greitas ir Kelio sekėjas, naršyklėje ir CadCraft Studio. Kita programa gali jį nubraižyti tik tada, kai jį pateikia **atvaizdavimo variklio priedas**: žr. [Pridėkite atvaizdavimo variklį su priedu](topic:render-engine-addons). Norėdami nuvesti sceną į kitą programą ir toliau dirbti ten, naudokite [Atidarykite sceną kitoje programoje](topic:render-open-in) arba [Siųskite sceną žaidimų varikliui](topic:render-unreal).

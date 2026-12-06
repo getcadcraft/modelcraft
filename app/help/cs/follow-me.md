@@ -2,7 +2,7 @@
 title: Sledovat cestu: tažení plochy po dráze
 summary: Vytvořte potrubí, kabely, madla, lišty a kroužky tažením plochy po hranách, obloucích nebo křivce.
 keywords: sledovat cestu, tažení, dráha, potrubí, kabel, trubka, madlo, lišta, okap, kroužek, torus, soustružení, vytáhnout podél
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Sledovat cestu}} posune plochu po dráze a vytvoří těleso, kterým projde. Plocha si zachová svůj tvar a zůstane kolmá k dráze; v každém rohu dráhy se kusy setkají na čistém pokosu.

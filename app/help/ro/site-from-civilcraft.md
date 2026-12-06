@@ -2,7 +2,7 @@
 title: Preluarea unui amplasament din CivilCraft
 summary: Deschideți fișierul de amplasament creat de CivilCraft din adresă și adăugați clădirile și parcela din jur ca volume și o linie de amplasament, doar pe cele bifate.
 keywords: amplasament, civilcraft, adresă, parcelă, clădiri vecine, volume, context, ccsite, date deschise, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft poate căuta o adresă și poate salva ce știu sursele de date deschise în jurul ei: clădirile vecine, parcela și contururile inundațiilor, zonificării și solului. ModelCraft preia fișierul ca sugestii. Nu se adaugă nimic până nu decideți.

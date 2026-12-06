@@ -2,7 +2,7 @@
 title: Kutoka kwa wachora modeli wengine
 summary: Jinsi tabia za kusukuma/kuvuta za wachora modeli zinavyolingana na ModelCraft, ufunguo kwa ufunguo, na tofauti zinazowashangaza watu.
 keywords: kubadili, kuhamia, inayofahamika, tofauti, mchora modeli wa push pull, skp, njia za mkato, tabia, linganisha, kisanduku cha vipimo, outliner, entity info
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ukiwa umechora kwenye SketchUp, ModelCraft itakuwa ya kufahamika: wazo lile lile la nyuso na kusukuma/kuvuta, herufi zile zile za zana, kisanduku cha thamani unachoandika bila kubofya, ubashiri kwa shoka jekundu, kijani na buluu, vikundi, vipengele, Outliner, Entity Info na matukio. Ukurasa huu unaorodhesha kinachovuka moja kwa moja, na muhimu zaidi, kisichovuka.

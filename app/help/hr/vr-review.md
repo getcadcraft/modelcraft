@@ -2,7 +2,7 @@
 title: Pregled modela u VR naočalama
 summary: Prolazite kroz model u punoj veličini s VR naočalama: skačite, okrećite se, mjerite, presiječite ga, postavljajte teme sa slikom, pogledajte ga kao model na stolu i upoznajte ostale iz žive sesije.
 keywords: vr, virtualna stvarnost, naočale, webxr, xr, uronjeni, quest, oculus, vive, index, pico, prolazak, obilazak, teleportacija, pregled dizajna, pregled, mjerenje, presjek, rez, tema, teme, bcf, model na stolu, mjerilo, prisutnost, avatari, uživo, zajedno
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Pregled u VR-u}} vas stavlja unutar modela s VR naočalama, u punoj veličini. Stojite tamo gdje je kamera prikaza, na podu ispod nje, okrenuti u istom smjeru. Ništa se ne učitava: naočale prikazuju ono što preglednik crta na ovom računalu (ili u vlastitom pregledniku naočala).

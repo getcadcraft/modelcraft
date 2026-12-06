@@ -2,7 +2,7 @@
 title: Mirá el modelo en la obra con un teléfono Android (AR)
 summary: Levantá un teléfono Android con Chrome y mirá el modelo a tamaño real sobre la cámara, alineado con el edificio mediante dos puntos donde te parás, con un lente de rayos X y una revisión rápida en la próxima visita. Es para mirar, no para marcar.
 keywords: ar, realidad aumentada, teléfono, android, chrome, webxr, en obra, obra, cámara, tamaño real, rayos X, alinear, alineación, revisar, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Ver en obra (AR, teléfono)}} en el menú {{ui:Vistas}} muestra el modelo en su tamaño real sobre la cámara del teléfono. Funciona en un **teléfono Android con Chrome**, en una página segura (https), donde el teléfono soporta AR. En un iPhone o iPad, una computadora, o una aplicación Android que solo muestra una página web, el elemento dice por qué no puede empezar; usá la vista 3D allí, o abrí esta página en Chrome en el teléfono.

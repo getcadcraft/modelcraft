@@ -2,7 +2,7 @@
 title: Modelio peržiūra VR akiniuose
 summary: Vaikščiokite po modelį natūraliu dydžiu VR akiniuose: šokinėkite, sukitės, matuokite, perpjaukite, dėkite problemas su paveikslėliu, žiūrėkite kaip stalviršio modelį ir susitikite su kitais gyvosios sesijos dalyviais.
 keywords: vr, virtuali realybė, akiniai, webxr, xr, įtraukiantis, quest, oculus, vive, index, pico, vaikščiojimas, perėjimas, teleportacija, projekto peržiūra, peržiūra, matuoti, pjūvis, pjauti, problema, problemos, bcf, stalviršis, mastelio modelis, buvimas, avatarai, gyvai, kartu
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Peržiūrėti VR akiniais}} perkelia jus į modelį su VR akiniais, natūraliu dydžiu. Atsidursite ten, kur yra vaizdo kamera, ant grindų po ja, žiūrėdami ta pačia kryptimi. Niekas neįkeliama: akiniuose rodoma tai, ką naršyklė piešia šiame kompiuteryje (arba pačių akinių naršyklėje).

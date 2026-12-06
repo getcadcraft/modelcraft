@@ -2,7 +2,7 @@
 title: Dela en stor modell för utskrift
 summary: Skär en modell som är för stor för din skrivare i delar som får plats på bädden, med tappar, nycklar, svalstjärtar, dymlingshål eller magnethål och fogens nummer på båda sidor, och ladda ner varje del och ett monteringsblad i en zip-fil.
 keywords: 3d-utskrift, dela, snedskärning, vinklat snitt, snett snitt, delare, skär, för stor, bäddstorlek, byggvolym, delar, kopplingar, tappar, nycklar, svalstjärt, dymling, magnet, spel, tolerans, delnummer, montering, sprängvy, zip, stl, 3mf, licens, usb-nyckel, dongel
-from: ee96ba77
+from: 1ef370f1
 ---
 
 När en modell är större än skrivarens bädd delar **Dela för utskrift** upp den i delar som får plats, lägger till kopplingar så att delarna passar ihop när du sätter ihop dem, och graverar samma nummer på båda sidor av varje fog. Öppna {{ui:Exportera}} › {{ui:Kontrollera för 3D-utskrift (STL eller 3MF)…}}; dialogrutans rad **Utskriftsverktyg** har {{ui:Dela för utskrift}}. Det öppnas som ett kort över vyn.

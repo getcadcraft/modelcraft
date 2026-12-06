@@ -2,7 +2,7 @@
 title: I-scale ayon sa factor at allowance sa pag-urong
 summary: I-scale ang napili ayon sa factor para sa bawat axis sa paligid ng punto na pipiliin mo, o gawing mas malaki ang pattern ayon sa porsiyento ng pag-urong ng cast na piyesa.
 keywords: scale, hindi pantay, factor, percent, stretch, shrinkage, shrink, casting, pattern, foundry, allowance, resize
-from: 37e1bbff
+from: fd75b435
 ---
 
 Pantay na nag-i-scale ang Scale tool ({{key:S}}), o humihila ng grip para mag-stretch sa isa o dalawang direksyon. Ang **Scale ayon sa factor…** (menu ng Tools, o ang Modify group) ang naka-type na anyo: isang numero para sa bawat isa sa tatlong axis.

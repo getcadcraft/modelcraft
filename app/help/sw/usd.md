@@ -2,7 +2,7 @@
 title: Hifadhi, fungua na safirisha USD
 summary: Hifadhi modeli nzima kama USD (.usda, .usdc au .usdz) bila kupoteza kitu, ifungue tena, na uingize matukio ya USD kutoka programu nyingine za 3D.
 keywords: usd, usda, usdc, usdz, openusd, maelezo ya tukio ya ulimwengu wote, hifadhi kama, safirisha, leta, mkusanyiko wa tukio, archviz, openpbr, materialx, kifurushi
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD ni muundo wa tukio ambao programu nyingi za 3D, uwasilishaji na archviz zinashiriki. ModelCraft huiandika na kuisoma. `.modelcraft` inabaki muundo ambao {{ui:Hifadhi}} huandika; USD ni chaguo katika {{ui:Hifadhi kama}}.

@@ -2,7 +2,7 @@
 title: Spremenite merilo s faktorji in dodatek za krčenje
 summary: Spremenite merilo izbora s faktorjem za vsako os okoli točke, ki jo izberete, ali povečajte model za odstotek, za katerega se odlitek skrči.
 keywords: merilo, neenakomerno, faktor, odstotek, raztegni, krčenje, odlivanje, model, livarna, dodatek, spremeni velikost
-from: 37e1bbff
+from: fd75b435
 ---
 
 Orodje Merilo ({{key:S}}) spremeni merilo enakomerno ali povleče ročico, da raztegne eno ali dve smeri. **Spremeni merilo s faktorji …** (meni Orodja ali skupina Spreminjanje) je vpisana oblika: število za vsako od treh osi.

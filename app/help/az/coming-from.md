@@ -2,7 +2,7 @@
 title: Digər modelləşdiricilərdən keçid
 summary: Push/pull modelləşdirmə vərdişlərinin ModelCraft-a açar-açar necə uyğunlaşdığı və insanları çaşdıran fərqlər.
 keywords: keçid, köçürmək, tanış, fərqlər, push pull modelləşdirici, skp, qısayollar, vərdişlər, müqayisə, ölçü qutusu, outliner, obyekt məlumatı
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Əgər SketchUp-da modelləşdirmisinizsə, ModelCraft tanış görünəcək: eyni səth və push/pull fikri, eyni alət hərfləri, klikləmədən yazdığınız dəyər qutusu, qırmızı, yaşıl və mavi oxlarla nəticə çıxarma (inference), qruplar, komponentlər, Outliner, {{ui:Obyekt məlumatı}} və səhnələr. Bu səhifə birbaşa nəyin köçdüyünü və daha önəmlisi, nəyin köçmədiyini sadalayır.

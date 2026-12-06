@@ -2,7 +2,7 @@
 title: Rozloženie UV súradníc siete
 summary: Označte švy, rozviňte, premietnite a zbaľte UV súradnice siete v pracovnom priestore UV a skontrolujte ich šachovnicou a farbami natiahnutia.
 keywords: uv, uvs, rozvinúť, rozvinutie, šev, švy, textúra, súradnice textúry, atlas, zbaliť, zbaľovanie, ostrov, ostrovy, šachovnica, natiahnutie, skreslenie, projekcia kvádra, projekcia valca, projekcia gule, konformné, podľa uhlov, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Textúra je plochý obrázok; sieť plochá nie je. Jej **UV** súradnice určujú, kde každý roh každej plochy leží na obrázku. Pracovný priestor UV ich vytvára: sieť rozrežete pozdĺž **švov**, položíte kúsky naplocho (**rozvinúť**) a zmestíte ich do štvorca (**zbaliť**).

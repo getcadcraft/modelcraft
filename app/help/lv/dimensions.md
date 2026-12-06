@@ -2,7 +2,7 @@
 title: Izmērs un izmēra maiņa jau uzzīmētajam
 summary: Novietojiet izmērus starp stūriem, uz lokiem un riņķiem vai starp divām malām; ierakstiet jaunu garumu, lai mainītu modeļa izmēru. Pārrakstiet malas garumu vai grupas platumu, dziļumu un augstumu objekta informācijā.
 keywords: izmērs, izmēri, izmēra maiņa, mainīt izmēru, rediģēt izmēru, garums, platums, dziļums, augstums, stiept, vadošais izmērs, anotēt, mērīt, pēc fakta, rādiuss, diametrs, leņķis, leņķisks, loks, riņķis, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Izmēri ModelCraft nav fiksēti pēc tam, kad kaut kas ir uzzīmēts. Izmērs parāda garumu uz modeļa, un, ierakstot tam jaunu garumu, modelis tiek izmainīts atbilstoši. Jūs varat arī pārrakstīt malas garumu vai grupas platumu, dziļumu un augstumu {{ui:Objekta informācija}}.

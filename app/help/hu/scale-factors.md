@@ -2,7 +2,7 @@
 title: Léptékezés tényezőkkel és zsugorodási ráhagyással
 summary: Egy kijelölést tengelyenként megadott tényezővel léptékezhet egy általa választott pont körül, vagy egy mintázatot nagyíthat akkora százalékkal, amennyivel egy öntött alkatrész zsugorodik.
 keywords: léptékezés, nem egyenletes, tényező, százalék, nyújtás, zsugorodás, öntés, mintázat, öntödei, ráhagyás, átméretezés
-from: 37e1bbff
+from: fd75b435
 ---
 
 A Léptékezés eszköz ({{key:S}}) egyenletesen léptékez, vagy egy fogópontot húzva egy vagy két irányba nyújt. A **{{ui:Scale by factors…}}** (az Eszközök menüben, vagy a Módosítás csoportban) a beírós változat: egy szám mindhárom tengelyhez.

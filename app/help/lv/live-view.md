@@ -2,7 +2,7 @@
 title: Tiešraides skats
 summary: Logs līdzās modelim, kas rāda to reāllaika izskatā ar sauli un ēnām un seko katrai jūsu izmaiņai; pastaigājieties pa to un iestatiet dienas laiku un mēnesi.
 keywords: kopīgot, panorāma, 360, tūre, virtuālā tūre, patstāvīgs skatītājs, bezsaistes skatītājs, nosūtīt klientam, video, pastaigas video, izkaisīt, izkaisīšana, zāle, pļava, mežs, akmeņi, augi, koki, pūlis, krāsot augus, tiešraide, reāllaiks, reāllaika renderēšana, pastaiga, pastaigāties, pirmās personas, prezentācija, klients, otrs ekrāns, otrs logs, monitors, dienas laiks, saule, sezona, mēnesis, ēnas, apkārtējās vides aizēnojums, atspulgi, atstarota gaisma, globālais apgaismojums, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Eksportēt}} › {{ui:Tiešraide}} atver paneli virs lietotnes, kas rāda modeli reāllaika izskatā: debesis un sauli no jūsu modeļa vietas un datuma, saules ēnas, sejām piešķirtos izskatus un materiālus, lampas un no sienām un grīdām atstaroto gaismu. Tas seko tam, ko darāt: pagriežat skatu, un tas pagriežas arī; maināt modeli, un izmaiņa parādās brīdi vēlāk. Nekas netiek augšupielādēts.

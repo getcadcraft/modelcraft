@@ -2,7 +2,7 @@
 title: Die Beginner-styl
 summary: "'n Paar groot knoppies om 3D-modellering te begin: laat vorms val, maak gate, skuif en lyn uit, groepeer sodat die gate sny, en kontroleer die resultaat vir 3D-druk."
 keywords: beginner, beginners, maklik, eenvoudig, eerste model, kinders, skool, vorms, boks, silinder, sfeer, keël, dak, gat, gate, sny, trek af, uitlyn, groep, laat val na die grond, kieslysstyl, lint
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Nuut met 3D? Die **Beginner**-kieslysstyl plaas 'n paar groot knoppies op die eerste oortjie, sodat jy dinge uit vorms en gate kan bou voordat jy leer om vlakke te teken en op te stoot. Kies dit in {{ui:Instellings}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Kieslyste, sleutels en muis}} › {{ui:Beginner}}. Elke ander styl bly soos dit was; skakel enige tyd terug.

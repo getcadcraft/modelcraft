@@ -2,7 +2,7 @@
 title: Vista, opna og flytja út USD
 summary: Vistaðu allt líkanið sem USD (.usda, .usdc eða .usdz) án þess að missa neitt, opnaðu það aftur, og fluttu inn USD-senur úr öðrum þrívíddarforritum.
 keywords: usd, usda, usdc, usdz, openusd, alhliða senulýsing, vista sem, útflutningur, innflutningur, samsetning senu, archviz, openpbr, materialx, pakki
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD er senusnið sem mörg þrívíddar-, flutnings- og arkitektúrsjónmyndaforrit deila. ModelCraft skrifar það og les. `.modelcraft` er sniðið sem {{ui:Vista}} skrifar; USD er val í {{ui:Vista sem}}.

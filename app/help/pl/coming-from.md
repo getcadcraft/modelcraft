@@ -2,7 +2,7 @@
 title: Przejście z innych programów do modelowania
 summary: Jak nawyki modelowania push/pull przekładają się na ModelCraft, klawisz po klawiszu, i różnice, które zaskakują.
 keywords: przejście, migracja, znajome, różnice, modelowanie push pull, skp, skróty klawiszowe, nawyki, porównanie, pole pomiarów, outliner, informacje o obiekcie
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Jeśli modelowałeś w SketchUpie, ModelCraft będzie znajomy: ta sama idea ścian i push/pull, te same litery narzędzi, pole wartości, do którego wpisujesz bez klikania, wnioskowanie z osiami czerwoną, zieloną i niebieską, grupy, komponenty, Outliner, {{ui:Informacje o obiekcie}} i sceny. Ta strona wymienia, co przenosi się wprost, a przede wszystkim — czego nie.

@@ -2,7 +2,7 @@
 title: Hämta en tomt från CivilCraft
 summary: Öppna adress-till-tomt-filen som CivilCraft skapar och lägg till byggnaderna och fastigheten runt den som massor och en tomtlinje, bara de du bockar för.
 keywords: tomt, civilcraft, adress, fastighet, grannbyggnader, massor, kontext, ccsite, öppna data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft kan slå upp en adress och spara vad de öppna datakällorna vet runt den: grannbyggnader, fastigheten och konturer för översvämning, zonering och jord. ModelCraft tar emot filen som förslag. Ingenting läggs till förrän du säger till.

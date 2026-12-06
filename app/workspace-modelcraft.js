@@ -26,6 +26,8 @@ const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'ed
 // ORS4 menu: the toolbar's groups as they were numbered before the reorder, Model's own, and how many tools of a common group a tool row shows
 const WAS = ['ws', 'File', 'Draw', 'Modify', 'Organize', 'Edit', 'Camera'];   // i18n-ignore: ui.inc's group keys
 const MODEL_ONLY = new Set(['Draw', 'Modify', 'Organize']);   // i18n-ignore: group keys
+// FX.750: which toolbar group a Beginner command belongs with (shapes → Draw, align and drop → Modify, group and holes → Organize)
+const BEGINNER_IN = (id) => (/^beginner\.(align-|drop)/.test(id) ? 'Modify' : /^beginner\.(group|solid|hole)/.test(id) ? 'Organize' : 'Draw');
 const ROW1_SHOWN = { File: 5, Edit: 4, Camera: 4, ws: 4 };
 
 export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
@@ -33,7 +35,7 @@ export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
   const { fromInput } = await import(new URL('./app-workspace-input.js', import.meta.resolve('cc-workspace')).href);
   const $ = (s) => root.querySelector(s);
   const stage = $('[data-stage]'), toolbar = $('.mc-tools'), statusEl = $('.mc-status');
-  const base = await fromInput({ app: 'modelcraft', root, stage, panels: { left: $('.mc-left'), right: $('.mc-right') }, status: statusEl, say: (m) => mc.print(m), map: MAP });
+  const base = await fromInput({ app: 'modelcraft', root, stage, panels: { left: $('.mc-left'), right: $('.mc-right') }, status: statusEl, say: (m) => mc.print(m), map: MAP, more: true });
   if (!base) return null;
   const I = window.ccInput;
   const byId = new Map(I.commands.map((c) => [c.id, c]));
@@ -78,9 +80,14 @@ export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
       const id = WAS.includes(key) ? 'g' + WAS.indexOf(key) : 'g' + extra++;
       if (key === 'ws') return { id, label, tools: listWorkspaces().map((w) => 'ws:' + w.id), row: 1, ...(simple ? { follow: 'look', visible: 1 } : rows ? { visible: ROW1_SHOWN.ws } : {}) };
       const away = now !== 'model' && MODEL_ONLY.has(key);
-      return { id, label, tools: [...g.querySelectorAll('.mc-tool-row > button')].map((b) => owner.get(b)).filter(Boolean),   // the row's own buttons, not its menus' items
+      const direct = [...g.querySelectorAll('.mc-tool-row > button')].map((b) => owner.get(b)).filter(Boolean);
+      // FX.750: the menus' items (Export, More …) are the group's More list: a layout without the app's toolbar would lose them
+      // the Beginner style's hidden buttons (box, align, group …) are commands too: each goes with the group of its own kind
+      const beginner = I.commands.filter((c) => c.group === 'beginner' && BEGINNER_IN(c.id) === key).map((c) => c.id);
+      const more = [...new Set([...[...g.querySelectorAll('button')].map((b) => owner.get(b)).filter((x) => x && !direct.includes(x)), ...beginner])];
+      return { id, label, tools: direct, ...(more.length ? { more } : {}),   // the row's own buttons, not its menus' items
         row: MODEL_ONLY.has(key) || !ROW1_SHOWN[key] ? 2 : 1, ...(rows && ROW1_SHOWN[key] ? { visible: ROW1_SHOWN[key] } : {}), ...(away ? { away: true } : {}) };
-    }).filter((g) => g.tools.length);
+    }).filter((g) => g.tools.length || g.more?.length);
     // Simple's own Model groups (assets/workspaces/simple-modelcraft…) carry its ids: told here that they step aside outside Model
     if (simple && now !== 'model') for (const id of ['draw', 'change', 'group', 'measure']) list.push({ id, label: '', tools: ['modify.select'], away: true });
     return list;
@@ -135,7 +142,7 @@ export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
     endTool() { if ((mc.tools.name || 'select') !== 'select') root.querySelector('.mc-tools [data-tool="select"]')?.click(); },
     ribbon: () => [...(base.ribbon ? base.ribbon() : []).filter((tb) => !onlyWsTools(tb)), wsTab(), ...contextTabs()],
     contextTab: () => (wsNow() !== 'model' ? 'ws-' + wsNow() : null),
-    toolbox,
+    toolbox, rowsMore: true,   // FX.750
     tool(id, block) {
       if (id.startsWith('ws:')) { const w = getWorkspace(id.slice(3)); return { label: wsName(id.slice(3)), icon: 'bi-' + (w?.icon || 'grid'), built: !!w }; }
       if (id.startsWith('cmd:')) { const b = cmdBtn(id); return { label: spanText(b) || id.slice(4), icon: b?.querySelector('i.bi')?.className.replace(/^bi\s+/, '') || 'bi-square', built: !!b }; }

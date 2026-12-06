@@ -2,7 +2,7 @@
 title: Modelar juntos con Live TeamWork
 summary: Qué cambia en ModelCraft mientras está en una sesión de Live TeamWork desde CadCraft Studio: los grupos y componentes de todos en un mismo modelo, quién puede reformar qué a la vez, su propio deshacer, y cómo unirse desde un navegador en la misma red.
 keywords: en vivo, live teamwork, studio en vivo, juntos, colaborar, sesión, compartir en vivo, unirse, grupo, componente, empujar/tirar, cursor, puntero, verse, nombres, color, selección, deshacer, anfitrión
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Lo que aprenderá

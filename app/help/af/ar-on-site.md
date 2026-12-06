@@ -2,7 +2,7 @@
 title: Sien die model op die terrein met 'n Android-foon (AR)
 summary: Hou 'n Android-foon met Chrome op en sien die model op ware grootte oor die kamera, in lyn met die gebou deur twee punte waarby jy staan, met 'n X-straal-lens en 'n vinnige herkontrole op die volgende besoek. Vir kyk, nie vir uitstaak nie.
 keywords: ar, uitgebreide werklikheid, foon, android, chrome, webxr, op terrein, terrein, kamera, volle grootte, x-straal, belyn, in lyn bring, herkontrole, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Aansig op terrein (AR, foon)}} in die {{ui:Aansigte}}-kieslys wys die model op sy werklike grootte oor die foon se kamera. Dit werk op 'n **Android-foon met Chrome**, op 'n veilige (https) bladsy, waar die foon AR ondersteun. Op 'n iPhone of iPad, 'n rekenaar, of 'n Android-program wat net 'n webbladsy wys, sê die item waarom dit nie kan begin nie; gebruik dan die 3D-aansig, of maak hierdie bladsy oop in Chrome op die foon.

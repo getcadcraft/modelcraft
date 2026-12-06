@@ -8,6 +8,9 @@ import { readTemplate } from './model-info.js';
 import * as i18n from "./i18n.js";
 import { sunPosition } from './sun.js';
 import { cleanScene } from './model.js';
+import { createSpin } from './view-floor-mc.js';   // 0.13 ORS4.33
+import { drawFrame, frameRect } from './render-frame-mc.js';   // 0.13 ORS4.44: the render frame guide
+import { sizeFor, cleanSettings } from './render/looks.js';
 
 export function mountViewMenu(ctx) {
   const { ST, $, ui, model, cam, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root } = ctx;
@@ -24,8 +27,27 @@ export function mountViewMenu(ctx) {
     cam.persp = !cam.persp;
     perspBtn.setAttribute('aria-checked', String(cam.persp));
     print(cam.persp ? ctx.t('app.persp.on') : ctx.t('app.persp.off'));
+    if (!cam.persp && view.stereo?.on) { view.stereo.on = false; syncStereo?.(); print(ctx.t('app.view.stereo.paused')); }   // 0.13 MW.44: no depth to show in a parallel view
     view.invalidate();
   });
+  // 0.13 MW.44: Red and cyan 3D. How you look at the model (kept for this session, not in the file); it needs the perspective view.
+  const stBtn = $('[data-stereo]'), stBox = $('[data-stereo-opts]'), stStr = $('[data-stereo-strength]'), stDep = $('[data-stereo-depth]'), stTone = $('[data-stereo-tone]');
+  view.stereo ||= { on: false, strength: 1, depth: 1, tone: 'grey' };
+  const syncStereo = () => {
+    stBtn?.setAttribute('aria-checked', String(!!view.stereo.on));
+    if (stBox) stBox.hidden = !view.stereo.on;
+    $('[data-stereo-strength-out]').textContent = Math.round(view.stereo.strength * 100) + '%';
+    $('[data-stereo-depth-out]').textContent = Math.round(view.stereo.depth * 100) + '%';
+  };
+  const setStereo = (on) => {
+    if (on && !cam.persp) { print(ctx.t('app.view.stereo.needs_persp')); return; }
+    view.stereo.on = !!on; syncStereo(); print(ctx.t(on ? 'app.view.stereo.on' : 'app.view.stereo.off')); view.invalidate();
+  };
+  stBtn?.addEventListener('click', () => setStereo(!view.stereo.on));
+  stStr?.addEventListener('input', () => { view.stereo.strength = Number(stStr.value) / 100; syncStereo(); view.invalidate(); });
+  stDep?.addEventListener('input', () => { view.stereo.depth = Number(stDep.value) / 100; syncStereo(); view.invalidate(); });
+  stTone?.addEventListener('change', () => { view.stereo.tone = stTone.value === 'colour' ? 'colour' : 'grey'; view.invalidate(); });
+  syncStereo();
   const views4Btn = $('[data-views4]');
   views4Btn?.addEventListener('click', () => { closeMenus(); const now = viewports.toggle(); views4Btn.setAttribute('aria-checked', String(now === 'four')); print(ctx.t(now === 'four' ? 'app.views4.on' : 'app.views4.off')); });
   const presentBtn = $('[data-present]');
@@ -69,6 +91,46 @@ export function mountViewMenu(ctx) {
   restBtn?.addEventListener('click', () => { closeMenus(); ST.hideRest = !ST.hideRest; syncViewMenu(); print(ctx.t(ST.hideRest ? 'app.view.rest.on' : 'app.view.rest.off')); view.invalidate(); });
   hiddenBtn?.addEventListener('click', () => { closeMenus(); ST.showHidden = !ST.showHidden; syncViewMenu(); print(ctx.t(ST.showHidden ? 'app.view.hidden.on' : 'app.view.hidden.off')); view.invalidate(); });
   ui.mode.addEventListener('change', () => queueMicrotask(syncViewMenu));   // after the Style panel's own handler set view.style
+
+  // 0.13 ORS4.33: the floor grid, the axes switch and the turntable. How you look at the model, not part of the file (like Hidden objects).
+  const gridBtn = $('[data-floor-grid]'), axesBtn = $('[data-hide-axes]'), spinBtn = $('[data-spin]');
+  const syncFloor = () => {
+    gridBtn?.setAttribute('aria-checked', String(!!ST.floorGrid));
+    axesBtn?.setAttribute('aria-checked', String(!ST.hideAxes));
+    spinBtn?.setAttribute('aria-checked', String(!!ST.spin?.on));
+  };
+  const redraw = () => { view.builtFor = null; view.invalidate(); };
+  gridBtn?.addEventListener('click', () => { closeMenus(); ST.floorGrid = !ST.floorGrid; syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); });
+  axesBtn?.addEventListener('click', () => { closeMenus(); ST.hideAxes = !ST.hideAxes; syncFloor(); redraw(); print(ST.hideAxes ? ctx.t('app.view.axes.off') : ctx.t('app.view.axes.on')); });
+  ST.spin = createSpin({ cam, onFrame: () => { view.invalidate(); try { viewports.fitOthers?.(); } catch { /* four views follow the active one only */ } syncFloor(); } });
+  // the first touch of the view or key ends the turn (a person who grabs the model wants it where it is)
+  const stopSpin = () => { if (ST.spin.stop()) { syncFloor(); print(ctx.t('app.view.spin.off')); } };
+  window.addEventListener('pointerdown', (e) => { if (ST.spin.on && ui.stage.contains(e.target)) stopSpin(); }, true);   // on window: the view's own handlers may swallow the event first
+  document.addEventListener('keydown', (e) => { if (ST.spin.on && !e.repeat && e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt') stopSpin(); }, true);
+  spinBtn?.addEventListener('click', () => { closeMenus(); const on = ST.spin.toggle(); syncFloor(); print(on ? ctx.t('app.view.spin.on') : ctx.t('app.view.spin.off')); });
+  // 0.13 ORS4.44: the render frame guide: a frame in the view with what the picture will contain (the Render dialog's size)
+  const frameBtn = $('[data-render-frame]');
+  const frameAspect = () => { const W = ui.gl.clientWidth || 1, H = ui.gl.clientHeight || 1, z = sizeFor(cleanSettings(ST.renderSettings || {}), W, H); return { W, H, aspect: z.w / z.h, z }; };
+  const syncFrame = () => frameBtn?.setAttribute('aria-checked', String(!!ST.renderFrame));
+  frameBtn?.addEventListener('click', () => {
+    closeMenus(); ST.renderFrame = !ST.renderFrame;
+    if (ST.renderFrame && !ST.renderFrameHooked) {
+      ST.renderFrameHooked = true;
+      const prev = view.drawExtra;
+      view.drawExtra = (g, project, c) => {
+        prev?.(g, project, c);
+        if (!ST.renderFrame) return;
+        const { W, H, aspect, z } = frameAspect();
+        ST.renderFrameShown = drawFrame(g, W, H, aspect, c, ctx.t('app.view.frame.label', { w: z.w, h: z.h }));
+      };
+    }
+    syncFrame(); view.invalidate();
+    if (!ST.renderFrame) { print(ctx.t('app.view.frame.off')); return; }
+    const { W, H, aspect } = frameAspect(), r = frameRect(W, H, aspect);
+    print(ctx.t(r.wider ? 'app.view.frame.wider' : 'app.view.frame.on'));
+  });
+  syncFrame();
+  syncFloor();
 
   document.addEventListener('click', (e) => { for (const d of root.querySelectorAll('details.mc-menu[open]')) if (!d.contains(e.target)) d.open = false; });
 

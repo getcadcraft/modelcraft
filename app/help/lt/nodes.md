@@ -2,7 +2,7 @@
 title: Mazgai: kurkite modelį jungdami
 summary: Junkite skaičius į taškus, taškus į kreives, kreives į paviršius. Pakeitus skaičių, viskas po jo perstatoma. Kiekvienas mazgas yra ir CraftScript eilutė, o grafas įrašomas faile.
 keywords: mazgai, mazgų redaktorius, vizualinis programavimas, parametrinis, grafas, laidai, jungtys, laisvoji forma, freeform, nurbs, loft, ištraukti, sukti, apskritimas, kreivė, paviršius, serija, intervalas, atsitiktinis, sąrašas, scenarijus, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 **Mazgų redaktorius** kuria geometriją jungdamas dėžutes. Kiekviena dėžutė (mazgas) atlieka vieną mažą darbą: sukuria skaičių, tašką, apskritimą, lofo paviršių. Rezultatą vieno mazgo įvedate į kito įvestį, o modelis seka paskui, kai pakeičiate skaičių pradžioje.

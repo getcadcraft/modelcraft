@@ -2,7 +2,7 @@
 title: Inferência e snap
 summary: O que significam os marcadores coloridos, qual snap ganha e como bloquear uma direção com as teclas de seta ou com Shift.
 keywords: inferência, snap, snapping, extremidade, ponto médio, centro da face, centro, na aresta, na face, eixo, eixo vermelho, eixo verde, eixo azul, paralelo, perpendicular, bloquear, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Enquanto uma ferramenta de desenho ou de edição está a trabalhar, o ModelCraft observa o que está sob o cursor e faz snap ao elemento mais útil próximo. Um marcador mostra o que encontrou, e a sugestão no canto inferior esquerdo indica o nome.

@@ -2,7 +2,7 @@
 title: Shiko modelin në vend me një telefon Android (AR)
 summary: Mbaje lart një telefon Android me Chrome dhe shiko modelin në madhësi reale mbi kamerë, i rreshtuar me ndërtesën nga dy pika ku qëndron, me një lente me rreze X dhe një rikontroll të shpejtë në vizitën tjetër. Për të parë, jo për të vendosur.
 keywords: ar, realitet i shtuar, telefon, android, chrome, webxr, në vend, vend, kamerë, madhësi reale, rreze x, rreshtim, rreshto, rikontroll, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:View on site (AR, phone)}} te menuja {{ui:Views}} shfaq modelin në madhësinë e tij reale mbi kamerën e telefonit. Funksionon në një **telefon Android me Chrome**, në një faqe të sigurt (https), aty ku telefoni mbështet AR. Në një iPhone ose iPad, një kompjuter, ose një aplikacion Android që vetëm shfaq një faqe web, elementi thotë pse nuk mund të nisë; përdor pamjen 3D atje, ose hap këtë faqe në Chrome në telefon.

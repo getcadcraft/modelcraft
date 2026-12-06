@@ -2,7 +2,7 @@
 title: Skala eftir stuðlum og rýrnunarsvigrúm
 summary: Skalaðu val eftir stuðli fyrir hvern ás um punkt sem þú velur, eða stækkaðu mynstur um prósentuna sem steypt hluti mun rýrna.
 keywords: skala, ójafnt, stuðull, prósenta, teygja, rýrnun, rýrna, steypa, mynstur, steypuhús, svigrúm, breyta stærð
-from: 37e1bbff
+from: fd75b435
 ---
 
 Skala-verkfærið ({{key:S}}) skalar jafnt eða dregur grip til að teygja eina eða tvær áttir. **Skala eftir stuðlum…** (Verkfæravalmyndin, eða hópurinn Breyta) er skrifaða formið: tala fyrir hvern af þremur ásum.

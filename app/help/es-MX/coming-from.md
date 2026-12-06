@@ -2,7 +2,7 @@
 title: Si viene de otros modeladores
 summary: Cómo los hábitos de modelado con empujar/tirar se trasladan a ModelCraft, tecla por tecla, y las diferencias que sorprenden a la gente.
 keywords: cambio, migrar, familiar, diferencias, modelador empujar tirar, skp, atajos, hábitos, comparar, cuadro de medidas, outliner, información de entidad
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Si ha modelado en SketchUp, ModelCraft le resultará familiar: la misma idea de caras y empujar/tirar, las mismas letras de herramientas, una caja de valores donde escribe sin hacer clic, la inferencia con los ejes rojo, verde y azul, grupos, componentes, un Outliner, {{ui:Información de entidad}} y escenas. Esta página enumera lo que se traslada directamente y, lo más importante, lo que no.

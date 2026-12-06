@@ -2,7 +2,7 @@
 title: Ikuti jalur: sapu muka sepanjang jalur
 summary: Buat pipa, kabel, pegangan tangga, moulding dan cincin dengan menyapu muka sepanjang tepi, busur atau kurva.
 keywords: ikuti jalur, sapu, jalur, pipa, kabel, tabung, pegangan tangga, moulding, talang, cincin, torus, bubut, ekstrusi sepanjang
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Ikuti jalur}} menggerakkan muka sepanjang jalur dan membangun solid yang dilaluinya. Muka mempertahankan bentuknya dan tetap tegak lurus terhadap jalur, dan di setiap sudut jalur bagian-bagiannya bertemu pada potongan miring yang bersih.

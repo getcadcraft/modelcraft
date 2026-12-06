@@ -2,7 +2,7 @@
 title: Nodes: Modell durch Verknüpfen aufbauen
 summary: Zahlen mit Punkten, Punkte mit Kurven und Kurven mit Flächen verbinden. Ändern Sie eine Zahl, und alles Folgende wird neu erstellt. Jeder Knoten ist außerdem eine Zeile CraftScript, und der Graph wird in der Datei gespeichert.
 keywords: nodes, Knoten, Knoten-Editor, visuelle Skripterstellung, parametrisch, Graph, Verbindungen, Anschlüsse, Freiform, freeform, nurbs, loft, Extrusion, Drehung, Kreis, Kurve, Fläche, Reihe, Bereich, Zufall, Liste, Skript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Der **Nodes**-Editor baut Geometrie, indem er Kästchen miteinander verdrahtet. Jedes Kästchen (ein Knoten) erledigt eine kleine Aufgabe: eine Zahl erzeugen, einen Punkt, einen Kreis, einen Loft. Sie verbinden das Ergebnis des einen mit dem Eingang des nächsten, und das Modell folgt, wenn Sie eine Zahl am Anfang ändern.

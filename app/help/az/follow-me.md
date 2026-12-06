@@ -2,7 +2,7 @@
 title: Məni izlə: üzü yol boyunca süpürün
 summary: Üzü kənarlar, qövslər və ya əyri boyunca süpürərək borular, kabellər, dəstəklər, profillər və halqalar yaradın.
 keywords: məni izlə, süpürmə, yol, boru, kabel, borucuq, dəstək, profil, oluk, halqa, tor, tornalama, boyunca çıxarma
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Məni izlə}} üzü yol boyunca hərəkət etdirir və keçdiyi bərk cismi yaradır. Üz öz formasını saxlayır və yolun hər bucağında hissələr təmiz bir kəsikdə (mitre) birləşir.

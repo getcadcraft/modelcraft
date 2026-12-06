@@ -2,7 +2,7 @@
 title: Renderizar unha imaxe do modelo
 summary: Faga unha imaxe que pareza luz do día: ceo, sol segundo o lugar e a data do modelo, sombras suaves, aspectos de vidro e metal, e despois gárdea como PNG.
 keywords: render, predefinición, predefinicións, predefinición de escena, interior, exterior, vista de sección, noite, un clic, renderizado, trazado de camiños, trazado de raios, iluminación global, reflexos, refracción, alta calidade, foto, fotorrealista, realista, imaxe, png, fixa, ceo, sol, luz do día, sombras, sombras suaves, oclusión ambiental, vidro, metal, brillante, materiais, exposición, brillo, nubrado, crepúsculo, estudio, presentación, néboa, bruma, fume, nube, volume, raios de luz, raios de Dios, cáusticas, mostraxe adaptativa, ruído
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderizar unha imaxe…}} fai unha imaxe da vista que parece luz do día e non un debuxo: un ceo, o sol segundo o lugar e a data do modelo, sombras suaves, luz de todo o ceo que escurece as esquinas e as fendas, e cores que poden parecer vidro, metal ou pintura brillante. O modelo non se cambia.

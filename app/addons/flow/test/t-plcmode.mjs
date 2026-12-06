@@ -52,7 +52,7 @@ const map = PM.defaultMap(io);
   ok(codes([map[0], { ...map[1], address: map[0].address }]).includes('overlap'), 'two tags on one address');
   ok(codes([row({ address: 0 }), map[0]]).includes('overlap'), 'a command and a sensor on the same coil');
   const plan = PM.planExchange(map, io);
-  ok(plan.writes.length === 2 && plan.writes[0].table === 'coil' && plan.writes[0].count === 4 && plan.writes[1].table === 'holding' && plan.reads.length === 1 && plan.reads[0].address === 100, 'neighbouring addresses become one request: one coil write, one register write, one coil read');
+  ok(plan.writes.length === 2 && plan.writes[0].table === 'coil' && plan.writes[0].count === 4 && plan.writes[1].table === 'holding' && plan.reads.length === 1 && plan.reads[0].address === 100, 'neighboring addresses become one request: one coil write, one register write, one coil read');
   const split = PM.planExchange(map.map((r, i) => (i === 2 ? { ...r, address: 20 } : r)), io);
   ok(split.writes.filter((w) => w.table === 'coil').length === 3, 'a gap in the addresses splits the write');
 }

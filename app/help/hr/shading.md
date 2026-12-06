@@ -2,7 +2,7 @@
 title: Izrada materijala pomoću čvorova
 summary: Izgradite materijal od tekstura, slika i izračuna u radnom prostoru Sjenčanje, pratite ga u prikazu dok radite i bojite plohe njime.
 keywords: sjenčanje, pečenje, pečenje tekstura, ambijentalna okluzija, ao, zakrivljenost, pečenje normala, visoka razlučivost, niska razlučivost, svjetlosna mapa, naljepnica, dekal, nalijepnica, logo, oznaka, slikanje teksture, boja teksture, kist, materijal, materijali, materialx, mtlx, openpbr, standard surface, knjižnica materijala, librarycraft, skup tekstura, pbr, uvoz tekstura, zip, cc0, povuci, čvor, čvorovi, uređivač čvorova, shader, tekstura, proceduralno, šum, šahovnica, voronoi, ćelije, valovi, cigle, pločice, drvo, mramor, prijelaz boja, prljavština, istrošenost bridova, rampa boja, miješanje, reljef, normalna mapa, hrapavost, metalnost, neprozirnost, izrez, emisija, sjaj, pomak, box mapping, triplanarno, uv, slika, tekstura slike, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Materijal izrađen u radnom prostoru **Sjenčanje** pripada datoteci. To je mali graf: **čvorovi** koji izrađuju teksture, slike i brojeve, povezani u **Izlaz materijala**, čiji su ulazi izgled površine — osnovna boja, hrapavost, metalnost, normala, neprozirnost, emisija i ostatak OpenPBR modela. Plohe bojate njime kao i bilo koji materijal iz knjižnice, a svaka promjena odmah se vidi u prikazu.

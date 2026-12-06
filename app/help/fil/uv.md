@@ -2,7 +2,7 @@
 title: Ayusin ang UV ng mesh
 summary: Markahan ang seam, i-unwrap, i-project at i-pack ang texture coordinates ng mesh sa UV workspace, at suriin ang mga ito gamit ang checker at stretch colors.
 keywords: uv, uvs, unwrap, unwrapping, seam, seams, texture, texture coordinates, atlas, pack, packing, island, islands, checker, stretch, distortion, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Ang texture ay flat na larawan; ang mesh ay hindi flat. Sinasabi ng mga **UV** nito kung saan nakalagay ang bawat sulok ng bawat face sa larawan. Ang UV workspace ang gumagawa nito: binubuksan mo ang mesh sa kahabaan ng mga **seam**, ilalatag nang flat ang mga piraso (**unwrap**), at ikakasya ang mga ito sa parisukat (**pack**).

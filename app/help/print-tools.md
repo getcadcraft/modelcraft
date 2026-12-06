@@ -3,7 +3,7 @@ title: Supports, wall thickness, hollowing and repair
 summary: See where a print needs supports and about how much, find walls too thin to print, hollow a part to a wall thickness with drain holes, and repair a mesh with every fix listed.
 section: tasks
 order: 103
-keywords: 3d print, supports, support preview, overhang, tree supports, column supports, wall thickness, thin walls, too thin, nozzle, hollow, hollowing, shell, drain hole, resin, repair, fix mesh, non-manifold, flipped faces, holes, small shells, self-intersection, overlap, join
+keywords: 3d print, support rib, break-off support, tilted print, print on edge, supports, support preview, overhang, tree supports, column supports, wall thickness, thin walls, too thin, nozzle, hollow, hollowing, shell, drain hole, resin, repair, fix mesh, non-manifold, flipped faces, holes, small shells, self-intersection, overlap, join
 ---
 
 Four tools for getting a model ready for a 3D printer. Open {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; the dialog's **Print tools** line has {{ui:Supports preview}}, {{ui:Wall thickness}}, {{ui:Hollow}} and {{ui:Repair}}. Each opens as a card over the view; {{ui:Close}} (the cross) takes it and its marks away. One card shows at a time.
@@ -24,6 +24,24 @@ The card says how much surface needs support, how many support points there are 
 This is a preview, not a slicer: your slicer decides the real supports. On a very large overhang the support points are spread wider so the preview stays quick; the card says so.
 :::
 
+## Support rib
+
+A part that leans, such as a flat sign printed standing on its long edge and tipped back 30°, can print without the slicer's supports if one thin wall stands under it. The **support rib** is that wall: it stands on the bed, stops a small **gap** below the part, and touches the part only at a row of small teeth, so it snaps off after printing.
+
+Select one solid and choose {{ui:Solids}} › {{ui:Support rib…}} (or search for support, rib, break-off, tilted or lean). The line in the window gives the rib's length, greatest height, volume and number of teeth, and is worked out again on every change.
+
+- **Direction**: along the longest side of the part seen from above, or along X or Y. For a leaning sign choose the direction across the lean: the wall's top then slopes with the face.
+- **Shift**: moves the rib sideways from the middle. **Ribs** and **Spacing** make several, spaced evenly about the shift.
+- **Thickness** and **Foot**: the wall is thin so it breaks; the foot is a wider, low strip on the bed so the wall stays up while printing.
+- **Gap** and **Teeth**: the wall stops a gap below the part; a tooth every so many millimeters bridges that gap and reaches 0.05 mm into the part. If the rib sticks too hard, enlarge the gap or space the teeth wider or thinner. If it lets go, make the gap smaller or add teeth.
+- **Stand on the ground plane**: off, the bed is the lowest point of the solid; on, the ribs reach down to the ground plane.
+
+The rib is refused when the part already stands on the bed along the line, when more than one thing is selected, or when the selection is not a closed solid.
+
+:::note
+The figures are starting values: tune them on your printer. The rib is a solid of its own, in a new group beside the part; print it with the part. It does not follow the part if you move or turn the part later: make it again. The part itself is not changed.
+:::
+
 ## Wall thickness
 
 Each face is measured straight through the solid to the other side. Walls under the **thinnest wall to allow** are red, and walls under one and a half times it are orange: they print, but may come out weak.
@@ -32,7 +50,7 @@ The thin areas are listed, thinnest first, with how thin and how large each is. 
 
 A printer can't make a wall thinner than about two widths of its nozzle: 0.8 mm for the common 0.4 mm nozzle (the start). Resin printers manage less; check your printer's guide.
 
-On a very large model only some faces cast a ray, and the others take their neighbours' thickness; the card says how many were measured.
+On a very large model only some faces cast a ray, and the others take their neighbors' thickness; the card says how many were measured.
 
 ## Hollow
 
@@ -59,7 +77,7 @@ For most shapes the inside is the outside moved in by exactly the wall. Where co
 | Triangles with no area | left out |
 | A triangle drawn twice | one copy kept; a face drawn back to back with itself (no thickness) is removed |
 | Loose pieces under 0.5 mm | removed |
-| Triangles facing the wrong way | turned to match their neighbours |
+| Triangles facing the wrong way | turned to match their neighbors |
 | Holes, flat or not | closed with a fan of new triangles from the middle of each hole |
 | A piece inside out | turned outward (a hollow inside another piece is left as it is: it is meant to face in) |
 
@@ -74,4 +92,4 @@ What can't be fixed safely is listed under **Left for you** and marked in purple
 
 For push/pull groups you can also fix one at a time in {{ui:Entity info}} › {{ui:Show problems}} / {{ui:Fix}}, which keeps the faces you drew. See [Solid tools](topic:solids).
 
-Related: [Get a model ready for 3D printing](topic:print-3d) · [The Beginner style](topic:beginner) · [Not built yet](topic:not-built-yet#3d-printing)
+Related: [Get a model ready for 3D printing](topic:print-3d) · [Vase and pot](topic:vase-and-pot) · [Grid bin and baseplate](topic:grid-bin-and-baseplate) · [The Beginner style](topic:beginner) · [Not built yet](topic:not-built-yet#3d-printing)

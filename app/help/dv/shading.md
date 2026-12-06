@@ -2,7 +2,7 @@
 title: ނޯޑްތަކުން މެޓީރިއަލް ހަދާ
 summary: ޓެކްސްޗަރ، ފޮޓޯ އަދި ގުނަ ނޯޑްތަކުން މެޓީރިއަލެއް ޝޭޑިންގ ވޯކްސްޕޭސްގައި ހަދާ، ދެން ވިއުގައި ބަދަލުތައް ފެނޭ، އަދި ފޭސްތައް އޭގައި ރަންގާ.
 keywords: ޝޭޑިންގ, ބޭކް, ބޭކިންގ, ޓެކްސްޗަރ ބޭކިންގ, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, ޑީކަލް, ޑީކަލްސް, ސްޓިކަރ, ލޯގޯ, ލޭބަލް, ޓެކްސްޗަރ ޕެއިންޓިންގ, paint texture, ބްރަޝް, މެޓީރިއަލް, މެޓީރިއަލްސް, materialx, mtlx, openpbr, standard surface, މެޓީރިއަލް ލައިބްރަރީ, librarycraft, ޓެކްސްޗަރ ސެޓް, pbr, ޓެކްސްޗަރ އިމްޕޯޓް, zip, cc0, ޑްރެގް, ނޯޑް, ނޯޑްސް, ނޯޑް އެޑިޓަރ, shader, ޓެކްސްޗަރ, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, ފޮޓޯ, picture, image texture
-from: d7368b21
+from: c69928b3
 ---
 
 ޝޭޑިންގ ވޯކްސްޕޭސްގައި ހަދާ މެޓީރިއަލް ފައިލަށް ޙަވާލުވޭ. އަދި ނޯޑްތަކުން ގެއްލޭ ފަދަ ކުޑަ ގްރާފެއް: ޓެކްސްޗަރ، ފޮޓޯ އަދި އަދަދު ހަދާ **ނޯޑްތަކަކީ**، ދެން **Material output** އަށް ގުޅުވާ، އޭގެ އިންޕުޓްތަކަކީ މަތީ ތަނގުގެ ފެންނަ ގޮތް — ބޭސް ކަލަރ، ރަފްނަސް، މެޓަލްނަސް، ނޯމަލް، އޮޕެސިޓީ، އެމިޝަން އަދި OpenPBR މޮޑެލްގެ ބާކީ ހުރިހާ ކަމެއް. ލައިބްރަރީ މެޓީރިއަލް ފަދައިން ފޭސްތައް އޭގެން ރަންގާ، އަދި ކޮންމެ ބަދަލެއް ވިއުގައި ވަގުތު ފެނޭ.

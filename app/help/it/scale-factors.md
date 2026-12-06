@@ -2,7 +2,7 @@
 title: Scala per fattori e margine di ritiro
 summary: Scalare una selezione con un fattore per ogni asse attorno a un punto scelto, oppure ingrandire un modello della percentuale di ritiro di un pezzo fuso.
 keywords: scala, non uniforme, fattore, percentuale, allunga, ritiro, restringimento, fusione, modello, fonderia, margine, ridimensiona
-from: 37e1bbff
+from: fd75b435
 ---
 
 Lo strumento Scala ({{key:S}}) scala in modo uniforme oppure trascina un grip per allungare una o due direzioni. **Scala per fattori…** (menu Strumenti, oppure gruppo Modifica) è la forma digitata: un numero per ciascuno dei tre assi.

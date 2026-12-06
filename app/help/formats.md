@@ -61,7 +61,7 @@ Import and export, glTF 2.0.
 
 Import and export.
 
-- **Import:** binary or ASCII. STL has no unit: it is read as **millimeters**, the way printers and ModelCraft's own export write it. Corners at the same point are joined, so a closed part comes in as a closed [mesh](topic:meshes). Colors in the file (the VisCAM / SolidView and the Materialise conventions) paint the faces.
+- **Import:** binary or ASCII. STL has no unit: it is read as **millimeters**, the way printers and ModelCraft's own export write it. Corners at the same point are joined, so a closed part comes in as a closed [mesh](topic:meshes). Colors in the file (the VisCAM / SolidView and the Materialize conventions) paint the faces.
 - **Export,** for 3D printing: binary STL, **millimeters**, Z up. Triangles only: groups and loose edges are left out. Painted faces carry their color in the VisCAM / SolidView convention, which other programs ignore if they don't read it. Export closed solids for a clean print.
 
 ## STEP (.step, .stp)
@@ -97,7 +97,7 @@ Import and export, for meshes with colors (scans, 3D printing in color, other mo
 
 ## FBX (.fbx)
 
-Import only. FBX 7 files (from 2011 on), binary or ASCII, read by ModelCraft's own reader.
+Import and export. FBX 7 files (from 2011 on), binary or ASCII, are read by ModelCraft's own reader; export writes binary FBX 7.4.
 
 - Meshes come in as [meshes](topic:meshes) with their normals, texture coordinates (every UV set) and vertex colors; a mesh several objects use stays shared. Objects become groups with their transforms (pivots, offsets and pre-rotations included).
 - Materials: the diffuse texture — embedded in the file, or a picture dropped together with the `.fbx` — comes in as a texture (TGA pictures are kept as PNG); otherwise the diffuse color. Other material settings wait for the new material model.
@@ -105,6 +105,7 @@ Import only. FBX 7 files (from 2011 on), binary or ASCII, read by ModelCraft's o
 - Point and spot lights become [lamps](topic:lights) (an FBX intensity of 100 is ModelCraft's default lamp, 800 lumens: FBX intensities have no unit). Cameras become [scenes](topic:scenes).
 - Skinned characters come in at rest; bones and animations are counted and not kept yet. Directional and area lights, and geometry other than meshes (NURBS, curves), are counted and left out.
 - FBX 6 and older files are refused: save them again as FBX 2011 or newer.
+- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates, one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. Hidden placements and hidden faces are left out. Pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep pictures. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
 
 ## Alembic (.abc)
 
@@ -165,4 +166,4 @@ Import as lines on the ground (hatches and 3D faces as faces); export as describ
 
 ## Not supported
 
-ModelCraft cannot open 3DS or IFC files, and cannot save 3DS, FBX, STEP, `.3dm` or SketchUp (`.skp`) files.
+ModelCraft cannot open 3DS or IFC files, and cannot save 3DS, STEP, `.3dm` or SketchUp (`.skp`) files.

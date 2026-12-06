@@ -2,7 +2,7 @@
 title: Захаванне, адкрыццё і экспарт USD
 summary: Захавайце ўсю мадэль як USD (.usda, .usdc або .usdz) без страт, адкрыйце нанова і імпартуйце сцэны USD з іншых 3D-праграм.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, захаваць як, экспарт, імпарт, зборка сцэны, archviz, openpbr, materialx, пакет
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD — гэта фармат сцэн, якім карыстаюцца многія 3D-, рэндэрынгавыя і archviz-праграмы. ModelCraft запісвае і чытае яго. `.modelcraft` застаецца фарматам, які запісвае {{ui:Захаваць}}; USD — гэта выбар у {{ui:Захаваць як}}.

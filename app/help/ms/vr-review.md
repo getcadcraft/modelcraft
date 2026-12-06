@@ -2,7 +2,7 @@
 title: Semak model dalam set kepala VR
 summary: Berjalan dalam model pada saiz penuh dengan set kepala VR: melompat, berpusing, mengukur, memotongnya, meletakkan isu dengan gambar, lihat sebagai model atas meja, dan jumpa orang lain dalam sesi langsung.
 keywords: vr, realiti maya, set kepala, webxr, xr, imersif, quest, oculus, vive, index, pico, berjalan melalui, panduan, teleport, semakan reka bentuk, semak, ukur, bahagian, potong, isu, issue, isu, issues, bcf, atas meja, model skala, kehadiran, avatar, langsung, bersama
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Semak dalam VR}} meletakkan anda di dalam model dengan set kepala VR, pada saiz penuh. Anda berdiri di tempat kamera paparan berada, di atas lantai di bawahnya, menghadap arah yang sama. Tiada apa yang dimuat naik: set kepala menunjukkan apa yang dilukis oleh pelayar di komputer ini (atau dalam pelayar set kepala itu sendiri).

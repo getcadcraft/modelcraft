@@ -2,7 +2,7 @@
 title: Escala per factors i marge de contracció
 summary: Escaleu una selecció amb un factor per a cada eix al voltant d'un punt que trieu, o feu un patró més gran pel percentatge que es contrau una peça de fosa.
 keywords: escala, no uniforme, factor, percentatge, estirament, contracció, encongiment, fosa, colada, patró, fundició, marge, redimensiona
-from: 37e1bbff
+from: fd75b435
 ---
 
 L'eina d'escala ({{key:S}}) escala uniformement o arrossega una nansa per estirar una o dues direccions. **Escala per factors…** (menú Eines, o el grup Modifica) és la forma escrita: un número per a cada un dels tres eixos.

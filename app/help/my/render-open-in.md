@@ -2,7 +2,7 @@
 title: ဇာတ်ခင်းကို အခြားပရိုဂရမ်တွင် ဖွင့်ခြင်း
 summary: ဇာတ်ခင်းကို ဖတ်နိုင်သော မည်သည့်ပရိုဂရမ်အတွက်မဆို USD ဖိုင် သို့မဟုတ် glTF ဖိုင်အဖြစ် သိမ်းပါ၊ သို့မဟုတ် ဤကွန်ပျူတာပေါ်ရှိ ပရိုဂရမ်တစ်ခုတွင် Studio မှ ဖွင့်ပါ။
 keywords: open in, usd, gltf, glb, export, rendering program, archviz, studio, usdview, send, hand-off, package, unreal folder, တခြားပရိုဂရမ်, ဖွင့်ရန်, ထုတ်ရန်, ပို့ရန်, ဖိုလ်ဒါ
-from: 812329d5
+from: 396d0d72
 ---
 
 ဇာတ်ခင်းကို အခြားပရိုဂရမ်သို့ ယူသွားရန် {{ui:Render a picture…}} ၏ Engine စာရင်းမှ **Open in** အတန်းကို ရွေးပါ။ မော်ဒယ်သို့ ဘာမျှ ပြန်မလာပါ။

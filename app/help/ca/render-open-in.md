@@ -2,7 +2,7 @@
 title: Obre l'escena en un altre programa
 summary: Desa l'escena com a fitxer USD o glTF per a qualsevol programa que els llegeixi, o obre-la des de Studio en un programa d'aquest ordinador.
 keywords: obre a, usd, gltf, glb, exporta, programa de renderitzat, archviz, studio, usdview, envia, transferència, paquet, carpeta unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Trieu una entrada **Obre a** a la llista Motor de {{ui:Renderitza una imatge…}} per portar l'escena a un altre programa. Res no torna al model.

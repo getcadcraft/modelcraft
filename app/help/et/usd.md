@@ -2,7 +2,7 @@
 title: USD salvestamine, avamine ja eksport
 summary: Salvesta kogu mudel USD-na (.usda, .usdc või .usdz) ilma midagi kaotamata, ava see uuesti ja impordi USD-stseene teistest 3D-programmidest.
 keywords: usd, usda, usdc, usdz, openusd, universaalne stseenikirjeldus, salvesta kui, eksport, import, stseenide kokkupanek, arhitektuuriline visualiseerimine, openpbr, materialx, pakett
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD on stseeniformaat, mida jagavad paljud 3D-, renderdus- ja arhitektuurse visualiseerimise programmid. ModelCraft kirjutab ja loeb seda. `.modelcraft` jääb formaadiks, mille {{ui:Salvesta}} kirjutab; USD on valik jaotises {{ui:Salvesta kui}}.

@@ -2,7 +2,7 @@
 title: Keisti mastelį koeficientais ir susitraukimo leidimu
 summary: Pakeiskite pažymėtos dalies mastelį koeficientu kiekvienai ašiai apie jūsų pasirinktą tašką arba padidinkite raštą procentu, kiek liejama detalė susitrauks.
 keywords: mastelis, nevienodas, koeficientas, procentas, tempimas, susitraukimas, susitraukti, liejimas, raštas, liejykla, leidimas, keisti dydį
-from: 37e1bbff
+from: fd75b435
 ---
 
 Įrankis {{ui:Mastelis}} ({{key:S}}) keičia mastelį vienodai arba tempia rankenėlę, kad ištemptų vieną ar dvi kryptis. **{{ui:Keisti mastelį koeficientais…}}** (Įrankių meniu arba grupė Keisti) yra įvedamoji forma: skaičius kiekvienai iš trijų ašių.

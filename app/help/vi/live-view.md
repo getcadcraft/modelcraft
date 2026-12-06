@@ -2,7 +2,7 @@
 title: Khung xem trực tiếp
 summary: Một cửa sổ bên cạnh mô hình, hiển thị mô hình với giao diện thời gian thực, có mặt trời và bóng đổ, và theo sát mọi thay đổi bạn thực hiện; đi bộ qua mô hình và đặt giờ trong ngày cùng tháng.
 keywords: chia sẻ, toàn cảnh, 360, tour, tour ảo, trình xem độc lập, trình xem ngoại tuyến, gửi cho khách hàng, video, video đi bộ, rải, cỏ, đồng cỏ, rừng, đá, cây, cây cối, đám đông, sơn cây, khung xem trực tiếp, thời gian thực, kết xuất thời gian thực, đi bộ, góc nhìn thứ nhất, trình bày, khách hàng, màn hình thứ hai, cửa sổ thứ hai, màn hình, giờ trong ngày, mặt trời, mùa, tháng, bóng đổ, che khuất môi trường, phản chiếu, ánh sáng dội, chiếu sáng toàn cục, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} mở một bảng phía trên ứng dụng, hiển thị mô hình với giao diện thời gian thực: bầu trời và mặt trời theo vị trí và ngày của mô hình, bóng đổ của mặt trời, kiểu hiển thị và vật liệu bạn đã gán cho các mặt, đèn, và ánh sáng dội từ tường và sàn. Nó theo sát những gì bạn làm: xoay khung nhìn thì nó cũng xoay, thay đổi mô hình thì nó hiển thị thay đổi sau một lúc. Không có gì được tải lên.

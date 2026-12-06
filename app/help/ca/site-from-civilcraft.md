@@ -2,7 +2,7 @@
 title: Pren un emplaçament des de CivilCraft
 summary: Obriu el fitxer d'adreça a emplaçament que crea CivilCraft i afegiu-hi els edificis i la parcel·la al voltant com a masses i una línia d'emplaçament, només els que marqueu.
 keywords: emplaçament, civilcraft, adreça, parcel·la, edificis veïns, masses, context, ccsite, dades obertes, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft pot cercar una adreça i desar el que les fonts de dades obertes saben al voltant: edificis veïns, la parcel·la, i els contorns d'inundació, zonificació i sòls. ModelCraft ho llegeix com a suggeriments. No s'afegeix res fins que ho indiqueu.

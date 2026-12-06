@@ -2,7 +2,7 @@
 title: Xem mô hình tại công trường bằng điện thoại Android (AR)
 summary: Giơ điện thoại Android dùng Chrome lên và xem mô hình ở kích thước thật phủ trên camera, được căn chỉnh vào công trình bằng hai điểm bạn đứng tại đó, có kính tia X và kiểm tra lại nhanh ở lần ghé thăm sau. Dùng để xem, không dùng để đặt mốc.
 keywords: ar, thực tế tăng cường, điện thoại, android, chrome, webxr, tại công trường, công trường, camera, kích thước thật, tia x, căn chỉnh, canh chỉnh, kiểm tra lại, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:View on site (AR, phone)}} trong menu {{ui:Views}} hiển thị mô hình ở kích thước thật phủ trên camera của điện thoại. Tính năng này chạy trên **điện thoại Android dùng Chrome**, trên trang an toàn (https), khi điện thoại hỗ trợ AR. Trên iPhone hoặc iPad, máy tính, hay một ứng dụng Android chỉ hiển thị trang web, mục này sẽ cho biết lý do không thể khởi động; khi đó hãy dùng khung nhìn 3D, hoặc mở trang này bằng Chrome trên điện thoại.

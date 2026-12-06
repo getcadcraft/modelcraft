@@ -2,7 +2,7 @@
 title: Tööta mudeliga koos Live TeamWorki abil
 summary: Mis muutub ModelCraftis, kui oled CadCraft Studio Live TeamWorki sessioonis: kõigi grupid ja komponendid ühes mudelis, kes saab korraga mida kujundada, sinu enda tagasivõtmine ning liitumine samas võrgus olevast brauserist.
 keywords: live, live teamwork, studio live, koos, koostöö, sessioon, jaga reaalajas, liitu, grupp, komponent, lükka/tõmba, kursor, osuti, nähtavus, nimed, värv, valik, tagasivõtmine, host
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Mida sa õpid

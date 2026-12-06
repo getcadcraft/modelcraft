@@ -2,7 +2,7 @@
 title: Buka adegan di program lain
 summary: Simpan adegan sebagai file USD atau glTF untuk program apa pun yang membacanya, atau buka dari Studio di program di komputer ini.
 keywords: buka di, usd, gltf, glb, ekspor, program render, archviz, studio, usdview, kirim, serah terima, paket, folder unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Pilih entri **Buka di** di daftar Engine dari {{ui:Render gambar…}} untuk membawa adegan ke program lain. Tidak ada yang kembali ke model.

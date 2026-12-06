@@ -2,7 +2,7 @@
 title: Podziel duży model do druku
 summary: Potnij model zbyt duży dla drukarki na części, które zmieszczą się na stole, z kołkami, kluczami, jaskółczymi ogonami, otworami na kołki lub magnesy i numerem złącza na obu powierzchniach. Pobierz każdą część i arkusz złożenia w jednym pliku zip.
 keywords: druk 3D, podział, skos, cięcie ukośne, cięcie pod kątem, ukośne, dzielenie, cięcie, za duży, rozmiar stołu, objętość roboczą, części, łączniki, kołki, klucze, jaskółczy ogon, kołek łączący, magnes, luz, tolerancja, numery części, złożenie, widok rozstrzelony, zip, stl, 3mf, licencja, klucz USB, klucz sprzętowy
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Gdy model jest większy niż stół drukarki, **Podziel do druku** tnie go na części, które się zmieszczą, dodaje łączniki, dzięki którym części pasują do siebie po złożeniu, i wygrawerowuje ten sam numer na obu powierzchniach każdego złącza. Otwórz {{ui:Eksport}} › {{ui:Sprawdź do druku 3D (STL lub 3MF)…}}; w wierszu okna dialogowego **Narzędzia do druku** znajduje się {{ui:Podziel do druku}}. Otwiera się jako karta nad widokiem.

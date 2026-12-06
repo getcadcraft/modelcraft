@@ -2,7 +2,7 @@
 title: Weka vipimo na ubadilishe ukubwa wa ulichochora
 summary: Weka vipimo kati ya kona, kwenye matao na duara, au kati ya kingo mbili; andika urefu mpya ili kubadilisha ukubwa wa modeli. Andika upya urefu wa ukingo au upana, kina na kimo cha kikundi kwenye Taarifa ya kitu.
 keywords: kipimo, vipimo, badilisha ukubwa, badilisha saizi, hariri ukubwa, urefu, upana, kina, kimo, nyoosha, kipimo cha kuendesha, eleza, pima, baada ya ukweli, radius, kipenyo, pembe, angular, upinde, duara, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Ukubwa katika ModelCraft si wa kudumu baada ya kitu kuchorwa. Kipimo kinaonyesha urefu kwenye modeli, na kuandika urefu mpya ndani yake kunabadilisha ukubwa wa modeli ili ulingane. Unaweza pia kuandika upya urefu wa ukingo, au upana, kina na kimo cha kikundi, kwenye {{ui:Taarifa ya kitu}}.

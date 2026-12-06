@@ -2,7 +2,7 @@
 title: Braižyti paviršius linijomis, stačiakampiais, apskritimais ir lankais
 summary: Kurti plokščius paviršius ant žemės ar kitų paviršių, dalyti juos linijomis ir braižyti apskritimus bei daugiakampius su norimu kraštinių skaičiumi.
 keywords: braižyti, linija, stačiakampis, apskritimas, daugiakampis, poslinkis, įtraukimas, rėmas, kraštas, lankas, kreivė, splainas, lygus, kabelis, kelias, išlinkimas, spindulys, paviršius, grindų planas, pėdsakas, dalyti, kraštinės, segmentai, kontūras, pieštukas
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Viskas ModelCraft pradedama nuo plokščio **paviršiaus**: kraštinių uždaro paviršiaus. Paviršių galite nubraižyti tiesiogiai su {{ui:Stačiakampis}}, {{ui:Apskritimas}} ar {{ui:Daugiakampis}}, arba braižyti kontūrą po vieną kraštinę su {{ui:Linija}}. Paviršiai yra tai, ką [Stumti/traukti](topic:push-pull) paverčia tūriniais kūnais.

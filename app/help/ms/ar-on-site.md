@@ -2,7 +2,7 @@
 title: Lihat model di tapak dengan telefon Android (AR)
 summary: Angkat telefon Android dengan Chrome dan lihat model pada saiz penuh atas kamera, diselaraskan pada bangunan dengan dua titik yang anda berdiri padanya, dengan lensa sinar-X dan semakan semula yang pantas pada lawatan seterusnya. Untuk melihat, bukan untuk penandaan tapak.
 keywords: ar, realiti terimbuh, augmented reality, telefon, android, chrome, webxr, di tapak, tapak, kamera, saiz penuh, sinar-X, jajar, selaras, semak semula, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Pandangan di tapak (AR, telefon)}} dalam menu {{ui:Pandangan}} menunjukkan model pada saiz sebenarnya atas kamera telefon. Ia berfungsi pada **telefon Android dengan Chrome**, pada halaman selamat (https), di mana telefon menyokong AR. Pada iPhone atau iPad, komputer, atau aplikasi Android yang hanya memaparkan halaman web, item itu menyatakan sebabnya ia tidak dapat bermula; gunakan pandangan 3D di sana, atau buka halaman ini dalam Chrome pada telefon.

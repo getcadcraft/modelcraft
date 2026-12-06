@@ -2,7 +2,7 @@
 title: Skala dengan faktor dan kelonggaran penyusutan
 summary: Skala pilihan dengan faktor untuk setiap sumbu terhadap titik yang Anda pilih, atau perbesar pola sebesar persen yang akan menyusut pada bagian cor.
 keywords: skala, non-seragam, faktor, persen, regangkan, penyusutan, susut, cor, pola, pengecoran, kelonggaran, ubah ukuran
-from: 37e1bbff
+from: fd75b435
 ---
 
 Alat Skala ({{key:S}}) menskala secara merata atau menyeret grip untuk meregangkan satu atau dua arah. **Skala dengan faktor…** (menu Alat, atau grup Ubah) adalah bentuk yang diketik: sebuah angka untuk setiap dari tiga sumbu.

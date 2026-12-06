@@ -2,7 +2,7 @@
 title: Revizuirea modelului cu o cască VR
 summary: Parcurgeți modelul la mărime reală într-o cască VR: săriți, întoarceți-vă, măsurați, tăiați-l, plasați probleme cu o imagine, vedeți-l ca model pe masă și întâlniți pe ceilalți din sesiunea live.
 keywords: vr, realitate virtuală, cască, webxr, xr, imersiv, quest, oculus, vive, index, pico, plimbare, teleportare, revizuire de proiect, revizuire, măsurare, secțiune, tăiere, problemă, probleme, bcf, blat de masă, model la scară, prezență, avatare, live, împreună
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Revizuire în VR}} vă pune în interiorul modelului cu o cască VR, la mărime reală. Stați acolo unde se află camera vederii, pe podeaua de sub ea, orientat în aceeași direcție. Nimic nu este trimis: casca arată ce desenează browserul pe acest calculator (sau în browserul propriu al căștii).

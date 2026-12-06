@@ -2,7 +2,7 @@
 title: Canlı görünüm
 summary: Modelin yanında, gerçek zamanlı görünümde gösteren ve yaptığınız her değişikliği izleyen bir pencere; güneş ve gölgelerle. İçinde yürüyün, günün saatini ve ayı ayarlayın.
 keywords: paylaş, panorama, 360, tur, sanal tur, bağımsız görüntüleyici, çevrimdışı görüntüleyici, müşteriye gönder, video, yürüyüş videosu, serpiştirme, çimen, çayır, orman, kayalar, bitkiler, ağaçlar, kalabalık, bitki boyama, canlı görünüm, gerçek zamanlı, gerçek zamanlı render, yürüyüş, yürü, birinci şahıs, sunum, müşteri, ikinci ekran, ikinci pencere, monitör, günün saati, güneş, mevsim, ay, gölgeler, ortam kapanması, yansımalar, yansıyan ışık, genel aydınlatma, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Dışa aktar}} › {{ui:Canlı görünüm}} uygulamanın üzerinde bir panel açar; modeli gerçek zamanlı görünümde gösterir: modelinizin konumuna ve tarihine göre gökyüzü ve güneş, güneşin gölgeleri, yüzeylere verdiğiniz görünümler ve malzemeler, lambalar ve duvarlardan ve zeminlerden yansıyan ışık. Yaptığınız işi izler: görünümü döndürürseniz o da döner; modeli değiştirirseniz değişikliği bir an sonra gösterir. Hiçbir şey yüklenmez.

@@ -38,10 +38,12 @@ const FIELDS = {
   smooth: [['factor', 'num', [-2, 2]], ['repeat', 'int', [1, 200]]],
   lattice: [['cage', 'lattice']],
   curve: [['curve', 'curve'], ['axis', 'select', ['x', 'y', 'z']]],
+  deform: [['kind', 'select', ['twist', 'bend', 'taper', 'stretch']], ['axis', 'select', ['x', 'y', 'z']], ['angle', 'num', [-3600, 3600]], ['factor', 'num', [-0.95, 100]], ['lo', 'num', [0, 1]], ['hi', 'num', [0, 1]], ['lockA', 'bool'], ['lockB', 'bool']],
   shrinkwrap: [['target', 'object'], ['offset', 'len']],
 };
 /** Which settings matter for an array in its mode. */
-const SHOWS = { array: (p, k) => (p.mode === 'radial' ? ['mode', 'count', 'axis', 'angle', 'merge', 'dist'] : p.mode === 'curve' ? ['mode', 'count', 'rel', 'abs', 'curve', 'merge', 'dist'] : ['mode', 'count', 'rel', 'abs', 'merge', 'dist']).includes(k) };
+const SHOWS = { deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
+  array: (p, k) => (p.mode === 'radial' ? ['mode', 'count', 'axis', 'angle', 'merge', 'dist'] : p.mode === 'curve' ? ['mode', 'count', 'rel', 'abs', 'curve', 'merge', 'dist'] : ['mode', 'count', 'rel', 'abs', 'merge', 'dist']).includes(k) };
 
 /** Things a modifier can refer to: placed definitions other than def (objects), curves in them, lattice cages. */
 function candidates(model, def, t) {
@@ -85,8 +87,8 @@ export function modPanel(ctx) {
     for (const [k, kind, extra] of FIELDS[m.type]) {
       if (SHOWS[m.type] && !SHOWS[m.type](m.params, k)) continue;
       if (!RENDER_READS_MODS && (k === 'renderLevels' || k === 'limit')) continue;
-      const fid = id + '-' + k, label = el('label', { for: fid, className: 'k' }, t('app.mod.p.' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())));
-      const put = (v) => set(t('app.mod.undo.change'), (L) => { L[i].params[k] = v; });
+      const fid = id + '-' + k, label = el('label', { for: fid, className: 'k' }, m.type === 'deform' && (k === 'lockA' || k === 'lockB') ? t('app.mod.p.lock', { axis: t('app.mod.o.' + 'xyz'[(({ x: 0, y: 1, z: 2 })[m.params.axis] + (k === 'lockA' ? 1 : 2)) % 3]) }) : t('app.mod.p.' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())));
+      const put = (v) => set(t('app.mod.undo.change'), (L) => { L[i].params[k] = v; if (m.type === 'deform' && k === 'kind') L[i].params.factor = v === 'stretch' ? 0 : 1; });
       let input;
       const v = m.params[k];
       if (kind === 'bool') input = el('input', { type: 'checkbox', id: fid, checked: !!v, onchange: (e) => put(e.target.checked) });

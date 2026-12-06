@@ -2,7 +2,7 @@
 title: Samen modelleren met Live TeamWork
 summary: Wat er in ModelCraft verandert terwijl u in een Live TeamWork-sessie van CadCraft Studio zit: de groepen en componenten van iedereen in één model, wie wat tegelijk kan vormgeven, uw eigen ongedaan maken, en deelnemen vanuit een browser op hetzelfde netwerk.
 keywords: live, live teamwork, studio live, samen, samenwerken, sessie, live delen, deelnemen, groep, component, duwen trekken, cursor, aanwijzer, elkaar zien, namen, kleur, selectie, ongedaan maken, host
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Wat u leert

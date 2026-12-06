@@ -2,7 +2,7 @@
 title: Tỷ lệ theo hệ số và phần bù co ngót
 summary: Đổi tỷ lệ vùng chọn theo một hệ số cho mỗi trục quanh một điểm bạn chọn, hoặc làm một khuôn mẫu lớn hơn theo phần trăm mà chi tiết đúc sẽ co lại.
 keywords: tỷ lệ, không đều, hệ số, phần trăm, kéo giãn, co ngót, co, đúc, khuôn mẫu, xưởng đúc, phần bù, đổi kích thước
-from: 37e1bbff
+from: fd75b435
 ---
 
 Công cụ Tỷ lệ ({{key:S}}) đổi tỷ lệ đều, hoặc kéo một tay nắm để kéo giãn một hoặc hai hướng. **Tỷ lệ theo hệ số…** (menu Công cụ, hoặc nhóm Sửa đổi) là dạng nhập bằng số: một số cho mỗi trong ba trục.

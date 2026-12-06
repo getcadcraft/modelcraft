@@ -2,7 +2,7 @@
 title: Skalowanie współczynnikami i naddatek na skurcz
 summary: Skaluj zaznaczenie współczynnikiem dla każdej osi względem wybranego punktu albo powiększ model o procent, o jaki skurczy się odlew.
 keywords: skalowanie, nierównomiernie, współczynnik, procent, rozciąganie, skurcz, kurczenie, odlew, model odlewniczy, odlewnia, naddatek, zmiana rozmiaru
-from: 37e1bbff
+from: fd75b435
 ---
 
 Narzędzie Skaluj ({{key:S}}) skaluje równomiernie albo przeciąga uchwyt, aby rozciągnąć jeden lub dwa kierunki. **Skaluj współczynnikami…** (menu Narzędzia lub grupa Modyfikuj) to wersja z wpisywaniem: liczba dla każdej z trzech osi.

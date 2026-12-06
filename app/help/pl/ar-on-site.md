@@ -2,7 +2,7 @@
 title: Zobacz model na budowie telefonem z Androidem (AR)
 summary: Unieś telefon z Androidem i Chrome, by zobaczyć model w pełnej skali nad kamerą, wyrównany do budynku dwoma punktami, na których stoisz, z soczewką rentgenowską i szybkim sprawdzeniem przy następnej wizycie. Do oglądania, nie do wytyczania.
 keywords: ar, rzeczywistość rozszerzona, telefon, android, chrome, webxr, na budowie, budowa, kamera, pełna skala, rentgen, wyrównaj, dopasuj, sprawdź ponownie, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Widok na budowie (AR, telefon)}} w menu {{ui:Widoki}} pokazuje model w jego rzeczywistej skali nad kamerą telefonu. Działa na **telefonie z Androidem z Chrome**, na bezpiecznej stronie (https), gdy telefon obsługuje AR. Na iPhonie lub iPadzie, komputerze albo w aplikacji Android, która tylko pokazuje stronę www, pozycja mówi, dlaczego nie może się uruchomić; użyj tam widoku 3D albo otwórz tę stronę w Chrome na telefonie.

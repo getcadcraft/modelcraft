@@ -2,7 +2,7 @@
 title: Ambil tapak daripada CivilCraft
 summary: Buka fail alamat-ke-tapak yang CivilCraft buat dan tambahkan bangunan dan lot di sekelilingnya sebagai jisim dan garis tapak, hanya yang anda tandakan.
 keywords: tapak, civilcraft, alamat, lot, bangunan jiran, jisim, konteks, ccsite, data terbuka, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft boleh mencari alamat dan menyimpan apa yang diketahui oleh sumber data terbuka di sekelilingnya: bangunan jiran, lot, dan garis luar banjir, zon dan tanah. ModelCraft menerima fail itu sebagai cadangan. Tiada apa-apa ditambah sehingga anda memberitahunya.

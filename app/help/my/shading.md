@@ -2,7 +2,7 @@
 title: node များဖြင့် material ပြုလုပ်ခြင်း
 summary: texture၊ ပုံနှင့် သင်္ချာတို့မှ Shading workspace တွင် material တည်ဆောက်ပါ၊ တည်းဖြတ်ရင်း view တွင် ကြည့်ပါ၊ မျက်နှာများကို ၎င်းဖြင့် ဆေးသုတ်ပါ။
 keywords: shading, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture
-from: d7368b21
+from: c69928b3
 ---
 
 **Shading** workspace တွင် ပြုလုပ်သော material သည် ဖိုင်နှင့်အတူ ရှိနေသည်။ ၎င်းသည် texture၊ ပုံနှင့် နံပါတ်များ ပြုလုပ်သော **nodes** များကို **ပစ္စည်းအထွက်** (Material output) သို့ ချိတ်ထားသော ငယ်သော graph တစ်ခု ဖြစ်သည်၊ ၎င်း၏ input များက မျက်နှာ၏ အသွင်- base color၊ roughness၊ metalness၊ normal၊ opacity၊ emission နှင့် OpenPBR မော်ဒယ်၏ အခြားအရာများ ဖြစ်သည်။ စာကြည့်တိုက် material မည်သည့်တစ်ခုကဲ့သို့ မျက်နှာများကို ၎င်းဖြင့် ဆေးသုတ်နိုင်ပြီး၊ ပြောင်းလဲမှု တိုင်းကို view တွင် ချက်ချင်း မြင်ရသည်။

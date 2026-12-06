@@ -2,7 +2,7 @@
 title: Den levende visning
 summary: Et vindue ved siden af modellen, der viser den i den realtidsbaserede look med sol og skygger, og følger hver ændring, du laver. Gå rundt i den, og sæt tidspunkt på dagen og måneden.
 keywords: deling, panorama, 360, rundtur, virtuel rundtur, selvstændig visning, offline-visning, send til kunde, video, gennemgangsvideo, spredning, spredning, græs, eng, skov, sten, planter, træer, menneskemængde, mal planter, levende visning, realtid, realtidsrender, gennemgang, gå, gå igennem, førstepersonsvisning, præsentation, kunde, andet skærm, andet vindue, skærm, tidspunkt på dagen, sol, årstid, måned, skygger, ambient occlusion, refleksioner, lys fra refleksion, global belysning, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Eksportér}} › {{ui:Levende visning}} åbner et panel over appen, der viser modellen i den realtidsbaserede look: himlen og solen fra din models sted og dato, solens skygger, de looks og materialer, du har givet flagene, lamper og lys, der kastes tilbage fra vægge og gulve. Det følger det, du gør: drejer du visningen, drejer den også, og ændrer du modellen, vises ændringen et øjeblik senere. Intet uploades.

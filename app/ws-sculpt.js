@@ -44,12 +44,25 @@ export const SCULPT_WS = registerWorkspace({
 const sculpting = (host) => (host.tools.name === 'meshsculpt' ? host.tools.tool : null);
 const settings = (host) => host.tools.meshSculpt || (host.tools.meshSculpt = { ...SCULPT_DEFAULTS });
 
+/** 0.13 MW.84: editing an inflated shape as a mesh ends its link to the curve: asked once; yes turns it into a mesh and opens it. */
+async function askEndLink(host, path, ws) {
+  const { t } = host;
+  const k = await host.ask({ title: t('app.inflate.unlink.h'), text: t('app.inflate.unlink.text'), buttons: [['yes', t('app.inflate.unlink.yes'), 'btn-line btn-sm-cc'], ['no', t('app.btn.cancel'), 'btn-line btn-sm-cc']] });
+  if (k !== 'yes') return;
+  const { toMesh } = await import('./ws-curve.js');
+  const id = host.model.context(path)?.def.id;
+  if (!id || !toMesh(host, id)) return;
+  host.meshPath = path;
+  host.setWorkspace('model'); host.setWorkspace(ws);
+}
+
 function enter(host) {
   const { model, t } = host;
   let target = host.meshPath || null;
   host.meshPath = null;
   if (!target && host.sel.length === 1 && host.sel[0].t === 'i') {
     const p = [...host.path, host.sel[0].id], d = model.context(p)?.def;
+    if (d?.curve?.inflate) { askEndLink(host, p, 'sculpt'); host.tools.set('select'); host.renderPanel(); return true; }
     if (d?.curve) host.print(t('app.mesh.is_curve'));
     else if (d?.mesh) target = p;
     else if (d) {

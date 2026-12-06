@@ -2,7 +2,7 @@
 title: Prati me: provuci plohu duž putanje
 summary: Pravi cijevi, kablove, ograde, profilacije i prstenove provlačenjem plohe duž ivica, lukova ili krive.
 keywords: prati me, provlačenje, putanja, cijev, kabl, ograda, profilacija, oluk, prsten, torus, rotacija, izvuci duž
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Prati me}} pomjera plohu duž putanje i pravi tijelo kroz koje prolazi. Ploha zadržava svoj oblik i ostaje upravno na putanju, a na svakom uglu putanje dijelovi se spajaju u čist ugaoni spoj.

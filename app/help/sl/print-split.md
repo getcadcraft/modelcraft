@@ -2,7 +2,7 @@
 title: Razdelite velik model za 3D-tiskanje
 summary: Model, ki je prevelik za vaš tiskalnik, razrežite na kose, ki se prilegajo tiskalni podlagi, s čepi, klini, lastastimi repi, luknjami za zatiče ali magnete in številko spoja na obeh ploskvah; vsak kos in sestavno shemo prenesite v eni datoteki zip.
 keywords: 3D-tiskanje, razdeli, nagnjen rez, poševni rez, kotni rez, razreži, rez, preveliko, velikost podlage, delovni prostor, kosi, deli, spojniki, čepi, klini, lastasti rep, zatič, magnet, zračnost, toleranca, številke delov, sestava, razstreljen pogled, zip, stl, 3mf, licenca, license, ključ USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Ko je model večji od tiskalne podlage vašega tiskalnika, **Razdeli za tisk** ga razreže na kose, ki se prilegajo, doda spojnike, da se kosi poravnajo, ko jih sestavite, in vgravira isto številko na obe ploskvi vsakega spoja. Odprite {{ui:Izvozi}} › {{ui:Preveri za 3D-tiskanje (STL ali 3MF)…}}; vrstica **Orodja za tiskanje** v pogovornem oknu ima {{ui:Razdeli za tisk}}. Odpre se kot kartica nad pogledom.

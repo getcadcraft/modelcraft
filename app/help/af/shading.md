@@ -2,7 +2,7 @@
 title: Maak materiale met nodusse
 summary: Bou 'n materiaal uit teksture, prente en wiskunde in die Skakering-werkruimte, sien dit in die aansig soos jy werk, en verf vlakke daarmee.
 keywords: skakering, bak, baking, tekstuurbakery, omgewingsokklusie, okklusie, krommung, normaalbak, hoë poli, lae poli, ligkaart, dekaal, plakker, logo, etiket, tekstuurverf, verf tekstuur, kwas, materiaal, materiale, materialx, mtlx, openpbr, standaard oppervlak, materiaalbiblioteek, librarycraft, tekstuurstel, pbr, teksture invoer, zip, cc0, sleep, nodus, nodusse, nodusredigeerder, skakeerder, tekstuur, prosedureel, geraas, dambord, voronoi, selle, golwe, gradiënt, vuil, randslytasie, kleurrampe, meng, bult, normaalkaart, ruheid, metaalagtigheid, dekking, uitsny, emissie, gloed, verplasing, boksafbeelding, triplanêr, uv, prent, prenttekstuur
-from: d7368b21
+from: c69928b3
 ---
 
 'n Materiaal wat in die **Skakering**-werkruimte gemaak is, behoort aan die lêer. Dit is 'n klein grafiek: **nodusse** wat teksture, prente en getalle maak, gekoppel aan die **Materiaaluitset**, waarvan die insette die oppervlak se voorkoms is — basiese kleur, ruheid, metaalagtigheid, normaal, dekking, emissie en die res van die OpenPBR-model. Jy verf vlakke daarmee soos met enige biblioteekmateriaal, en elke verandering wys dadelik in die aansig.

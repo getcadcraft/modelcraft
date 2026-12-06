@@ -2,7 +2,7 @@
 title: A vista en directo
 summary: Unha xanela xunto ao modelo que o mostra co aspecto en tempo real, con sol e sombras, e que segue cada cambio que fai; pasee por el e axuste a hora do día e o mes.
 keywords: compartir, panorama, 360, percorrido, percorrido virtual, visor autónomo, visor sen conexión, enviar a un cliente, vídeo, vídeo de percorrido, espallado, espallar, herba, prado, bosque, rochas, plantas, árbores, multitude, pintar plantas, vista en directo, tempo real, render en tempo real, paseo, camiñar, primeira persoa, presentación, cliente, segunda pantalla, segunda xanela, monitor, hora do día, sol, estación, mes, sombras, oclusión ambiental, reflexos, luz reflectida, iluminación global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Exportar}} › {{ui:Vista en directo}} abre un panel sobre a aplicación que mostra o modelo co aspecto en tempo real: o ceo e o sol segundo o lugar e a data do modelo, as sombras do sol, os aspectos e materiais que lles deu ás caras, as lámpadas e a luz que rebota nas paredes e nos chans. Segue o que fai: se xira a vista, xírase tamén; se cambia o modelo, mostra o cambio un momento despois. Non se envía nada.

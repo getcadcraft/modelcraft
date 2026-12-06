@@ -2,7 +2,7 @@
 title: Modéliser à plusieurs avec Live TeamWork
 summary: Ce qui change dans ModelCraft pendant une session Live TeamWork depuis CadCraft Studio : groupes et composants de chacun dans un même modèle, qui peut remodeler quoi en même temps, votre propre annulation, et la connexion depuis un navigateur sur le même réseau.
 keywords: live, live teamwork, studio live, ensemble, collaborer, session, partager en direct, rejoindre, groupe, composant, pousser tirer, curseur, pointeur, se voir, noms, couleur, sélection, annuler, hôte
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Ce que vous allez apprendre

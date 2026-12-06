@@ -2,7 +2,7 @@
 title: Ustvarjanje materialov z vozlišči
 summary: Sestavite material iz tekstur, slik in matematike v delovnem okolju Senčenje, med delom ga spremljajte v pogledu in z njim pobarvajte ploskve.
 keywords: senčenje, pečenje, pečenje tekstur, ambientna okluzija, ao, ukrivljenost, pečenje normal, visoka gostota, nizka gostota, svetlobna karta, nalepka, nalepke, logotip, oznaka, slikanje teksture, material, materiali, materialx, mtlx, openpbr, standard surface, knjižnica materialov, librarycraft, nabor tekstur, pbr, uvoz tekstur, zip, cc0, povleci, vozlišče, vozlišča, urejevalnik vozlišč, senčilnik, tekstura, proceduralno, šum, šahovnica, voronoi, celice, valovi, opeke, ploščice, les, marmor, prelivanje, umazanija, obraba robov, barvni trak, mešanje, izboklina, normalna karta, hrapavost, kovinskost, neprozornost, izrez, emisija, sij, zamik, preslikava škatle, triplanar, uv, slika, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Material, ustvarjen v delovnem okolju **Senčenje**, pripada datoteki. Je majhen graf: **vozlišča**, ki ustvarjajo teksture, slike in števila, povezana v **Izhod materiala**, katerega vhodi so videz površine: osnovna barva, hrapavost, kovinskost, normala, neprozornost, emisija in preostali deli modela OpenPBR. Ploskve pobarvate z njim kot s katerim koli materialom iz knjižnice, vsaka sprememba pa se takoj pokaže v pogledu.

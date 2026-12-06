@@ -2,7 +2,7 @@
 title: Revisa el model amb un casc de RV
 summary: Passegeu pel model a mida real amb un casc de RV: salteu, gireu, mesureu, talleu-lo, col·loqueu incidències amb una imatge, vegeu-lo com a model de sobre taula i trobeu els altres d'una sessió en directe.
 keywords: rv, realitat virtual, casc, webxr, xr, immersiu, quest, oculus, vive, index, pico, passeig, recorregut, teletransport, revisió de disseny, revisió, mesura, secció, talla, incidència, incidències, bcf, sobre taula, model a escala, presència, avatars, en directe, junts
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Revisa en RV}} us posa dins del model amb un casc de RV, a mida real. Us situeu on és la càmera de la vista, a terra sota d'ella, mirant en la mateixa direcció. No es puja res: el casc mostra el que el navegador dibuixa en aquest ordinador (o en el navegador propi del casc).

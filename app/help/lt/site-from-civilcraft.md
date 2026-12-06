@@ -2,7 +2,7 @@
 title: Vietos paėmimas iš CivilCraft
 summary: Atidarykite adreso–vietos failą, kurį sukuria CivilCraft, ir pridėkite aplinkinius pastatus bei sklypą aplink jį kaip mases ir vietos liniją – tik tuos, kuriuos pažymite.
 keywords: vieta, civilcraft, adresas, sklypas, kaimyniniai pastatai, masės, kontekstas, ccsite, atviri duomenys, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft gali surasti adresą ir įrašyti tai, ką atvirų duomenų šaltiniai žino aplink jį: kaimyninius pastatus, sklypą, taip pat potvynių, teritorijų planavimo ir grunto kontūrus. ModelCraft priima tą failą kaip pasiūlymus. Nieko nepridedama, kol jūs to nepaprašote.

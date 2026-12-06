@@ -2,7 +2,7 @@
 title: Modelowanie razem z Live TeamWork
 summary: Co zmienia się w ModelCraft podczas sesji Live TeamWork z CadCraft Studio: grupy i komponenty wszystkich w jednym modelu, kto może jednocześnie przekształcać co, własne cofnięcie oraz dołączanie z przeglądarki w tej samej sieci.
 keywords: live, live teamwork, studio live, razem, współpraca, sesja, udostępnij na żywo, dołącz, grupa, komponent, push pull, kursor, wskaźnik, widzenie się nawzajem, nazwy, kolor, zaznaczenie, cofnięcie, gospodarz
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Czego się dowiesz

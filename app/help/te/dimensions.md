@@ -2,7 +2,7 @@
 title: మీరు గీసినదాన్ని డైమెన్షన్ చేయి మరియు పరిమాణం మార్చు
 summary: మూలల మధ్య, ఆర్క్‌లు మరియు వృత్తాల మీద, లేదా రెండు అంచుల మధ్య డైమెన్షన్‌లు ఉంచు; మోడల్ పరిమాణం మార్చడానికి కొత్త పొడవు టైప్ చేయి. అంచు పొడవును లేదా గ్రూప్ వెడల్పు, లోతు మరియు ఎత్తును Entity Info లో మళ్ళీ టైప్ చేయి.
 keywords: dimension, dimensions, resize, change size, edit size, length, width, depth, height, stretch, driving dimension, annotate, measure, after the fact, radius, diameter, angle, angular, arc, circle, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 ModelCraft లో ఏదైనా గీసిన తర్వాత పరిమాణాలు స్థిరంగా ఉండవు. డైమెన్షన్ మోడల్‌పై ఒక పొడవును చూపిస్తుంది, మరియు దానిలో కొత్త పొడవు టైప్ చేస్తే మోడల్ దానికి సరిపోయేలా మారుతుంది. మీరు {{ui:Entity info}} లో ఒక అంచు పొడవును, లేదా ఒక గ్రూప్ యొక్క వెడల్పు, లోతు మరియు ఎత్తును కూడా మళ్ళీ టైప్ చేయవచ్చు.

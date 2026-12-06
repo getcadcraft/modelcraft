@@ -2,7 +2,7 @@
 title: Nybörjarstilen
 summary: Några stora knappar för att börja 3D-modellera: släpp former, gör hål, flytta och rikta in, gruppera så att hålen skär, och kontrollera resultatet för 3D-utskrift.
 keywords: nybörjare, nybörjarstil, enkel, första modellen, barn, skola, former, låda, cylinder, sfär, kon, tak, hål, skära, subtrahera, rikta in, grupp, släpp till marken, menystil, menyflik
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Ny på 3D? Menystilen **Nybörjare** lägger några stora knappar på första fliken, så att du kan bygga saker av former och hål innan du lär dig rita ytor och trycka upp dem. Välj den i {{ui:Inställningar}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menyer, tangenter och mus}} › {{ui:Nybörjare}}. Alla andra stilar förblir som de var; växla tillbaka när som helst.

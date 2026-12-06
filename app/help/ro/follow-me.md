@@ -2,7 +2,7 @@
 title: Urmărește-mă: baleierea unei fețe pe un traseu
 summary: Creați țevi, cabluri, balustrade, profile și inele prin baleierea unei fețe de-a lungul muchiilor, arcelor sau unei curbe.
 keywords: urmărește-mă, baleiere, traseu, țeavă, cablu, tub, balustradă, profil, jgheab, inel, tor, strung, extrudare de-a lungul
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Urmărește-mă}} mută o față de-a lungul unui traseu și construiește solidul prin care trece. Fața își păstrează forma și rămâne perpendiculară pe traseu, iar la fiecare colț al traseului piesele se întâlnesc într-o tăietură curată la 45°.

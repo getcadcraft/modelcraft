@@ -2,7 +2,7 @@
 title: Inferencia e encaixe
 summary: Que significan os marcadores de cor, que encaixe gaña e como bloquear unha dirección coas teclas de flecha ou Shift.
 keywords: inferencia, encaixe, encaixar, punto final, punto medio, centro da cara, centro, sobre aresta, sobre cara, eixo, eixo vermello, eixo verde, eixo azul, paralelo, perpendicular, bloqueo, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mentres unha ferramenta de debuxo ou de edición traballa, ModelCraft mira o que está baixo o punteiro e encaixa na cousa máis útil próxima. Un marcador mostra o que atopou, e a punta na parte inferior esquerda indícao.

@@ -2,7 +2,7 @@
 title: Renderovanje slike modela
 summary: Napravite sliku koja izgleda kao dnevna svetlost: nebo, sunce sa mesta i datuma vašeg modela, meke senke, izgled stakla i metala, pa je sačuvajte kao PNG.
 keywords: renderovanje, prednastavljenost, prednastavke, prednastavljena scena, unutrašnjost, spoljašnost, prikaz preseka, noć, jednim klikom, renderovanje, praćenje putanje zraka, praćenje zraka, globalno osvetljenje, refleksije, refrakcija, visok kvalitet, fotografija, fotorealistično, realistično, slika, png, nepokretna slika, nebo, sunce, dnevna svetlost, senke, meke senke, ambijentalna okluzija, staklo, metal, sjajno, materijali, ekspozicija, svetlina, oblačno, sumrak, studio, prezentacija, magla, izmaglica, dim, oblak, zapremina, svetlosni snopovi, kaustika, adaptivno uzorkovanje, šum
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderuj sliku…}} pravi sliku prikaza koja izgleda kao dnevna svetlost, a ne kao crtež: nebo, sunce tamo gde ga postavljaju mesto i datum vašeg modela, meke senke, svetlo sa celog neba koje tamni uglove i procepe, i boje koje mogu izgledati kao staklo, metal ili sjajna boja. Model se ne menja.

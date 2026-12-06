@@ -25,5 +25,5 @@ A cast part shrinks as it cools, so its pattern is made bigger. Under **Shrinkag
 Your last percents are remembered in this browser.
 
 :::note
-The percent is yours to give: ModelCraft knows nothing about your metal, mould or process.
+The percent is yours to give: ModelCraft knows nothing about your metal, mold or process.
 :::

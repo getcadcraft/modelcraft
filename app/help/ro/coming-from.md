@@ -2,7 +2,7 @@
 title: Venind de la alți modelatori
 summary: Cum se potrivesc obiceiurile de modelare prin împingere/tragere cu ModelCraft, tastă cu tastă, și diferențele care îi surprind pe oameni.
 keywords: trecere, migrare, familiar, diferențe, modelare împingere tragere, skp, scurtături, obiceiuri, comparare, casetă de măsurători, structură arborescentă, informații entitate
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Dacă ați modelat în SketchUp, ModelCraft vă va părea familiar: aceeași idee de fețe și împingere/tragere, aceleași litere de instrumente, o casetă de valori în care scrieți fără să faceți clic, inferență cu axele roșie, verde și albastră, grupuri, componente, o structură arborescentă, {{ui:Informații entitate}} și scene. Pagina arată ce se transpune direct și, mai important, ce nu.

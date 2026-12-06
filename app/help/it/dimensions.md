@@ -2,7 +2,7 @@
 title: Quota e ridimensiona ciò che è disegnato
 summary: Posiziona quote tra angoli, su archi e cerchi, o tra due spigoli; digita una nuova lunghezza per ridimensionare il modello. Digita di nuovo la lunghezza di uno spigolo o la larghezza, profondità e altezza di un gruppo in Informazioni sull'entità.
 keywords: quota, quote, ridimensiona, cambia dimensione, modifica dimensione, lunghezza, larghezza, profondità, altezza, allunga, quota guida, annota, misura, a posteriori, raggio, diametro, angolo, angolare, arco, cerchio, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Le dimensioni in ModelCraft non sono fisse una volta che qualcosa è disegnato. Una quota mostra una lunghezza sul modello, e digitare una nuova lunghezza in essa ridimensiona il modello di conseguenza. Si può anche digitare di nuovo la lunghezza di uno spigolo, o la larghezza, profondità e altezza di un gruppo, in {{ui:Informazioni sull'entità}}.

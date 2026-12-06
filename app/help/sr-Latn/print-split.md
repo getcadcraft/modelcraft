@@ -2,7 +2,7 @@
 title: Podela velikog modela za štampu
 summary: Isecite model koji je prevelik za štampač na delove koji stanu na podlogu, sa klinovima, ključevima, lastinim repovima, rupama za moždanike ili magnete i brojem spoja na obe strane, i preuzmite svaki deo i list za sklapanje u jednom zip-u.
 keywords: 3D štampa, podela, kosi rez, nagnuti rez, ugaoni rez, koso, delilac, rez, prevelik, veličina podloge, radna zapremina, delovi, komponente, spojnice, klinovi, ključevi, lastin rep, moždanik, magnet, zazor, tolerancija, brojevi delova, sklop, raspregnuti prikaz, zip, stl, 3mf, licenca, USB ključ, dongl
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kada je model veći od podloge štampača, **Podeli za štampu** ga seče na delove koji stanu, dodaje spojnice da se delovi poklope kad ih složite i urezuje isti broj na obe strane svakog spoja. Otvorite {{ui:Izvezi}} › {{ui:Proveri za 3D štampanje (STL ili 3MF)…}}; u dijalogu red **Alati za štampu** ima {{ui:Podeli za štampu}}. Otvara se kao kartica preko prikaza.

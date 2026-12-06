@@ -2,7 +2,7 @@
 title: Galing sa ibang modeler
 summary: Paano tumutugma ang mga ugali sa push/pull modeling sa ModelCraft, key sa key, at ang mga pagkakaibang nakakagulat sa mga tao.
 keywords: paglipat, mag-migrate, pamilyar, pagkakaiba, push pull modeler, skp, shortcuts, ugali, ihambing, measurements box, outliner, entity info
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Kung nagmodelo ka sa SketchUp, pamilyar ang ModelCraft sa iyo: ang parehong ideya ng faces at push/pull, ang parehong tool letters, isang value box na tina-type mo nang hindi kini-click, inference gamit ang pula, berde at asul na axes, groups, components, isang Outliner, Entity Info at scenes. Nakalista sa pahinang ito kung ano ang direktang lumilipat at, mas mahalaga, kung ano ang hindi.

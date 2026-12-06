@@ -2,7 +2,7 @@
 title: La vista en directe
 summary: Una finestra al costat del model que el mostra amb l'aspecte en temps real, amb sol i ombres, i que segueix cada canvi que feu; camineu-hi i definiu l'hora del dia i el mes.
 keywords: compartir, panorama, 360, recorregut, recorregut virtual, visualitzador autònom, visualitzador sense connexió, enviar a un client, vídeo, vídeo de recorregut, dispersió, dispersar, herba, prat, bosc, roques, plantes, arbres, multitud, pintar plantes, vista en directe, temps real, renderitzat en temps real, recorregut, caminar, primera persona, presentació, client, segona pantalla, segona finestra, monitor, hora del dia, sol, estació, mes, ombres, oclusió ambiental, reflexions, llum de rebot, il·luminació global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} obre un panell sobre l'aplicació que mostra el model amb l'aspecte en temps real: el cel i el sol segons el lloc i la data del vostre model, les ombres del sol, els aspectes i materials que heu donat a les cares, les làmpades, i la llum que rebota de les parets i els terres. Segueix el que feu: si gireu la vista, ell també gira; si canvieu el model, en mostra el canvi un moment després. No es puja res.

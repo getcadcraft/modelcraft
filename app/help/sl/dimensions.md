@@ -2,7 +2,7 @@
 title: Kotirajte in spremenite velikost narisanega
 summary: Postavite kote med vogali, na loke in kroge ali med dvema robovoma; vpišite novo dolžino, da spremenite velikost modela. Ponovno vpišite dolžino roba ali širino, globino in višino skupine v podatkih o entiteti.
 keywords: kota, kote, spremeni velikost, uredi velikost, dolžina, širina, globina, višina, raztegni, gonilna kota, označi, izmeri, naknadno, polmer, premer, kot, kotni, lok, krog, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Velikosti v ModelCraftu niso fiksne, ko je nekaj narisano. Kota prikaže dolžino na modelu, vpis nove dolžine vanjo pa spremeni velikost modela, da se ujema. Ponovno lahko vpišete dolžino roba ali širino, globino in višino skupine v {{ui:Podatki o entiteti}}.

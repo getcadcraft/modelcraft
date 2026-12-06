@@ -2,7 +2,7 @@
 title: Aranjarea UV-urilor unei plase
 summary: Marcați cusăturile, desfășurați, proiectați și împachetați coordonatele de textură ale unei plase în spațiul de lucru UV și verificați-le cu o tablă de șah și culorile de întindere.
 keywords: uv, uv-uri, desfășurare, cusătură, cusături, textură, coordonate de textură, atlas, împachetare, insulă, insule, tablă de șah, întindere, distorsiune, proiecție cutie, proiecție cilindru, proiecție sferă, conform, bazat pe unghiuri, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 O textură este o imagine plană; o plasă nu este plană. **UV-urile** ei arată unde se află fiecare colț al fiecărei fețe pe imagine. Spațiul de lucru UV le creează: tăiați plasa de-a lungul **cusăturilor**, așezați bucățile plat (**desfășurare**) și încadrați-le în pătrat (**împachetare**).

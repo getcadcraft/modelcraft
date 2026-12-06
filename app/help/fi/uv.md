@@ -2,7 +2,7 @@
 title: Asettele verkon UV-koordinaatit
 summary: Merkitse saumat, avaa tasoksi, projisoi ja pakkaa verkon tekstuurikoordinaatit UV-työtilassa ja tarkista ne ruutukuviolla ja venymävärein.
 keywords: uv, uv-koordinaatit, avaa tasoksi, tasoksi avaaminen, sauma, saumat, tekstuuri, tekstuurikoordinaatit, atlas, pakkaa, pakkaaminen, saareke, saarekkeet, ruutukuvio, venymä, vääristymä, laatikkoprojektio, sylinteriprojektio, pallo-projektio, konforminen, kulmapohjainen, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstuuri on tasainen kuva; verkko ei ole tasainen. Sen **UV-koordinaatit** kertovat, missä kohdassa kuvaa kunkin pinnan jokainen kulma on. UV-työtila tekee ne: avaat verkon leikkaamalla sen pitkin **saumoja**, asetat palat tasaisiksi (**avaa tasoksi**) ja sovitat ne neliöön (**pakkaa**).

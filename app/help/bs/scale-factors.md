@@ -2,7 +2,7 @@
 title: Skaliraj faktorima i dodatak za skupljanje
 summary: Skaliraj odabrano faktorom za svaku osu oko tačke koju odabereš, ili povećaj model za lijevanje za procenat za koji će se odljevak skupiti.
 keywords: skaliraj, neujednačeno, faktor, procenat, rastezanje, skupljanje, skupiti, lijevanje, model za lijevanje, livnica, dodatak, promijeni veličinu
-from: 37e1bbff
+from: fd75b435
 ---
 
 Alat Skaliraj ({{key:S}}) skalira ravnomjerno ili povlači hvatište da rasteže jedan ili dva smjera. **Skaliraj faktorima…** (meni Alati, ili grupa Izmijeni) je upisani oblik: broj za svaku od tri ose.

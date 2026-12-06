@@ -2,7 +2,7 @@
 title: Crearea materialelor cu noduri
 summary: Construiți un material din texturi, imagini și calcule în spațiul de lucru Umbrire, vedeți-l în vizualizare pe măsură ce lucrați și vopsiți fețele cu el.
 keywords: umbrire, coacere, coacere de texturi, ocluzie ambientală, ao, curbură, coacere de normale, detaliu înalt, detaliu scăzut, hartă de lumină, decal, decaluri, autocolant, logo, etichetă, pictare textură, pensulă, material, materiale, materialx, mtlx, openpbr, standard surface, bibliotecă de materiale, librarycraft, set de texturi, pbr, import texturi, zip, cc0, glisare, nod, noduri, editor de noduri, shader, textură, procedural, zgomot, tablă de șah, voronoi, celule, valuri, cărămizi, plăci, lemn, marmură, gradient, murdărie, uzură a muchiilor, rampă de culori, amestec, bump, hartă de normale, rugozitate, metalitate, opacitate, decupare, emisie, strălucire, deplasare, mapare pe cutie, triplanar, uv, imagine, textură de imagine, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Un material realizat în spațiul de lucru **Umbrire** aparține fișierului. Este un graf mic: **noduri** care produc texturi, imagini și numere, legate la **Ieșire material**, ale cărei intrări sunt aspectul suprafeței (culoarea de bază, rugozitatea, metalitatea, normala, opacitatea, emisia și restul modelului OpenPBR). Vopsiți fețele cu el ca pe orice material din bibliotecă, iar fiecare modificare apare imediat în vizualizare.

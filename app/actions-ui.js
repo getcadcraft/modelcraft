@@ -7,15 +7,19 @@
 import { el } from './ui-util.js';
 import { modPanel } from './mesh/mod-panel.js';
 import { curvePanel } from './mesh/curve-panel.js';
+import { inflateSelected } from './ws-curve.js';
+import { formatLength, parseLength, unitScale } from './units.js';
 import { paintFaces, paintInstance, faceNormal, intersectFaces, hideSel, isolateSel } from './model.js';
 import { dist, sub, cross } from './vec.js';
 import { formatVolume } from './units.js';
+import { mountMyObjectsMc } from './my-objects-mc.js';   // 0.13 PO.3: My objects
 
 export function mountActions(ctx) {
-  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
+  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
 
+  const myObjects = mountMyObjectsMc({ model, host, t: ctx.t, print, afterHistory, download });   // mounted when first opened
   ST.wsHost = {
-    model, cam, view, el, t: ctx.t, print, settings, ask, askText, placeMesh, meshPath: null, parentPath: null, modPanel: (id) => modPanel(modCtx(id)),
+    model, cam, view, el, t: ctx.t, print, settings, ask, askText, placeMesh, formatLength, parseLength, meshPath: null, parentPath: null, modPanel: (id) => modPanel(modCtx(id)),
     curvePanel: (id, selPoints) => curvePanel(curveCtx(id, selPoints)),
     get tools() { return tools; }, get path() { return host.path; }, get sel() { return host.sel; }, get units() { return model.units; },
     setPath(p) { host.path = p.slice(); host.sel = []; scheduleInfo(); view.invalidate(); },
@@ -55,7 +59,18 @@ export function mountActions(ctx) {
     'redo': () => { tools.escape(); { const l = model.redo(); print(l ? ctx.t('app.redid', { what: l }) : ctx.t('app.redo.nothing')); } afterHistory(); },
     'group': () => { makeGroup('group'); },
     'text3d': () => { text3dDialog(); },
+    'inflate': () => { closeMenus(); inflateSelected(ST.wsHost, setWorkspace); },   // 0.13 MW.84
     'scale-by': () => { scaleByDialog(); },   // 0.8 SU.934
+    'picture-solid': () => { pictureSolidDialog(); },   // 0.13 MW.95
+    'vase': () => { vaseDialog(); },   // 0.13 MW.101
+    'grid-bin': () => { gridBinDialog(); },   // 0.13 MW.102
+    'scale-each': () => { scaleEachDialog(); },   // 0.13 MW.66
+    'scatter-copies': () => { scatterCopiesDialog(); },   // 0.13 MW.116
+    'wrap': () => { wrapDialog(); },   // 0.13 MW.105
+    'block-build': () => { blockBuildDialog(); },   // 0.13 MW.112
+    'woodjoint': () => { woodJointDialog(); },   // 0.13 MW.106
+    'punch': () => { punchDialog(); },   // 0.13 MW.107
+    'support-rib': () => { supportRibDialog(); },   // 0.13 MW.111
     'storeys': () => { closeMenus(); storeysDialog(); },
     'massing': () => { closeMenus(); tools.escape(); import('./massing-mc-ui.js').then((m) => m.openMassing({ root, t: ctx.t, model, sel: () => (host.path.length ? [] : host.sel.filter((s) => s.t === 'i').map((s) => s.id)), units: () => model.units, base, download, print, bimUrl: root.dataset.bimUrl || '', bimApp: root.dataset.bimApp || 'BimCraft', focusView })); },   // 0.10 BK.44
     'link-save-back': () => { ST.bimLink?.saveBack(); },   // 0.11 SU.1814: File › Export › Save back to BimCraft
@@ -75,7 +90,23 @@ export function mountActions(ctx) {
     ...Object.fromEntries(['flip-x', 'flip-y', 'flip-z', 'flipcopy-x', 'flipcopy-y', 'flipcopy-z'].map((k) => [k, (name) => { flip(name.slice(-1), name.startsWith('flipcopy')); }])),
     'delete': () => { eraseSelection(); },
     'select-all': () => { selectAll(); },
+    'restore-point-save': () => { closeMenus(); ST.restore.create(); },   // 0.13 ORS4.35
+    'restore-points': () => { closeMenus(); ST.restore.open(); },
+    'revert-saved': () => { closeMenus(); ST.restore.revert(); },
+    'repeat-last': () => { closeMenus(); ST.restore.repeat(); },
+    'select-same-look': () => { selectSameLook(); },   // 0.13 ORS4.34
+    'select-similar-solids': () => { selectSimilarSolids(); },   // 0.13 MW.110
+    'select-sharp-edges': () => { selectSharpEdges(); },
+    'my-objects': () => { closeMenus(); myObjects().open(); },   // 0.13 PO.3
     'axes-place': () => { closeMenus(); setTool('axes'); },
+    'contours': async () => {   // 0.13 MW.57: outlines of the selected objects at a typed spacing, as closed curves
+      closeMenus(); tools.escape();
+      const sel = host.sel.filter((s) => s.t === 'i');
+      if (!sel.length) { print(ctx.t('app.contours.none')); return; }
+      const { openContours } = await import('./contours-mc.js');
+      openContours({ root, t: ctx.t, model, path: host.path, sel, formatLength, parseLength, say: print, host: ST.wsHost,
+        done: (r) => { focusView(); if (r && r.groups?.length) { host.setSel(r.groups.map((id) => ({ t: 'i', id }))); } scheduleInfo(); view.invalidate(); } });
+    },
     'terrain-contours': () => { closeMenus(); terrainFromSelection(); },
     'terrain-grid': () => { closeMenus(); terrainGridDialog(); },
     'sculpt': () => { closeMenus(); setTool('sculpt'); },
@@ -180,6 +211,49 @@ export function mountActions(ctx) {
   function selectAll() {
     const def = ctxDef();
     host.setSel([...[...def.faces].filter(([, f]) => !f.hidden).map(([id]) => ({ t: 'f', id })), ...[...def.edges].filter(([, e]) => !e.soft && !e.hidden).map(([id]) => ({ t: 'e', id })), ...[...def.insts].filter(([, i]) => !i.hidden).map(([id]) => ({ t: 'i', id }))]);
+  }
+  // 0.13 ORS4.34: every face with the colour or material of the selected faces (nothing is painted), and every edge sharper than an angle
+  function selectSameLook() {
+    closeMenus();
+    const def = ctxDef(), faces = host.sel.filter((s) => s.t === 'f').map((s) => s.id);
+    if (!faces.length) { print(ctx.t('app.sel.look.none')); return; }
+    import('./select-look-mc.js').then(({ sameLookFaces }) => {
+      const ids = sameLookFaces(def, faces);
+      host.setSel(ids.map((id) => ({ t: 'f', id })));
+      print(ctx.t('app.sel.look.done', { n: ids.length }));
+    });
+  }
+  // 0.13 MW.110: Select similar solids… (similar-solids.js, similar-solids-dialog.js): the solids of the open group that share the shape of the
+  // selected ones, or fall in a size; the selection is set, nothing in the model changes (no undo step)
+  async function selectSimilarSolids() {
+    closeMenus(); tools.escape();
+    const sel = host.sel.slice();
+    const [{ openSimilarDialog }, S, PS, L] = await Promise.all([import('./similar-solids-dialog.js'), import('./similar-solids.js'), import('./print-solid.js'), solidsLib()]);
+    const def = () => model.context(host.path).def;
+    const item = (iid) => { const i = def().insts.get(iid); return { id: iid, key: S.scaleKey(i.def, i.m), tris: () => PS.placementTris(model, def(), iid) }; };
+    const cands = [];
+    for (const [iid, i] of def().insts) if (!i.hidden && L.isSolid(model, def(), iid)) cands.push(item(iid));
+    openSimilarDialog({ root, t: ctx.t, sel, units: model.units, formatLength, parseLength, unitScale, say: print, S, isSolid: (iid) => !!def().insts.get(iid) && L.isSolid(model, def(), iid),
+      candidates: () => cands, seedTris: (iid) => PS.placementTris(model, def(), iid),
+      apply: (ids, o) => {
+        host.setSel(ids.map((id) => ({ t: 'i', id })));
+        print(ctx.t(ids.length === 1 ? 'sim.done.one' : 'sim.done.many', { n: ids.length }) + (o.skipped ? ' ' + ctx.t(o.skipped === 1 ? 'sim.skip.one' : 'sim.skip.many', { n: o.skipped }) : ''));
+      },
+      done: () => { focusView(); } });
+  }
+  async function selectSharpEdges() {
+    closeMenus();
+    const def = ctxDef();
+    if (def.mesh) { print(ctx.t('app.sel.sharp.mesh')); return; }
+    const txt = await askText(ctx.t('app.sel.sharp.h'), ctx.t('app.sel.sharp.label'), String(ST.sharpAngle ?? 30));
+    if (txt === null || txt === undefined) return;
+    const deg = Number(String(txt).trim().replace(/[°]|deg(rees)?$/i, '').replace(',', '.'));
+    if (!Number.isFinite(deg) || deg < 0 || deg > 179) { print(ctx.t('app.sel.sharp.bad')); return; }
+    ST.sharpAngle = deg;
+    const { sharpEdges } = await import('./select-look-mc.js');
+    const es = sharpEdges(def, deg);
+    host.setSel(es.map((e) => ({ t: 'e', id: e.id })));
+    print(ctx.t(es.length ? 'app.sel.sharp.done' : 'app.sel.sharp.none', { n: es.length, deg }));
   }
   // ---- Hide, isolate, unhide all (0.4 M17): kept in the file; hidden things are not drawn, snapped to or picked ----
   function hideSelection() {

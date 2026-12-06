@@ -2,7 +2,7 @@
 title: Tomar un emplazamiento desde CivilCraft
 summary: Abra el archivo de dirección a emplazamiento que crea CivilCraft y añada los edificios y la parcela de alrededor como volúmenes y una línea de emplazamiento, solo los que marque.
 keywords: emplazamiento, civilcraft, dirección, parcela, edificios vecinos, volúmenes, contexto, ccsite, datos abiertos, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft puede buscar una dirección y guardar lo que las fuentes de datos abiertos saben a su alrededor: edificios vecinos, la parcela, y los contornos de inundación, zonificación y suelo. ModelCraft toma ese archivo como sugerencias. No se añade nada hasta que usted lo indique.

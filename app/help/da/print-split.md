@@ -2,7 +2,7 @@
 title: Del en stor model til print
 summary: Skær en model, der er for stor til din printer, i stykker, der passer på printbedet, med tapper, nøgler, svalehaler, dyvel- eller magnethuller og samlingens nummer på begge flader, og download alle stykker og et samlingsark i én zip-fil.
 keywords: 3D-print, del, skråt, skråt snit, vinklet snit, skævt, splitter, snit, for stor, printbedstørrelse, byggevolumen, stykker, dele, forbindere, tapper, nøgler, svalehale, dyvel, magnet, spillerum, tolerance, delnumre, samling, eksploderet visning, zip, stl, 3mf, licens, licence, USB-nøgle, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Når en model er større end din printers printbed, skærer **Del til print** den i stykker, der passer, tilføjer forbindere, så stykkerne flugter, når du sætter dem sammen, og graverer det samme nummer på begge flader af hver samling. Åbn {{ui:Eksportér}} › {{ui:Kontrollér til 3D-print (STL eller 3MF)…}}; dialogens linje **Printværktøjer** har {{ui:Del til print}}. Den åbnes som et kort over visningen.

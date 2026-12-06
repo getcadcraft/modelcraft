@@ -2,7 +2,7 @@
 title: A modell megtekintése a helyszínen Android-telefonnal (AR)
 summary: Tartsa fel az Android-telefont Chrome böngészővel, és lássa a modellt valós méretben a kamera képe fölött. Két pontra igazítja az épülethez, amelyeknél Ön áll, röntgenlencsével és gyors újraellenőrzéssel a következő látogatáskor. Nézésre való, kitűzésre nem.
 keywords: ar, kiterjesztett valóság, telefon, android, chrome, webxr, helyszín, kamera, valós méret, röntgen, igazítás, illesztés, újraellenőrzés, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 A {{ui:View on site (AR, phone)}} a {{ui:Views}} menüben a modellt valós méretében mutatja a telefon kamerája fölött. **Android-telefonon, Chrome böngészővel** működik, biztonságos (https) oldalon, ha a telefon támogatja az AR-t. iPhone-on vagy iPad-en, számítógépen, vagy olyan Android-alkalmazásban, amely csak weboldalt jelenít meg, a funkció közli, miért nem indítható; ilyenkor használja a 3D nézetet, vagy nyissa meg ezt az oldalt a telefonon Chrome böngészőben.

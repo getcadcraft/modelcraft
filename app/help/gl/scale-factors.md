@@ -2,7 +2,7 @@
 title: Escalar por factores e marxe de contracción
 summary: Escale unha selección por un factor para cada eixe arredor dun punto que escolla, ou faga un patrón máis grande segundo a porcentaxe que encolle unha peza fundida.
 keywords: escalar, non uniforme, factor, porcentaxe, estirar, contracción, encoller, patrón, fundición, marxe, redimensionar
-from: 37e1bbff
+from: fd75b435
 ---
 
 A ferramenta Escalar ({{key:S}}) escala por igual ou arrastra un agarradeiro para estirar unha ou dúas direccións. **{{ui:Escalar por factores…}}** (menú Ferramentas, ou o grupo Modificar) é a forma escrita: un número para cada un dos tres eixes.

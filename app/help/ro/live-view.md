@@ -2,7 +2,7 @@
 title: Vizualizare live
 summary: O fereastră lângă model care îl arată în aspectul în timp real, cu soare și umbre, și urmărește fiecare modificare pe care o faceți; îl străbateți pe jos și setați ora zilei și luna.
 keywords: partajare, panoramă, 360, tur, tur virtual, vizualizator independent, vizualizator offline, trimitere către client, video, video de plimbare, împrăștiere, iarbă, pajiște, pădure, roci, plante, copaci, mulțime, pictare plante, vizualizare live, timp real, randare în timp real, plimbare, plimbare pe jos, prima persoană, prezentare, client, al doilea ecran, a doua fereastră, monitor, ora zilei, soare, anotimp, lună, umbre, ocluzie ambientală, reflexii, lumină reflectată, iluminare globală, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Exportare}} › {{ui:Vizualizare live}} deschide un panou peste aplicație care arată modelul în aspectul în timp real: cerul și soarele, după locul și data modelului, umbrele soarelui, aspectele și materialele date fețelor, lămpile și lumina reflectată de pereți și pardoseli. Urmărește ce faceți: rotiți vederea și se rotește și el, modificați modelul și arată schimbarea puțin mai târziu. Nimic nu este încărcat.

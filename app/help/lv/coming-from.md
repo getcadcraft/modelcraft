@@ -2,7 +2,7 @@
 title: No citiem modelētājiem
 summary: Kā push/pull modelēšanas paradumi atbilst ModelCraft taustiņš pēc taustiņa un kādas atšķirības pārsteidz cilvēkus.
 keywords: pāreja, migrēt, pazīstams, atšķirības, push pull modelētājs, skp, īsinājumtaustiņi, paradumi, salīdzināt, mērījumu lodziņš, struktūras koks, objekta informācija
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ja esat modelējis SketchUp, ModelCraft jums šķitīs pazīstams: tā pati ideja par virsmām un stumt/vilkt, tie paši rīku burti, vērtību lodziņš, kurā rakstāt, neklikšķinot, secinājums pēc sarkanās, zaļās un zilās ass, grupas, komponentes, struktūras koks, {{ui:Objekta informācija}} un ainas. Šī lapa uzskaita, kas tieši pārnesas, un, vēl svarīgāk, kas nepārnesas.

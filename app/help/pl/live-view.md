@@ -2,7 +2,7 @@
 title: Widok na żywo
 summary: Okno obok modelu, które pokazuje go w wyglądzie czasu rzeczywistego, ze słońcem i cieniami, i podąża za każdą zmianą; przejdź przez model i ustaw porę dnia oraz miesiąc.
 keywords: udostępnianie, panorama, 360, wycieczka, wirtualna wycieczka, samodzielna przeglądarka, przeglądarka offline, wysyłanie do klienta, film, film z przejścia, rozsypywanie, trawa, łąka, las, skały, rośliny, drzewa, tłum, malowanie roślin, widok na żywo, czas rzeczywisty, render w czasie rzeczywistym, spacer, przejście, pierwsza osoba, prezentacja, klient, drugi ekran, drugie okno, monitor, pora dnia, słońce, pora roku, miesiąc, cienie, okluzja otoczenia, odbicia, odbite światło, globalne oświetlenie, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Eksport}} › {{ui:Widok na żywo}} otwiera panel nad aplikacją, który pokazuje model w wyglądzie czasu rzeczywistego: niebo i słońce z miejsca i daty modelu, cienie słońca, wygląd i materiały nadane ścianom, lampy oraz światło odbite od ścian i podłóg. Podąża za tym, co robisz: obracasz widok, a on też się obraca; zmieniasz model, a zmiana pojawia się chwilę później. Nic nie zostaje przesłane.

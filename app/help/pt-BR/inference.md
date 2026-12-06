@@ -2,7 +2,7 @@
 title: Inferência e encaixe
 summary: O que significam os marcadores coloridos, qual encaixe prevalece e como bloquear uma direção com as teclas de seta ou Shift.
 keywords: inferência, snap, encaixe, extremidade, ponto médio, centro da face, centro, na aresta, na face, eixo, eixo vermelho, eixo verde, eixo azul, paralelo, perpendicular, bloquear, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Enquanto uma ferramenta de desenho ou edição está em uso, o ModelCraft observa o que está sob o ponteiro e encaixa no item útil mais próximo. Um marcador mostra o que foi encontrado, e a dica no canto inferior esquerdo o nomeia.

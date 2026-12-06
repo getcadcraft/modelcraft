@@ -2,7 +2,7 @@
 title: Seguirme: barrer una cara a lo largo de un trayecto
 summary: Hacé caños, cables, pasamanos, molduras y anillos barriendo una cara a lo largo de bordes, arcos o una curva.
 keywords: seguirme, barrer, trayecto, caño, cable, tubo, pasamanos, moldura, canaleta, anillo, toroide, torno, extruir a lo largo
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Seguirme}} mueve una cara a lo largo de un trayecto y construye el sólido por donde pasa. La cara mantiene su forma y queda en escuadra con el trayecto, y en cada esquina del trayecto las piezas se unen en un inglete limpio.

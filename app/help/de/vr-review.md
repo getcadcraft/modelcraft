@@ -2,7 +2,7 @@
 title: Das Modell in einem VR-Headset prüfen
 summary: Gehen Sie in Originalgröße durch das Modell in einem VR-Headset: springen, drehen, messen, aufschneiden, Themen mit einem Bild setzen, es als Tischmodell betrachten und die anderen einer Live-Sitzung treffen.
 keywords: vr, virtuelle realität, headset, webxr, xr, immersiv, quest, oculus, vive, index, pico, durchgehen, rundgang, teleport, designprüfung, prüfung, messen, schnitt, schneiden, thema, themen, bcf, tischplatte, maßstabsmodell, präsenz, avatare, live, gemeinsam
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:In VR prüfen}} versetzt Sie mit einem VR-Headset in das Modell, in Originalgröße. Sie stehen dort, wo die Kamera der Ansicht steht, auf dem Boden darunter, und blicken in dieselbe Richtung. Es wird nichts hochgeladen: Das Headset zeigt, was der Browser auf diesem Computer (oder im eigenen Browser des Headsets) zeichnet.

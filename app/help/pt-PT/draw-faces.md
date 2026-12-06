@@ -2,7 +2,7 @@
 title: Desenhar faces com linhas, retângulos, círculos e arcos
 summary: Criar faces planas no chão ou sobre outras faces, dividi-las com linhas, e desenhar círculos e polígonos com o número de lados que quiser.
 keywords: desenhar, linha, retângulo, círculo, polígono, offset, recuo, moldura, contorno, arco, curva, spline, suave, cabo, percurso, abaulamento, raio, curva, face, planta, pegada, dividir, lados, segmentos, contorno, lápis
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Tudo no ModelCraft começa como uma **face** plana: uma superfície fechada por arestas. Pode desenhar uma face diretamente com {{ui:Rectangle}}, {{ui:Circle}} ou {{ui:Polygon}}, ou traçar o contorno de uma aresta de cada vez com {{ui:Line}}. As faces são o que o [Empurrar/puxar](topic:push-pull) transforma em sólidos.

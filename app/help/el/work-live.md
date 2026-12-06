@@ -2,7 +2,7 @@
 title: Μοντελοποίηση μαζί με το Live TeamWork
 summary: Τι αλλάζει στο ModelCraft όταν βρίσκεστε σε συνεδρία Live TeamWork από το CadCraft Studio: οι ομάδες και τα στοιχεία όλων σε ένα μοντέλο, ποιος μπορεί να αναδιαμορφώσει τι ταυτόχρονα, η δική σας αναίρεση, και η σύνδεση από πρόγραμμα περιήγησης στο ίδιο δίκτυο.
 keywords: live, live teamwork, studio live, μαζί, together, συνεργασία, collaborate, συνεδρία, session, κοινοποίηση live, share live, σύνδεση, join, ομάδα, group, στοιχείο, component, push pull, δείκτης, cursor, pointer, βλέπετε ο ένας τον άλλον, see each other, ονόματα, names, χρώμα, color, επιλογή, selection, αναίρεση, undo, οικοδεσπότης, host
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Τι θα μάθετε

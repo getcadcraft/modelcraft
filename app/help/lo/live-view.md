@@ -2,7 +2,7 @@
 title: ມຸມມອງສົດ
 summary: ໜ້າຕ່າງຂ້າງໂມເດວທີ່ສະແດງໂມເດວໃນແບບເຣຍທາມ, ມີດວງອາທິດ ແລະ ເງາ, ແລະ ຕິດຕາມທຸກການປ່ຽນແປງທີ່ທ່ານເຮັດ; ຍ່າງຜ່ານມັນ, ແລະ ຕັ້ງເວລາຂອງມື້ ແລະ ເດືອນ.
 keywords: ແບ່ງປັນ, panorama, 360, tour, virtual tour, standalone viewer, offline viewer, ສົ່ງໃຫ້ລູກຄ້າ, video, walkthrough video, scatter, scattering, ຫຍ້າ, ທົ່ງຫຍ້າ, ປ່າ, ຫີນ, ພືດ, ຕົ້ນໄມ້, ຝູງຄົນ, ທາສີພືດ, ມຸມມອງສົດ, real time, realtime, real-time render, walkthrough, walk, walk through, first person, presentation, client, second screen, second window, monitor, ເວລາຂອງມື້, ດວງອາທິດ, ລະດູ, ເດືອນ, ເງາ, ambient occlusion, reflections, bounce light, global illumination, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} ເປີດແຜງເທິງແອັບ ທີ່ສະແດງໂມເດວໃນແບບເຣຍທາມ: ທ້ອງຟ້າ ແລະ ດວງອາທິດຕາມສະຖານທີ່ ແລະ ວັນທີຂອງໂມເດວ, ເງາຂອງດວງອາທິດ, ລັກສະນະ ແລະ ວັດສະດຸທີ່ທ່ານໃຫ້ແກ່ໜ້າ, ໂຄມໄຟ, ແລະ ແສງທີ່ສະທ້ອນຈາກຝາ ແລະ ພື້ນ. ມັນຕິດຕາມສິ່ງທີ່ທ່ານເຮັດ: ເມື່ອທ່ານໝຸນມຸມມອງ ມັນກໍໝຸນຕາມ, ເມື່ອທ່ານປ່ຽນໂມເດວ ມັນສະແດງການປ່ຽນແປງໃນບໍ່ດົນ. ບໍ່ມີຫຍັງຖືກອັບໂຫຼດ.

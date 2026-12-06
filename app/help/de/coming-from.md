@@ -2,7 +2,7 @@
 title: Umstieg von anderen Modellierprogrammen
 summary: Wie die Gewohnheiten aus dem Push/Pull-Modellieren Taste für Taste zu ModelCraft passen und welche Unterschiede Menschen überraschen.
 keywords: Umstieg, wechseln, migrieren, vertraut, Unterschiede, Push-Pull-Modellierer, SKP, Tastenkürzel, Gewohnheiten, vergleichen, Messfeld, Gliederung, Objektinfo
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Wenn Sie in SketchUp modelliert haben, wird Ihnen ModelCraft vertraut vorkommen: dieselbe Idee von Flächen und Drücken/Ziehen, dieselben Werkzeugbuchstaben, ein Wertfeld, in das Sie tippen, ohne zu klicken, Ableitung mit roten, grünen und blauen Achsen, Gruppen, Komponenten, eine Gliederung, Objektinfo und Szenen. Diese Seite zeigt, was sich direkt übernehmen lässt und, wichtiger, was nicht.

@@ -2,7 +2,7 @@
 title: Siga-me: varrer uma face ao longo de um percurso
 summary: Fazer tubos, cabos, corrimãos, molduras e anéis varrendo uma face ao longo de arestas, arcos ou uma curva.
 keywords: siga-me, follow me, varrimento, varrer, percurso, tubo, cabo, corrimão, moldura, cornija, caleira, anel, toro, torno, extrudir ao longo de
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Follow me}} move uma face ao longo de um percurso e constrói o sólido por onde ela passa. A face mantém a sua forma e fica perpendicular ao percurso, e em cada canto do percurso as peças encontram-se numa meia-esquadria limpa.

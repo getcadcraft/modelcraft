@@ -2,7 +2,7 @@
 title: Dividere un modello grande per la stampa
 summary: Tagliare un modello troppo grande per la stampante in pezzi che entrano nel piano, con perni, chiavi, code di rondine, fori per spinotti o magneti e il numero del giunto su entrambe le facce, e scaricare ogni pezzo e un foglio di assemblaggio in un unico zip.
 keywords: stampa 3D, dividi, taglio obliquo, taglio inclinato, taglio angolato, obliquo, divisore, taglio, troppo grande, dimensioni del piano, volume di stampa, pezzi, parti, connettori, perni, chiavi, coda di rondine, spinotto, magnete, gioco, tolleranza, numeri dei pezzi, assieme, vista esplosa, zip, stl, 3mf, licenza, license, chiave USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Quando un modello è più grande del piano della stampante, **Dividi per la stampa** lo taglia in pezzi che entrano, aggiunge connettori perché i pezzi si allineino quando vengono uniti, e incide lo stesso numero su entrambe le facce di ogni giunto. Aprire {{ui:Esporta}} › {{ui:Verifica per la stampa 3D (STL o 3MF)…}}; la riga **Strumenti di stampa** della finestra contiene {{ui:Dividi per la stampa}}. Si apre come una scheda sopra la vista.

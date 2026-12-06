@@ -2,7 +2,7 @@
 title: Tegn billedet med et andet program
 summary: Vores egen path tracer tegner Render-billedet. Et andet program kan kun tegne det gennem et render-motor-add-on i CadCraft Studio. Hvad der overføres, og hvorfor nogle programmer aldrig tilbydes.
 keywords: render, motor, eksternt program, add-on-motor, studio, baggrund, kø, usd, gltf, tegnet af, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Billedet i {{ui:Render et billede…}} tegnes af **vores egne motorer**: Fast og Path tracer, i browseren og i CadCraft Studio. Et andet program kan kun tegne det, når et **render-motor-add-on** leverer det: se [Tilføj en render-motor med et add-on](topic:render-engine-addons). For at tage scenen med til et andet program og fortsætte arbejdet dér, brug [Åbn scenen i et andet program](topic:render-open-in) eller [Send scenen til en spilmotor](topic:render-unreal).

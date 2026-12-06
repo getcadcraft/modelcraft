@@ -2,7 +2,7 @@
 title: Cotar e redimensionar o que debuxou
 summary: Coloque cotas entre esquinas, en arcos e círculos, ou entre dúas aresas; escriba unha lonxitude nova para redimensionar o modelo. Volva escribir a lonxitude dunha aresta ou o ancho, o fondo e a altura dun grupo en Información da entidade.
 keywords: cota, cotas, redimensionar, cambiar tamaño, editar tamaño, lonxitude, ancho, fondo, altura, estirar, cota motora, anotar, medir, a posteriori, raio, diámetro, ángulo, angular, arco, círculo, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Os tamaños en ModelCraft non están fixos unha vez que algo está debuxado. Unha cota amosa unha lonxitude no modelo, e escribir unha lonxitude nova nela redimensiona o modelo para que coincida. Tamén pode volver escribir a lonxitude dunha aresta, ou o ancho, o fondo e a altura dun grupo, en {{ui:Información da entidade}}.

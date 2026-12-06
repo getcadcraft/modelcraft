@@ -2,7 +2,7 @@
 title: Ojapo caras con líneas, rectángulos, círculos y arcos
 summary: Ojapo caras planas en el suelo o en otras caras, dividilas con líneas, y ojapo círculos y polígonos con la cantidad de lados que quieras.
 keywords: dibujar, línea, rectángulo, círculo, polígono, desfase, inset, marco, borde, arco, curva, spline, suave, cable, trayecto, abultar, radio, curva, cara, planta, huella, dividir, lados, segmentos, contorno, lápiz
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Todo en ModelCraft empieza como una **cara** plana: superficie cerrada por bordes. Podés dibujar una cara directamente con {{ui:Rectángulo}}, {{ui:Círculo}} o {{ui:Polígono}}, o trazar un borde por vez con {{ui:Línea}}. Las caras son lo que [Empujar/tirar](topic:push-pull) convierte en sólidos.

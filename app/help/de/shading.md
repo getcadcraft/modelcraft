@@ -2,7 +2,7 @@
 title: Materialien mit Nodes erstellen
 summary: Erstellen Sie ein Material aus Texturen, Bildern und Rechenoperationen im Arbeitsbereich Shading, sehen Sie es während der Arbeit in der Ansicht und malen Sie Flächen damit an.
 keywords: shading, backen, Backen, Texturbacken, Umgebungsverdeckung, ao, Krümmung, Normalenbacken, High Poly, Low Poly, Lichtkarte, Decal, Decals, Aufkleber, Logo, Etikett, Texturmalerei, Textur malen, Material, Materialien, materialx, mtlx, openpbr, standard surface, Materialbibliothek, librarycraft, Texturset, pbr, Texturen importieren, zip, cc0, ziehen, Node, Nodes, Node-Editor, Shader, Textur, prozedural, Rauschen, Karo, Voronoi, Zellen, Wellen, Ziegel, Fliesen, Holz, Marmor, Verlauf, Schmutz, Kantenabnutzung, Farbrampe, Mischen, Bump, Normalenkarte, Rauheit, Metallizität, Deckkraft, Freistellung, Emission, Glühen, Verschiebung, Box-Mapping, Triplanar, uv, Bild, Bildtextur, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Ein Material, das im Arbeitsbereich **Shading** erstellt wird, gehört zur Datei. Es ist ein kleiner Graph: **Nodes**, die Texturen, Bilder und Zahlen erzeugen und mit dem **Material-Ausgang** verbunden sind. Dessen Eingänge bestimmen das Aussehen der Oberfläche – Grundfarbe, Rauheit, Metallizität, Normale, Deckkraft, Emission und den Rest des OpenPBR-Modells. Sie malen Flächen damit an wie mit jedem Bibliotheksmaterial, und jede Änderung ist sofort in der Ansicht zu sehen.

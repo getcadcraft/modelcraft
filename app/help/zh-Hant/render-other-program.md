@@ -2,7 +2,7 @@
 title: 以其他程式繪製圖片
 summary: 我們自己的路徑追蹤器會繪製「算圖」圖片；其他程式只能透過 CadCraft Studio 中的算圖引擎外掛來繪製。說明會攜帶哪些內容，以及為何某些程式永遠不會提供。
 keywords: 算圖, 引擎, 外部程式, 外掛引擎, studio, 背景, 佇列, usd, gltf, 繪製, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 {{ui:Render a picture…}} 中的圖片由**我們自己的引擎**繪製：快速與路徑追蹤器，可在瀏覽器與 CadCraft Studio 中使用。只有當**算圖引擎外掛**提供時，其他程式才能繪製圖片：請參閱[以外掛新增算圖引擎](topic:render-engine-addons)。若要將場景帶到其他程式並在那裡繼續工作，請使用[在其他程式中開啟場景](topic:render-open-in)或[將場景傳送至遊戲引擎](topic:render-unreal)。

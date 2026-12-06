@@ -103,12 +103,16 @@ import { mountFileSave } from './file-save-ui.js';
 import { mountTree } from './tree-ui.js';
 import { mountScenes } from './scenes-ui.js';
 import { mountViewMenu } from './view-menu-ui.js';
+import { mountSpeedMeter } from './speed-meter-ui.js';   // 0.13 MW.117
 import { mountActions } from './actions-ui.js';
 import { mountContextMenu } from './context-menu-ui.js';
 import { mountPointer } from './pointer-ui.js';
+import { createSelFilter, mountSelFilter } from './selection-filter.js';   // 0.13 MW.10: the selection filter (shared with PartCraft)
 import { mountCursor } from './cursor-mc.js';
+import { qualityControls, cleanChoice } from './acis/ui.js';   // MW.88: how finely curved faces of other programs' solids are drawn
 import { installTouchCrosshair } from './touch-crosshair-ui.js';
 import { mountPaintLights } from './paint-lights-ui.js';
+import { mountRestore } from './restore-mc.js';   // 0.13 ORS4.35: restore points, revert to saved, repeat last command
 const { t } = i18n;
 /** The display unit in words, lower case ("feet and inches", "millimeters"). */
 const unitWords = (u) => t('app.unit.' + String(u).replace('-', '_'));
@@ -127,7 +131,7 @@ if (root) init(root);
 
 function init(root) {
   // PERF.71 round two (perf-finish-11 code): the closure's mutable state in one object (tools/perf/main-state.mjs); was one `let` each
-  const ST = { fileName: undefined, shell: undefined, selKey: undefined, printSrc: undefined, printAnchors: undefined, printRep: undefined, printChoice: undefined, printAt: undefined, sayState: undefined, renderSettings: undefined, modelFormat: undefined, modelSite: undefined, bimLink: undefined, bimLinksRaw: undefined, modelInfo: undefined, scatterSets: undefined, presentation: undefined, hideRest: undefined, showHidden: undefined, sceneIndex: undefined, timeline: undefined, videoSettings: undefined, xrmc: undefined, playing: undefined, wsId: undefined, wsHost: undefined, sc: undefined, warmJob: undefined, layouts: undefined, selLight: undefined, lightsSeen: undefined, camDrag: undefined, ctxPress: undefined, pinch: undefined, tap: undefined, penBack: undefined, padUntil: undefined, padPivot: undefined, devPivot: undefined, ctxMenu: undefined, solidsMod: undefined, clip: undefined, faceModeBefore: undefined, modeByPointer: undefined, anim: undefined, recording: undefined, infoTimer: undefined, scenesSeen: undefined, treeFilter: undefined, treeDrag: undefined, treeClickEat: undefined, tagsDrawn: undefined, saveTarget: undefined, usedRecord: undefined, jobPool: undefined, usdOpenNote: undefined, surfaces: undefined, surfacesLoading: undefined, nodesEd: undefined, nodesLoading: undefined, liveView: undefined, printReady: undefined, printTools: undefined, beginner: undefined, guideOn: undefined, guideAt: undefined, guideVer: undefined, siteCtx: undefined, dragDepth: undefined, leaving: undefined, seenVersion: undefined, copyPending: undefined };
+  const ST = { fileName: undefined, shell: undefined, selKey: undefined, printSrc: undefined, printAnchors: undefined, printRep: undefined, printChoice: undefined, printAt: undefined, sayState: undefined, renderSettings: undefined, modelFormat: undefined, modelSite: undefined, bimLink: undefined, bimLinksRaw: undefined, modelInfo: undefined, scatterSets: undefined, presentation: undefined, floorGrid: undefined, hideAxes: undefined, sharpAngle: undefined, refpics: undefined, photoMatch: undefined, photoMatchLoading: undefined, refpicsLoading: undefined, spin: undefined, hideRest: undefined, showHidden: undefined, sceneIndex: undefined, timeline: undefined, videoSettings: undefined, xrmc: undefined, playing: undefined, wsId: undefined, wsHost: undefined, sc: undefined, warmJob: undefined, layouts: undefined, selLight: undefined, lightsSeen: undefined, camDrag: undefined, ctxPress: undefined, pinch: undefined, tap: undefined, penBack: undefined, padUntil: undefined, padPivot: undefined, devPivot: undefined, ctxMenu: undefined, solidsMod: undefined, clip: undefined, faceModeBefore: undefined, modeByPointer: undefined, anim: undefined, recording: undefined, infoTimer: undefined, scenesSeen: undefined, treeFilter: undefined, treeDrag: undefined, treeClickEat: undefined, tagsDrawn: undefined, saveTarget: undefined, usedRecord: undefined, jobPool: undefined, usdOpenNote: undefined, surfaces: undefined, surfacesLoading: undefined, nodesEd: undefined, nodesLoading: undefined, liveView: undefined, printReady: undefined, printTools: undefined, beginner: undefined, guideOn: undefined, guideAt: undefined, guideVer: undefined, siteCtx: undefined, dragDepth: undefined, leaving: undefined, seenVersion: undefined, copyPending: undefined };
   const $ = (s) => root.querySelector(s);
   const ui = {
     gl: $('[data-gl]'), over: $('[data-over]'), stage: $('[data-stage]'), hint: $('[data-hint]'), drop: $('[data-drop]'),
@@ -258,7 +262,7 @@ function init(root) {
   let view;
   try { view = new View3D(ui.gl, ui.over, {
     model, cam,
-    ui: () => ({ path: host.path, sel: host.sel, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden }),
+    ui: () => ({ path: host.path, sel: host.sel, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden, floorGrid: ST.floorGrid, hideAxes: ST.hideAxes }),
   }); } catch (e) {
     // 2026-11-29 (DOME.36, FX.536 for BimCraft): a browser with WebGL turned off or blocked made three.js throw its own raw line and left a dead page. Say what it means,
     // in the stage and on the status line, with the link to the help topic that explains it; any other error is thrown as before.
@@ -285,10 +289,25 @@ function init(root) {
   const viewCube = mountViewCube(ui.stage, { ...cubeOpts, i18n: { t: i18n.t, has: i18n.has } });
   const axisIcon = mountAxisIcon(ui.stage, { getView: cubeOpts.getView, i18n: { t: i18n.t, has: i18n.has } });
   { const draw0 = view.draw.bind(view); view.draw = () => { draw0(); viewCube.update(); axisIcon.update(); }; }
+  // 0.13 MW.10: the selection filter: faces, edges, vertices, objects. The Select tool picks (hover, click, box) only what it allows;
+  // host.selAllow() is the set of pick kinds ('f' 'e' 'v' 'i') or null while the filter is off.
+  const selFilter = createSelFilter(['faces', 'edges', 'vertices', 'objects']);
+  const SF_LETTER = { faces: 'f', edges: 'e', vertices: 'v', objects: 'i' };
+  host.selAllow = () => (selFilter.isOn() ? new Set(selFilter.active.map((k) => SF_LETTER[k])) : null);
+  mountSelFilter({
+    f: selFilter, root: ui.stage, t,
+    defs: [['faces', 'square'], ['edges', 'slash-lg'], ['vertices', 'record-circle'], ['objects', 'box']].map(([id, icon]) => ({ id, icon, label: () => t('selfilter.kind.' + id) })),
+    canUseKey: () => !ST.presentation,
+    onChange: (f) => {
+      host.overlay(null);
+      // a selection of a kind the filter now leaves out stays (it was picked before); new picks follow the filter
+      print(f.isOn() ? t('selfilter.status_on', { kinds: f.active.map((k) => t('selfilter.kind.' + k)).join(', ') }) + (tools.name === 'select' ? '' : ' ' + t('selfilter.status_tool')) : t('selfilter.status_off'));
+    },
+  });
   // 0.9 RH.1: four views at once (Top, Perspective, Front, Right); the Rhino layout turns it on, Camera › Four views does too
   const viewports = createViewports({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: () => model.bbox(), t: i18n.t,
     onCamera: () => { root.querySelector('[data-persp]')?.setAttribute('aria-checked', String(cam.persp)); view.invalidate(); } });
-  window.modelcraft = { viewports, docData: () => docData, file: () => JSON.parse(modelText()), model, cam, tools, view, host, ui, viewCube, axisIcon, cubeView: cubeOpts.getView, presenting: () => ST.presentation,
+  window.modelcraft = { selFilter, viewports, docData: () => docData, file: () => JSON.parse(modelText()), model, cam, tools, view, host, ui, viewCube, axisIcon, cubeView: cubeOpts.getView, presenting: () => ST.presentation,
     afterHistory, print, get timeline() { return ST.timeline; }, get xrmc() { return ST.xrmc; },
     setWorkspace, get workspace() { return ST.wsId; },   // 0.7: workspaces (tests, the console)
     get fileName() { return ST.fileName; }, get sceneIndex() { return ST.sceneIndex; }, goScene: (i) => goScene(i),
@@ -323,7 +342,7 @@ function init(root) {
     render: async () => { const { mcScene } = await import('./render-mc.js'); return { scene: (s) => mcScene(model, cam, view.style, s), viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft' }; } });
 
   // ---- settings (Settings › ModelCraft; per viewer conveniences only) ----
-  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSpeed: 1, panSpeed: 1 };
+  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false };
   const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
   const settings = (() => {
@@ -342,6 +361,8 @@ function init(root) {
       if (v.orbitAt === 'cursor' || v.orbitAt === 'centre') out.orbitAt = v.orbitAt;
       if (SPEED(v.orbitSpeed)) out.orbitSpeed = v.orbitSpeed;
       if (SPEED(v.panSpeed)) out.panSpeed = v.panSpeed;
+      if (typeof v.speedMeter === 'boolean') out.speedMeter = v.speedMeter;   // 0.13 MW.117: View › Speed meter, kept on this computer
+      if (v.acisQuality) out.acisQuality = cleanChoice(v.acisQuality);   // MW.88: Coarse / Normal / Fine / Custom, kept here, never in the DWG
     } catch { /* private window: defaults */ }
     return out;
   })();
@@ -390,8 +411,11 @@ function init(root) {
         ? t('app.keys.hint.blender')
         : t('app.keys.hint.sketchup');
     }
+    acisCtl?.set(settings.acisQuality);
+    speedMeterCtl?.set(settings.speedMeter);
     keyTexts();
   }
+  let acisCtl = null, speedMeterCtl = null;
   function setSetting(k, v, say) {
     settings[k] = v;
     persist();
@@ -399,6 +423,12 @@ function init(root) {
     if (say) print(say);
   }
   if (settingsDlg) {
+    // MW.88: the curved-faces choice sits under the controls fieldset (an own control, built by lib/acis/ui.js)
+    acisCtl = qualityControls({ value: settings.acisQuality, idPrefix: 'mcAcisQ', onChange: (c) => setSetting('acisQuality', c) });
+    const fs = document.createElement('fieldset');
+    fs.className = 'shell-set'; fs.dataset.secGroup = 'keys'; fs.dataset.mcAcisQuality = '';
+    fs.append(acisCtl.el);
+    (settingsDlg.querySelector('fieldset[data-mc-settings]') || settingsDlg.lastElementChild)?.after(fs);
     settingsDlg.addEventListener('change', (e) => {
       const t = e.target;
       if (t.name === 'mcKeys') setKeys(t.value);
@@ -594,8 +624,8 @@ function init(root) {
 
 
 
-  const { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, text3dDialog } = mountInfo({
-    ui, model, cam, host, view, tools, print, setTool, syncTool, curveObjectFrom, groupModCtx, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, meshInfo, convertToMesh, divideAsk, explodeSel, syncSectionMenu, closeMenus, scheduleInfo, tagSelection, focusView, root, setInfoTitle,
+  const { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, text3dDialog } = mountInfo({
+    ui, model, cam, host, view, tools, print, setTool, syncTool, curveObjectFrom, groupModCtx, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, meshInfo, convertToMesh, divideAsk, explodeSel, syncSectionMenu, closeMenus, scheduleInfo, tagSelection, focusView, root, setInfoTitle, download,
     get wsId() { return ST.wsId; },
     get wsHost() { return ST.wsHost; },
     get modelFormat() { return ST.modelFormat; },
@@ -605,7 +635,7 @@ function init(root) {
     get colorLabel() { return colorLabel; },
   });
   const { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection } = mountActions({
-    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
+    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
     get newModel() { return newModel; },
     get fileHost() { return fileHost; },
     get OPEN_TYPES() { return OPEN_TYPES; },
@@ -750,23 +780,39 @@ function init(root) {
     get stepScene() { return stepScene; },
     get t() { return t; },
   });
+  // 0.13 MW.117: Speed meter (speed-meter-ui.js): off to start, the choice kept in the settings store on this computer
+  speedMeterCtl = mountSpeedMeter({ view, stage: ui.stage, t: (k, v) => t(k, v), print, button: $('[data-speed-meter]'), on: settings.speedMeter, onChange: (on) => { settings.speedMeter = on; persist(); } });
   function syncSectionMenu() { secPlanesBtn.setAttribute('aria-checked', String(model.sectionView.planes)); secCutsBtn.setAttribute('aria-checked', String(model.sectionView.cuts)); }
   function closeMenus() { for (const d of root.querySelectorAll('details.mc-menu[open]')) d.open = false; }
 
 
-  const { stopPlay, stepScene, goScene, openVideo, updateScene, lockScene, renameScene, deleteScene } = mountScenes({
+  const { stopPlay, stepScene, goScene, openVideo, updateScene, lockScene, renameScene, deleteScene, duplicateScene } = mountScenes({
     ST, $, ui, model, cam, host, view, tools, print, askText, perspBtn, setPresentation, syncSectionMenu, closeMenus, styleToUi, renderScenes, scheduleInfo, download, base, root,
+    loadPhotoMatch,
     get t() { return t; },
   });
+  // 0.13 MW.23: Match photo (photo-match-mc.js), loaded on first use or when a photo scene is chosen
+  ST.photoMatch = null; ST.photoMatchLoading = null;
+  function loadPhotoMatch() {
+    ST.photoMatchLoading ??= import('./photo-match-mc.js').then(({ mountPhotoMatch }) => {
+      ST.photoMatch = mountPhotoMatch({ root, ST, model, cam, view, ui, viewports, t, print, closeMenus, renderScenes });
+      window.modelcraft.photoMatch = ST.photoMatch;
+      return ST.photoMatch;
+    });
+    return ST.photoMatchLoading;
+  }
+  root.querySelector('[data-match-photo]')?.addEventListener('click', () => { closeMenus(); loadPhotoMatch().then((pm) => pm.start()); });
   function renderScenes() {
     ui.scenes.replaceChildren();
     model.scenes.forEach((s, i) => {
       const li = el('li', { className: i === ST.sceneIndex ? 'is-cur' : '' },
         el('button', { type: 'button', className: 'mc-scene-go', title: t('app.scene.go.title'), onclick: () => goScene(i) }, s.name),
         el('span', { className: 'mc-scene-acts' },
+          s.photo ? el('button', { type: 'button', className: 'mc-icon', 'data-scene-editmatch': '', title: t('app.pm.edit.title'), 'aria-label': t('app.pm.edit.aria', { name: s.name }), onclick: () => loadPhotoMatch().then((pm) => pm.edit(i)) }, el('i', { className: 'bi bi-crosshair', 'aria-hidden': 'true' })) : null,
           el('button', { type: 'button', className: 'mc-icon', title: t('app.scene.update.title', { name: s.name }), 'aria-label': t('app.scene.update.aria', { name: s.name }), onclick: () => updateScene(i) }, el('i', { className: 'bi bi-arrow-repeat', 'aria-hidden': 'true' })),
           el('button', { type: 'button', className: 'mc-icon', 'data-scene-lock': '', 'aria-pressed': String(!!s.lock), title: t(s.lock ? 'app.scene.unlock.title' : 'app.scene.lock.title'), 'aria-label': t('app.scene.lock.aria', { name: s.name }), onclick: () => lockScene(i, !s.lock) }, el('i', { className: s.lock ? 'bi bi-lock-fill' : 'bi bi-unlock', 'aria-hidden': 'true' })),
           el('button', { type: 'button', className: 'mc-icon', title: t('app.scene.rename'), 'aria-label': t('app.scene.rename.aria', { name: s.name }), onclick: () => renameScene(i) }, el('i', { className: 'bi bi-pencil', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', className: 'mc-icon', 'data-scene-duplicate': '', title: t('app.scene.duplicate'), 'aria-label': t('app.scene.duplicate.aria', { name: s.name }), onclick: () => duplicateScene(i) }, el('i', { className: 'bi bi-copy', 'aria-hidden': 'true' })),
           el('button', { type: 'button', className: 'mc-icon', title: t('app.scene.delete'), 'aria-label': t('app.scene.delete.aria', { name: s.name }), onclick: () => deleteScene(i) }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }))));
       ui.scenes.append(li);
     });
@@ -782,7 +828,8 @@ function init(root) {
     get unitWords() { return unitWords; },
   });
   // the panels wait while a tool previews (a drag): they show the model once it is put down, not on every frame
-  function scheduleInfo() { if (!ST.infoTimer) ST.infoTimer = requestAnimationFrame(() => { ST.infoTimer = 0; if (model.previewing) return; renderToolbar(); renderInfo(); renderTree(); renderComps(); renderTags(); renderScenesIfChanged(); renderLights(); ST.layouts?.refresh(); fireSel(); }); }
+  function scheduleInfo() { if (!ST.infoTimer) ST.infoTimer = requestAnimationFrame(() => { ST.infoTimer = 0; if (model.previewing && !ST.wsHost?.inflate) return;   // 0.13 MW.84: Inflate is open: its panel draws while its preview runs
+     renderToolbar(); renderInfo(); renderTree(); renderComps(); renderTags(); renderScenesIfChanged(); renderLights(); ST.layouts?.refresh(); fireSel(); }); }
 
 
 
@@ -824,6 +871,19 @@ function init(root) {
   root.querySelector('[data-nurbs-open]')?.addEventListener('click', () => openSurfaces());
   window.modelcraft.openSurfaces = openSurfaces;   // 0.9 DC.54: SuperCad Studio's Surfaces panel sends its patch set into this session (surfaces.session.importDoc: one undo step there)
   { const nd = docData.forAddon('nurbs'); nd.onOpen(() => { if (!ST.surfaces && nd.data('doc')) openSurfaces(); }); }
+  // ---- 0.13 ORS4.40: reference pictures on a plane (refpic-mc.js over lib/refpic). Loaded on first use, or at once when an opened file carries pictures (addons.refpics). ----
+  ST.refpics = null; ST.refpicsLoading = null;
+  function openRefPics() {
+    ST.refpicsLoading ??= import('./refpic-mc.js').then(({ mountRefPics }) => {
+      ST.refpics = mountRefPics({ box: root.querySelector('[data-refpic]'), model, host, view, cam, tools, docData, t, print, askText });
+      window.modelcraft.refpics = ST.refpics;
+      return ST.refpics;
+    });
+    return ST.refpicsLoading;
+  }
+  root.querySelector('[data-refpic-open]')?.addEventListener('click', () => openRefPics());
+  root.querySelector('[data-refpic-menu]')?.addEventListener('click', () => { closeMenus(); openRefPics().then(() => { const s = root.querySelector('[data-refpic-sec]'); try { window.ccAutoFocus?.get('auto-modelcraft-right')?.reveal('refpic', true); } catch { /* folding is a convenience */ } s?.scrollIntoView({ block: 'nearest' }); }); });
+  { const rd = docData.forAddon('refpics'); rd.onOpen(() => { if (!ST.refpics && rd.data('list')) openRefPics(); }); }
   // ---- 0.8 DC.54 (round 3, nodes_PART_3): the node editor — wire numbers into points, curves and surfaces; every node is also a line of script.
   // The shared window (assets/js/app-nodes.js) over cc-nodes (nodes/), ModelCraft's adapter nodes-mc.js. Loaded on first use, or at once when an
   // opened file carries a graph (addons.nodes). ----
@@ -885,6 +945,7 @@ function init(root) {
     get tagsDrawn() { return ST.tagsDrawn; }, set tagsDrawn(v) { ST.tagsDrawn = v; },
     get skipped() { return skipped; },
     get t() { return t; },
+    get acisQuality() { return settings.acisQuality; }, setAcisQuality: (c) => setSetting('acisQuality', cleanChoice(c)),   // MW.88
   });
   // ---- 0.8 DC.117 (session `cabinetcraft_hosts`): the model host add-ons reach through api.model (assets/js/addons.js, API 1.4): read the model, put display bodies in it (one undo
   // step, a tagged group of real faces: addon-bodies-mc.js), and the room the selected floor face makes (furnish-mc.js roomOfFace / openingsNear, as Furnish a room uses them).
@@ -991,7 +1052,27 @@ function init(root) {
       setFormat: (v) => { if (JSON.stringify(v) === JSON.stringify(ST.modelFormat)) return; ST.modelFormat = v; applyFormat(); model.dirty = true; },   // outside undo, like info
       setInfo: (v) => { if (JSON.stringify(v) === JSON.stringify(ST.modelInfo)) return; ST.modelInfo = v; model.dirty = true; },   // outside undo, like images
       fileName: () => ST.fileName, fileText: modelText, renderSettings: () => ST.renderSettings, materials: () => fileMaterials.mats.size,
-      openRender: () => root.querySelector('[data-export="render"]')?.click(), focusView });
+      openRender: () => root.querySelector('[data-export="render"]')?.click(), focusView,
+      // MW.80 Size tab: the file's parts but the definitions (measured one by one), Where used, Purge unused
+      fileHead: () => modelData({ noDefs: true }),
+      selectDef: (defId) => {
+        let total = 0; const here = [];
+        const cur = model.context(host.path)?.def;
+        for (const d of model.defs.values()) for (const [iid, i] of d.insts) if (i.def === defId) { total++; if (d === cur) here.push({ t: 'i', id: iid }); }
+        if (!here.length && total) {   // all placed elsewhere: look at the top level
+          host.path = [];
+          for (const [iid, i] of model.root.insts) if (i.def === defId) here.push({ t: 'i', id: iid });
+        }
+        host.setSel(here);
+        return { total, selected: here.length };
+      },
+      purgeUnused: () => {
+        const before = model.defs.size;
+        model.change(t('mi.size.undo.purge'), (m) => { m.purge(); });
+        const n = before - model.defs.size;
+        if (n) { host.setSel([]); view.invalidate(); afterHistory?.(); }
+        return n;
+      } });
   }
   /** Preferences = the Settings dialog on ModelCraft's tab (app-wide settings live there; nothing kept twice). */
   function openPreferences() {
@@ -1050,6 +1131,10 @@ function init(root) {
   // 0.10 PERF.24: the first copy is the whole text (written in the worker pool, PERF.38), then only what each edit changed (autosave-journal.js)
   const journal = modelJournal({ model, baseText: baseTextChecked, head: () => modelData({ raw: true, noDefs: true }), meta: () => ({ name: base() + '.modelcraft' }) });
   const adoc = autosave.doc({ id: 'open', name: base(), journal });
+  // 0.13 ORS4.35: restore points, Revert to saved, Repeat the last command; the file is "as saved" whenever the document is made clean (save, open, new)
+  ST.restore = mountRestore({ root, model, docData, t, print, askText, ST, afterHistory });
+  window.modelcraft.restore = ST.restore; window.modelcraft.renderFrameShown = () => ST.renderFrameShown;   // tests read these
+  { const clean0 = adoc.clean.bind(adoc); adoc.clean = (...a) => { const r = clean0(...a); ST.restore.noteSaved(); return r; }; }
   ST.seenVersion = model.version; ST.copyPending = false;
   setInterval(() => {
     if (model.version === ST.seenVersion) return;

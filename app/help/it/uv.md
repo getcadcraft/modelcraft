@@ -2,7 +2,7 @@
 title: Disporre le UV di una mesh
 summary: Contrassegnare le cuciture, srotolare, proiettare e impacchettare le coordinate di texture di una mesh nell'area di lavoro UV, e verificarle con una scacchiera e i colori dello stiramento.
 keywords: uv, uvs, srotolare, srotolamento, cucitura, cuciture, texture, coordinate di texture, atlante, impacchettare, impacchettamento, isola, isole, scacchiera, stiramento, distorsione, proiezione cubica, proiezione cilindrica, proiezione sferica, conforme, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Una texture è un'immagine piatta, una mesh non lo è. Le sue **UV** indicano dove si trova ogni vertice di ogni faccia sull'immagine. L'area di lavoro UV le crea: si taglia la mesh lungo le **cuciture**, si distendono i pezzi sul piano (**srotolare**) e li si adatta nel quadrato (**impacchettare**).

@@ -2,7 +2,7 @@
 title: Vendos UV-të e një rrjete
 summary: Shëno qepjet, shpalos, projekto dhe mblidh koordinatat e teksturës së një rrjete në punëtorinë UV, dhe kontrollo me një shabllon kuadratesh dhe ngjyrat e shtrirjes.
 keywords: uv, uv-të, shpalos, shpalosje, qepje, teksturë, koordinata teksture, atlas, mblidh, mbledhje, ishull, ishuj, kuadrate, shtrirje, shtrembërim, projeksion kutie, projeksion cilindri, projeksion sfere, konformale, bazuar në kënd, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Një teksturë është një foto e sheshtë; një rrjetë nuk është e sheshtë. **UV-të** e saj tregojnë ku ndodhet secili cep i secilës sipërfaqe mbi foto. Punëtoria UV i krijon: e pret rrjetën përgjatë **qepjeve**, shtrin copat e sheshtë (**shpalos**), dhe i vendos brenda katrorit (**mblidh**).

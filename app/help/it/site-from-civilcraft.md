@@ -2,7 +2,7 @@
 title: Importare un sito da CivilCraft
 summary: Aprire il file da indirizzo a sito che CivilCraft crea e aggiungere intorno ad esso gli edifici e il lotto come masse e una linea di sito, solo quelli spuntati.
 keywords: sito, civilcraft, indirizzo, lotto, edifici confinanti, masse, contesto, ccsite, dati aperti, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft può cercare un indirizzo e salvare ciò che le fonti di dati aperti conoscono intorno ad esso: edifici confinanti, il lotto, e i contorni di zone allagabili, zonizzazione e terreni. ModelCraft usa quel file come suggerimenti. Non si aggiunge nulla finché non lo si dice.

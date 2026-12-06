@@ -2,7 +2,7 @@
 title: Perėjimas iš kitų modeliavimo programų
 summary: Kaip stumti/traukti modeliavimo įpročiai atitinka ModelCraft, klavišas po klavišo, ir skirtumai, kurie apgauna žmones.
 keywords: perjungimas, migracija, pažįstama, skirtumai, stumti traukti modeliuotojas, skp, spartieji klavišai, įpročiai, palyginti, matavimų langelis, Outliner, objekto informacija
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Jei modeliavote SketchUp, ModelCraft jums bus pažįstama: ta pati paviršių ir stumti/traukti idėja, tie patys įrankių raidžių klavišai, vertės langelis, į kurį įvedate nespustelėję, įtraukimas pagal raudoną, žalią ir mėlyną ašis, grupės, komponentai, Outliner, objekto informacija ir scenos. Šiame puslapyje išvardyta, kas tiesiogiai atitinka, ir, dar svarbiau, kas neatitinka.

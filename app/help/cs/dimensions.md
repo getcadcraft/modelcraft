@@ -2,7 +2,7 @@
 title: Kótování a změna velikosti nakresleného
 summary: Umísťujte kóty mezi rohy, na oblouky a kružnice nebo mezi dvě hrany; zadejte novou délku a změníte velikost modelu. Délku hrany nebo šířku, hloubku a výšku skupiny přepište v Informacích o prvku.
 keywords: kóta, kóty, změna velikosti, změnit velikost, upravit velikost, délka, šířka, hloubka, výška, natažení, řídicí kóta, anotace, měření, dodatečně, poloměr, průměr, úhel, úhlová, oblouk, kružnice, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Velikosti v ModelCraftu nejsou po nakreslení pevné. Kóta ukazuje délku na modelu a když do ní napíšete novou délku, model se podle ní přizpůsobí. Délku hrany nebo šířku, hloubku a výšku skupiny můžete přepsat také v {{ui:Entity info}}.

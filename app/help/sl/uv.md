@@ -2,7 +2,7 @@
 title: Razporeditev UV koordinat mreže
 summary: Označite šive, razvijte, projicirajte in zapakirajte teksturne koordinate mreže v delovnem okolju UV ter jih preverite s šahovnico in barvami raztezanja.
 keywords: uv, uvs, razvij, razvijanje, šiv, šivi, tekstura, teksturne koordinate, atlas, pakiranje, zapakiraj, otok, otoki, šahovnica, raztezanje, popačenje, projekcija kvadra, projekcija valja, projekcija krogle, konformno, na podlagi kotov, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstura je ravna slika; mreža ni ravna. Njene **UV** povedo, kje na sliki je vsak vogal vsake ploskve. Delovno okolje UV jih naredi: mrežo prerežete vzdolž **šivov**, položite kose naravnost (**razvij**) in jih vklopite v kvadrat (**zapakiraj**).

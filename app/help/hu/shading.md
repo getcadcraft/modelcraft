@@ -2,7 +2,7 @@
 title: Anyagok készítése csomópontokkal
 summary: Építsen anyagot textúrákból, képekből és matematikából az Árnyalás munkaterületen, nézze meg a nézetben menet közben, és fesse vele a lapokat.
 keywords: árnyalás, kisütés, textúra kisütése, környezeti takarás, ao, görbület, normál kisütés, nagy poligonszámú, kis poligonszámú, fénytérkép, matrica, matricák, matrica, embléma, címke, textúrafestés, textúra festése, ecset, anyag, anyagok, materialx, mtlx, openpbr, standard surface, anyagkönyvtár, librarycraft, textúrakészlet, pbr, textúrák importálása, zip, cc0, húzás, csomópont, csomópontok, csomóponteditor, árnyaló, textúra, procedurális, zaj, sakktábla, voronoi, cellák, hullámok, téglák, csempék, fa, márvány, átmenet, szennyeződés, élkopás, színátmenet, keverés, dudorítás, normáltérkép, érdesség, fémesség, átlátszatlanság, kivágás, kibocsátás, izzás, elmozdulás, dobozos leképezés, háromsíkú, uv, kép, képtextúra
-from: d7368b21
+from: c69928b3
 ---
 
 Az **Árnyalás** munkaterületen készített anyag a fájlhoz tartozik. Ez egy kis gráf: **csomópontok**, amelyek textúrákat, képeket és számokat állítanak elő, és ezek az **Anyagkimenetbe** kapcsolódnak, amelynek bemenetei a felület megjelenését határozzák meg — alapszín, érdesség, fémesség, normál, átlátszatlanság, kibocsátás és az OpenPBR modell többi része. Bármelyik könyvtári anyaghoz hasonlóan festhet vele lapokat, és minden változás azonnal megjelenik a nézetben.

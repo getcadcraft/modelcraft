@@ -2,7 +2,7 @@
 title: Živi pregled
 summary: Prozor pored modela koji ga prikazuje u izgledu u stvarnom vremenu, sa suncem i sjenama, i prati svaku tvoju promjenu; prošetaj kroz njega i postavi doba dana i mjesec.
 keywords: dijeljenje, panorama, 360, obilazak, virtualni obilazak, samostalni prikazivač, prikazivač van mreže, slanje klijentu, video, video obilaska, raspršivanje, trava, livada, šuma, stijene, biljke, drveće, gužva, sadi biljke, živi pregled, stvarno vrijeme, render u stvarnom vremenu, hodanje, prvo lice, prezentacija, klijent, drugi ekran, drugi prozor, monitor, doba dana, sunce, sezona, mjesec, sjene, ambijentalna okluzija, refleksije, odbijeno svjetlo, globalno osvjetljenje, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Izvezi}} › {{ui:Živi pregled}} otvara panel preko aplikacije koji prikazuje model u izgledu u stvarnom vremenu: nebo i sunce sa mjesta i datuma tvog modela, sunčane sjene, izgled i materijale koje si dao površinama, lampe i svjetlo koje se odbija od zidova i podova. Prati šta radiš: okreneš pogled, i on se okrene; promijeniš model, i promjenu pokaže za trenutak. Ništa se ne šalje na internet.

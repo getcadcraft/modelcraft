@@ -2,7 +2,7 @@
 title: Tuo tonttialue CivilCraftista
 summary: Avaa CivilCraftin tekemä osoitteesta tonttialueeksi -tiedosto ja lisää sen ympärille rakennukset ja tontti massoina sekä tonttiviivana, vain rastitetut.
 keywords: tonttialue, civilcraft, osoite, tontti, naapurirakennukset, massat, konteksti, ccsite, avoin data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft voi hakea osoitteen ja tallentaa sen ympärillä olevat tiedot avoimista tietolähteistä: naapurirakennukset, tontin sekä tulva-, kaavoitus- ja maaperärajaukset. ModelCraft ottaa tiedoston ehdotuksina. Mitään ei lisätä, ennen kuin lisäys vahvistetaan.

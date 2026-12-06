@@ -2,7 +2,7 @@
 title: La vista live
 summary: Una finestra accanto al modello che lo mostra con l'aspetto in tempo reale, con sole e ombre, e segue ogni modifica; percorrerla e impostare l'ora del giorno e il mese.
 keywords: condividi, panorama, 360, tour, tour virtuale, visualizzatore autonomo, visualizzatore offline, invio a un cliente, video, video del percorso, dispersione, disperdere, erba, prato, foresta, rocce, piante, alberi, folla, dipingi piante, vista live, tempo reale, render in tempo reale, percorso, cammina, attraversa, prima persona, presentazione, cliente, secondo schermo, seconda finestra, monitor, ora del giorno, sole, stagione, mese, ombre, occlusione ambientale, riflessi, luce di rimbalzo, illuminazione globale, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Esporta}} › {{ui:Vista live}} apre un pannello sopra l'app che mostra il modello con l'aspetto in tempo reale: il cielo e il sole secondo il luogo e la data del modello, le ombre del sole, gli aspetti e i materiali assegnati alle facce, le lampade e la luce riflessa da pareti e pavimenti. Segue ciò che si fa: ruotando la vista ruota anche lui, modificando il modello mostra la modifica un istante dopo. Non viene caricato nulla.

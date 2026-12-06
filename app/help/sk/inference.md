@@ -2,7 +2,7 @@
 title: Odvodzovanie a prichytávanie
 summary: Čo znamenajú farebné značky, ktoré prichytenie vyhráva a ako uzamknúť smer šípkovými klávesmi alebo Shift.
 keywords: odvodzovanie, prichytávanie, koncový bod, stredový bod, stred plochy, stred, na hrane, na ploche, os, červená os, zelená os, modrá os, rovnobežný, kolmý, uzamknúť, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Počas činnosti kreslenia alebo úpravy ModelCraft sleduje, čo je pod ukazovateľom, a prichytí sa k najužitočnejšiemu blízkemu bodu. Značka ukazuje, čo našiel, a hrot v ľavom dolnom rohu to pomenuje.

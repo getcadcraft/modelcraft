@@ -2,7 +2,7 @@
 title: Vẽ mặt với đường thẳng, hình chữ nhật, vòng tròn và cung tròn
 summary: Tạo mặt phẳng trên nền hoặc trên các mặt khác, chia chúng bằng đường thẳng, và vẽ vòng tròn và đa giác với số cạnh bạn muốn.
 keywords: vẽ, đường thẳng, hình chữ nhật, vòng tròn, đa giác, dời song song, viền, khung, biên, cung tròn, đường cong, spline, mượt, cáp, đường dẫn, phình, bán kính, mặt, mặt bằng, dấu chân, chia, cạnh, đường viền, bút chì
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Mọi thứ trong ModelCraft đều bắt đầu từ một **mặt** phẳng: một bề mặt được khép kín bởi các cạnh. Bạn có thể vẽ trực tiếp một mặt bằng {{ui:Hình chữ nhật}}, {{ui:Vòng tròn}} hoặc {{ui:Đa giác}}, hoặc phác từng cạnh một bằng {{ui:Đường thẳng}}. Mặt là thứ mà [Đẩy/kéo](topic:push-pull) biến thành khối đặc.

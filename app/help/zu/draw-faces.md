@@ -2,7 +2,7 @@
 title: Dweba ubuso ngemigqa, ngounxande, ngezindilinga nangomnsalo
 summary: Yenza ubuso obusicaba phansi noma ebusweni obunye, buhlukaniswe ngemigqa, futhi udwebe izindilinga namapholigoni ngenani lezinhlangothi ofuna lona.
 keywords: dweba, umugqa, unxande, indilinga, ipholigoni, phambanisa, inset, ifreyimu, umbheda, umbhalo wangaphandle, umnsalo, ijika, ispline, bushelezi, intambo, indlela, ubuso, hlukanisa, izinhlangothi, izigaba, ukuhlaziywa, ipensela
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Konke ku-ModelCraft kuqala njenge-**face** esicaba: indawo evalwe imiphetho. Ungadweba ubuso ngqo nge-{{ui:Unxande}}, {{ui:Indilinga}} noma {{ui:Ipholigoni}}, noma wenze umbhalo womphetho ngamunye ngesikhathi nge-{{ui:Umugqa}}. Ubuso yilokho [Cindezela/donsa](topic:push-pull) okuguqulwa kube yizinto eziqinile.

@@ -2,7 +2,7 @@
 title: Nodi: costruire un modello collegando
 summary: Collegare numeri a punti, punti a curve, curve a superfici. Cambiando un numero, tutto ciò che segue si ricostruisce. Ogni nodo è anche una riga di CraftScript, e il grafo viene salvato nel file.
 keywords: nodi, editor dei nodi, scripting visuale, parametrico, grafo, collegamenti, porte, forma libera, freeform, nurbs, loft, estrudi, rivoluzione, cerchio, curva, superficie, serie, intervallo, casuale, elenco, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 L'editor **Nodi** costruisce geometria collegando tra loro dei riquadri. Ogni riquadro (un nodo) svolge un piccolo compito: crea un numero, un punto, un cerchio, un loft. Si collega il risultato di uno all'ingresso del successivo, e il modello segue quando si cambia un numero all'inizio.

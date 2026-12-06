@@ -2,7 +2,7 @@
 title: ធ្វើម៉ូដែលរួមគ្នាជាមួយ Live TeamWork
 summary: អ្វីដែលផ្លាស់ប្ដូរក្នុង ModelCraft ពេលអ្នកនៅក្នុងវគ្គ Live TeamWork ពី CadCraft Studio៖ ក្រុម និងសមាសភាគរបស់អ្នកគ្រប់គ្នានៅក្នុងម៉ូដែលតែមួយ អ្នកណាអាចរៀបចំរូបរាងអ្វីក្នុងពេលតែមួយ ការមិនធ្វើវិញរបស់អ្នក និងការចូលរួមពីកម្មវិធីរុករកនៅលើបណ្ដាញតែមួយ។
 keywords: live, live teamwork, studio live, together, collaborate, session, share live, join, group, component, push pull, cursor, pointer, see each other, names, color, selection, undo, host, ជាមួយគ្នា, សហការ, វគ្គ, ចែករំលែក, ចូលរួម, ក្រុម, សមាសភាគ, push pull, ទស្សន៍ទ្រនិច, ឈ្មោះ, ពណ៌, ការជ្រើសរើស, មិនធ្វើវិញ, ម្ចាស់ផ្ទះ
-from: d8d2f282
+from: 6da85965
 ---
 
 ## អ្វីដែលអ្នកនឹងរៀន

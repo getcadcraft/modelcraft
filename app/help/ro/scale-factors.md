@@ -2,7 +2,7 @@
 title: Scalare după factori și adaos de contracție
 summary: Scalați o selecție cu un factor pentru fiecare axă în jurul unui punct ales sau măriți o piesă cu procentul cu care se va contracta o piesă turnată.
 keywords: scalare, neuniform, factor, procent, întindere, contracție, micșorare, turnare, model, turnătorie, adaos, redimensionare
-from: 37e1bbff
+from: fd75b435
 ---
 
 Instrumentul Scalare ({{key:S}}) scalează uniform sau trage de un mâner pentru a întinde una sau două direcții. **Scalare după factori…** (meniul Instrumente sau grupul Modificare) este forma tastată: un număr pentru fiecare dintre cele trei axe.

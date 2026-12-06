@@ -2,7 +2,7 @@
 title: Enviar volumetria para o BimCraft
 summary: Envie volumetrias de empurrar/puxar para o BimCraft como opções de volumetria, com pavimentos, área de projeção, área bruta de piso e volume calculados a partir de cada sólido.
 keywords: volumetria, massa, conceito, opções, bimcraft, ifc, bim, empurrar puxar, pavimentos, andares, área bruta de piso, área de projeção, volume, enviar, entregar, massa do edifício, etapa 2
-from: 5f62a7d1
+from: c36777e2
 ---
 
 ## O que você vai fazer

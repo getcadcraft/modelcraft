@@ -2,7 +2,7 @@
 title: Inferència i ajust
 summary: Què signifiquen els marcadors de colors, quin ajust guanya, i com bloquejar una direcció amb les tecles de fletxa o amb Shift.
 keywords: inferència, ajust, referència a objectes, punt final, punt mitjà, centre de la cara, centre, sobre una aresta, sobre una cara, eix, eix vermell, eix verd, eix blau, paral·lel, perpendicular, bloqueig, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mentre una eina de dibuix o d'edició treballa, ModelCraft mira què hi ha sota el punter i s'ajusta a allò més útil que hi ha a prop. Un marcador indica què ha trobat, i l'indicador de la part inferior esquerra en diu el nom.

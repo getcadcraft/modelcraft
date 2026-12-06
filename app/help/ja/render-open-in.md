@@ -2,7 +2,7 @@
 title: 別のプログラムでシーンを開く
 summary: シーンを、それを読むどのプログラムでも使える USD ファイルまたは glTF ファイルとして保存するか、Studio からこのコンピューター上のプログラムで開きます。
 keywords: Open in、usd、gltf、glb、書き出し、レンダリングプログラム、archviz、studio、usdview、送信、受け渡し、パッケージ、Unreal フォルダー
-from: 812329d5
+from: 396d0d72
 ---
 
 {{ui:Render a picture…}} のエンジン一覧で **Open in** の項目を選ぶと、シーンを別のプログラムに渡せます。モデルには何も戻りません。

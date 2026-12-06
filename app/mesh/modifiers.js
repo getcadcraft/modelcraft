@@ -15,7 +15,9 @@
  * limit (renders on the limit surface)} · bevel {width, segments, profile,
  * angle} · solidify {thickness, offset −1…1, rim} · boolean {op union|difference|intersect, target (ref)} · displace
  * {strength, scale, seed, dir normal|x|y|z} · weld {dist} · decimate {ratio} · smooth {factor, repeat} · lattice {cage
- * (ref)} · curve {curve (ref), axis x|y|z} · shrinkwrap {target (ref), offset}.
+ * (ref)} · curve {curve (ref), axis x|y|z} · shrinkwrap {target (ref), offset} · deform {kind twist|bend|taper|stretch, axis x|y|z, angle (degrees,
+ * twist and bend), factor (taper: end scale 0…100; stretch: −0.95…100, 0 = none), lo, hi (0…1 along the axis; the rest is carried rigidly), lockA, lockB
+ * (leave the first / second other axis alone)}.
  * References are to other definitions in the model ('d12'; a curve: 'd12/curve:7'); the page resolves them into this
  * mesh's own space (resolveRef in mod-eval.js) and passes plain arrays in `refs`.
  */
@@ -52,6 +54,14 @@ export const MODS = {
   smooth: { defaults: { factor: 0.5, repeat: 1 }, clean: (p) => ({ factor: num(p.factor, -2, 2, 0.5), repeat: int(p.repeat, 1, 200, 1) }) },
   lattice: { defaults: { cage: '' }, clean: (p) => ({ cage: ref(p.cage) }) },
   curve: { defaults: { curve: '', axis: 'x' }, clean: (p) => ({ curve: ref(p.curve), axis: one(p.axis, ['x', 'y', 'z'], 'x') }) },
+  // MW.26: a global deformation by a typed angle or factor along one axis (twist, bend, taper, stretch)
+  deform: { defaults: { kind: 'twist', axis: 'z', angle: 90, factor: 1, lo: 0, hi: 1, lockA: false, lockB: false },
+    clean: (p) => {
+      const kind = one(p.kind, ['twist', 'bend', 'taper', 'stretch'], 'twist');
+      let lo = num(p.lo, 0, 1, 0), hi = num(p.hi, 0, 1, 1);
+      if (hi < lo) [lo, hi] = [hi, lo];
+      return { kind, axis: one(p.axis, ['x', 'y', 'z'], 'z'), angle: num(p.angle, -3600, 3600, 90), factor: kind === 'stretch' ? num(p.factor, -0.95, 100, 0) : num(p.factor, 0, 100, 1), lo, hi, lockA: bool(p.lockA, false), lockB: bool(p.lockB, false) };
+    } },
   shrinkwrap: { defaults: { target: '', offset: 0 }, clean: (p) => ({ target: ref(p.target), offset: num(p.offset, -1e4, 1e4, 0) }) },
 };
 export const MOD_TYPES = Object.keys(MODS);
@@ -468,6 +478,35 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
         if (m.vertDead(v)) continue;
         const q = P3(m, v), fr = F.at(q[k]), r = add(fr.p, add(mul(fr.b, -q[i1]), mul(fr.n, q[i2])));
         m.P[v * 3] = r[0]; m.P[v * 3 + 1] = r[1]; m.P[v * 3 + 2] = r[2];
+      }
+      return m;
+    }
+    case 'deform': {
+      const k = AX[p.axis], i1 = (k + 1) % 3, i2 = (k + 2) % 3, m = mesh.clone();
+      const ang = (p.kind === 'twist' || p.kind === 'bend') ? p.angle : 0;
+      const none = p.kind === 'taper' ? p.factor === 1 : p.kind === 'stretch' ? p.factor === 0 : ang === 0;
+      let t0 = Infinity, t1 = -Infinity;
+      for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) { const t = m.P[v * 3 + k]; if (t < t0) t0 = t; if (t > t1) t1 = t; }
+      if (!(t1 - t0 > 1e-12)) { notes.push('deform_flat'); return m; }
+      if (none) return m;
+      const L = t1 - t0, a0 = t0 + p.lo * L, a1 = t0 + p.hi * L, W = a1 - a0, th = (ang * Math.PI) / 180;
+      const g = 1 / Math.sqrt(1 + p.factor);
+      for (let v = 0; v < m.nv; v++) {
+        if (m.vertDead(v)) continue;
+        const o = P3(m, v), t = o[k], a = o[i1], b = o[i2], s = W > 1e-12 ? Math.max(0, Math.min(1, (t - a0) / W)) : (t >= a0 ? 1 : 0);
+        let nt = t, na = a, nb = b;
+        if (p.kind === 'twist') { const f = th * s, c = Math.cos(f), sn = Math.sin(f); na = a * c - b * sn; nb = a * sn + b * c; }
+        else if (p.kind === 'taper') { const f = 1 + (p.factor - 1) * s; na = a * f; nb = b * f; }
+        else if (p.kind === 'stretch') { const e = 1 + p.factor, c = t >= a0 - 1e-12 ? g : 1; nt = a0 + (Math.min(Math.max(t, a0), a1) - a0) * e + (t < a0 ? t - a0 : 0) + (t > a1 ? t - a1 : 0); na = a * c; nb = b * c; }
+        else if (W > 1e-12) {
+          // the axis onto a circular arc of angle th over a0…a1 (length kept), curling towards the first other axis; outside it carries on straight
+          const R = W / th, u = Math.min(Math.max(t - a0, 0), W), ph = u / R, rr = R - a;
+          nt = a0 + rr * Math.sin(ph); na = R - rr * Math.cos(ph);
+          if (t < a0) nt += t - a0; else if (t > a1) { nt += (t - a1) * Math.cos(th); na += (t - a1) * Math.sin(th); }
+        }
+        if (p.lockA) na = a;
+        if (p.lockB) nb = b;
+        m.P[v * 3 + k] = nt; m.P[v * 3 + i1] = na; m.P[v * 3 + i2] = nb;
       }
       return m;
     }

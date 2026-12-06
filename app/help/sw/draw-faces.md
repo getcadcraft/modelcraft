@@ -2,7 +2,7 @@
 title: Chora nyuso kwa mistari, mstatili, duara na matao
 summary: Tengeneza nyuso bapa ardhini au juu ya nyuso nyingine, zigawanye kwa mistari, na chora duara na poligoni zenye idadi ya pande unayotaka.
 keywords: chora, mstari, mstatili, duara, poligoni, sogeza kingo, ndani, fremu, mpaka, tao, mkunjo, spline, laini, kebo, njia, uvimbe, radius, uso, mpango wa sakafu, alama ya msingi, gawanya, pande, sehemu, muhtasari, penseli
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Kila kitu katika ModelCraft huanza kama **uso** bapa: uso uliofungwa na kingo. Unaweza kuchora uso moja kwa moja kwa {{ui:Mstatili}}, {{ui:Duara}} au {{ui:Poligoni}}, au kuainisha uso kwa kingo moja kwa wakati kwa {{ui:Mstari}}. Nyuso ndizo ambazo [Sukuma/vuta](topic:push-pull) hugeuza kuwa vitu vigumu.

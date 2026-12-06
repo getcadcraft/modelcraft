@@ -2,7 +2,7 @@
 title: CivilCraft dan maydonni olish
 summary: CivilCraft yaratgan manzildan maydon faylini oching va atrofdagi binolar hamda uchastkani massa va maydon chizigi sifatida qoʻshing, faqat belgilaganlaringizni.
 keywords: maydon, civilcraft, manzil, uchastka, qoʻshni binolar, massalar, kontekst, ccsite, ochiq maʼlumotlar, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft manzilni qidirib, ochiq maʼlumot manbalari biladigan narsalarni saqlashi mumkin: atrofdagi binolar, uchastka, hamda suv toshqini, zonalash va tuproq konturlari. ModelCraft bu faylni takliflar sifatida qabul qiladi. Siz tasdiqlamaguningizcha hech narsa qoʻshilmaydi.

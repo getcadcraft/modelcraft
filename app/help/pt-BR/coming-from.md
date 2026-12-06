@@ -2,7 +2,7 @@
 title: Vindo de outros modeladores
 summary: Como os hábitos de modelagem com empurrar/puxar se correspondem ao ModelCraft, tecla por tecla, e as diferenças que pegam as pessoas de surpresa.
 keywords: migração, familiar, diferenças, empurrar puxar, modelador, skp, atalhos, hábitos, comparar, caixa de medidas, lista de objetos, informações da entidade
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Se você modelou no SketchUp, o ModelCraft vai parecer familiar: a mesma ideia de faces e empurrar/puxar, as mesmas letras de ferramenta, uma caixa de valores onde você digita sem clicar, inferência com os eixos vermelho, verde e azul, grupos, componentes, uma lista de objetos (Outliner), Informações da entidade e cenas. Esta página lista o que se corresponde diretamente e, mais importante, o que não se corresponde.

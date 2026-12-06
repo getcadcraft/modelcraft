@@ -2,7 +2,7 @@
 title: បង្កើតសម្ភារៈដោយប្រើណូដ
 summary: សាងសង់សម្ភារៈពីវាយនភាព រូបភាព និងគណិតវិទ្យានៅក្នុងកន្លែងធ្វើការ Shading មើលវានៅក្នុងទិដ្ឋភាពនៅពេលអ្នកធ្វើ ហើយលាបផ្ទៃជាមួយវា។
 keywords: shading, ដុត, การដុត, ការដុតវាយនភាព, ការបំភ្លឺព័ទ្ធជុំវិញ, ao, ការកោង, ការដុតធម្មតា, ពហុកំពូលខ្ពស់, ពហុកំពូលទាប, ផែនទីពន្លឺ, ឌីកាល់, ស្ទីគ័រ, โลโก้, ป้ายกำกับ, ការលាបវាយនភាព, ជក់, សម្ភារៈ, materials, materialx, mtlx, openpbr, standard surface, បណ្ណាល័យសម្ភារៈ, librarycraft, ឈុតវាយនភាព, pbr, នាំចូលវាយនភាព, zip, cc0, អូស, ណូដ, ណូដ, ខ្នោះ, shader, វាយនភាព, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 សម្ភារៈដែលបានបង្កើតនៅក្នុងកន្លែងធ្វើការ **Shading**ជារបស់ឯកសារ។ វាជាក្រាហ្វតូចមួយ៖ **ណូដ** ដែលបង្កើតវាយនភាព រូបភាព និងលេខ ភ្ជាប់ទៅ **Material output** ដែលធាតុចូលជារូបរាងនៃផ្ទៃ — ពណ៌មូលដ្ឋាន ភាពរលោង ភាពលោហៈ ធម្មតា ភាពថ្លា ការបញ្ចេញពន្លឺ និងផ្សេងទៀតនៃម៉ូដែល OpenPBR។ អ្នកលាបផ្ទៃជាមួយវាដូចសម្ភារៈបណ្ណាល័យណាមួយ ហើយការផ្លាស់ប្តូរទាំងអស់បង្ហាញក្នុងទិដ្ឋភាពភ្លាមៗ។

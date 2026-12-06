@@ -2,7 +2,7 @@
 title: Izkārtot tīkla UV
 summary: Atzīmējiet šuves, izvērsiet, projicējiet un sakārtojiet tīkla tekstūras koordinātes UV darba vidē un pārbaudiet tās ar šaha rakstu un stiepuma krāsām.
 keywords: uv, uv koordinātes, izvērst, izvēršana, šuve, šuves, tekstūra, tekstūras koordinātes, atlants, sakārtot, sakārtošana, sala, salas, šaha raksts, stiepums, deformācija, kastes projekcija, cilindra projekcija, sfēras projekcija, konforms, leņķiem balstīts, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstūra ir plakans attēls; tīkls nav plakans. Tā **UV** nosaka, kur katrs katras virsmas stūris atrodas attēlā. UV darba vide tās izveido: tīklu pārgriežat gar **šuvēm**, izklājat gabalus plakanu (**izvērst**) un ieguļat tos kvadrātā (**sakārtot**).

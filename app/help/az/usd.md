@@ -2,7 +2,7 @@
 title: USD-ni saxlayın, açın və ixrac edin
 summary: Bütün modeli heç nə itirmədən USD (.usda, .usdc və ya .usdz) kimi saxlayın, yenidən açın və digər 3D proqramlardan USD səhnələrini idxal edin.
 keywords: usd, usda, usdc, usdz, openusd, universal səhnə təsviri, fərqli saxla, ixrac, idxal, səhnə yığımı, arxitektura vizualizasiyası, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD çoxlu 3D, render və arxitektura vizualizasiya proqramlarının paylaşdığı səhnə formatıdır. ModelCraft onu yazır və oxuyur. `.modelcraft` {{ui:Saxla}} ilə yazılan format olaraq qalır; USD isə {{ui:Fərqli saxla}} daxilində seçimdir.

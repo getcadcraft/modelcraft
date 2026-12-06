@@ -2,7 +2,7 @@
 title: Ojapo peteĩ imagen modelo-pe
 summary: Ejapo imagen ohasáva luz del día-icha: celeste, sol modelo ubicación ha fecha rehe, sombra mbyasy, vidrio ha metal ojehecháva, upéi guardar PNG-pe.
 keywords: render, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render de una imagen…}} ojapo vista imagen ohasáva luz del día-icha, dibujo rehe ndaha'éi: celeste, sol modelo ubicación ha fecha ohechaukáva, sombra mbyasy, luz celeste rupi oñemyatyro esquina ha mbyteguasu ha color vidrio, metal térã brillo pintura ojehecháva. Modelo ndoumbyai.

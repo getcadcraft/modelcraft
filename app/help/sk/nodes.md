@@ -2,7 +2,7 @@
 title: Uzly: budovanie modelu prepájaním
 summary: Prepájajte čísla do bodov, body do kriviek a krivky do plôch. Zmeňte číslo a všetko nadväzujúce sa prestaví. Každý uzol je aj riadok CraftScriptu a graf sa uloží do súboru.
 keywords: uzly, editor uzlov, vizuálne skriptovanie, parametrický, graf, drôty, porty, voľný tvar, freeform, nurbs, loft, vytiahnuť, kružnica, krivka, plocha, séria, rozsah, náhodný, zoznam, skript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Editor **Uzly** vytvára geometriu prepájaním krabičiek. Každá krabička (uzol) plní jednu malú úlohu: vytvorí číslo, bod, kružnicu alebo loft. Výsledok jednej krabičky prepojíte so vstupom ďalšej a model sa zmení, keď zmeníte číslo na začiatku.

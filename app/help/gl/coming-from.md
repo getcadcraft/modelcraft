@@ -2,7 +2,7 @@
 title: Chegando desde outros modeladores
 summary: Como os hábitos de modelado con empurrar e tirar se corresponden con ModelCraft, tecla a tecla, e as diferenzas que sorprenden á xente.
 keywords: cambio, migrar, familiar, diferenzas, modelador de empurrar e tirar, skp, atallos, hábitos, comparar, caixa de medidas, esquema, información da entidade
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Se modelou en SketchUp, ModelCraft resultaralle familiar: a mesma idea de caras e de empurrar e tirar, as mesmas letras de ferramenta, unha caixa de valores onde escribir sen facer clic, inferencia cos eixos vermello, verde e azul, grupos, compoñentes, un Esquema, Información da entidade e escenas. Esta páxina indica o que se corresponde directamente e, o que é máis importante, o que non.

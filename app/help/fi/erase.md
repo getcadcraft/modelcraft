@@ -2,7 +2,7 @@
 title: Poista ja siivoa
 summary: Poista särmät, ryhmät ja apuviivat pyyhekumilla tai Delete-näppäimellä, yhdistä jaetut pinnat ja korjaa pinnat, jotka osoittavat väärään suuntaan.
 keywords: poista, pyyhekumi, delete, poista, korjaa, yhdistä pinnat, siivoa, eksyneet viivat, käännä pinta, takapinta, kumoa
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Poista pyyhekumilla

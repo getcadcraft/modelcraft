@@ -2,7 +2,7 @@
 title: Spasi, otvori i izvezi USD
 summary: Spasi cijeli model kao USD (.usda, .usdc ili .usdz) bez gubitaka, ponovo ga otvori i uvezi USD scene iz drugih 3D programa.
 keywords: usd, usda, usdc, usdz, openusd, univerzalni opis scene, spasi kao, izvoz, uvoz, sastavljanje scene, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD je format scene koji dijele mnogi 3D, renderovanje i archviz programi. ModelCraft ga piše i čita. `.modelcraft` ostaje format koji piše {{ui:Spasi}}; USD je izbor u {{ui:Spasi kao}}.

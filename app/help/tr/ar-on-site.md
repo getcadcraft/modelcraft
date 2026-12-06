@@ -2,7 +2,7 @@
 title: Modeli Android telefonla sahada görün (AR)
 summary: Chrome'lu bir Android telefonu kaldırın ve modeli kameranın üzerinde gerçek boyutunda görün; binaya, dayandığınız iki noktayla hizalanmış olarak, X-ışını merceği ve bir sonraki ziyarette hızlı kontrol ile. Bakmak içindir, yerleştirme için değil.
 keywords: ar, artırılmış gerçeklik, telefon, android, chrome, webxr, sahada, saha, kamera, tam boyut, x-ışını, hizala, sıraya diz, yeniden kontrol, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 Görünümler menüsündeki {{ui:Sahada görüntüle (AR, telefon)}}, modeli telefonun kamerası üzerinde gerçek boyutunda gösterir. **Chrome'lu bir Android telefonda**, güvenli (https) bir sayfada, telefon AR'yi destekliyorsa çalışır. iPhone ya da iPad'de, bilgisayarda ya da yalnızca bir web sayfası gösteren bir Android uygulamasında öğe neden başlayamadığını söyler; orada 3B görünümü kullanın ya da bu sayfayı telefonda Chrome ile açın.

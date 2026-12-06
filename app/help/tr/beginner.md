@@ -2,7 +2,7 @@
 title: Başlangıç stili
 summary: 3B modellemeye başlamak için birkaç büyük düğme: şekil bırakın, delik açın, taşıyıp hizalayın, delikler kessin diye gruplayın ve sonucu 3B baskı için denetleyin.
 keywords: başlangıç, yeni başlayanlar, kolay, basit, ilk model, çocuklar, okul, şekiller, kutu, silindir, küre, koni, çatı, delik, delikler, kes, çıkar, hizala, grupla, zemine indir, menü stili, şerit
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 3B'de yeni misiniz? **Başlangıç** menü stili ilk sekmeye birkaç büyük düğme koyar; böylece yüzey çizmeyi ve onları yukarı itmeyi öğrenmeden önce şekillerden ve deliklerden bir şeyler kurabilirsiniz. {{ui:Ayarlar}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menüler, tuşlar ve fare}} › {{ui:Başlangıç}} yolundan seçin. Diğer tüm stiller olduğu gibi kalır; istediğiniz zaman geri dönebilirsiniz.

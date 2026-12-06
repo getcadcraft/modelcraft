@@ -2,7 +2,7 @@
 title: Vozlišča: gradnja modela z povezovanjem
 summary: Povežite števila v točke, točke v krivulje in krivulje v površine. Spremenite število in vse, kar je odvisno od njega, se obnovi. Vsako vozlišče je tudi vrstica CraftScript, graf pa je shranjen v datoteki.
 keywords: vozlišča, urejevalnik vozlišč, vizualno programiranje, parametrično, graf, povezave, vhodi, prosta oblika, freeform, nurbs, prehod, iztisni, zavrti, krog, krivulja, površina, zaporedje, območje, naključno, seznam, skript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Urejevalnik **Vozlišča** gradi geometrijo tako, da povezuje škatle. Vsaka škatla (vozlišče) opravi majhno nalogo: naredi število, točko, krog, prehod. Izhod enega povežete z vhodom naslednjega, model pa sledi, ko spremenite število na začetku.

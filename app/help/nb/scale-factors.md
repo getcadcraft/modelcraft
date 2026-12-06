@@ -2,7 +2,7 @@
 title: Skaler med faktorer og krympetillegg
 summary: Skaler et utvalg med en faktor for hver akse om et punkt du velger, eller gjør et mønster større med den prosenten en støpt del krymper.
 keywords: skaler, ikke-jevn, faktor, prosent, strekk, krymping, krympe, støping, mønster, støperi, tillegg, endre størrelse
-from: 37e1bbff
+from: fd75b435
 ---
 
 Skaleringsverktøyet ({{key:S}}) skalerer jevnt, eller drar et håndtak for å strekke én eller to retninger. **Skaler med faktorer…** (Verktøy-menyen, eller Endre-gruppen) er den skrevne formen: ett tall for hver av de tre aksene.

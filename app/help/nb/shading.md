@@ -2,7 +2,7 @@
 title: Lag materialer med noder
 summary: Bygg et materiale av teksturer, bilder og matematikk i arbeidsområdet Shading, se det i visningen mens du jobber, og mal flater med det.
 keywords: shading, bak, baking, teksturbaking, ambient occlusion, ao, krumning, normalbaking, høy poly, lav poly, lyskart, dekal, klistremerke, logo, etikett, teksturmaling, mal tekstur, pensel, materiale, materialer, materialx, mtlx, openpbr, standard surface, materialbibliotek, librarycraft, teksturset, pbr, importer teksturer, zip, cc0, dra, node, noder, nodeeditor, skyggelegger, tekstur, prosedyre, støy, sjakkbrett, voronoi, celler, bølger, murstein, fliser, tre, marmor, gradient, smuss, kantslitasje, fargerampe, blanding, bump, normalkart, ruhet, metallisitet, opasitet, utsnitt, emisjon, glød, displacement, boksprojeksjon, triplanar, uv, bilde, bildetekstur, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Et materiale laget i arbeidsområdet **Shading** tilhører filen. Det er en liten graf: **noder** som lager teksturer, bilder og tall, koblet til **Materialutgang**, hvis innganger er flatens utseende — grunnfarge, ruhet, metallisitet, normal, opasitet, emisjon og resten av OpenPBR-modellen. Du maler flater med det som med et hvilket som helst bibliotekmateriale, og alle endringer vises i visningen med en gang.

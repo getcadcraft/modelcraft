@@ -2,7 +2,7 @@
 title: Modeli bir VR gözlüğünde inceleyin
 summary: Modeli bir VR gözlüğünde gerçek boyutunda gezin: zıplayın, dönün, ölçün, kesip açın, resimle sorun yerleştirin, masa üstü maketi olarak görün ve canlı bir oturumun diğer katılımcılarıyla buluşun.
 keywords: vr, sanal gerçeklik, gözlük, webxr, xr, sürükleyici, quest, oculus, vive, index, pico, gezin, gezinti, ışınlanma, tasarım incelemesi, inceleme, ölç, kesit, kes, sorun, sorunlar, bcf, masa üstü, ölçekli maket, varlık, avatarlar, canlı, birlikte
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:VR'de incele}} modelin içine, bir VR gözlüğüyle gerçek boyutta sizi yerleştirir. Görünümün kamerasının olduğu yerde, onun altındaki zeminde, aynı yöne bakarak durursunuz. Hiçbir şey yüklenmez: gözlük, bu bilgisayarda (ya da gözlüğün kendi tarayıcısında) tarayıcının çizdiğini gösterir.

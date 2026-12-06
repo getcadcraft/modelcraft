@@ -2,7 +2,7 @@
 title: Spremanje, otvaranje i izvoz USD-a
 summary: Spremite cijeli model kao USD (.usda, .usdc ili .usdz) bez gubitka, ponovno ga otvorite i uvezite USD scene iz drugih 3D programa.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, spremi kao, izvoz, uvoz, sastavljanje scene, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD je format scene koji dijeli mnogo 3D, renderskih i archviz programa. ModelCraft ga piše i čita. `.modelcraft` ostaje format koji piše {{ui:Spremi}}; USD je izbor u {{ui:Spremi kao}}.

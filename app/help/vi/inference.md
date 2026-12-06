@@ -2,7 +2,7 @@
 title: Suy luận và bắt điểm
 summary: Các dấu màu có nghĩa gì, bắt điểm nào thắng, và cách khóa một hướng bằng phím mũi tên hoặc Shift.
 keywords: suy luận, bắt điểm, bắt, điểm cuối, trung điểm, tâm mặt, trên cạnh, trên mặt, trục, trục đỏ, trục xanh lá, trục xanh dương, song song, vuông góc, khóa, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Khi một công cụ vẽ hoặc sửa đang hoạt động, ModelCraft nhìn vào những gì nằm dưới con trỏ và bắt vào thứ hữu ích nhất ở gần. Một dấu hiệu cho biết nó đã tìm thấy gì, và nhãn ở góc dưới bên trái gọi tên nó.

@@ -33,7 +33,7 @@ Shortcuts work when the 3D view or a toolbar button has focus. If you just typed
 | {{key:H}} | {{ui:Pan}} |
 | {{key:Z}} | {{ui:Zoom}} |
 
-Tool letters work without modifier keys only: {{key:Shift}} with a letter does nothing, except the two below.
+Tool letters work without modifier keys only: {{key:Shift}} with a letter does nothing, except the ones below.
 
 ## Model and file
 
@@ -42,6 +42,8 @@ Tool letters work without modifier keys only: {{key:Shift}} with a letter does n
 | {{key:G}} | Make component from the selection |
 | {{key:Shift+G}} | Make group from the selection |
 | {{key:Shift+Z}} | Zoom extents (the whole model) |
+| {{key:Shift+F}} | Selection filter: step through faces, edges, vertices, objects and back to everything. {{key:Shift+Alt+F}} turns it off. See [Select things](topic:select) |
+| {{key:Shift+L}} | List everything under the pointer, see through to what is behind, and pick it (or hold the left button still for half a second). See [Select things](topic:select) |
 | {{key:Mod+Z}} | Undo |
 | {{key:Mod+Y}} or {{key:Mod+Shift+Z}} | Redo |
 | {{key:Mod+S}} | Save (downloads the `.modelcraft` file) |

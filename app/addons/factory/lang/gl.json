@@ -1,5 +1,7 @@
 {
   "@locale": "gl",
+  "@name": "Galego",
+  "@note": "Draft translation, not yet reviewed by a native speaker",
   "factory.title": "Chan de fábrica",
   "factory.lede": "As súas máquinas e células, lidas en directo, cunha pantalla do operario sobre o layout, unha cola de traballos, o historial e a OEE. Primeiro, lectura: aquí non se escribe nada nunha máquina a non ser que active a escritura para ese dispositivo concreto e confirme cada escritura.",
   "factory.safety": "Non é un sistema de seguridade nin forma parte nunca dunha cadea de seguridade. As únicas funcións de seguridade son as protección, os bloqueos e as paradas de emerxencia das propias máquinas.",

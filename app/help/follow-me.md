@@ -6,7 +6,7 @@ order: 35
 keywords: follow me, sweep, path, pipe, cable, tube, handrail, molding, moulding, gutter, ring, torus, lathe, extrude along
 ---
 
-{{ui:Follow me}} moves a face along a path and builds the solid it passes through. The face keeps its shape and stays square to the path, and at each corner of the path the pieces meet on a clean mitre.
+{{ui:Follow me}} moves a face along a path and builds the solid it passes through. The face keeps its shape and stays square to the path, and at each corner of the path the pieces meet on a clean miter.
 
 ## Make a cable
 

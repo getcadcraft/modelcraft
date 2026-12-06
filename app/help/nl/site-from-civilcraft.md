@@ -2,7 +2,7 @@
 title: Een terrein uit CivilCraft overnemen
 summary: Open het adres-naar-terrein-bestand dat CivilCraft maakt en voeg de gebouwen en het perceel eromheen toe als massa's en een terreinlijn, alleen de gebouwen die u aanvinkt.
 keywords: terrein, civilcraft, adres, perceel, buurgebouwen, massa's, context, ccsite, open data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft kan een adres opzoeken en opslaan wat de open-databronnen eromheen weten: buurgebouwen, het perceel, en de omtrekken van overstroming, bestemming en bodem. ModelCraft neemt dat bestand als suggesties. Er wordt niets toegevoegd tot u dat zegt.

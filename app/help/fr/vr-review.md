@@ -2,7 +2,7 @@
 title: Examiner le modèle avec un casque VR
 summary: Parcourir le modèle en grandeur réelle avec un casque VR : se déplacer, tourner, mesurer, le couper, placer des problèmes avec une image, le voir en maquette sur table et retrouver les autres participants d'une session Live.
 keywords: vr, réalité virtuelle, casque, webxr, xr, immersif, quest, oculus, vive, index, pico, parcourir, pas à pas, téléportation, revue de conception, revue, mesurer, coupe, couper, problème, problèmes, bcf, maquette, modèle réduit, présence, avatars, live, ensemble
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Examiner en VR}} vous place à l'intérieur du modèle avec un casque VR, en grandeur réelle. Vous vous tenez à l'endroit où se trouve la caméra de la vue, sur le sol en dessous, face dans la même direction. Rien n'est téléversé : le casque affiche ce que le navigateur dessine sur cet ordinateur (ou dans le navigateur du casque).

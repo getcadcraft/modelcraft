@@ -2,7 +2,7 @@
 title: Modelēšana kopā ar Live TeamWork
 summary: Kas mainās ModelCraft, kamēr atrodaties Live TeamWork sesijā no CadCraft Studio, visas grupas un komponenti vienā modelī, kas var vienlaikus pārveidot, jūsu pašu atsaukšana un pievienošanās no pārlūkprogrammas tajā pašā tīklā.
 keywords: live, live teamwork, studio live, kopā, sadarboties, sesija, kopīgot tiešraidē, pievienoties, grupa, komponents, stumšana, vilkšana, kursors, rādītājs, redzēt viens otru, vārdi, krāsa, atlase, atsaukt, saimnieks
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Ko jūs uzzināsiet

@@ -2,7 +2,7 @@
 title: Živi prikaz
 summary: Prozor pored modela koji ga prikazuje u izgledu u realnom vremenu, sa suncem i senkama, i prati svaku promenu koju napravite; prošetajte kroz njega i podesite doba dana i mesec.
 keywords: deli, panorama, 360, obilazak, virtuelni obilazak, samostalni pregledač, pregledač van mreže, slanje klijentu, video, video šetnje, rasipanje, trava, livada, šuma, stene, biljke, drveće, gužva, slikanje biljaka, živi prikaz, realno vreme, render u realnom vremenu, šetnja, prolazak, prezentacija, klijent, drugi ekran, drugi prozor, monitor, doba dana, sunce, sezona, mesec, senke, ambijentalna okluzija, refleksije, odbijeno svetlo, globalno osvetljenje, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Izvezi}} › {{ui:Živi prikaz}} otvara panel iznad programa koji prikazuje model u izgledu u realnom vremenu: nebo i sunce sa mesta i datuma vašeg modela, senke sunca, izglede i materijale koje ste dali površinama, lampe i svetlo odbijeno od zidova i podova. Prati ono što radite: okrenete prikaz, i on se okreće; promenite model, i promena se prikaže za trenutak. Ništa se ne otprema.

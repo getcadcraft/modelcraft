@@ -2,7 +2,7 @@
 title: Nybegynnerstilen
 summary: Noen få store knapper for å komme i gang med 3D-modellering: slipp ned former, lag hull, flytt og juster, grupper slik at hullene skjærer, og kontroller resultatet for 3D-utskrift.
 keywords: nybegynner, nybegynnere, enkel, første modell, barn, skole, former, boks, sylinder, kule, kjegle, tak, hull, skjære, subtrahere, justere, gruppere, slipp til bakken, menystil, bånd
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Ny i 3D? Menystilen **Nybegynner** legger noen få store knapper på første fane, slik at du kan bygge ting av former og hull før du lærer å tegne flater og trekke dem opp. Velg den i {{ui:Innstillinger}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menyer, taster og mus}} › {{ui:Nybegynner}}. Alle andre stiler forblir som de var; bytt tilbake når som helst.

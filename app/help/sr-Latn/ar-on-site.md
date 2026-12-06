@@ -2,7 +2,7 @@
 title: Pogledajte model na terenu Android telefonom (AR)
 summary: Podignite Android telefon sa Chrome-om i pogledajte model u punoj veličini preko kamere, poravnat na zgradi pomoću dve tačke na kojima stojite, sa rendgen lupom i brzom ponovnom proverom pri sledećoj poseti. Za gledanje, a ne za iskolčavanje.
 keywords: ar, proširena stvarnost, telefon, android, chrome, webxr, na terenu, teren, kamera, puna veličina, rendgen, poravnanje, poravnati, ponovna provera, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Pregled na terenu (AR, telefon)}} u meniju {{ui:Pogledi}} prikazuje model u stvarnoj veličini preko kamere telefona. Radi na **Android telefonu sa Chrome-om**, na bezbednoj (https) stranici, gde telefon podržava AR. Na iPhone-u ili iPad-u, računaru ili Android aplikaciji koja samo prikazuje veb stranicu, stavka kaže zašto ne može da počne; tada koristite 3D prikaz ili otvorite ovu stranicu u Chrome-u na telefonu.

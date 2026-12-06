@@ -2,7 +2,7 @@
 title: Modeliavimas kartu su Live TeamWork
 summary: Kas keičiasi ModelCraft, kai esate Live TeamWork sesijoje iš CadCraft Studio: visų grupės ir komponentai viename modelyje, kas gali vienu metu keisti ką, jūsų pačių anuliavimas ir prisijungimas iš naršyklės tame pačiame tinkle.
 keywords: gyvai, live teamwork, studio live, kartu, bendradarbiauti, sesija, dalytis gyvai, prisijungti, grupė, komponentas, stumti traukti, žymeklis, rodyklė, matyti vienas kitą, vardai, spalva, pasirinkimas, anuliuoti, šeimininkas
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Ko išmoksite

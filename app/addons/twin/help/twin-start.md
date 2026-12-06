@@ -8,7 +8,7 @@ keywords: digital twin, emulation, simulation, virtual commissioning, plc, conve
 
 ## What it is
 
-{{ui:Digital twin}} is an add-on for ModelCraft that sits beside {{ui:Material flow}}. It reads the same layout. Nothing has to be remodelled.
+{{ui:Digital twin}} is an add-on for ModelCraft that sits beside {{ui:Material flow}}. It reads the same layout. Nothing has to be remodeled.
 
 ## First five minutes
 

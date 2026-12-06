@@ -2,7 +2,7 @@
 title: Guardar, abrir y exportar USD
 summary: Opa modelo USD-pe (.usda, .usdc térã .usdz) guardá mba'e ndojepoíva, jey ojeporu, ambue 3D programa-gui USD escena importá.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, guardar como, exportar, importar, ensamblado de escena, archviz, openpbr, materialx, paquete
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD ha'e escena formato heta 3D, render ha archviz programa oiporúva. ModelCraft oguarda ha oñeʼẽ. `.modelcraft` ha'e {{ui:Guardar}} oguardava formato; USD ha'e {{ui:Guardar como}}-pe ojeporavo.

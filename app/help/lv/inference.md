@@ -2,7 +2,7 @@
 title: Virzienu noteikšana un piesaiste
 summary: Ko nozīmē krāsainie marķieri, kura piesaiste uzvar un kā fiksēt virzienu ar bultu taustiņiem vai Shift.
 keywords: piesaiste, snap, galapunkts, viduspunkts, virsmas centrs, uz malas, uz virsmas, ass, sarkanā ass, zaļā ass, zilā ass, paralēli, perpendikulāri, fiksēt, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Kamēr darbojas zīmēšanas vai rediģēšanas rīks, ModelCraft apskata, kas atrodas zem rādītāja, un piesaistās tuvākajam noderīgākajam. Marķieris parāda, ko tas atrada, un norāde apakšējā kreisajā stūrī to nosauc.

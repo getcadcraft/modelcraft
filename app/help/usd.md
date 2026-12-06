@@ -29,7 +29,7 @@ If another program changes the geometry of a group or component, ModelCraft open
 - {{ui:Open}} a `.usd`, `.usda`, `.usdc` or `.usdz` file to start a model from it.
 - {{ui:Import}} one to add it to the open model. Drop the files it refers to (other layers, textures) together with it.
 
-Meshes come in with their normals, UV coordinates and colours, shared geometry as components, materials as paint colours, lamps as lamps and cameras as scenes, in metres with Z up whatever the file's units and up axis.
+Meshes come in with their normals, UV coordinates and colors, shared geometry as components, materials as paint colors, lamps as lamps and cameras as scenes, in meters with Z up whatever the file's units and up axis.
 
 ## Not yet
 

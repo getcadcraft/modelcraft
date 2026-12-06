@@ -2,7 +2,7 @@
 title: Bir örgünün UV'lerini düzenleme
 summary: Bir örgünün doku koordinatlarını UV çalışma alanında dikiş işaretleyerek, açarak, yansıtarak ve paketleyerek düzenleyin; bir damalı desen ve gerilme renkleriyle kontrol edin.
 keywords: uv, uv'ler, açma, dikiş, dikişler, doku, doku koordinatları, atlas, paketleme, ada, adalar, dama, gerilme, bozulma, kutu yansıtma, silindir yansıtma, küre yansıtma, konform, açı tabanlı, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Doku düz bir resimdir; örgü ise düz değildir. Onun **UV**'leri her yüzün her köşesinin resimde nerede durduğunu söyler. UV çalışma alanı bunları oluşturur: örgüyü **dikişler** boyunca kesersiniz, parçaları düz bir hâle getirirsiniz (**Aç**) ve kareye yerleştirirsiniz (**Paketle**).

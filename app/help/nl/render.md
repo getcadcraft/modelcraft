@@ -2,7 +2,7 @@
 title: Een afbeelding van het model renderen
 summary: Maak een afbeelding die op daglicht lijkt: lucht, zon op de plaats en datum van uw model, zachte schaduwen, glas- en metaallooks, en sla die daarna op als PNG.
 keywords: render, voorinstelling, voorinstellingen, scènevoorinstelling, interieur, exterieur, doorsnedeweergave, nacht, één klik, renderen, padtracing, padgetraceerd, raytracing, globale verlichting, reflecties, breking, hoge kwaliteit, foto, fotorealistisch, realistisch, afbeelding, beeld, png, stilstaand, lucht, zon, daglicht, schaduwen, zachte schaduwen, ambient occlusion, glas, metaal, glanzend, materialen, belichting, helderheid, bewolkt, schemering, studio, presentatie, mist, waas, nevel, rook, wolk, volume, lichtstralen, godstralen, caustics, adaptieve sampling, ruis
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Een afbeelding renderen…}} maakt een afbeelding van de weergave die op daglicht lijkt in plaats van op een tekening: een lucht, de zon waar de plaats en datum van uw model hem zetten, zachte schaduwen, licht uit de hele lucht dat hoeken en spleten donkerder maakt, en kleuren die als glas, metaal of glanzende verf kunnen lijken. Het model wordt niet gewijzigd.

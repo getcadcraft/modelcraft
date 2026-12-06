@@ -2,7 +2,7 @@
 title: Rendar sawir oo ka mid ah moodeelka
 summary: Samee sawir u eg iftiinka maalinta: samo, qorraxda oo ku taal meesha iyo taariikhda moodeelkaaga, hooska jilicsan, muuqaalka muraayadda iyo birta, kadibna kaydi PNG ahaan.
 keywords: rendar, preset, presets, goob preset, gudaha, dibadda, muuqaalka goynta, habeen, hal riix, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, tayo sare, photo, photoreal, dabiici, sawir, png, still, samo, qorraxda, iftiinka maalinta, hooska jilicsan, ambient occlusion, muraayad, bir, glossy, agab, exposure, iftiin, daruur, galabta, studio, bandhig, ceeryaan, dhaqdhaqaaq, iftiinka gudaha, nalal, noise
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Rendar sawir…}} wuxuu sawir ka sameeyaa muuqaalka oo u eg iftiinka maalinta, sawir-gacmeed ma aha: samo, qorraxda oo ku taal meesha iyo taariikhda moodeelkaaga, hooska jilicsan, iftiin ka yimid samada oo dhan oo daloolinta iyo godadka mugdiyeeya, iyo midabo u eg muraayad, bir ama rinji dhalaalaya. Moodeelka lama beddelo.

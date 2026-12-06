@@ -2,7 +2,7 @@
 title: Hap skenën në një program tjetër
 summary: Ruaje skenën si skedar USD ose glTF për çdo program që i lexon, ose hape nga Studio në një program në këtë kompjuter.
 keywords: hap në, usd, gltf, glb, eksporto, program renderimi, archviz, studio, usdview, dërgo, dorëzim, paketë, dosja unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Zgjidhni një hyrje **Hap në** te lista e Motorit të {{ui:Rendero një foto…}} për ta marrë skenën te një program tjetër. Asgjë nuk kthehet te modeli.

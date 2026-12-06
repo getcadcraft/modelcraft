@@ -2,7 +2,7 @@
 title: Revisar o modelo cun visor de VR
 summary: Percorra o modelo a tamaño real cun visor de VR: salte, xire, mida, corte, coloque incidencias con unha imaxe, vexa o modelo como maqueta sobre unha mesa e atope aos demais nunha sesión en directo.
 keywords: vr, realidade virtual, visor, webxr, xr, inmersivo, quest, oculus, vive, index, pico, percorrer, percorrido, teletransporte, revisión de deseño, revisión, medir, sección, cortar, incidencia, incidencias, bcf, sobre de mesa, maqueta a escala, presenza, avatares, en directo, xuntos
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Revisar en VR}} sítao dentro do modelo cun visor de VR, a tamaño real. Vostede queda onde está a cámara da vista, sobre o chan que hai baixo ela, mirando na mesma dirección. Non se envía nada: o visor amosa o que o navegador debuxa neste ordenador (ou no navegador propio do visor).

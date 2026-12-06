@@ -2,7 +2,7 @@
 title: Mērogot pēc koeficientiem un saraušanās pielaide
 summary: Mērogojiet atlasi pēc koeficienta katrai asij ap izvēlētu punktu vai palieliniet modeli par procentiem, par kādu liešanas detaļa sarausies.
 keywords: mērogot, nevienmērīgs, koeficients, procenti, izstiepšana, saraušanās, sarukums, liešana, modelis, lietuve, pielaide, mainīt izmēru
-from: 37e1bbff
+from: fd75b435
 ---
 
 Mērogošanas rīks ({{key:S}}) mēro vienmērīgi vai velk rokturi, lai izstieptu vienu vai divus virzienus. **{{ui:Mērogot pēc koeficientiem…}}** (izvēlnē Rīki vai grupā Modificēt) ir ierakstītā forma: skaitlis katrai no trim asīm.

@@ -2,7 +2,7 @@
 title: Rendre une image du modèle
 summary: Créez une image qui ressemble à la lumière du jour : ciel, soleil à la position et à la date de votre modèle, ombres douces, aspects verre et métal, puis enregistrez-la en PNG.
 keywords: rendu, préréglage, préréglages, préréglage de scène, intérieur, extérieur, vue en coupe, nuit, un clic, calcul de rendu, path tracing, path traced, ray tracing, éclairage global, reflets, réfraction, haute qualité, photo, photoréaliste, réaliste, image, png, fixe, ciel, soleil, lumière du jour, ombres, ombres douces, occlusion ambiante, verre, métal, brillant, matériaux, exposition, luminosité, couvert, crépuscule, studio, présentation, brouillard, brume, buée, fumée, nuage, volume, rayons de lumière, god rays, caustiques, échantillonnage adaptatif, bruit
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Calculer un rendu…}} crée une image de la vue qui ressemble à la lumière du jour plutôt qu'à un dessin : un ciel, le soleil à la position que donnent le lieu et la date de votre modèle, des ombres douces, une lumière venant de tout le ciel qui assombrit les coins et les interstices, et des couleurs qui peuvent évoquer le verre, le métal ou une peinture brillante. Le modèle n'est pas modifié.

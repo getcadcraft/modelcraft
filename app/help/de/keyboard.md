@@ -1,175 +1,179 @@
 ---
 title: Tastenkürzel und Mausaktionen
-summary: Jedes Tastenkürzel, jede Mausaktion, Trackpad-Geste und Touch-Geste in ModelCraft, nach Funktion gruppiert.
-keywords: Tastatur, Tastenkürzel, Tasten, Hotkeys, Maus, Trackpad, Touch, Gesten, Spickzettel, ctrl, Befehl, Pfeiltasten
-from: e2348957
+summary: Jedes Tastenkürzel, jede Mausaktion, jede Trackpad-Geste und jede Touch-Geste in ModelCraft, nach Zweck gruppiert.
+keywords: Tastatur, Tastenkürzel, Tasten, Hotkeys, Maus, Trackpad, Touch, Gesten, Spickzettel, Strg, Befehl, Pfeiltasten
+from: bfb46e42
 ---
 
-Dies sind die Tasten für Drücken/Ziehen, mit denen ModelCraft startet. Für die andere Variante siehe [Modeler-Tasten](topic:keyboard#modeler-keys) unten und [ModelCraft-Einstellungen](topic:settings).
+Dies sind die Drücken/Ziehen-Tasten, mit denen ModelCraft startet. Für die andere Art siehe [Modellierer-Tasten](topic:keyboard#modeler-keys) unten und [ModelCraft-Einstellungen](topic:settings).
 
-Tastenkürzel funktionieren, wenn die 3D-Ansicht oder eine Symbolleistenschaltfläche den Fokus hat. Wenn Sie gerade in ein Feld im Bereich getippt oder eine Liste in {{ui:Style}} geändert haben, klicken Sie zuerst in die 3D-Ansicht, sonst gehen Ihre Tasten an dieses Feld. Siehe [Tasten, Mäuse und Trackpads](common:keys), wie Tasten auf jedem Computer geschrieben werden.
+Tastenkürzel funktionieren, wenn die 3D-Ansicht oder eine Schaltfläche der Werkzeugleiste den Fokus hat. Haben Sie gerade in ein Feld im Panel getippt oder eine Liste in {{ui:Stil}} geändert, klicken Sie zuerst in die 3D-Ansicht, sonst gehen Ihre Tasten in dieses Feld. Siehe [Tasten, Maus und Trackpads](common:keys), wie Tasten auf jedem Computer geschrieben werden.
 
 ## Werkzeuge
 
 | Taste | Werkzeug |
 |---|---|
-| {{key:Space}} | {{ui:Select}} |
-| {{key:L}} | {{ui:Line}} |
-| {{key:R}} | {{ui:Rectangle}} |
-| {{key:C}} | {{ui:Circle}} |
+| {{key:Space}} | {{ui:Wählen}} |
+| {{key:L}} | {{ui:Linie}} |
+| {{key:R}} | {{ui:Rechteck}} |
+| {{key:C}} | {{ui:Kreis}} |
 | {{key:N}} | {{ui:Polygon}} |
-| {{key:A}} | {{ui:Arc}} |
-| {{key:F}} | {{ui:Offset}} |
-| {{key:B}} | {{ui:Paint}} |
-| {{key:P}} | {{ui:Push/pull}} |
-| {{key:M}} | {{ui:Move}} |
-| {{key:Q}} | {{ui:Rotate}} |
-| {{key:S}} | {{ui:Scale}} |
-| {{key:E}} | {{ui:Eraser}} |
-| {{key:T}} | {{ui:Tape}} |
-| {{key:D}} | {{ui:Dimension}} |
+| {{key:A}} | {{ui:Bogen}} |
+| {{key:F}} | {{ui:Versetzen}} |
+| {{key:B}} | {{ui:Farbeimer}} |
+| {{key:P}} | {{ui:Drücken/Ziehen}} |
+| {{key:M}} | {{ui:Verschieben}} |
+| {{key:Q}} | {{ui:Drehen}} |
+| {{key:S}} | {{ui:Skalieren}} |
+| {{key:E}} | {{ui:Radierer}} |
+| {{key:T}} | {{ui:Maßband}} |
+| {{key:D}} | {{ui:Bemaßung}} |
 | {{key:O}} | {{ui:Orbit}} |
 | {{key:H}} | {{ui:Pan}} |
 | {{key:Z}} | {{ui:Zoom}} |
 
-Werkzeugbuchstaben funktionieren nur ohne Zusatztasten: {{key:Shift}} mit einem Buchstaben tut nichts, außer bei den beiden unten.
+Werkzeugbuchstaben funktionieren nur ohne Zusatztasten: {{key:Shift}} mit einem Buchstaben tut nichts, außer den unten genannten.
 
 ## Modell und Datei
 
-| Taste | Funktion |
+| Taste | Wirkung |
 |---|---|
 | {{key:G}} | Komponente aus der Auswahl erstellen |
 | {{key:Shift+G}} | Gruppe aus der Auswahl erstellen |
-| {{key:Shift+Z}} | Zoom Grenzen (das gesamte Modell) |
+| {{key:Shift+Z}} | Zoom auf Grenzen (das ganze Modell) |
+| {{key:Shift+F}} | Auswahlfilter: durch Flächen, Kanten, Eckpunkte, Objekte und zurück zu allem schalten. {{key:Shift+Alt+F}} schaltet ihn aus. Siehe [Dinge wählen](topic:select) |
+| {{key:Shift+L}} | Alles unter dem Zeiger auflisten, durch das Modell hindurch sehen zu dem, was dahinter liegt, und es auswählen (oder die linke Taste eine halbe Sekunde ruhig halten). Siehe [Dinge wählen](topic:select) |
 | {{key:Mod+Z}} | Rückgängig |
 | {{key:Mod+Y}} oder {{key:Mod+Shift+Z}} | Wiederholen |
-| {{key:Mod+S}} | Speichern (lädt die Datei `.modelcraft` herunter) |
-| {{key:Mod+O}} | Ein Modell öffnen |
-| {{key:Mod+A}} | Alles auswählen (im geöffneten Gruppe, falls eine offen ist) |
+| {{key:Mod+S}} | Speichern (lädt die `.modelcraft`-Datei herunter) |
+| {{key:Mod+O}} | Modell öffnen |
+| {{key:Mod+A}} | Alles auswählen (in der geöffneten Gruppe, falls eine offen ist) |
 | {{key:Mod+C}} | Auswahl kopieren |
 | {{key:Mod+X}} | Auswahl ausschneiden |
-| {{key:Mod+V}} | Einfügen: Die Kopie folgt dem Zeiger, klicken Sie, wo sie hin soll |
+| {{key:Mod+V}} | Einfügen: die Kopie folgt dem Zeiger, klicken Sie, wo sie hin soll |
 | {{key:Mod+Shift+V}} | An gleicher Position einfügen (wo sie kopiert wurde) |
-| {{key:Mod+D}} | Duplizieren: Eine Kopie bewegt sich mit dem Zeiger, klicken Sie zum Absetzen |
+| {{key:Mod+D}} | Duplizieren: eine Kopie bewegt sich mit dem Zeiger, klicken Sie zum Absetzen |
 | {{key:Delete}} oder {{key:Backspace}} | Auswahl löschen |
 | {{key:PageDown}} / {{key:PageUp}} | Nächste / vorherige Szene |
-| {{key:F1}} | Diese Hilfe öffnen oder schließen (auch {{ui:Help}} in der App-Leiste; {{key:Esc}} in der Hilfe schließt sie) |
-| {{key:Ctrl+Shift+F}} | Bildschirmmodus: Vollbild, dann Leisten ausgeblendet, dann normal (auf dem Mac auch Control) |
+| {{key:F1}} | Diese Hilfe öffnen oder schließen (auch {{ui:Hilfe}} in der App-Leiste; {{key:Esc}} in der Hilfe schließt sie) |
+| {{key:Ctrl+Shift+F}} | Bildschirmmodus: Vollbild, dann Leisten ausgeblendet, dann normal (auf dem Mac ebenfalls Control) |
+
+Das Menü Datei (und das Menü Hilfe der Menüstile) enthält außerdem {{ui:Über ModelCraft}}, das die laufende Version und Edition zeigt, einen Link zur Seite der App und eine Schaltfläche {{ui:Problem melden}}; die Befehlspalette findet es ebenfalls.
 
 ## Esc
 
-{{key:Esc}} geht bei jedem Drücken eine Stufe zurück:
+{{key:Esc}} geht bei jedem Drücken eine Ebene zurück:
 
 1. Bricht ab, was das Werkzeug gerade tut (eine Linie, die gezeichnet wird, ein Drücken/Ziehen, ein Verschieben). Alles geht zurück.
-2. Wechselt zu {{ui:Select}}.
+2. Wechselt zu {{ui:Wählen}}.
 3. Hebt die Auswahl auf.
 4. Schließt die Gruppe, die Sie bearbeiten.
 
-Außerdem stoppt es Szenen, die gerade laufen. Im Eingabefeld löscht {{key:Esc}} das Getippte und kehrt zur Ansicht zurück.
+Es stoppt auch Szenen, die laufen. Im Wertefeld leert {{key:Esc}}, was Sie getippt haben, und kehrt zur Ansicht zurück.
 
 ## Während ein Werkzeug arbeitet
 
-| Taste | Funktion |
+| Taste | Wirkung |
 |---|---|
-| Eine Ziffer oder eines von `. , - ' " [ < * /` | Beginnt die Eingabe im Eingabefeld |
-| {{key:Enter}} | Übernimmt die Eingabe im Eingabefeld |
-| {{key:Right}} | Sperrt auf die rote Achse (erneut drücken zum Entsperren) |
-| {{key:Left}} | Sperrt auf die grüne Achse |
-| {{key:Up}} | Sperrt auf die blaue Achse |
-| {{key:Down}} | Sperrt parallel zur letzten Kante, über die Sie vor dem ersten Klick gefahren sind |
-| {{key:Shift}} halten | Hält die Richtung, auf die Sie eingefangen sind, solange die Taste gehalten wird |
+| Eine Ziffer oder eines von `. , - ' " [ < * /` | Beginnt das Tippen im Wertefeld |
+| {{key:Enter}} | Wendet an, was Sie im Wertefeld getippt haben |
+| {{key:Right}} | Rastet auf die rote Achse ein (erneut drücken zum Lösen) |
+| {{key:Left}} | Rastet auf die grüne Achse ein |
+| {{key:Up}} | Rastet auf die blaue Achse ein |
+| {{key:Down}} | Rastet parallel zur letzten Kante ein, über die Sie vor dem ersten Klick gefahren sind |
+| {{key:Shift}} halten | Hält die Richtung, auf die Sie eingerastet sind, solange sie gehalten wird |
 | {{key:Ctrl}}, {{key:Mod}} oder {{key:Alt}} (Verschieben) | Wechselt zwischen Verschieben und Kopieren |
 
-Pfeiltastensperren funktionieren bei {{ui:Line}}, {{ui:Rectangle}}, {{ui:Circle}}, {{ui:Polygon}}, {{ui:Move}}, {{ui:Scale}} und {{ui:Tape}} (beim Messen ab einem Punkt), nach dem ersten Klick. {{ui:Push/pull}} bewegt sich immer in Richtung der Fläche und hat keine Sperren. Bei {{ui:Rotate}} zeigen die Pfeiltasten nach dem ersten Klick die Meldung „Gesperrt“, ändern aber die Drehung nicht.
+Pfeiltasten-Sperren funktionieren bei {{ui:Linie}}, {{ui:Rechteck}}, {{ui:Kreis}}, {{ui:Polygon}}, {{ui:Verschieben}}, {{ui:Skalieren}} und {{ui:Maßband}} (beim Messen ab einem Punkt), nach dem ersten Klick. {{ui:Drücken/Ziehen}} bewegt sich immer in Richtung der Fläche und hat keine Sperren. Bei {{ui:Drehen}} zeigen die Pfeiltasten nach dem ersten Klick eine Meldung „Gesperrt“, ändern aber die Drehung nicht.
 
 ## Pfeiltasten zu anderen Zeiten
 
-Wenn kein Werkzeug gerade etwas tut, bewegen die Pfeiltasten die Kamera:
+Wenn kein Werkzeug gerade etwas macht, bewegen die Pfeiltasten die Kamera:
 
-| Taste | Funktion |
+| Taste | Wirkung |
 |---|---|
 | {{key:Left}} {{key:Right}} {{key:Up}} {{key:Down}} | Orbit |
-| {{key:Shift}} mit einer Pfeiltaste | Pan |
+| {{key:Shift}} mit einem Pfeil | Pan |
 
 ## Maus
 
-| Aktion | Funktion |
+| Aktion | Wirkung |
 |---|---|
-| Klicken | Verwendet das aktuelle Werkzeug |
-| Drücken, ziehen, loslassen | Wie zwei Klicks (bei Zeichenwerkzeugen); ein Rahmen zum Auswählen (bei {{ui:Select}}); löscht unterwegs (bei {{ui:Eraser}}) |
-| Doppelklick | {{ui:Select}}: Fläche mit ihren Kanten, Kante mit ihren Flächen; öffnet eine Gruppe; leerer Raum schließt die Gruppe. {{ui:Push/pull}}: wiederholt die letzte Strecke |
-| Dreifachklick | {{ui:Select}}: alles Zusammenhängende |
-| {{key:Shift}} + Klick | {{ui:Select}}: zur Auswahl hinzufügen oder daraus entfernen |
-| {{key:Mod}} + Klick | {{ui:Select}}: zur Auswahl hinzufügen |
-| {{key:Shift}} + {{key:Mod}} + Klick | {{ui:Select}}: aus der Auswahl entfernen |
-| Mittlere Maustaste ziehen | Orbit, mit jedem Werkzeug |
-| {{key:Shift}} + mittlere Maustaste ziehen | Pan, mit jedem Werkzeug |
-| Rechte Maustaste ziehen | Pan, mit jedem Werkzeug |
-| Mausrad | Zoom zum Zeiger |
+| Klick | Verwendet das aktuelle Werkzeug |
+| Drücken, ziehen, loslassen | Wie zwei Klicks (für Zeichenwerkzeuge); eine Rahmenauswahl (für {{ui:Wählen}}); löscht unterwegs (für {{ui:Radierer}}) |
+| Doppelklick | {{ui:Wählen}}: Fläche mit ihren Kanten, Kante mit ihren Flächen, öffnet eine Gruppe; leerer Raum schließt die Gruppe. {{ui:Drücken/Ziehen}}: wiederholt die letzte Distanz |
+| Dreifachklick | {{ui:Wählen}}: alles Verbundene |
+| {{key:Shift}} + Klick | {{ui:Wählen}}: in die Auswahl hinein und heraus umschalten |
+| {{key:Mod}} + Klick | {{ui:Wählen}}: zur Auswahl hinzufügen |
+| {{key:Shift}} + {{key:Mod}} + Klick | {{ui:Wählen}}: aus der Auswahl entfernen |
+| Mittlere Taste ziehen | Orbit, mit jedem Werkzeug |
+| {{key:Shift}} + mittlere Taste ziehen | Pan, mit jedem Werkzeug |
+| Rechte Taste ziehen | Pan, mit jedem Werkzeug |
+| Rad | Zoom zum Zeiger |
 
 Es gibt kein Kontextmenü mit der rechten Maustaste.
 
 ## Trackpad
 
-Was eine Zwei-Finger-Wischbewegung bewirkt, hängt von {{ui:Settings}} › {{ui:ModelCraft}} › Scrollen ab:
+Was eine Zwei-Finger-Wischgeste bewirkt, hängt von {{ui:Einstellungen}} › {{ui:ModelCraft}} › {{ui:Scrollen}} ab:
 
 | Geste | Trackpad (oder abgeleitet) | Mausrad |
 |---|---|---|
 | Zwei-Finger-Wischen | Orbit | Zoom zum Zeiger |
 | {{key:Shift}} + Zwei-Finger-Wischen | Pan | Zoom |
-| Pinch | Zoom zum Zeiger | Zoom zum Zeiger |
+| Zusammenziehen (Pinch) | Zoom zum Zeiger | Zoom zum Zeiger |
 | Zwei Finger drücken und ziehen (sekundärer Klick gehalten) | Pan | Pan |
 
 Siehe [Orbit, Pan und Zoom](topic:orbit-pan-zoom#on-a-trackpad) und [ModelCraft-Einstellungen](topic:settings#scrolling-mouse-wheel-or-trackpad).
 
-## Modeler-Tasten
+## Modellierer-Tasten
 
-Mit {{ui:Settings}} › {{ui:ModelCraft}} › Steuerung auf Modeler-Stil eingestellt:
+Mit {{ui:Einstellungen}} › {{ui:ModelCraft}} › Steuerung auf den Stil Modellierer gestellt:
 
-| Taste | Funktion |
+| Taste | Wirkung |
 |---|---|
-| {{key:W}} oder {{key:Space}} | {{ui:Select}} |
-| {{key:L}} / {{key:B}} / {{key:C}} / {{key:N}} | {{ui:Line}} / {{ui:Rectangle}} / {{ui:Circle}} / {{ui:Polygon}} |
-| {{key:E}} | {{ui:Push/pull}} (extrudieren) |
-| {{key:T}} | {{ui:Tape}} |
-| {{key:D}} | {{ui:Dimension}} |
-| {{key:G}} | Die Auswahl sofort vom Zeiger aus verschieben |
-| {{key:R}} | Die Auswahl um ihre Mitte drehen (blaue Achse) |
-| {{key:S}} | Die Auswahl um ihre Mitte skalieren |
-| {{key:X}} / {{key:Y}} / {{key:Z}} beim Verschieben oder Drehen | Rote / grüne / blaue Achse sperren (erneut zum Entsperren) |
+| {{key:W}} oder {{key:Space}} | {{ui:Wählen}} |
+| {{key:L}} / {{key:B}} / {{key:C}} / {{key:N}} | {{ui:Linie}} / {{ui:Rechteck}} / {{ui:Kreis}} / {{ui:Polygon}} |
+| {{key:E}} | {{ui:Drücken/Ziehen}} (Extrudieren) |
+| {{key:T}} | {{ui:Maßband}} |
+| {{key:D}} | {{ui:Bemaßung}} |
+| {{key:G}} | Verschiebt die Auswahl sofort, vom Zeiger aus |
+| {{key:R}} | Dreht die Auswahl um ihre Mitte (blaue Achse) |
+| {{key:S}} | Skaliert die Auswahl um ihre Mitte |
+| {{key:X}} / {{key:Y}} / {{key:Z}} beim Verschieben oder Drehen | Sperrt die rote / grüne / blaue Achse (erneut zum Lösen) |
 | Klick oder {{key:Enter}} | Absetzen |
-| {{key:Esc}} oder rechter Klick | Zurücklegen |
+| {{key:Esc}} oder Rechtsklick | Zurücklegen |
 | {{key:Shift+D}} | Duplizieren und die Kopie verschieben |
 | {{key:X}} oder {{key:Delete}} | Auswahl löschen |
-| {{key:A}} / {{key:Alt+A}} | Alles auswählen / nichts auswählen |
-| {{key:Tab}} | Die ausgewählte Gruppe oder Komponente öffnen; erneut zum Schließen |
+| {{key:A}} / {{key:Alt+A}} | Alles wählen / nichts wählen |
+| {{key:Tab}} | Die gewählte Gruppe oder Komponente öffnen; erneut zum Schließen |
 | {{key:Mod+G}} / {{key:Mod+Shift+G}} | Gruppe erstellen / Komponente erstellen |
-| Ziffernblock {{key:1}} / {{key:3}} / {{key:7}} | Vorderansicht / Rechte Ansicht / Draufsicht ({{key:Mod}} für Rück-, Linke Ansicht bzw. Untersicht) |
+| Ziffernblock {{key:1}} / {{key:3}} / {{key:7}} | Vorne / rechts / oben ({{key:Mod}} für hinten / links / unten) |
 | Ziffernblock {{key:5}} | Perspektive ein oder aus |
 | Ziffernblock {{key:.}} | Auf die Auswahl zoomen |
-| {{key:Home}} oder {{key:Shift+C}} | Zoom Grenzen |
+| {{key:Home}} oder {{key:Shift+C}} | Zoom auf Grenzen |
 | {{key:Shift+Tab}} | Fang ein oder aus |
-| Mittlere Maustaste ziehen / mit {{key:Shift}} / mit {{key:Mod}} | Orbit / Pan / Zoom |
-| {{key:Alt}} + ziehen / {{key:Alt+Shift}} + ziehen | Orbit / Pan (ohne mittlere Maustaste) |
+| Mittlere Taste ziehen / mit {{key:Shift}} / mit {{key:Mod}} | Orbit / Pan / Zoom |
+| {{key:Alt}} + ziehen / {{key:Alt+Shift}} + ziehen | Orbit / Pan (ohne mittlere Taste) |
 
-Kopieren, Einfügen, Rückgängig, Speichern und Öffnen behalten die oben aufgeführten Tasten. Eingegebene Werte, das Eingabefeld und {{ui:Push/pull}} funktionieren in beiden Stilen gleich.
+Kopieren, Einfügen, Rückgängig, Speichern und Öffnen behalten die oben genannten Tasten. Getippte Werte, das Wertefeld und {{ui:Drücken/Ziehen}} funktionieren in beiden Stilen gleich.
 
 ## Touchscreen
 
-| Geste | Funktion |
+| Geste | Wirkung |
 |---|---|
 | Tippen | Ein Klick mit dem aktuellen Werkzeug |
 | Doppeltippen | Ein Doppelklick |
-| Drücken, ziehen, abheben | Wie Drücken, Ziehen, Loslassen mit der Maus |
+| Drücken, ziehen, loslassen | Wie Drücken, Ziehen, Loslassen mit der Maus |
 | Zwei Finger: zusammenziehen | Zoom |
-| Zwei Finger: gemeinsam bewegen | Pan (Einstellungen › ModelCraft › Touchscreen kann es auf Orbit umstellen) |
-| Drei Finger: gemeinsam bewegen | Orbit (Pan, wenn zwei Finger orbitieren) |
-| Einen Finger ruhig halten | Beendet das Werkzeug wie {{key:Enter}}; ohne laufende Aktion, dann ziehen, um zu orbitieren |
-| Ein zweiter Finger während einer Ein-Finger-Aktion | Bricht diese Aktion ab |
+| Zwei Finger: gemeinsam bewegen | Pan (Einstellungen › ModelCraft › Touchscreen kann es auf Orbit stellen) |
+| Drei Finger: gemeinsam bewegen | Orbit (Pan, wenn zwei Finger orbiten) |
+| Einen Finger eine Weile ruhig halten | Beendet das Werkzeug, wie Enter; ohne laufende Aktion dann ziehen, um zu orbiten |
+| Zweiter Finger während einer Ein-Finger-Aktion | Bricht diese Aktion ab |
 | Werkzeug {{ui:Orbit}}, dann einen Finger ziehen | Orbit |
 
-Um auf dem Touchscreen einen Wert einzugeben, tippen Sie unten auf das Eingabefeld, geben den Wert ein und drücken die Enter-Taste (oder „Los“) der Tastatur.
+Um auf einem Touchscreen einen Wert einzugeben, tippen Sie unten auf das Wertefeld, tippen Sie und drücken Sie auf der Tastatur die Taste Enter (oder Los).
 
 ## Wo Verschieben zu finden ist
 
-Verschieben ist das Werkzeug {{ui:Move}}, Taste {{key:M}}: Wählen Sie aus, was verschoben werden soll, klicken Sie einen Basispunkt und dann einen zweiten Punkt, oder geben Sie eine Strecke ein. Siehe [Verschieben, Kopieren und Anordnungen erstellen](topic:move-copy).
+{{ui:Verschieben}} liegt im Werkzeug {{ui:Verschieben}}, Taste {{key:M}}: wählen Sie, was verschoben werden soll, klicken Sie auf einen Basispunkt, dann auf einen zweiten Punkt oder tippen Sie eine Distanz. Siehe [Verschieben, kopieren und Anordnungen erstellen](topic:move-copy).

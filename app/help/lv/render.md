@@ -2,7 +2,7 @@
 title: Renderēt modeļa attēlu
 summary: Izveidojiet attēlu, kas izskatās pēc dienasgaismas: debesis, saule no modeļa vietas un datuma, mīkstas ēnas, stikla un metāla izskats, pēc tam saglabājiet to kā PNG.
 keywords: renderēt, sagatave, ainu sagataves, iekštelpas, ārtelpas, griezuma skats, nakts, viens klikšķis, renderēšana, ceļa izsekošana, staru izsekošana, globālais apgaismojums, atspulgi, refrakcija, augsta kvalitāte, foto, fotoreāls, reālistisks, attēls, png, statisks, debesis, saule, dienasgaisma, ēnas, mīkstas ēnas, apkārtējā okluzija, stikls, metāls, spīdīgs, materiāli, ekspozīcija, spilgtums, mākoņains, krēsla, studija, prezentācija, migla, dūmaka, dūmi, mākonis, tilpums, gaismas stari, dievu stari, kaustikas, adaptīvā izlase, troksnis
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderēt attēlu…}} izveido skata attēlu, kas izskatās pēc dienasgaismas, nevis zīmējuma: debesis, saule tajā vietā un datumā, kur to novieto modeļa atrašanās vieta un datums, mīkstas ēnas, gaisma no visām debesīm, kas attumsta stūrus un spraugas, un krāsas, kas var izskatīties pēc stikla, metāla vai spīdīgas krāsas. Modelis netiek mainīts.

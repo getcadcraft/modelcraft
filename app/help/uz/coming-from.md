@@ -2,7 +2,7 @@
 title: Boshqa modelerlardan kelganlar
 summary: Itarish/tortish modellash odatlari ModelCraft bilan tugmama-tugma qanday moslashishi va odamlarni chalgʻitadigan farqlar.
 keywords: oʻtish, koʻchirish, tanish, farqlar, itarish tortish, modelchi, skp, tezkor tugmalar, odatlar, taqqoslash, oʻlchov qutisi, obyektlar daraxti, obyekt maʼlumoti
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Agar SketchUp da modellashtirgan boʻlsangiz, ModelCraft sizga tanish tuyuladi: yuzlar va itarish/tortish gʻoyasi, xuddi shu asbob harflari, bosmasdan kiritadigan qiymat qutisi, qizil, yashil va koʻk oʻqlar boʻyicha aniqlash (inference), guruhlar, komponentlar, obyektlar daraxti, obyekt maʼlumoti va sahnalar. Bu sahifada toʻgʻridan-toʻgʻri moslashadigan narsalar va — eng muhimi — moslashmaydiganlar sanab oʻtilgan.

@@ -26,12 +26,12 @@ The status bar says "Dimension 4 m." Dimensions show their length in the model's
 The same {{ui:Dimension}} tool dimensions round things and angles:
 
 - **An arc:** click the arc. The tip says {{ui:Radius}}. Move the pointer to where the text should go and click: the dimension reads **R 1.5 m**.
-- **A circle:** click the circle. You get a **diameter** (**Ø 3 m**) with a line across the circle through its centre. Polygons work the same way, with their corners on the circle.
+- **A circle:** click the circle. You get a **diameter** (**Ø 3 m**) with a line across the circle through its center. Polygons work the same way, with their corners on the circle.
 - **The angle between two edges:** click one edge, then click a second edge that meets it at a corner (while you are over it, the tip says {{ui:Angle between the edges}}). Then move into the angle you want, and click. Inside the corner you get the angle between the edges; move to one side and you get the angle beside it (for example 150° instead of 30°). How far from the corner you click sets where the arc goes; or type that distance.
 
 To switch a radius to a diameter or back, select the dimension and choose in {{ui:Show as}} in {{ui:Entity info}}.
 
-**Resizing with them:** type a new radius or diameter right after placing one, or select it later and type. The arc or circle keeps its centre and changes size; a face it bounds (a disc, the end of a slot) changes with it. Two things only measure:
+**Resizing with them:** type a new radius or diameter right after placing one, or select it later and type. The arc or circle keeps its center and changes size; a face it bounds (a disc, the end of a slot) changes with it. Two things only measure:
 
 - **An angle dimension** never changes the model. To change an angle, rotate the edges with {{ui:Rotate}}.
 - **The circle at the end of a cylinder** (a circle you pulled with {{ui:Push/pull}}) cannot be resized from its dimension, because its sides would have to change too. Scale the cylinder instead, about its axis.

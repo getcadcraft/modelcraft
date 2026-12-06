@@ -17,7 +17,7 @@ export const FORMAT_SOURCES = {
       'https://raw.githubusercontent.com/ros/urdfdom/master/urdf_parser/src/joint.cpp',
       'https://raw.githubusercontent.com/ros/urdfdom_headers/master/include/urdf_model/pose.h',
     ],
-    note: 'Schema and parser read: robot, link, joint (revolute, prismatic, fixed), parent, child, origin xyz rpy, axis, limit; the parser requires effort and velocity on revolute and prismatic limits (we write effort="0" as a placeholder and say so in the file). Roll, pitch, yaw are composed as Rz Ry Rx. Units (radians, metres) are the ROS convention; wiki.ros.org refused the reader, so the unit statement was not re-read.',
+    note: 'Schema and parser read: robot, link, joint (revolute, prismatic, fixed), parent, child, origin xyz rpy, axis, limit; the parser requires effort and velocity on revolute and prismatic limits (we write effort="0" as a placeholder and say so in the file). Roll, pitch, yaw are composed as Rz Ry Rx. Units (radians, meters) are the ROS convention; wiki.ros.org refused the reader, so the unit statement was not re-read.',
   },
   trajectory: {
     urls: [
@@ -47,5 +47,5 @@ export const LEFT_OUT = [
   { id: 'staubli', name: 'Staubli VAL3', why: 'no maker manual could be read; the XML program shape and I/O statements are unconfirmed.' },
   { id: 'denso', name: 'Denso PAC', why: 'only one maker manual (2002 legacy PAC) was read; tool, work and I/O syntax have no second source, and current PacScript has no readable source.' },
   { id: 'abb', name: 'ABB RAPID', why: 'moves, SetDO, WaitDI, comments and declarations are confirmed by two sources, but WaitTime, what the v-numbers mean in mm/s and the zone names rest on ABB\'s reference manual alone (the other pages are prose or code without them). Closest to ready: one more printed WaitTime and speed source would add it.' },
-  { id: 'kuka', name: 'KUKA KRL', why: 'program header, PTP / LIN, $OUT, WAIT FOR $IN, WAIT SEC, $VEL.CP, $ACC.CP, $VEL_AXIS and C_DIS are confirmed by two documents, but millimetres for X, Y, Z and the ZYX meaning of A, B, C (needed for every Cartesian target) have one maker source plus one university write-up that gives no units. Closest to ready after URScript.' },
+  { id: 'kuka', name: 'KUKA KRL', why: 'program header, PTP / LIN, $OUT, WAIT FOR $IN, WAIT SEC, $VEL.CP, $ACC.CP, $VEL_AXIS and C_DIS are confirmed by two documents, but millimeters for X, Y, Z and the ZYX meaning of A, B, C (needed for every Cartesian target) have one maker source plus one university write-up that gives no units. Closest to ready after URScript.' },
 ];

@@ -2,7 +2,7 @@
 title: Opnaðu senuna í öðru forriti
 summary: Vistaðu senuna sem USD-skrá eða glTF-skrá fyrir hvaða forrit sem les þær, eða opnaðu hana úr Studio í forriti á þessari tölvu.
 keywords: opna í, usd, gltf, glb, útflutningur, myndgerðarforrit, archviz, studio, usdview, senda, afhending, pakki, unreal-mappa
-from: 812329d5
+from: 396d0d72
 ---
 
 Veldu færslu **Opna í** á vél-listanum í {{ui:Myndgera mynd…}} til að fara með senuna í annað forrit. Ekkert kemur til baka í líkanið.

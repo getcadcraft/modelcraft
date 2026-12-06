@@ -1,6 +1,6 @@
 ---
 title: Animate any property, shape it as curves, and mix clips
-summary: The Animate workspace keys an object's place, turn and size, a lamp's brightness, spread and colour, the lens and a mesh's shape keys; armatures bend a mesh with bones and painted weights; IK and constraints make bones and objects reach, look at, copy, stay within limits, hang from or follow others; rigid bodies drop, stack and collide and are baked to keys; drivers set a value from others; the timeline's Curves view shapes each change with Bézier handles and cycles, and its Clips view saves animations as actions you place again and mix.
+summary: The Animate workspace keys an object's place, turn and size, a lamp's brightness, spread and color, the lens and a mesh's shape keys; armatures bend a mesh with bones and painted weights; IK and constraints make bones and objects reach, look at, copy, stay within limits, hang from or follow others; rigid bodies drop, stack and collide and are baked to keys; drivers set a value from others; the timeline's Curves view shapes each change with Bézier handles and cycles, and its Clips view saves animations as actions you place again and mix.
 section: tasks
 order: 115
 keywords: physics, rigid body, rigid bodies, simulation, simulate, drop, fall, gravity, collide, collision, stack, bounce, friction, bake, baked, ik, inverse kinematics, constraint, constraints, look at, track to, aim, copy transforms, copy location, copy rotation, limit rotation, limits, child of, parent, follow path, path, pole, fabrik, chain, armature, armatures, rig, rigging, bones, bone, skeleton, skin, skinning, weights, weight paint, weight painting, vertex groups, automatic weights, bone heat, pose, pose mode, dual quaternion, linear blend, shape keys, shape key, morph, morphs, morph targets, blend shapes, blendshapes, facial, expression, driver, drivers, expressions, animate workspace, animate, animation, keyframe, key, keys, property, properties, transform, location, rotation, scale, lamp, light, brightness, colour, color, lens, field of view, fov, graph editor, curves, curve, bezier, handles, tangent, interpolation, cycle, cycles, repeat, loop, ping pong, offset, dope sheet, select keys, box select, copy keys, paste keys, stretch keys, scale keys, clips, actions, nla, mix, blend, influence, stash
@@ -17,7 +17,7 @@ Choose {{ui:Animate}} in the workspace list on the toolbar. The timeline opens u
 The panel lists, at the playhead:
 
 - **Chosen object**: its {{ui:Place}}, {{ui:Turn (°)}} and {{ui:Size}}, three numbers each. Type a number and press {{key:Enter}}: it is keyed at the playhead and the object moves there. The diamond beside a row keys the value as it is now; a filled diamond means there is a key at the playhead already.
-- **Lamps**: each lamp's {{ui:Brightness (lm)}}, {{ui:Spread (°)}} (spot lamps) and {{ui:Colour}}.
+- **Lamps**: each lamp's {{ui:Brightness (lm)}}, {{ui:Spread (°)}} (spot lamps) and {{ui:Color}}.
 - **Camera**: the {{ui:Lens angle (°)}}, for a zoom while the camera moves.
 
 {{ui:Key transform}} (or {{key:I}}) keys the place, turn and size of every chosen group or component at once; {{ui:Key camera}} (or {{key:K}}) keys the camera. With {{ui:Auto key}} on, a group whose place, turn and size are keyed this way gets a new key whenever you move it.
@@ -54,7 +54,7 @@ An **armature** is a set of bones inside a [mesh](topic:meshes). Pose the bones 
 
 **Pose** the bones with {{ui:Pose}} ({{key:P}}): click a bone to choose it, drag to turn it about the view's axis, {{key:Shift}}-drag to move it. Or type its {{ui:Place}}, {{ui:Turn (°)}} and {{ui:Size}} under {{ui:Pose}}; turns are in the bone's own axes, from where it rests. The diamonds and {{ui:Key the whole pose}} key the pose at the playhead; once a bone has keys, posing it keys it there. {{ui:Reset this bone}} and {{ui:Reset the pose}} put the bones back at rest.
 
-**Paint weights** ({{key:W}}) for the chosen bone: the mesh shows at rest, each face coloured by how much that bone holds it — red all, blue none. Paint to add hold ({{key:Mod}} takes it away, {{key:Shift}} smooths); {{ui:Size (px)}} and {{ui:Strength}} set the brush. With {{ui:Keep each point's weights adding up to 1}}, giving one bone more takes the same from the others. Each stroke is one step of the model's undo.
+**Paint weights** ({{key:W}}) for the chosen bone: the mesh shows at rest, each face colored by how much that bone holds it — red all, blue none. Paint to add hold ({{key:Mod}} takes it away, {{key:Shift}} smooths); {{ui:Size (px)}} and {{ui:Strength}} set the brush. With {{ui:Keep each point's weights adding up to 1}}, giving one bone more takes the same from the others. Each stroke is one step of the model's undo.
 
 {{ui:Skin}} chooses how a point between bones moves: {{ui:Linear (fast)}} blends the bones' moves, and pinches a bent joint a little; {{ui:Dual quaternion (keeps volume at joints)}} turns the point round the joint instead, so an elbow or a knee keeps its thickness (a bone's {{ui:Size}} then doesn't stretch the skin).
 
@@ -139,7 +139,7 @@ A clip at less than full {{ui:How much}} blends from what is under it: the clip 
 |---|---|---|
 | Camera keys, lens angle with camera keys | Yes | Yes |
 | Place, turn and size (keys, curves, clips) | Yes | Yes |
-| Lamp brightness, spread and colour | Yes | Not yet: the video uses the lamps as they are when it starts (see [what isn't built yet](topic:not-built-yet)) |
+| Lamp brightness, spread and color | Yes | Not yet: the video uses the lamps as they are when it starts (see [what isn't built yet](topic:not-built-yet)) |
 | Lens angle with no camera keys | Yes | Not yet: key the camera too |
 | Shape keys and drivers | Yes | Yes |
 | Armatures (posed meshes) | Yes | Yes |

@@ -2,7 +2,7 @@
 title: Järgi mind: libista tahk mööda teed
 summary: Tee torusid, kaableid, käsipuid, profiile ja rõngaid, libistades tahku mööda servi, kaari või kõverat.
 keywords: järgi mind, libista, tee, toru, kaabel, torustik, käsipuu, profiil, vihmaveerenn, rõngas, toorus, pöörd, ekstrudeeri mööda
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Järgi mind}} liigutab tahku mööda teed ja loob tahke, mille see läbib. Tahk säilitab oma kuju ja jääb teega risti; teel igal nurgal kohtuvad tükid puhta lõikega.

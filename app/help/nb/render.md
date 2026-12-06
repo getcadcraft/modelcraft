@@ -2,7 +2,7 @@
 title: Render et bilde av modellen
 summary: Lag et bilde som ser ut som dagslys: himmel, sol fra modellens sted og dato, myke skygger, glass- og metallutseende, og lagre det som PNG.
 keywords: render, forhåndsinnstilling, forhåndsinnstillinger, scene-forhåndsinnstilling, interiør, eksteriør, snittvisning, natt, ett klikk, rendering, path tracing, path traced, ray tracing, global illumination, refleksjoner, refraksjon, høy kvalitet, foto, fotorealistisk, realistisk, bilde, illustrasjon, png, stillbilde, himmel, sol, dagslys, skygger, myke skygger, ambient occlusion, glass, metall, blank, materialer, eksponering, lysstyrke, overskyet, skumring, studio, presentasjon, tåke, dis, røyk, sky, volum, lysstråler, gudestråler, kaustikker, adaptiv sampling, støy
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render et bilde…}} lager et bilde av visningen som ser ut som dagslys i stedet for en tegning: en himmel, sola der modellens sted og dato plasserer den, myke skygger, lys fra hele himmelen som gjør hjørner og sprekker mørkere, og farger som kan se ut som glass, metall eller blank maling. Modellen endres ikke.

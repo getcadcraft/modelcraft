@@ -2,7 +2,7 @@
 title: Padalykite didelį modelį spausdinimui
 summary: Supjaukite modelį, per didelį jūsų spausdintuvui, į dalis, tinkančias darbo stalui, su kaiščiais, raktais, uodegėlėmis, kaiščių ar magnetų angomis ir jungties numeriu ant abiejų paviršių, ir atsisiųskite kiekvieną dalį bei surinkimo lapą viename zip faile.
 keywords: 3d spausdinimas, padalyti, įstrižas, įstrižas pjūvis, kampinis pjūvis, įstrižas, pjaustyklė, pjūvis, per didelis, stalo dydis, darbinis tūris, dalys, detalės, jungiamieji elementai, kaiščiai, raktai, uodeginė jungtis, kaištis, magnetas, tarpas, tolerancija, dalių numeriai, surinkimas, suskleista schema, zip, stl, 3mf, licencija, licencija, USB raktas, apsaugos raktas
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kai modelis yra didesnis už jūsų spausdintuvo darbo stalą, **Padalyti spausdinimui** supjausto jį į dalis, kurios tilps, prideda jungiamuosius elementus, kad dalys susilygiuotų surinkus, ir išgraviruoja tą patį numerį ant abiejų kiekvienos jungties paviršių. Atidarykite {{ui:Eksportuoti}} › {{ui:Tikrinti, ar tinka 3D spausdinimui (STL arba 3MF)…}}; dialogo eilutėje **Spausdinimo įrankiai** yra {{ui:Padalyti spausdinimui}}. Jis atsidaro kaip kortelė virš vaizdo.

@@ -2,7 +2,7 @@
 title: Render di un'immagine del modello
 summary: Crea un'immagine che sembra alla luce del giorno: cielo, sole nella posizione e nella data del modello, ombre morbide, aspetti di vetro e metallo, poi salvarla come PNG.
 keywords: render, preimpostazione, preset, preimpostazioni di scena, interno, esterno, vista in sezione, notte, un clic, rendering, path tracing, path traced, ray tracing, illuminazione globale, riflessi, rifrazione, alta qualità, foto, fotorealistico, realistico, immagine, png, fermo immagine, cielo, sole, luce diurna, ombre, ombre morbide, occlusione ambientale, vetro, metallo, lucido, materiali, esposizione, luminosità, nuvoloso, crepuscolo, studio, presentazione, nebbia, foschia, bruma, fumo, nuvola, volume, raggi di luce, god rays, caustiche, campionamento adattivo, rumore
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render di un'immagine…}} crea un'immagine della vista che sembra alla luce del giorno e non un disegno: un cielo, il sole nella posizione e nella data del modello, ombre morbide, una luce proveniente da tutto il cielo che scurisce angoli e fessure, e colori che possono sembrare vetro, metallo o vernice lucida. Il modello non viene modificato.

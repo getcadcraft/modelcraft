@@ -2,7 +2,7 @@
 title: Dessiner l'image avec un autre programme
 summary: Notre propre traceur de chemin dessine l'image de Rendu ; un autre programme ne peut la dessiner que par un module complémentaire de moteur de rendu dans CadCraft Studio. Ce qui est transmis, et pourquoi certains programmes ne sont jamais proposés.
 keywords: rendu, moteur, programme externe, moteur de module complémentaire, studio, arrière-plan, file d'attente, usd, gltf, dessiné par, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 L'image de {{ui:Calculer un rendu…}} est dessinée par **nos propres moteurs** : Rapide et le Traceur de chemin, dans le navigateur et dans CadCraft Studio. Un autre programme ne peut la dessiner que lorsqu'un **module complémentaire de moteur de rendu** l'apporte : voir [Ajouter un moteur de rendu avec un module complémentaire](topic:render-engine-addons). Pour transporter la scène vers un autre programme et continuer d'y travailler, utilisez [Ouvrir la scène dans un autre programme](topic:render-open-in) ou [Envoyer la scène vers un moteur de jeu](topic:render-unreal).

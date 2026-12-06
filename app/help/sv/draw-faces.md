@@ -2,7 +2,7 @@
 title: Rita ytor med linjer, rektanglar, cirklar och bågar
 summary: Gör platta ytor på marken eller på andra ytor, dela dem med linjer, och rita cirklar och polygoner med det antal sidor du vill ha.
 keywords: rita, linje, rektangel, cirkel, polygon, förskjutning, inre, ram, kant, båge, kurva, spline, mjuk, kabel, bana, bukt, radie, kurva, yta, planritning, fotavtryck, dela, sidor, segment, kontur, penna
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Allt i ModelCraft börjar som en platt **yta**: en yta som är sluten av kanter. Du kan rita en yta direkt med {{ui:Rektangel}}, {{ui:Cirkel}} eller {{ui:Polygon}}, eller teckna en kant i taget med {{ui:Linje}}. Ytor är det som [Tryck/dra](topic:push-pull) gör till solider.

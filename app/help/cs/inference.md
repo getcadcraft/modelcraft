@@ -2,7 +2,7 @@
 title: Odvozování a přichycení
 summary: Co znamenají barevné značky, který přichycení má přednost a jak zamknout směr šipkami nebo klávesou Shift.
 keywords: odvození, přichycení, koncový bod, střed úsečky, střed plochy, střed, na hraně, na ploše, osa, červená osa, zelená osa, modrá osa, rovnoběžně, kolmo, zámek, shift, uchopení
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Zatímco pracuje kreslicí nebo upravovací nástroj, ModelCraft se dívá na to, co je pod kurzorem, a přichytí se k nejužitečnějšímu prvku poblíž. Značka ukazuje, co našel, a hrot vlevo dole to pojmenuje.

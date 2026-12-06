@@ -2,7 +2,7 @@
 title: नोड्सने मटेरियल बनवा
 summary: टेक्स्चर, चित्रे आणि गणितातून शेडिंग वर्कस्पेसमध्ये मटेरियल बनवा, काम करताना दृश्यात पहा, आणि फेस त्याने रंगवा.
 keywords: शेडिंग, बेक, बेकिंग, टेक्स्चर बेकिंग, ambient occlusion, ao, वक्रता, normal bake, high poly, low poly, light map, डेकल, स्टिकर, लोगो, लेबल, टेक्स्चर रंगवणे, टेक्स्चर रंगवा, ब्रश, मटेरियल, materialx, mtlx, openpbr, standard surface, मटेरियल लायब्ररी, librarycraft, टेक्स्चर सेट, pbr, टेक्स्चर आयात, zip, cc0, ड्रॅग, नोड, नोड्स, नोड एडिटर, शेडर, टेक्स्चर, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, चित्र, image texture
-from: d7368b21
+from: c69928b3
 ---
 
 **शेडिंग** वर्कस्पेसमध्ये बनवलेले मटेरियल फाइलचेच असते. ही एक छोटी आलेख रचना आहे: टेक्स्चर, चित्रे आणि संख्या बनवणारे **नोड्स**, जे **मटेरियल आउटपुट**ला जोडलेले असतात, ज्याचे इनपुट पृष्ठभागाचे स्वरूप ठरवतात — बेस कलर, रफनेस, मेटलनेस, नॉर्मल, ओपॅसिटी, एमिशन आणि OpenPBR मॉडेलमधील उर्वरित. इतर लायब्ररी मटेरियलप्रमाणे आपण फेस त्याने रंगवता, आणि प्रत्येक बदल लगेच दृश्यात दिसतो.

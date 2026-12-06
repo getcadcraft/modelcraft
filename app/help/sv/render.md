@@ -2,7 +2,7 @@
 title: Rendera en bild av modellen
 summary: Gör en bild som ser ut som dagsljus: himmel, sol från modellens plats och datum, mjuka skuggor, glas- och metallutseenden, och spara den sedan som PNG.
 keywords: rendera, förinställning, förinställningar, scenförinställning, interiör, exteriör, sektionsvy, natt, ett klick, rendering, path tracing, path traced, ray tracing, global illumination, reflektioner, refraktion, hög kvalitet, foto, fotorealistisk, realistisk, bild, png, stillbild, himmel, sol, dagsljus, skuggor, mjuka skuggor, ambient occlusion, glas, metall, blank, material, exponering, ljusstyrka, mulet, skymning, studio, presentation, dimma, dis, rök, moln, volym, ljusstrålar, gudastrålar, kaustik, adaptiv sampling, brus
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Rendera en bild…}} gör en bild av vyn som ser ut som dagsljus snarare än en ritning: en himmel, solen där modellens plats och datum placerar den, mjuka skuggor, ljus från hela himlen som mörkar hörn och springor, och färger som kan se ut som glas, metall eller blank färg. Modellen ändras inte.

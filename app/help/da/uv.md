@@ -2,7 +2,7 @@
 title: Læg en nets UV'er ud
 summary: Markér søm, afvikl, projicér og pak et nets teksturkoordinater i UV-arbejdsområdet, og kontrollér dem med et skakternet og strækfarverne.
 keywords: uv, uv'er, afvikling, søm, tekstur, teksturkoordinater, atlas, pak, pakning, ø, skakternet, stræk, forvrængning, boksprojektion, cylinderprojektion, kugleprojektion, konform, vinkelbaseret, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 En tekstur er et fladt billede, og et net er ikke fladt. Dets **UV'er** siger, hvor hvert hjørne af hver flade ligger på billedet. UV-arbejdsområdet laver dem: du skærer nettet op langs **søm**, lægger stykkerne fladt (**afvikl**) og passer dem ind i kvadratet (**pak**).

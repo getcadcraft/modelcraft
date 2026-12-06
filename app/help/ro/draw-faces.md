@@ -2,7 +2,7 @@
 title: Desenarea fețelor cu linii, dreptunghiuri, cercuri și arce
 summary: Creați fețe plane pe sol sau pe alte fețe, împărțiți-le cu linii și desenați cercuri și poligoane cu numărul de laturi dorit.
 keywords: desenare, linie, dreptunghi, cerc, poligon, decalare, retragere, cadru, bordură, arc, curbă, spline, netezire, cablu, traseu, bombare, rază, față, plan de etaj, amprentă, împărțire, laturi, segmente, contur, creion
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Totul în ModelCraft începe ca o **față** plană: o suprafață închisă de muchii. Puteți desena direct o față cu {{ui:Dreptunghi}}, {{ui:Cerc}} sau {{ui:Poligon}}, ori puteți contura câte o muchie pe rând cu {{ui:Linie}}. Fețele sunt ceea ce [Împinge/Trage](topic:push-pull) transformă în solide.

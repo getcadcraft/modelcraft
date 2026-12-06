@@ -2,7 +2,7 @@
 title: Išdėstyti tinklelio UV
 summary: Pažymėkite siūles, išskleiskite, projektuokite ir sudėkite tinklelio tekstūros koordinates UV darbo srityje ir patikrinkite jas šachmatų raštu bei tempimo spalvomis.
 keywords: uv, uvs, išskleidimas, išskleisti, siūlė, siūlės, tekstūra, tekstūros koordinatės, atlasas, sudėti, sudėjimas, sala, salos, šachmatai, tempimas, iškraipymas, dėžės projekcija, cilindro projekcija, sferos projekcija, konforminis, kampais pagrįstas, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstūra yra plokščias paveikslėlis, o tinklelis – ne plokščias. Jo **UV** nurodo, kur ant paveikslėlio yra kiekvienas kiekvieno paviršiaus kampas. UV darbo sritis juos sukuria: tinklelį perpjaunate išilgai **siūlių**, dalis išklojate plokščiai (**išskleisti**) ir sudedate į kvadratą (**sudėti**).

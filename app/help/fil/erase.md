@@ -2,7 +2,7 @@
 title: "Burahin at linisin"
 summary: "Burahin ang mga edge, grupo at guide gamit ang eraser o ang Delete key, ayusin ang mga hati-hating face, at ayusin ang mga face na nakaharap sa maling direksyon."
 keywords: "burahin, eraser, delete, alisin, ayusin, pagsamahin ang face, linisin, ligaw na linya, baligtarin ang face, likod na face, undo"
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Burahin gamit ang eraser

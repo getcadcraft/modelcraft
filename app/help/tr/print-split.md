@@ -2,7 +2,7 @@
 title: Büyük bir modeli baskı için bölün
 summary: Yazıcınızın yatağına sığmayan bir modeli, tapa, kama, kuyruk kırlangıcı, dübel veya mıknatıs deliklerle ve her iki yüzünde birleşimin numarasıyla parçalara ayırın; her parçayı ve bir montaj sayfasını tek bir zip dosyasında indirin.
 keywords: 3B baskı, böl, eğik, eğik kesim, açılı kesim, eğik düzlem, bölücü, kesim, çok büyük, yatak boyutu, baskı hacmi, parçalar, bağlayıcılar, tapalar, kamalar, kuyruk kırlangıcı, dübel, mıknatıs, boşluk, tolerans, parça numaraları, montaj, patlatılmış görünüm, zip, stl, 3mf, lisans, USB anahtarı, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Bir model yazıcınızın yatağından büyükse **Baskı için böl** modeli sığabilecek parçalara ayırır, parçalar bir araya geldiğinde hizalanması için bağlayıcılar ekler ve her birleşimin iki yüzüne aynı numarayı oyar. {{ui:Dışa aktar}} › {{ui:3B baskı için denetle (STL veya 3MF)…}} yolunu açın; iletişim kutusundaki **Baskı araçları** satırında {{ui:Baskı için böl}} bulunur. Görünümün üzerinde bir kart olarak açılır.

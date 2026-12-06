@@ -33,8 +33,8 @@ const WHERE = obj({
   instance: { type: 'integer', minimum: 1, description: 'A placement\'s id from places_list (stand on or in it: trees and people go on its top).' },
   face: { type: 'integer', minimum: 0, description: 'A loose flat face\'s id from places_list.' },
   rect: { type: 'array', items: COORD, minItems: 4, maxItems: 4, description: 'A rectangle [x0, y0, x1, y1] in metres (Z up, north +Y).' },
-  line: { type: 'array', items: { type: 'array', items: COORD, minItems: 2, maxItems: 2 }, minItems: 2, maxItems: 2, description: 'A line [[x, y], [x, y]] in metres; things stand evenly along it, and people on it walk along it, half each way (a crowd on a path).' },
-  z: { ...COORD, description: 'The height they stand at in metres. Default: the top of the placement or face, else 0.' },
+  line: { type: 'array', items: { type: 'array', items: COORD, minItems: 2, maxItems: 2 }, minItems: 2, maxItems: 2, description: 'A line [[x, y], [x, y]] in meters; things stand evenly along it, and people on it walk along it, half each way (a crowd on a path).' },
+  z: { ...COORD, description: 'The height they stand at in meters. Default: the top of the placement or face, else 0.' },
 });
 WHERE.description = 'Where, with exactly one of instance, face, rect or line (call places_list for ids).';
 const TREES = obj({
@@ -42,7 +42,7 @@ const TREES = obj({
   count: { type: 'integer', minimum: 1, maximum: 200, description: 'How many (fewer come back, with `short`, when the place is full).' },
   where: WHERE,
   seed: { type: 'integer', minimum: 0, maximum: 2147483647, description: 'Same seed, same layout. Default: a new one each call.' },
-  spacing: { type: 'number', minimum: 0.3, maximum: 50, description: 'The least distance between two, in metres. Default about the size of the crown.' },
+  spacing: { type: 'number', minimum: 0.3, maximum: 50, description: 'The least distance between two, in meters. Default about the size of the crown.' },
 }, ['where']);
 const PEOPLE = obj({
   count: { type: 'integer', minimum: 1, maximum: 200, description: 'How many people.' },
@@ -57,7 +57,7 @@ const OUT = {
   properties: {
     look: { type: 'object', description: 'The look now.', properties: {
       sun: { type: 'object', description: 'month, day, hour, altitude and azimuth in degrees.' }, sky: { type: 'string', description: 'clear, overcast or dusk.' }, exposure: { type: 'number', description: 'Stops.' }, fog: { type: 'object', description: 'Settings of the haze.' },
-      weather: { type: 'string', description: 'The weather named.' }, season: { type: 'string', description: 'The season the trees are in.' }, time: { description: 'The time named, or the hour.' }, wet: { type: 'array', items: { type: 'string' }, description: 'The colours that turned wet.' } } },
+      weather: { type: 'string', description: 'The weather named.' }, season: { type: 'string', description: 'The season the trees are in.' }, time: { description: 'The time named, or the hour.' }, wet: { type: 'array', items: { type: 'string' }, description: 'The colors that turned wet.' } } },
     trees: { type: 'object', description: 'What was planted, or null.' }, people: { type: 'object', description: 'Who was placed, or null.' },
     notes: { type: 'array', items: { type: 'string' }, description: 'Things to tell the person.' }, undo: { type: 'string', description: 'The undo step\'s label when the model changed.' },
   },
@@ -93,7 +93,7 @@ export function lookTools({ app, model, edit, PREFIX }) {
           if (s.looks[key]) { skipped++; continue; }   // the person set that colour's look: theirs stays
           s.looks[key] = wetLook; wet.push(key);
         }
-        if (!wet.length) notes.push('No flat surface colour could turn wet: floors and paving painted with library materials carry their own look (give them a colour, or a glossy material), and colours the person already gave a look stay as they are.');
+        if (!wet.length) notes.push('No flat surface color could turn wet: floors and paving painted with library materials carry their own look (give them a color, or a glossy material), and colors the person already gave a look stay as they are.');
         else if (skipped) notes.push(skipped + ' flat surface colour(s) keep the look the person gave them.');
       }
       s.sky = P.patch.sky; s.exposure = P.patch.exposure; s.fog = { ...DEFAULT_FOG, ...P.patch.fog }; s.sun = null;   // sun null = the model's own sun, which is the one set here
@@ -134,7 +134,7 @@ export function lookTools({ app, model, edit, PREFIX }) {
       hour: { type: 'number', minimum: 0, maximum: 23.99, description: 'An hour on the clock instead of time: 17.5 = 5:30 pm, in the model\'s own time zone.' },
       date: { ...obj({ month: { type: 'integer', minimum: 1, maximum: 12, description: 'Month 1–12.' }, day: { type: 'integer', minimum: 1, maximum: 31, description: 'Day of the month.' } }, ['month', 'day']), description: 'The sun\'s date; beats season for the sun.' },
       season: { type: 'string', enum: SEASONS, description: 'A season: it picks a date for the sun (unless date is given) and turns the scene\'s trees. Seasons follow the model\'s hemisphere.' },
-      weather: { type: 'string', enum: WEATHERS, description: 'The weather: clear, overcast, fog, light-rain, rain or storm. Rain shows as grey light, haze, wet paving and umbrellas; streaks are not drawn.' },
+      weather: { type: 'string', enum: WEATHERS, description: 'The weather: clear, overcast, fog, light-rain, rain or storm. Rain shows as gray light, haze, wet paving and umbrellas; streaks are not drawn.' },
       trees: { ...TREES, description: 'Trees, shrubs or a hedge to plant: kind, count, where.' }, people: { ...PEOPLE, description: 'People to place: count, where, and optionally mix and umbrellas.' },
       replace: { type: 'boolean', default: false, description: 'true removes the scene\'s earlier trees (when trees is given) and people (when people is given) first.' },
     }),
@@ -144,7 +144,7 @@ export function lookTools({ app, model, edit, PREFIX }) {
 
   const describe = {
     name: 'look_describe', group: 'read', title: 'Describe the look',
-    description: 'The look now: the sun (date, hour, altitude, azimuth) and the day\'s sunrise, noon and sunset, sky, exposure, fog, wet colours, the weather and season last set, the render engine chosen, and how many scene trees and people the model holds. Use places_list to find places for them.',
+    description: 'The look now: the sun (date, hour, altitude, azimuth) and the day\'s sunrise, noon and sunset, sky, exposure, fog, wet colors, the weather and season last set, the render engine chosen, and how many scene trees and people the model holds. Use places_list to find places for them.',
     inputSchema: obj({}),
     run: async () => {
       const look = L(), st = look.state() || {}, s = look.settings() || {}, cur = look.sun(), t = dayTimes(cur);
@@ -155,7 +155,7 @@ export function lookTools({ app, model, edit, PREFIX }) {
 
   const places = {
     name: 'places_list', group: 'read', untrusted: true, title: 'List places for trees and people',
-    description: 'Placements and big flat faces at the model\'s top level where trees and people can stand: id (instance or face), name, kind (flat = a slab or paving, standing = a tall thing), bounding box and top height in metres, area in m². Names come from the file. Pass the id as where in look_set, trees_add or people_add.',
+    description: 'Placements and big flat faces at the model\'s top level where trees and people can stand: id (instance or face), name, kind (flat = a slab or paving, standing = a tall thing), bounding box and top height in meters, area in m². Names come from the file. Pass the id as where in look_set, trees_add or people_add.',
     inputSchema: obj({ limit: { type: 'integer', minimum: 1, maximum: 200, default: 50, description: 'How many places (largest first).' } }),
     run: async (a) => placesOf(model, { limit: a.limit || 50 }),
   };
@@ -163,7 +163,7 @@ export function lookTools({ app, model, edit, PREFIX }) {
   const treesAdd = {
     name: 'trees_add', group: 'edit', rollbackPreview: true, title: 'Plant trees',
     description: 'Plant trees, shrubs or a hedge in a place (instance, face, rectangle or line, from places_list), in the season last set (or the one given). Returns their ids. Same as look_set with only trees. One undo step.',
-    inputSchema: obj({ ...TREES.properties, season: { type: 'string', enum: SEASONS, description: 'Plant them in this season\'s colours (and turn the scene\'s other trees to it).' } }, ['where']),
+    inputSchema: obj({ ...TREES.properties, season: { type: 'string', enum: SEASONS, description: 'Plant them in this season\'s colors (and turn the scene\'s other trees to it).' } }, ['where']),
     run: (a, ctx) => { const { season, ...trees } = a; return run({ trees, ...(season ? { treeSeason: season } : {}) }, ctx); },
   };
   const peopleAdd = {

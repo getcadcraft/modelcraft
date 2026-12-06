@@ -2,7 +2,7 @@
 title: Tạo vật liệu bằng nút
 summary: Tạo vật liệu từ kết cấu, hình ảnh và phép tính trong không gian làm việc Đổ bóng, xem nó trong khung nhìn ngay khi bạn làm, và tô mặt bằng vật liệu đó.
 keywords: đổ bóng, bake, nướng, nướng kết cấu, occlusion môi trường, ao, độ cong, bake pháp tuyến, đa giác cao, đa giác thấp, bản đồ ánh sáng, decal, nhãn dán, logo, nhãn, tô kết cấu, cọ vẽ, vật liệu, materialx, mtlx, openpbr, standard surface, thư viện vật liệu, librarycraft, bộ kết cấu, pbr, nhập kết cấu, zip, cc0, kéo thả, nút, trình chỉnh sửa nút, shader, kết cấu, thủ tục, nhiễu, ô cờ, voronoi, ô, sóng, gạch, ngói, gỗ, đá cẩm thạch, chuyển màu, bụi bẩn, mòn cạnh, dải màu, trộn, bump, bản đồ pháp tuyến, độ nhám, kim loại, độ mờ, cắt hình, phát sáng, phát xạ, dịch chuyển, ánh xạ hộp, triplanar, uv, hình ảnh, nút hình ảnh
-from: d7368b21
+from: c69928b3
 ---
 
 Một vật liệu tạo trong không gian làm việc **Đổ bóng** thuộc về tệp. Nó là một đồ thị nhỏ: các **nút** tạo kết cấu, hình ảnh và số, được nối vào **Đầu ra vật liệu**, mà các đầu vào là diện mạo của bề mặt — màu cơ bản, độ nhám, kim loại, pháp tuyến, độ mờ, phát xạ và phần còn lại của mô hình OpenPBR. Bạn tô mặt bằng nó như bất kỳ vật liệu thư viện nào, và mọi thay đổi hiển thị ngay trong khung nhìn.

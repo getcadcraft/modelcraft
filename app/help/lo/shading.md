@@ -2,7 +2,7 @@
 title: ສ້າງວັດສະດຸດ້ວຍໂນດ
 summary: ສ້າງວັດສະດຸຈາກເທັກເຈີ, ຮູບພາບ ແລະ ການຄຳນວນໃນພື້ນທີ່ເຮັດວຽກ Shading, ເບິ່ງມັນໃນມຸມມອງໃນຂະນະທີ່ເຮັດ, ແລະ ທາສີໜ້າດ້ວຍມັນ.
 keywords: shading, ແສງເງົາ, bake, baking, ການອົບ, ການອົບເທັກເຈີ, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, ການທາສີເທັກເຈີ, paint texture, brush, ແປງ, material, materials, ວັດສະດຸ, materialx, mtlx, openpbr, standard surface, ຄັງວັດສະດຸ, librarycraft, ຊຸດເທັກເຈີ, pbr, ນຳເຂົ້າເທັກເຈີ, zip, cc0, ລາກ, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 ວັດສະດຸທີ່ສ້າງໃນພື້ນທີ່ເຮັດວຽກ **Shading** ເປັນຂອງໄຟລ໌ນັ້ນ. ມັນເປັນກຣາຟນ້ອຍໆ: **ໂນດ** ທີ່ສ້າງເທັກເຈີ, ຮູບພາບ ແລະ ຕົວເລກ, ເຊື່ອມເຂົ້າກັບ **Material output**, ເຊິ່ງ input ຂອງມັນແມ່ນລັກສະນະຂອງໜ້າ — ສີພື້ນຖານ, ຄວາມຫຍາບ, ຄວາມເປັນໂລຫະ, normal, ຄວາມໂປ່ງໃສ, ການແຜ່ແສງ ແລະ ອື່ນໆຂອງແບບ OpenPBR. ທ່ານທາສີໜ້າດ້ວຍມັນຄືກັບວັດສະດຸຄັງໃດໆ, ແລະ ທຸກການປ່ຽນແປງຈະສະແດງໃນມຸມມອງທັນທີ.

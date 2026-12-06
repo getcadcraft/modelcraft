@@ -2,7 +2,7 @@
 title: Háló UV-jeinek elrendezése
 summary: Varratok megjelölése, kibontás, vetítés és csomagolás a háló textúra-koordinátáihoz az UV munkaterületen, ellenőrzés sakktáblával és nyúlásszínekkel.
 keywords: uv, uv-k, kibontás, varrat, varratok, textúra, textúra-koordináták, atlasz, csomagolás, sziget, szigetek, sakktábla, nyúlás, torzítás, doboz vetítés, henger vetítés, gömb vetítés, konform, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 A textúra sík kép; a háló nem sík. Az **UV-k** megadják, hol helyezkedik el a képen minden lap minden sarka. Az UV munkaterület ezeket elkészíti: a hálót a **varratok** mentén felnyitja, a darabokat síkba teríti (**kibontás**), és a négyzetbe illeszti (**csomagolás**).

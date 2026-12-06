@@ -2,7 +2,7 @@
 title: Jonli koʻrinish
 summary: Modelning yonida uni real vaqt koʻrinishida, quyosh va soyalar bilan koʻrsatadigan oyna; siz qilgan har bir oʻzgarishni kuzatadi. Ichida yuring, kun vaqtini va oyni sozlang.
 keywords: ulashish, panorama, 360, tur, virtual tur, mustaqil koʻruvchi, oflayn koʻruvchi, mijozga yuborish, video, yurish videosi, sochish, oʻt, oʻtloq, oʻrmon, toshlar, oʻsimliklar, daraxtlar, odamlar, oʻsimliklarni boʻyash, jonli koʻrinish, real vaqt, real vaqt render, yurish, ichida yurish, birinchi shaxs, taqdimot, mijoz, ikkinchi ekran, ikkinchi oyna, monitor, kun vaqti, quyosh, fasl, oy, soyalar, atrof soyasi, aks etishlar, qaytgan yorugʻlik, global illumination, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} ilova ustida panel ochadi, u modelni real vaqt koʻrinishida koʻrsatadi: modelingizning joyi va sanasiga koʻra osmon va quyosh, quyosh soyalari, sirtlarga bergan koʻrinishlar va materiallar, lampalar hamda devor va polalardan qaytgan yorugʻlik. U siz qilgan ishni kuzatib boradi: koʻrinishni aylantirsangiz, u ham aylanadi; modelni oʻzgartirsangiz, bir zumdan soʻng oʻzgarishni koʻrsatadi. Hech narsa yuklanmaydi.

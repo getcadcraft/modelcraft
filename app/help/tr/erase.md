@@ -2,7 +2,7 @@
 title: Silin ve temizleyin
 summary: Kenarları, grupları ve kılavuzları silgi ya da Delete tuşuyla silin, bölünmüş yüzeyleri birleştirin ve ters yöne bakan yüzeyleri düzeltin.
 keywords: sil, silgi, delete, kaldır, birleştir, yüzeyleri onar, temizle, başıboş çizgiler, yüzeyi ters çevir, arka yüzey, geri al
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Silgi ile silin

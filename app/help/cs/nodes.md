@@ -2,7 +2,7 @@
 title: Uzly: stavba modelu propojováním
 summary: Propojujte čísla do bodů, body do křivek a křivky do ploch. Změníte-li číslo, vše navazující se přestaví. Každý uzel je také řádek CraftScriptu a graf se uloží do souboru.
 keywords: uzly, editor uzlů, vizuální skriptování, parametrické, graf, dráty, porty, volné tvary, freeform, nurbs, loft, vytažení, rotační těleso, kružnice, křivka, plocha, řada, rozsah, náhodné, seznam, skript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Editor **Uzly** vytváří geometrii propojováním krabiček. Každá krabička (uzel) dělá jednu malou věc: vytvoří číslo, bod, kružnici nebo loft. Výsledek jedné krabičky připojíte na vstup další a model se mění, když změníte číslo na začátku.

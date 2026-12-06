@@ -2,7 +2,7 @@
 title: Granska modellen i ett VR-headset
 summary: Gå runt i modellen i full storlek i ett VR-headset: hoppa, vrid dig, mät, skär upp den, placera ärenden med en bild, se den som en bordsmodell och träffa de andra i en livesession.
 keywords: vr, virtuell verklighet, headset, webxr, xr, uppslukande, quest, oculus, vive, index, pico, gå igenom, genomgång, teleportera, designgranskning, granskning, mät, sektion, skär, ärende, ärenden, bcf, bordsskiva, skalmodell, närvaro, avatarer, live, tillsammans
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Review in VR}} sätter dig inne i modellen med ett VR-headset, i full storlek. Du står där vyns kamera är, på golvet under den, och tittar åt samma håll. Ingenting laddas upp: headsetet visar det webbläsaren ritar på den här datorn (eller i headsetets egen webbläsare).

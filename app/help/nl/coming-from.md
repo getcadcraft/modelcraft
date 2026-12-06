@@ -2,7 +2,7 @@
 title: Van andere modelleerprogramma's overstappen
 summary: Hoe de push/pull-gewoontes van modelleren aansluiten op ModelCraft, toets voor toets, en de verschillen die mensen verrassen.
 keywords: overstappen, migreren, vertrouwd, verschillen, push pull modelleerder, skp, sneltoetsen, gewoontes, vergelijken, maatvak, overzicht, entiteitsinformatie
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Als u in SketchUp hebt gemodelleerd, zal ModelCraft vertrouwd aanvoelen: hetzelfde idee van vlakken en push/pull, dezelfde gereedschapsletters, een waardevak waarin u typt zonder erop te klikken, afleiding met de rode, groene en blauwe assen, groepen, componenten, een Overzicht, Entiteitsinformatie en scènes. Deze pagina somt op wat rechtstreeks overeenkomt en, belangrijker, wat niet.

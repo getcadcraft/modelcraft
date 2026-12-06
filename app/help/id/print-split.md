@@ -2,7 +2,7 @@
 title: Pisahkan model besar untuk dicetak
 summary: Potong model yang terlalu besar untuk printer Anda menjadi bagian-bagian yang muat di bed, dengan pasak, kunci, ekor burung, lubang dowel atau magnet, serta nomor sambungan di kedua muka, lalu unduh setiap bagian dan lembar rakitan dalam satu zip.
 keywords: cetak 3d, pisah, miring, potongan miring, sudut, oblik, pemisah, potong, terlalu besar, ukuran bed, volume cetak, bagian, komponen, konektor, pasak, kunci, ekor burung, dowel, magnet, celah, toleransi, nomor bagian, rakitan, tampilan terurai, zip, stl, 3mf, lisensi, license, kunci usb, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Ketika sebuah model lebih besar dari bed printer Anda, **Pisahkan untuk dicetak** memotongnya menjadi bagian-bagian yang muat, menambahkan konektor agar bagian-bagian itu sejajar saat disatukan, dan mengukir nomor yang sama di kedua muka setiap sambungan. Buka {{ui:Ekspor}} › {{ui:Periksa untuk pencetakan 3D (STL atau 3MF)…}}; baris **Alat cetak** di dialog memuat {{ui:Pisahkan untuk dicetak}}. Alat ini terbuka sebagai kartu di atas tampilan.

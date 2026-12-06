@@ -2,7 +2,7 @@
 title: Suriin ang model sa VR headset
 summary: Lakarin ang model sa buong laki sa VR headset: tumalon, lumiko, sumukat, hiwain ito, maglagay ng issue na may larawan, tingnan ito bilang table-top na model, at makasama ang iba sa live na session.
 keywords: vr, virtual reality, headset, webxr, xr, immersive, quest, oculus, vive, index, pico, lakad, walkthrough, teleport, pagsusuri ng disenyo, review, sukat, section, hiwa, issue, issues, bcf, table top, scale model, presensya, avatar, live, magkasama
-from: fa2f591a
+from: 154ebe30
 ---
 
 Inilalagay ka ng {{ui:Review in VR}} sa loob ng model gamit ang VR headset, sa buong laki. Tatayo ka kung nasaan ang camera ng view, sa sahig sa ibaba nito, nakaharap sa parehong direksyon. Walang ina-upload: ipinapakita ng headset ang iginuguhit ng browser sa computer na ito (o sa browser ng headset mismo).

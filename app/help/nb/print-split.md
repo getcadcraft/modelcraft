@@ -2,7 +2,7 @@
 title: Del en stor modell for utskrift
 summary: Kutt en modell som er for stor for skriveren din i stykker som får plass på byggplaten, med tapper, nøkler, svalehaler, dymlehull eller magnethull og skjøtens nummer på begge flater, og last ned alle delene og et monteringsark i én zip-fil.
 keywords: 3D-utskrift, dele, skrå, skrått kutt, vinklet kutt, skrå snitt, deler, byggplatestørrelse, byggvolum, deler, tapper, nøkler, svalehale, dymling, magnet, klaring, toleranse, delenummer, montering, sprengbilde, zip, stl, 3mf, lisens, lisensnøkkel, USB-nøkkel, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Når en modell er større enn byggplaten på skriveren din, **deler {{ui:Del for utskrift}}** den i stykker som får plass, legger til koblinger slik at delene passer sammen når du setter dem sammen, og graverer det samme nummeret på begge flater av hver skjøt. Åpne {{ui:Eksporter}} › {{ui:Kontroller for 3D-utskrift (STL eller 3MF)…}}; dialogens linje **Utskriftsverktøy** har {{ui:Del for utskrift}}. Den åpnes som et kort over visningen.

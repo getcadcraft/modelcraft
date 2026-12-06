@@ -143,7 +143,7 @@ function urdfText(run, cell) {
   };
   L.push('<?xml version="1.0"?>', `<!-- ${GENERATED_BY}. -->`,
     '<!-- Kinematic skeleton only: no meshes, masses or inertias. effort="0" is a placeholder (URDF requires the attribute; CadCraft does not model joint torque). -->',
-    `<!-- Units: metres and radians; revolute limits in radians, prismatic limits in metres. Robot base placed in the layout at x ${fmtNum(r.x)} y ${fmtNum(r.y)} z ${fmtNum(r.z)} m, turned ${fmtNum(r.rot)} deg (the world joint). -->`,
+    `<!-- Units: meters and radians; revolute limits in radians, prismatic limits in meters. Robot base placed in the layout at x ${fmtNum(r.x)} y ${fmtNum(r.y)} z ${fmtNum(r.z)} m, turned ${fmtNum(r.rot)} deg (the world joint). -->`,
     `<robot name="${xml(name)}">`, '  <link name="world"/>', '  <link name="base_link"/>');
   joint('world_to_base', 'fixed', 'world', 'base_link', pose(rz3(r.rot * D2R), [r.x, r.y, r.z]));
   const links = [];

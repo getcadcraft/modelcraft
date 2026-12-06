@@ -2,7 +2,7 @@
 title: Tulemine teistelt modelleerijatelt
 summary: Kuidas lükka/tõmba modelleerimise harjumused vastavad ModelCraftile klahv-klahvilt ning erinevused, mis inimesi vahel üllatavad.
 keywords: üleminek, üle viia, tuttav, erinevused, lükka tõmba modelleerija, skp, kiirklahvid, harjumused, võrdle, mõõtmiste kast, struktuur, objekti teave
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Kui oled modelleerinud SketchUpis, tundub ModelCraft tuttav: sama mõte tahkudest ja lükkamisest/tõmbamisest, samad tööriistatähed, väärtuse kast, kuhu saad sisestada ilma klõpsamata, sisestamine punase, rohelise ja sinise telje abil, grupid, komponendid, struktuur, objekti teave ja stseenid. See leht loetleb, mis kandub otse üle ja, mis veelgi olulisem, mis ei kandu.

@@ -2,7 +2,7 @@
 title: La vue en direct
 summary: Une fenêtre à côté du modèle qui le montre avec l'aspect en temps réel, avec le soleil et les ombres, et qui suit chaque modification que vous faites ; parcourez-le à pied, et réglez l'heure du jour et le mois.
 keywords: partage, panorama, 360, visite, visite virtuelle, visionneuse autonome, visionneuse hors ligne, envoyer à un client, vidéo, vidéo de parcours, dispersion, disperser, herbe, prairie, forêt, rochers, plantes, arbres, foule, peindre des plantes, vue en direct, temps réel, rendu en temps réel, parcours, marcher, parcourir, première personne, présentation, client, second écran, deuxième fenêtre, écran, heure du jour, soleil, saison, mois, ombres, occlusion ambiante, reflets, lumière renvoyée, éclairage global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Exporter}} › {{ui:Vue en direct}} ouvre un panneau par-dessus l'application qui montre le modèle avec l'aspect en temps réel : le ciel et le soleil selon le lieu et la date de votre modèle, les ombres portées du soleil, les aspects et matériaux que vous avez donnés aux faces, les lampes, et la lumière renvoyée par les murs et les sols. Il suit ce que vous faites : vous tournez la vue, il tourne aussi ; vous modifiez le modèle, il affiche le changement un instant plus tard. Rien n'est téléversé.

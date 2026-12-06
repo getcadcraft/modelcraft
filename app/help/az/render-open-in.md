@@ -2,7 +2,7 @@
 title: Səhnəni başqa proqramda açın
 summary: Səhnəni USD və ya glTF faylı kimi oxuyan hər hansı proqram üçün saxlayın, ya da Studio-dan bu kompüterdəki proqramda açın.
 keywords: proqramda aç, open in, usd, gltf, glb, ixrac, render proqramı, archviz, studio, usdview, göndər, təhvil, paket, unreal qovluğu
-from: 812329d5
+from: 396d0d72
 ---
 
 {{ui:Render a picture…}} dialoqunun Mühərrik siyahısında **Proqramda aç …** girişini seçin ki, səhnəni başqa proqrama aparasınız. Modelə heç nə geri qayıtmır.

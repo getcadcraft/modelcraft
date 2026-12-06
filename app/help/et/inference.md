@@ -2,7 +2,7 @@
 title: Suunad ja haakumine
 summary: Mida värvilised märgised tähendavad, milline haakumine võidab ja kuidas lukustada suund nooleklahvidega või Shiftiga.
 keywords: suunatuvastus, haakumine, lõpp-punkt, keskpunkt, tahu keskpunkt, keskus, servas, tahul, telg, punane telg, roheline telg, sinine telg, paralleelne, risti, lukusta, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Kui joonistamise või muutmise tööriist töötab, vaatab ModelCraft, mis on kursori all, ja haakub lähimale kasulikule asjale. Märgis näitab, mida see leidis, ja tipp alumises vasakus nurgas nimetab selle.

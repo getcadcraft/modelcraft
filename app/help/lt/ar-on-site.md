@@ -2,7 +2,7 @@
 title: Pamatyti modelį vietoje su Android telefonu (AR)
 summary: Pakelkite Android telefoną su Chrome ir pamatykite modelį natūraliu dydžiu virš kameros vaizdo, suderintą su pastatu pagal du taškus, prie kurių stovite, su rentgeno lęšiu ir greitu patikrinimu kitą apsilankymą. Skirta žiūrėti, o ne žymėti.
 keywords: ar, papildytoji realybė, telefonas, android, chrome, webxr, vietoje, objektas vietoje, kamera, natūralus dydis, rentgenas, lygiuoti, suderinti, pakartotinis patikrinimas, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Rodinys vietoje (AR, telefonas)}} meniu {{ui:Vaizdai}} rodo modelį tikru dydžiu virš telefono kameros. Veikia **Android telefone su Chrome**, saugiame (https) puslapyje, kai telefonas palaiko AR. Su iPhone ar iPad, kompiuteriu arba Android programa, kuri rodo tik tinklalapį, elementas nurodo, kodėl negali pradėti; tada naudokite 3D rodinį arba atidarykite šį puslapį telefono Chrome.

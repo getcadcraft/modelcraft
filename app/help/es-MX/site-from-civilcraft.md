@@ -2,7 +2,7 @@
 title: Tomar un sitio desde CivilCraft
 summary: Abra el archivo de dirección a sitio que crea CivilCraft y agregue los edificios y la parcela alrededor como masas y una línea del sitio, solo los que marque.
 keywords: sitio, civilcraft, dirección, parcela, edificios vecinos, masas, contexto, ccsite, datos abiertos, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft puede buscar una dirección y guardar lo que las fuentes de datos abiertos saben a su alrededor: edificios vecinos, la parcela, y los contornos de inundación, zonificación y suelo. ModelCraft toma ese archivo como sugerencias. No se agrega nada hasta que usted lo indique.

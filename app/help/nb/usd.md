@@ -2,7 +2,7 @@
 title: Lagre, åpne og eksporter USD
 summary: Lagre hele modellen som USD (.usda, .usdc eller .usdz) uten at noe går tapt, åpne den igjen, og importer USD-scener fra andre 3D-programmer.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, lagre som, eksporter, importer, scenesammenstilling, archviz, openpbr, materialx, pakke
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD er et scenformat som mange 3D-, renderings- og archviz-programmer deler. ModelCraft skriver og leser det. `.modelcraft` er formatet {{ui:Lagre}} skriver; USD er et valg i {{ui:Lagre som}}.

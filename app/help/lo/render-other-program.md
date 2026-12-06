@@ -2,7 +2,7 @@
 title: ແຕ້ມຮູບດ້ວຍໂປຣແກຣມອື່ນ
 summary: path tracer ຂອງພວກເຮົາແຕ້ມຮູບ Render; ໂປຣແກຣມອື່ນແຕ້ມໄດ້ພຽງແຕ່ເມື່ອມີສ່ວນເສີມເອນຈິນເຣັນເດີໃນ CadCraft Studio. ສິ່ງທີ່ຖືກນຳຕໍ່ໄປ ແລະ ເຫດຜົນທີ່ບາງໂປຣແກຣມບໍ່ຖືກສະເໜີ.
 keywords: ເຣັນເດີ, ເອນຈິນ, ໂປຣແກຣມພາຍນອກ, ເອນຈິນສ່ວນເສີມ, studio, ພື້ນຫຼັງ, ຄິວ, usd, gltf, ແຕ້ມໂດຍ, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 ຮູບໃນ {{ui:Render a picture…}} ຖືກແຕ້ມໂດຍ**ເອນຈິນຂອງພວກເຮົາເອງ**: Fast ແລະ Path tracer, ທັງໃນເບລາເຊີ ແລະ ໃນ CadCraft Studio. ໂປຣແກຣມອື່ນຈະແຕ້ມໄດ້ພຽງເມື່ອ**ສ່ວນເສີມເອນຈິນເຣັນເດີ**ນຳມາ: ເບິ່ງ [Add a render engine with an add-on](topic:render-engine-addons). ເພື່ອນຳສາກໄປໃສ່ໂປຣແກຣມອື່ນ ແລະ ເຮັດວຽກຕໍ່ຢູ່ທີ່ນັ້ນ, ໃຫ້ໃຊ້ [Open the scene in another program](topic:render-open-in) ຫຼື [Send the scene to a game engine](topic:render-unreal).

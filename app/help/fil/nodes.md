@@ -2,7 +2,7 @@
 title: Nodes: bumuo ng model sa pamamagitan ng wiring
 summary: I-wire ang mga numero sa mga punto, ang mga punto sa mga curve, at ang mga curve sa mga surface. Kapag binago mo ang isang numero, magre-rebuild ang lahat ng nasa ibaba nito. Ang bawat node ay isa ring linya ng CraftScript, at naka-save ang graph sa file.
 keywords: nodes, node editor, visual scripting, parametric, graph, wires, ports, free-form, freeform, nurbs, loft, extrude, revolve, circle, curve, surface, series, range, random, list, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Ang editor na **Nodes** ay bumubuo ng geometry sa pamamagitan ng pag-wire ng mga kahon. Ang bawat kahon (isang node) ay may maliit na tungkulin: gumawa ng numero, punto, bilog, loft. Ikokonekta mo ang resulta ng isa sa input ng susunod, at susunod ang model kapag binago mo ang numero sa simula.

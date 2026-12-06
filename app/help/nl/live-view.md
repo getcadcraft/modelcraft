@@ -2,7 +2,7 @@
 title: De live-weergave
 summary: Een venster naast het model dat het toont in de realtime-look, met zon en schaduwen, en dat elke wijziging volgt; loop erdoor en stel het tijdstip van de dag en de maand in.
 keywords: delen, panorama, 360, rondleiding, virtuele rondleiding, zelfstandige viewer, offline viewer, naar een klant sturen, video, wandelvideo, verstrooien, verstrooiing, gras, weide, bos, rotsen, planten, bomen, menigte, planten schilderen, live-weergave, realtime, realtime-render, wandeling, lopen, eerste persoon, presentatie, klant, tweede scherm, tweede venster, monitor, tijdstip van de dag, zon, seizoen, maand, schaduwen, omgevingsocclusie, reflecties, gekaatst licht, globale verlichting, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Exporteren}} › {{ui:Live weergave}} opent een paneel over de app dat het model toont in de realtime-look: de lucht en de zon op de plaats en datum van uw model, de zonneschaduwen, de looks en materialen die u de vlakken gaf, lampen, en licht dat van muren en vloeren kaatst. Het volgt wat u doet: draait u de weergave, dan draait het mee; wijzigt u het model, dan toont het de wijziging even later. Er wordt niets geüpload.

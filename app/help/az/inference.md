@@ -2,7 +2,7 @@
 title: Yönlər və yapışdırma
 summary: Rəngli işarələrin nə demək olduğu, hansı tutmanın üstün gəldiyi və ox klavişləri və ya Shift ilə istiqaməti necə kilidləmək.
 keywords: yön, tutma, yapışdırma, son nöqtə, orta nöqtə, üzün mərkəzi, mərkəz, kənar üzrə, üz üzrə, ox, qırmızı ox, yaşıl ox, göy ox, paralel, perpendikulyar, kilid, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Çəkmə və ya redaktə aləti işləyərkən ModelCraft göstəricinin altına baxır və yaxınlıqdakı ən faydalı şeyə tutulur. İşarə nəyi tapdığını göstərir, sol aşağıdakı ucluq onu adlandırır.

@@ -3,7 +3,7 @@ title: Inference and snapping
 summary: What the colored markers mean, which snap wins, and how to lock a direction with the arrow keys or Shift.
 section: reference
 order: 30
-keywords: inference, snap, snapping, endpoint, midpoint, center of face, centre, on edge, on face, axis, red axis, green axis, blue axis, parallel, perpendicular, lock, shift, osnap
+keywords: inference, snap, snapping, endpoint, midpoint, center of face, centre, on edge, on face, axis, red axis, green axis, blue axis, parallel, perpendicular, lock, shift, osnap, center
 ---
 
 While a drawing or editing tool is working, ModelCraft looks at what is under the pointer and snaps to the most useful thing nearby. A marker shows what it found and the tip at the bottom left names it.
@@ -15,13 +15,13 @@ While a drawing or editing tool is working, ModelCraft looks at what is under th
 | Endpoint | Green circle | The end of an edge |
 | Midpoint | Cyan circle | The middle of an edge |
 | Center of face | Blue circle | The middle of the face under the pointer |
-| Guide point | Grey | A guide point left by the tape measure |
+| Guide point | Gray | A guide point left by the tape measure |
 | Origin | Ochre | Where the red, green and blue axes meet |
 | On red axis / On green axis / On blue axis | A line in that color | A line from your start point along that direction |
 | Parallel to edge / Perpendicular to edge | Magenta line | A line from your start point parallel or perpendicular to the remembered edge (see below) |
 | Locked | Magenta line | A direction you locked with an arrow key or {{key:Shift}} |
 | On edge | Red square | Anywhere along an edge |
-| On guide | Grey | Anywhere along a guide line |
+| On guide | Gray | Anywhere along a guide line |
 | On face | Blue diamond | Anywhere on a face |
 | On plane | none | The plane you started on, when the pointer is over empty space |
 | On the ground | none | The ground (the red-green plane), when nothing else is there |

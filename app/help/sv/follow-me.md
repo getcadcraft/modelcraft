@@ -2,7 +2,7 @@
 title: "Följ mig: dra en yta längs en bana"
 summary: Gör rör, kablar, räcken, lister och ringar genom att dra en yta längs kanter, bågar eller en kurva.
 keywords: följ mig, svep, bana, rör, kabel, slang, räcke, list, hängränna, ring, torus, svarvning, extrudera längs
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Följ mig}} flyttar en yta längs en bana och bygger solidet som den passerar genom. Ytan behåller sin form och står kvar vinkelrätt mot banan, och vid varje hörn av banan möts delarna i en ren geringsskärning.

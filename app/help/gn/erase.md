@@ -2,7 +2,7 @@
 title: Borrar y limpiar
 summary: Borrar bordes, grupos y guías con la goma o la tecla Delete, unir caras partidas, y corregir caras que miran al revés.
 keywords: borrar, goma, eliminar, quitar, unir, combinar caras, limpiar, líneas sueltas, invertir cara, cara trasera, deshacer
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Borrar con la goma

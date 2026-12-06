@@ -2,7 +2,7 @@
 title: Mwonekano wa moja kwa moja
 summary: Dirisha kando ya modeli linaloionyesha kwa mwonekano wa wakati halisi, pamoja na jua na vivuli, na kufuata kila mabadiliko unayofanya; tembea ndani yake, na weka saa ya siku na mwezi.
 keywords: shiriki, panorama, 360, ziara, ziara ya kweli, kitazamaji kinachojitegemea, kitazamaji nje ya mtandao, tuma kwa mteja, video, video ya kutembea, scatter, kutawanya, nyasi, malisho, msitu, miamba, mimea, miti, umati, rangi ya mimea, mwonekano wa moja kwa moja, wakati halisi, tembea, mtu wa kwanza, uwasilishaji, mteja, skrini ya pili, dirisha la pili, kifuatilizi, wakati wa siku, jua, msimu, mwezi, vivuli, mwanga wa kurudi, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Safirisha}} › {{ui:Mwonekano wa moja kwa moja}} hufungua paneli juu ya programu inayoonyesha modeli kwa mwonekano wa wakati halisi: anga na jua kutoka mahali na tarehe ya modeli yako, vivuli vya jua, mionekano na nyenzo ulizopa nyuso, taa, na mwanga unaorudi kutoka kwenye kuta na sakafu. Hufuata unachofanya: geuza mwonekano nayo itageuka, badilisha modeli nayo itaonyesha mabadiliko baada ya muda mfupi. Hakuna kinachopakiwa.

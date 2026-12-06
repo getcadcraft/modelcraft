@@ -2,7 +2,7 @@
 title: Arbejd sammen i en model med Live TeamWork
 summary: Hvad der ændrer sig i ModelCraft, mens du er i en Live TeamWork-session fra CadCraft Studio. Det handler om alles grupper og komponenter i én model, hvem der kan omforme hvad på én gang, din egen fortryd og tilslutning fra en browser på samme netværk.
 keywords: live, live teamwork, studio live, sammen, samarbejde, session, del live, deltag, gruppe, komponent, skub træk, markør, se hinanden, navne, farve, valg, fortryd, vært
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Hvad du lærer

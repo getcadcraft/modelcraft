@@ -8,6 +8,7 @@ import { add, mul } from './vec.js';
 import { action3d, wheelFactor } from './input-mouse.js';
 import { getWorkspace } from './workspaces.js';
 import { TOOL_KEYS } from './tools.js';
+import { mountClarifyMC } from './clarify-mc.js';   // 0.13 MW.12
 
 export function mountPointer(ctx) {
   const { ST, ui, cam, host, view, tools, settings, blender, toggle, print, setTool, unhideEverything, eraseSelection, closeMenus, scheduleInfo, focusView, root } = ctx;
@@ -114,6 +115,7 @@ export function mountPointer(ctx) {
     else { ST.tap.orbit = { x: ST.tap.x, y: ST.tap.y }; print(ctx.t('app.touch.orbit')); }
   };
   ui.over.addEventListener('contextmenu', (e) => e.preventDefault());
+  ST.clarify = mountClarifyMC({ root: ui.stage, t: ctx.t, ui, host, view, tools });   // 0.13 MW.12: clarify selection (Shift+L or a held click)
   ST.penBack = null;   // the tool to go back to when the pen's tip comes down after its eraser end
   const penEraser = (e) => e.pointerType === 'pen' && (e.button === 5 || (e.buttons & 32) !== 0);
   ui.over.addEventListener('pointerdown', (e) => {

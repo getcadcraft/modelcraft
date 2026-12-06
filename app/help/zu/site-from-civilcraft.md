@@ -2,7 +2,7 @@
 title: Thatha isayithi ku-CivilCraft
 summary: Vula ifayela lekheli-kuya-esayithini elenziwe yi-CivilCraft bese ungeza izakhiwo nendawo eyizungezile njengezinqwaba nomugqa wesayithi, ezo kuphela ozikhethile.
 keywords: isayithi, civilcraft, ikheli, iphashela, izakhiwo ezingomakhelwane, izinqwaba, indawo ezungezile, ccsite, idatha evulekile, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft ingasesha ikheli futhi igcine lokho imithombo yedatha evulekile iyaziyo ngalo ozungezile: izakhiwo ezingomakhelwane, iphashela, nemigqa yezindawo ezikhukhulekayo, zokuhlelwa nomhlabathi. ModelCraft ithatha leli fayela njengezincomo. Akukho okwengezwayo uze usho.

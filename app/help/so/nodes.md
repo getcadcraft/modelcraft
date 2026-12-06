@@ -2,7 +2,7 @@
 title: Nuqadaha: samee moodeel adigoo isku xidhaya
 summary: Lambaro tirooyin ku xidh barta, barta ku xidh khadadka, khadadka ku xidh dusha. Tiro beddel oo wax kasta oo ka dambeeya ayaa dib u dhisma. Nuqad walba waa khad CraftScript, jaantuskuna waxa uu ku kaydsan yahay faylka.
 keywords: nuqadaha, tafatirka nuqadaha, qoraal muuqaal, cabbir, jaantus, silig, isku xidhka, xuduudaha, bilaa qaab, freeform, nurbs, loft, extrude, revolve, goobo, khad, dusha, taxane, kala duwan, random, liis, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 **Tafatirka nuqadaha** wuxuu dhisaa joomitari isagoo isku xidhaya sanduuqyo. Sanduuq kasta (nuqad) wuxuu qabtaa shaqo yar: wuxuu sameeyaa tiro, barta, goobo, loft. Natiijada mid ayaad ku xidhaysaa geliska xigta, moodeelkuna wuu raacaa marka aad tiro bilowga ku beddesho.

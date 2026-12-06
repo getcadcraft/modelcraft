@@ -2,7 +2,7 @@
 title: Dibujar caras con líneas, rectángulos, círculos y arcos
 summary: Cree caras planas sobre el suelo o sobre otras caras, divídalas con líneas, y dibuje círculos y polígonos con el número de lados que desee.
 keywords: dibujar, línea, rectángulo, círculo, polígono, desfase, retranqueo, marco, borde, arco, curva, spline, suave, cable, trayectoria, abombamiento, radio, curva, cara, planta, huella, dividir, lados, segmentos, contorno, lápiz
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Todo en ModelCraft empieza como una **cara** plana: una superficie cerrada por aristas. Puede dibujar una cara directamente con {{ui:Rectángulo}}, {{ui:Círculo}} o {{ui:Polígono}}, o trazar el contorno de una arista a la vez con {{ui:Línea}}. Las caras son lo que [Empujar/jalar](topic:push-pull) convierte en sólidos.

@@ -2,7 +2,7 @@
 title: Traer un emprazamento desde CivilCraft
 summary: Abra o ficheiro de enderezo a emprazamento que crea CivilCraft e engada os edificios e a parcela ao redor como masas e unha liña de emprazamento, só os que marque.
 keywords: emprazamento, civilcraft, enderezo, parcela, edificios veciños, masas, contexto, ccsite, datos abertos, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft pode buscar un enderezo e gardar o que as fontes de datos abertos saben ao redor: edificios veciños, a parcela e os contornos de inundación, zonificación e solo. ModelCraft toma ese ficheiro como suxestións. Non se engade nada ata que o indique.

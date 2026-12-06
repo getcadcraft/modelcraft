@@ -2,7 +2,7 @@
 title: Suivez-moi : balayer une face le long d'un tracé
 summary: Créer des tubes, des câbles, des mains courantes, des moulures et des anneaux en balayant une face le long d'arêtes, d'arcs ou d'une courbe.
 keywords: suivez-moi, balayage, tracé, tuyau, câble, tube, main courante, moulure, gouttière, anneau, tore, révolution, extruder le long de
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Suivez-moi}} déplace une face le long d'un tracé et construit le solide qu'elle traverse. La face garde sa forme et reste d'équerre par rapport au tracé, et à chaque angle du tracé, les pièces se rejoignent par un onglet propre.

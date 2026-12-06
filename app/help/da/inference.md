@@ -2,7 +2,7 @@
 title: Inferens og fangning
 summary: Hvad de farvede markører betyder, hvilken fangning der vinder, og hvordan du låser en retning med piletasterne eller Shift.
 keywords: inferens, fangning, endepunkt, midtpunkt, flades centrum, centrum, på kant, på flade, akse, rød akse, grøn akse, blå akse, parallel, vinkelret, lås, shift, objektfang
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mens et tegne- eller redigeringsværktøj arbejder, kigger ModelCraft på, hvad der er under markøren, og fanger det mest nyttige i nærheden. En markør viser, hvad den fandt, og teksten nederst til venstre navngiver det.

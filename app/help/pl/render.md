@@ -2,7 +2,7 @@
 title: Wyrenderuj obraz modelu
 summary: Zrób obraz wyglądający jak światło dzienne: niebo, słońce z miejsca i daty modelu, miękkie cienie, wygląd szkła i metalu, a potem zapisz go jako PNG.
 keywords: renderowanie, preset, presety, preset sceny, wnętrze, zewnętrze, widok przekroju, noc, jedno kliknięcie, renderowanie, śledzenie promieni, path tracing, path traced, ray tracing, globalne oświetlenie, odbicia, załamanie, wysoka jakość, zdjęcie, fotorealistyczny, realistyczny, obraz, obrazek, png, kadr, niebo, słońce, światło dzienne, cienie, miękkie cienie, okluzja otoczenia, szkło, metal, błyszczący, materiały, ekspozycja, jasność, pochmurne, zmierzch, studio, prezentacja, mgła, zamglenie, mgiełka, dym, chmura, objętość, smugi światła, promienie boże, kaustyka, próbkowanie adaptacyjne, szum
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Wyrenderuj obraz…}} tworzy obraz widoku, który wygląda jak światło dzienne, a nie jak rysunek: niebo, słońce ustawione według miejsca i daty modelu, miękkie cienie, światło z całego nieba, które przyciemnia narożniki i szczeliny, oraz kolory, które mogą wyglądać jak szkło, metal albo błyszcząca farba. Model nie jest zmieniany.

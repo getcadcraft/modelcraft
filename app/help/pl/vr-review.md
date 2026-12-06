@@ -2,7 +2,7 @@
 title: Przegląd modelu w goglach VR
 summary: Chodź po modelu w pełnej skali w goglach VR: skacz, obracaj się, mierz, przecinaj, umieszczaj problemy ze zdjęciem, oglądaj jako model na stole i spotykaj innych w sesji na żywo.
 keywords: vr, rzeczywistość wirtualna, gogle, webxr, xr, immersja, quest, oculus, vive, index, pico, spacer, przejście, teleportacja, przegląd projektu, przegląd, mierz, przekrój, przetnij, problem, problemy, bcf, blat stołu, model w skali, obecność, awatary, na żywo, razem
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Przegląd w VR}} stawia Cię wewnątrz modelu w goglach VR, w pełnej skali. Stoisz tam, gdzie jest kamera widoku, na podłodze pod nią, patrząc w tę samą stronę. Nic nie jest wysyłane: gogle pokazują to, co przeglądarka rysuje na tym komputerze (albo w przeglądarce samych gogli).

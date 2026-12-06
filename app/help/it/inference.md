@@ -2,7 +2,7 @@
 title: Inferenza e aggancio
 summary: Cosa significano i marcatori colorati, quale aggancio prevale e come bloccare una direzione con i tasti freccia o Shift.
 keywords: inferenza, aggancio, snap, estremità, punto medio, centro di faccia, centro, su spigolo, su faccia, asse, asse rosso, asse verde, asse blu, parallelo, perpendicolare, blocco, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mentre uno strumento di disegno o modifica è attivo, ModelCraft guarda ciò che si trova sotto il puntatore e si aggancia alla cosa più utile nelle vicinanze. Un marcatore mostra cosa ha trovato, e la punta in basso a sinistra ne indica il nome.

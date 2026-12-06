@@ -2,7 +2,7 @@
 title: Düğümlerle malzeme yapın
 summary: Dokulardan, resimlerden ve matematikten Gölgelendirme çalışma alanında bir malzeme oluşturun, yaparken görünümde izleyin ve yüzeyleri onunla boyayın.
 keywords: gölgelendirme, bake, pişirme, doku pişirme, ortam tıkanıklığı, ao, eğrilik, normal pişirme, yüksek poli, düşük poli, ışık haritası, çıkartma, çıkartmalar, etiket, logo, doku boyama, doku boya, fırça, malzeme, malzemeler, materialx, mtlx, openpbr, standart yüzey, malzeme kütüphanesi, librarycraft, doku kümesi, pbr, doku içe aktarma, zip, cc0, sürükle, düğüm, düğümler, düğüm düzenleyici, gölgelendirici, doku, prosedürel, gürültü, dama, voronoi, hücreler, dalgalar, tuğlalar, karolar, ahşap, mermer, gradyan, kir, kenar aşınması, renk rampası, karıştır, kabartma, normal harita, pürüzlülük, metaliklik, opaklık, kesme, emisyon, parlama, yer değiştirme, kutu eşleme, üç düzlemli, uv, resim, resim dokusu
-from: d7368b21
+from: c69928b3
 ---
 
 Gölgelendirme çalışma alanında yapılan bir **malzeme** dosyaya aittir. Dokuları, resimleri ve sayıları üreten **düğümlerden** oluşan küçük bir grafiktir; bunlar **Malzeme çıkışı** düğümüne bağlanır. Bu düğümün girdileri yüzeyin görünümüdür: temel renk, pürüzlülük, metaliklik, normal, opaklık, emisyon ve OpenPBR modelinin geri kalanı. Onunla herhangi bir kütüphane malzemesi gibi yüzeyleri boyarsınız ve her değişiklik görünümde hemen görünür.

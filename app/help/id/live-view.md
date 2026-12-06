@@ -2,7 +2,7 @@
 title: Tampilan langsung
 summary: Jendela di samping model yang menampilkannya dengan tampilan real-time, dengan matahari dan bayangan, dan mengikuti setiap perubahan yang Anda buat; telusuri model, dan atur waktu dalam sehari serta bulan.
 keywords: bagikan, panorama, 360, tur, tur virtual, penampil mandiri, penampil luring, kirim ke klien, video, video jalan-jalan, sebar, penyebaran, rumput, padang rumput, hutan, batu, tanaman, pohon, kerumunan, cat tanaman, tampilan langsung, real time, realtime, render real-time, jalan-jalan, jalan, telusuri, orang pertama, presentasi, klien, layar kedua, jendela kedua, monitor, waktu dalam sehari, matahari, musim, bulan, bayangan, ambient occlusion, pantulan, pantulan cahaya, global illumination, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Ekspor}} › {{ui:Tampilan langsung}} membuka panel di atas aplikasi yang menampilkan model dengan tampilan real-time: langit dan matahari sesuai tempat dan tanggal model Anda, bayangan matahari, tampilan dan material yang Anda berikan pada muka, lampu, serta cahaya yang dipantulkan dari dinding dan lantai. Panel ini mengikuti apa yang Anda lakukan: putar tampilan dan ia ikut berputar, ubah model dan perubahannya tampil sesaat kemudian. Tidak ada yang diunggah.

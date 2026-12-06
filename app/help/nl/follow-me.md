@@ -2,7 +2,7 @@
 title: Volg mij: een vlak langs een pad vegen
 summary: Maak pijpen, kabels, trapleuningen, lijsten en ringen door een vlak langs randen, bogen of een kromme te vegen.
 keywords: volg mij, vegen, pad, pijp, kabel, buis, trapleuning, lijst, goot, ring, torus, draaien, extruderen langs
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Volg mij}} verplaatst een vlak langs een pad en bouwt het volume dat het doorloopt. Het vlak behoudt zijn vorm en blijft haaks op het pad, en bij elke hoek van het pad komen de stukken samen op een schone verstekverbinding.

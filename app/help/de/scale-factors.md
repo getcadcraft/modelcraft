@@ -2,7 +2,7 @@
 title: Mit Faktoren skalieren und Schwindungszugabe
 summary: Eine Auswahl um einen gewählten Punkt mit einem Faktor pro Achse skalieren oder ein Gussmodell um den Prozentsatz vergrößern, um den ein Gussteil schwindet.
 keywords: skalieren, ungleichmäßig, Faktor, Prozent, strecken, Schwindung, schwinden, Guss, Gussmodell, Gießerei, Zugabe, Größe ändern
-from: 37e1bbff
+from: fd75b435
 ---
 
 Das Werkzeug Skalieren ({{key:S}}) skaliert gleichmäßig oder zieht an einem Griff, um eine oder zwei Richtungen zu strecken. **Mit Faktoren skalieren…** (Menü Werkzeuge oder die Gruppe Ändern) ist die getippte Form: eine Zahl für jede der drei Achsen.

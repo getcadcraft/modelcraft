@@ -2,7 +2,7 @@
 title: Xətt, düzbucaqlı, çevrə və qövslərlə üzlər çəkin
 summary: Yerdə və ya digər üzlərdə düz üzlər yaradın, onları xətlərlə bölün, istədiyiniz tərəf sayı ilə çevrə və çoxbucaqlılar çəkin.
 keywords: çəkmə, xətt, düzbucaqlı, çevrə, çoxbucaqlı, ofset, daxilə salma, çərçivə, sərhəd, qövs, əyri, spline, hamar, kabel, yol, qabarıqlıq, radius, üz, plan, oturacaq, bölmək, tərəflər, seqmentlər, kontur, qələm
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 ModelCraft-da hər şey düz **üz** kimi başlayır: kənarlarla bağlanmış səth. Üzü birbaşa {{ui:Düzbucaqlı}}, {{ui:Çevrə}} və ya {{ui:Çoxbucaqlı}} ilə çəkə bilərsiniz, ya da {{ui:Xətt}} ilə kənar-kənar konturlaya bilərsiniz. Üzlər [İtələ/çək](topic:push-pull) vasitəsilə bərk cisimlərə çevrilir.

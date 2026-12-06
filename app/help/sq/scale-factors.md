@@ -2,7 +2,7 @@
 title: Shkallëzo me faktorë dhe lejen e tkurrjes
 summary: Shkallëzo një zgjedhje me një faktor për çdo bosht rreth një pike që zgjedh, ose bëj një model më të madh me përqindjen që do të tkurret një pjesë e derdhur.
 keywords: shkallë, jo uniform, faktor, përqindje, shtrirje, tkurrje, e tkurrur, derdhje, model, fabrikë derdhjeje, lejë, ndrysho madhësinë
-from: 37e1bbff
+from: fd75b435
 ---
 
 Mjeti Shkallë ({{key:S}}) shkallëzon në mënyrë të barabartë ose tërheq një dorëz për të shtrirë një ose dy drejtime. **{{ui:Shkallëzo me faktorë…}}** (menyja Mjete, ose grupi Modifiko) është forma e shkruar: një numër për çdo nga tre boshtet.

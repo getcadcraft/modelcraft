@@ -2,7 +2,7 @@
 title: Badilisha ukubwa kwa vigezo na posho ya kupungua
 summary: Badilisha ukubwa wa uteuzi kwa kigezo cha kila mhimili kuzunguka nukta uliyochagua, au ufanye kielelezo kiwe kikubwa kwa asilimia ambayo kipande cha kutupwa kitapungua.
 keywords: badilisha ukubwa, isiyo sawa, kigezo, asilimia, nyoosha, kupungua, punguza, kutupa, kielelezo, uundaji, uundaji wa metali, posho, badilisha ukubwa
-from: 37e1bbff
+from: fd75b435
 ---
 
 Zana ya Badilisha ukubwa ({{key:S}}) inabadilisha ukubwa sawasawa au inavuta kishikio ili kunyoosha mwelekeo mmoja au miwili. **Badilisha ukubwa kwa vigezo…** (menyu ya Zana, au kikundi cha Rekebisha) ndiyo njia ya kuandika: nambari moja kwa kila mhimili kati ya mitatu.

@@ -2,7 +2,7 @@
 title: 다른 프로그램으로 그림 그리기
 summary: 자체 경로 추적기가 렌더 그림을 그립니다. 다른 프로그램은 CadCraft Studio에서 렌더 엔진 애드온을 통해서만 그릴 수 있습니다. 전달되는 내용과 일부 프로그램을 제공하지 않는 이유.
 keywords: 렌더, 엔진, 외부 프로그램, 애드온 엔진, studio, 배경, 대기열, usd, gltf, 그리는 프로그램, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 {{ui:Render a picture…}}의 그림은 **자체 엔진**이 그립니다. 즉 브라우저와 CadCraft Studio에서의 빠름 엔진과 경로 추적기입니다. 다른 프로그램은 **렌더 엔진 애드온**이 가져올 때에만 그림을 그릴 수 있습니다: [애드온으로 렌더 엔진 추가하기](topic:render-engine-addons)를 보십시오. 장면을 다른 프로그램으로 가져가서 그곳에서 계속 작업하려면 [다른 프로그램에서 장면 열기](topic:render-open-in) 또는 [게임 엔진으로 장면 보내기](topic:render-unreal)를 사용하십시오.

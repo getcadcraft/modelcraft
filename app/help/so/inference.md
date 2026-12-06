@@ -2,7 +2,7 @@
 title: Jihada iyo dhejinta
 summary: Waa maxay calaamadaha midabka leh, dhejinta ayaa guuleysta, iyo sida loo xidho jihada furayaasha fallaadha ama Shift.
 keywords: jihada, dhejin, dhejinta, geesle, dhexe, dhexe wajiga, dhuumo, dhuumaha casaan, dhuumaha cagaaran, dhuumaha buluug, la mid, ka toosan, xidh, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Intaad qalab rinjiyeynta ama tafatirka ka shaqeynayso, ModelCraft wuxuu eegaa waxa mawshaarka ku yaal, wuxuuna ku dhejiyaa waxa ugu faa'iidada badan ee u dhow. Calaamad ayaa muujinaysa waxa uu helay, qoraalka geeska hoose ee bidix ayaa magacaabaa.

@@ -2,7 +2,7 @@
 title: Styl Začátečník
 summary: Pár velkých tlačítek pro začátek 3D modelování: pokládání tvarů, vytváření otvorů, přesouvání a zarovnávání, seskupení, aby otvory řezaly, a kontrola výsledku pro 3D tisk.
 keywords: začátečník, začátečníci, snadné, jednoduché, první model, děti, škola, tvary, kvádr, válec, koule, kužel, střecha, otvor, otvory, řez, odečíst, zarovnat, skupina, položit na zem, styl nabídek, pás karet
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Jste ve 3D noví? Styl nabídek **Začátečník** dává na první kartu pár velkých tlačítek, takže můžete stavět z tvarů a otvorů dřív, než se naučíte kreslit plochy a vytahovat je. Zvolte jej v {{ui:Nastavení}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Nabídky, klávesy a myš}} › {{ui:Začátečník}}. Všechny ostatní styly zůstanou, jak byly; kdykoli se můžete vrátit.

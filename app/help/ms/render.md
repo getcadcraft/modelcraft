@@ -2,7 +2,7 @@
 title: Render gambar model
 summary: Hasilkan gambar yang kelihatan seperti cahaya siang: langit, matahari mengikut tempat dan tarikh model anda, bayang lembut, rupa kaca dan logam, kemudian simpan sebagai PNG.
 keywords: render, pratetap, pratetap adegan, dalaman, luaran, paparan keratan, malam, satu klik, rendering, path tracing, path traced, ray tracing, global illumination, pantulan, biasan, kualiti tinggi, foto, fotorealistik, realistik, gambar, imej, png, pegun, langit, matahari, cahaya siang, bayang, bayang lembut, ambient occlusion, kaca, logam, berkilat, bahan, pendedahan, kecerahan, mendung, senja, studio, persembahan, kabus, jerebu, wap, awan, isipadu, pancaran cahaya, god rays, kaustik, pensampelan adaptif, hingar
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render imej…}} menghasilkan gambar pandangan yang kelihatan seperti cahaya siang dan bukan lukisan: langit, matahari mengikut tempat dan tarikh model anda, bayang lembut, cahaya dari seluruh langit yang menggelapkan sudut dan celah, serta warna yang boleh kelihatan seperti kaca, logam atau cat berkilat. Model tidak diubah.

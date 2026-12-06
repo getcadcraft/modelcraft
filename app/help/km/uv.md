@@ -2,7 +2,7 @@
 title: ចាត់ចែង UV របស់ម៉ែស
 summary: សម្គាល់ថ្នេរ ពន្លាត ព្រាង និងដាក់កូអរដោនេលំនាំរបស់ម៉ែសក្នុងតំបន់ការងារ UV ហើយពិនិត្យជាមួយក្រឡាត្រួត និងពណ៌លាតសន្ធឹង។
 keywords: uv, uvs, unwrap, unwrapping, ថ្នេរ, seam, seams, លំនាំ, texture, កូអរដោនេលំនាំ, atlas, pack, ការដាក់, កោះ, island, islands, checker, stretch, ការបង្ខូចរូបរាង, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 លំនាំ (texture) គឺជារូបភាពរាបស្មើ ហើយម៉ែសមិនរាបស្មើទេ។ **UV** របស់វាកំណត់ថាជ្រុងនីមួយៗនៃផ្ទៃនីមួយៗស្ថិតនៅកន្លែងណានៅលើរូបភាព។ តំបន់ការងារ UV បង្កើតវា៖ អ្នកកាត់ម៉ែសចេញតាម **ថ្នេរ** ដាក់ចំណែកឱ្យរាបស្មើ (**ពន្លាត**) ហើយដាក់ពួកវាចូលក្នុងការ៉េ (**ដាក់**)។

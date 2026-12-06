@@ -2,7 +2,7 @@
 title: Tirtir iyo nadiifi
 summary: Tirtir geesaha, kooxaha iyo hagayaasha adigoo isticmaalaya tirtiraha ama furaha Delete, isku dhaf wajiyada kala jaran, oo hagaaji wajiyada u jeeda jihada qaldan.
 keywords: tirtir, tirtiraha, delete, ka saar, isku dhaf wajiyada, nadiifi, xariiqyo bannaan, rogi wajiga, dambe wajiga, ka noqo, kooxda
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Tirtir adigoo isticmaalaya tirtiraha

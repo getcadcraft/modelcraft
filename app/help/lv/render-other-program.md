@@ -2,7 +2,7 @@
 title: Zīmējiet attēlu ar citu programmu
 summary: Mūsu pašu Path tracer zīmē renderēto attēlu; cita programma to var zīmēt tikai ar renderēšanas dzinēja papildinājumu CadCraft Studio. Kas tiek pārnests un kāpēc dažas programmas nekad netiek piedāvātas.
 keywords: renderēt, dzinējs, ārēja programma, papildinājuma dzinējs, studio, fons, rinda, usd, gltf, zīmē, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Attēlu {{ui:Renderēt attēlu…}} zīmē **mūsu pašu dzinēji**: Fast un Path tracer pārlūkā un CadCraft Studio. Cita programma to var zīmēt tikai tad, ja to nodrošina **renderēšanas dzinēja papildinājums**: skatiet [Renderēšanas dzinēja pievienošana ar papildinājumu](topic:render-engine-addons). Lai nogādātu ainu citā programmā un turpinātu darbu tur, izmantojiet [Ainas atvēršana citā programmā](topic:render-open-in) vai [Nosūtīt ainu spēļu dzinējam](topic:render-unreal).

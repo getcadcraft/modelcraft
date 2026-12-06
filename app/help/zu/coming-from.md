@@ -2,7 +2,7 @@
 title: Kusuka kwabanye abenzi bemodeli
 summary: Ukuthi izinkambiso zokumodela nge-push/pull zihlanganisa kanjani ne-ModelCraft, inkinobho ngenkinobho, kanye nokuhluka okuqamba abantu ngokungazelelwe.
 keywords: ukushintsha, ukudlulisela, okujwayelekile, umehluko, push pull modeler, skp, izinkinobho, izinkambiso, qhathanisa, ibhokisi lezilinganiso, outliner, ulwazi lwento
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Uma usenze imodeli ku-SketchUp, i-ModelCraft izokuzwakala ojwayelekile: umqondo ofanayo wobuso ne-push/pull, amakhiye amathuluzi afanayo, ibhokisi lenani lapho uthayipha khona ngaphandle kokuchofoza, ukuqagela ngama-akisi abomvu, aluhlaza nabuluhlaza okwesibhakabhaka, amaqembu, izinto ezingakhomponentiwe, i-Outliner, ulwazi lwento nezigcawu. Leli khasi libhala lokho okudluliselwa ngqo nokubaluleke kakhulu, okungadluliseki.

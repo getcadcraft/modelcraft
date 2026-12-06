@@ -2,7 +2,7 @@
 title: 保存、打开和导出USD
 summary: 将整个模型保存为USD（.usda、.usdc或.usdz）且不丢失任何内容，再次打开它，并从其他3D程序导入USD场景。
 keywords: usd, usda, usdc, usdz, openusd, 通用场景描述, 另存为, 导出, 导入, 场景组装, 建筑可视化, openpbr, materialx, 包
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD是许多3D、渲染和建筑可视化程序共享的场景格式。ModelCraft可以写入和读取它。`.modelcraft`仍是{{ui:保存}}所写入的格式；USD是{{ui:另存为}}中的一种选择。

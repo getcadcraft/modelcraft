@@ -2,7 +2,7 @@
 title: Méretezés és átméretezés a megrajzolt elemeken
 summary: Helyezzen méreteket sarkok, ívek és körök, vagy két él közé; írjon be új hosszt a modell átméretezéséhez. Egy él hosszát, illetve egy csoport szélességét, mélységét és magasságát az Entitásinfóban írhatja át.
 keywords: méretezés, méretek, átméretezés, méret módosítása, méret szerkesztése, hossz, szélesség, mélység, magasság, nyújtás, méretező kényszer, jelölés, utólagos, sugár, átmérő, szög, szögméret, ív, kör, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 A ModelCraft méretei nem rögzítettek, miután valami megrajzolódott. A méretezés hosszt mutat a modellen, és ha új hosszt írnak bele, a modell ahhoz igazodik. Egy él hosszát, illetve egy csoport szélességét, mélységét és magasságát az {{ui:Entitásinfó}} panelen is átírhatja.

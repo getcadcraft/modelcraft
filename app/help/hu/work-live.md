@@ -2,7 +2,7 @@
 title: Közös modellezés a Live TeamWork-kel
 summary: Ami változik a ModelCraft-ban, amíg a CadCraft Studio Live TeamWork munkamenetében van: mindenki csoportjai és komponensei egy modellben, ki alakíthat át mit egyszerre, a saját visszavonás, és csatlakozás böngészőből ugyanazon a hálózaton.
 keywords: live, live teamwork, studio live, együtt, együttműködés, munkamenet, megosztás, csatlakozás, csoport, komponens, nyomás/húzás, kurzor, mutató, egymás látása, nevek, szín, kijelölés, visszavonás, házigazda
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Mit fog megtudni

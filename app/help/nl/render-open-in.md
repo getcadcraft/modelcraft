@@ -2,7 +2,7 @@
 title: De scène openen in een ander programma
 summary: Sla de scène op als USD-bestand of glTF-bestand voor elk programma dat ze leest, of open haar vanuit Studio in een programma op deze computer.
 keywords: openen in, usd, gltf, glb, exporteren, renderprogramma, archviz, studio, usdview, verzenden, overdracht, pakket, unreal-map
-from: 812329d5
+from: 396d0d72
 ---
 
 Kies een item **Openen in** in de lijst Engine van {{ui:Een afbeelding renderen…}} om de scène naar een ander programma te brengen. Er komt niets terug in het model.

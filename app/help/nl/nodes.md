@@ -2,7 +2,7 @@
 title: "Knopen: een model bouwen door te verbinden"
 summary: Verbind getallen met punten, punten met krommen en krommen met oppervlakken. Verander een getal en alles stroomafwaarts wordt opnieuw opgebouwd. Elke knoop is ook een regel CraftScript, en de graaf wordt in het bestand opgeslagen.
 keywords: knopen, knooneditor, visueel scripten, parametrisch, graaf, draden, poorten, vrije vorm, freeform, nurbs, loft, extruderen, omwentelen, cirkel, kromme, oppervlak, reeks, bereik, willekeurig, lijst, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 De editor **Knopen** bouwt geometrie door dozen aan elkaar te koppelen. Elke doos (een knoop) doet één klein werkje: een getal maken, een punt, een cirkel, een loft. U verbindt het resultaat van de ene met de invoer van de volgende, en het model volgt wanneer u een getal aan het begin verandert.

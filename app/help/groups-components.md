@@ -46,6 +46,10 @@ While a component is open, every copy of it changes as you work.
 
 {{ui:Components}} shows how many copies are placed ("4×"), and the {{ui:Outliner}} shows the count after the name.
 
+## Find every copy
+
+To see how many times a component is placed, and select every copy, open **Model info**, then **Size**, pick the component's box and press **Where used**. The copies are selected in the model and the status line gives the count.
+
 ## Rearrange in the Outliner
 
 Drag a row in the {{ui:Outliner}} to change where it belongs. Nothing moves in the view: a group keeps its place in the model.
@@ -55,6 +59,8 @@ Drag a row in the {{ui:Outliner}} to change where it belongs. Nothing moves in t
 - **Out to the top level:** drop it on the {{ui:Outliner}} heading. It goes last.
 
 Each drop is one step: {{key:Mod+Z}} puts it back. {{key:Esc}} during a drag drops nothing. A group can't go inside itself or inside a group it holds. Dragging is off while {{ui:Find by name}} has text in it.
+
+The sort choice above the list can group a level by tag, with a heading per tag; see [Tags](topic:tags).
 
 :::touch
 Hold a finger on a row for a moment, then drag it. A quick swipe scrolls the list instead.

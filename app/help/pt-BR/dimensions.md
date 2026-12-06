@@ -2,7 +2,7 @@
 title: Cotar e redimensionar o que você desenhou
 summary: Posicione cotas entre cantos, em arcos e círculos, ou entre duas arestas; digite um novo comprimento para redimensionar o modelo. Digite de novo o comprimento de uma aresta, ou a largura, a profundidade e a altura de um grupo, em Informações da entidade.
 keywords: cota, cotas, redimensionar, alterar tamanho, editar tamanho, comprimento, largura, profundidade, altura, esticar, cota de acionamento, anotar, medir, depois do fato, raio, diâmetro, ângulo, angular, arco, círculo, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Os tamanhos no ModelCraft não ficam fixos depois que algo é desenhado. Uma cota mostra um comprimento no modelo, e digitar um novo comprimento nela redimensiona o modelo para corresponder. Você também pode digitar de novo o comprimento de uma aresta, ou a largura, a profundidade e a altura de um grupo, em {{ui:Informações da entidade}}.

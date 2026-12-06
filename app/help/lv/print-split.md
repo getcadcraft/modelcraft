@@ -2,7 +2,7 @@
 title: Lielas modeļa sadalīšana drukāšanai
 summary: Sagrieziet modeli, kas ir pārāk liels jūsu printerim, gabalos, kas ietilpst platformā, ar tapām, atslēgām, astesveida savienojumiem, dībeļu vai magnētu caurumiem un savienojuma numuru uz abām virsmām; lejupielādējiet visus gabalus un montāžas lapu vienā zip failā.
 keywords: 3d drukāšana, sadalīt, slīpums, slīps griezums, leņķa griezums, slīps, sadalītājs, griezums, pārāk liels, platformas izmērs, drukas tilpums, gabali, detaļas, savienotāji, tapas, atslēgas, astesveida savienojums, dībelis, magnēts, atstarpe, pielaide, detaļu numuri, montāža, izvērsts skats, zip, stl, 3mf, licence, license, USB atslēga, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kad modelis ir lielāks par jūsu printera platformu, **Sadalīt drukāšanai** sagriež to gabalos, kas ietilpst, pievieno savienotājus, lai gabali sakristu, kad tos saliek kopā, un katra savienojuma abās virsmās iegravē vienu un to pašu numuru. Atveriet {{ui:Eksportēt}} › {{ui:Pārbaude 3D drukāšanai (STL vai 3MF)…}}; dialoga rindā **Drukas rīki** ir {{ui:Sadalīt drukāšanai}}. Tā atveras kā kartīte virs skata.

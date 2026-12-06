@@ -2,7 +2,7 @@
 title: Habee UV-yada mesh-ka
 summary: Calaamadi xagallada, unwrap, mudee oo rar UV-yada mesh-ka goobta UV, oo hubi adoo isticmaalaya shaxan iyo midabyada ballaadhinta.
 keywords: uv, uvs, unwrap, unwrapping, xagal, xagallo, tekstuur, texture coordinates, atlas, rar, packing, island, islands, shaxan, ballaadhin, qalooca, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstuur waa sawir siman; mesh-ku ma siman. **UV**-yadiisu waxay sheegaan halka geeska kasta oo dhinac kasta uu ku yaal sawirka. Goobta UV-ga ayaa samaysa: waxaad mesh-ka ka gooysaa **xagallo** (seams), waxaad qaybaha ku fidisaa (**unwrap**), oo waxaad ku dhex geliysaa lammaanaha (**rar**).

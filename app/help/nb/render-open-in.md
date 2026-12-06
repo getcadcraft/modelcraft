@@ -2,7 +2,7 @@
 title: Åpne scenen i et annet program
 summary: Lagre scenen som en USD-fil eller en glTF-fil for ethvert program som leser dem, eller åpne den fra Studio i et program på denne datamaskinen.
 keywords: åpne i, usd, gltf, glb, eksporter, renderingsprogram, archviz, studio, usdview, send, overlevering, pakke, unreal-mappe
-from: 812329d5
+from: 396d0d72
 ---
 
 Velg et punkt **Åpne i** i motorlisten til {{ui:Render et bilde…}} for å ta scenen med til et annet program. Ingenting kommer tilbake til modellen.

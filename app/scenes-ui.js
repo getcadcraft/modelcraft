@@ -43,6 +43,7 @@ export function mountScenes(ctx) {
     styleToUi();
     if (s.vis) { model.applyVis(s.vis); host.setSel(host.sel.filter((x) => x.t !== 'i')); syncSectionMenu(); ST.tagsDrawn = ''; scheduleInfo(); }
     const from = cam.toJSON(), to = s.cam;
+    if (s.photo) { animate = false; ctx.loadPhotoMatch().then((pm) => pm.show(s)); } else ST.photoMatch?.hide();   // 0.13 MW.23: a matched photo scene jumps to its camera and brings its backdrop
     if (ST.anim) cancelAnimationFrame(ST.anim);
     let arrive;
     const there = new Promise((r) => { arrive = r; });
@@ -165,7 +166,7 @@ export function mountScenes(ctx) {
   function updateScene(i) {
     // a locked scene (0.6 DC.64) keeps its camera: the style and what is hidden still update
     const old = model.scenes[i];
-    const s = cleanScene({ name: old.name, lock: old.lock, cam: old.lock ? old.cam : cam.toJSON(), style: view.style, vis: model.captureVis() });
+    const s = cleanScene({ name: old.name, lock: old.lock, cam: old.lock ? old.cam : cam.toJSON(), style: view.style, vis: model.captureVis(), photo: old.photo && ST.photoMatch?.state().mode === 'shown' ? old.photo : undefined });
     model.change(ctx.t('app.undo.scene_update'), (m) => { m.scenes = m.scenes.map((x, k) => (k === i ? s : x)); }, []);
     ST.sceneIndex = i;
     renderScenes();
@@ -183,6 +184,18 @@ export function mountScenes(ctx) {
     model.change(ctx.t('app.scene.rename.h'), (m) => { m.scenes = m.scenes.map((x, k) => (k === i ? { ...x, name: name.slice(0, 80) } : x)); }, []);
     renderScenes();
   }
+  /** 0.13 ORS4.44: a copy of a scene right after it, named "<name> copy" (numbered when that exists), unlocked; the same camera, style and hidden things. */
+  function duplicateScene(i) {
+    const old = model.scenes[i]; if (!old) return;
+    const have = new Set(model.scenes.map((x) => x.name));
+    let name = ctx.t('app.scene.copy_name', { name: old.name }).slice(0, 80), n = 2;
+    while (have.has(name)) name = ctx.t('app.scene.copy_name_n', { name: old.name, n: n++ }).slice(0, 80);
+    const copy = cleanScene({ ...JSON.parse(JSON.stringify(old)), name, lock: false });
+    model.change(ctx.t('app.undo.scene_duplicate'), (m) => { const l = m.scenes.slice(); l.splice(i + 1, 0, copy); m.scenes = l; }, []);
+    ST.sceneIndex = i + 1;
+    renderScenes();
+    print(ctx.t('app.scene.duplicated', { name }));
+  }
   function deleteScene(i) {
     const nm = model.scenes[i].name;
     model.change(ctx.t('app.undo.scene_delete'), (m) => { m.scenes = m.scenes.filter((_, k) => k !== i); }, []);
@@ -191,5 +204,5 @@ export function mountScenes(ctx) {
     print(ctx.t('app.scene.deleted', { name: nm }));
   }
 
-  return { stopPlay, stepScene, goScene, openVideo, updateScene, lockScene, renameScene, deleteScene };
+  return { stopPlay, stepScene, goScene, openVideo, updateScene, lockScene, renameScene, deleteScene, duplicateScene };
 }

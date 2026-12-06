@@ -2,7 +2,7 @@
 title: Atvaizduoti modelio paveikslėlį
 summary: Sukurkite paveikslėlį, panašų į dienos šviesą: dangų, saulę pagal modelio vietą ir datą, minkštus šešėlius, stiklo ir metalo išvaizdą, tada įrašykite jį kaip PNG.
 keywords: atvaizdavimas, išankstinis nustatymas, scenos nustatymas, interjeras, eksterjeras, pjūvio vaizdas, naktis, vienu paspaudimu, atvaizdavimas, kelio sekimas, spindulių sekimas, spindulių trajektorija, globalus apšvietimas, atspindžiai, lūžis, aukšta kokybė, nuotrauka, fotorealistiškas, realistiškas, paveikslėlis, vaizdas, png, nejudantis, dangus, saulė, dienos šviesa, šešėliai, minkšti šešėliai, aplinkos okliuzija, stiklas, metalas, blizgus, medžiagos, ekspozicija, ryškumas, debesuota, prieblanda, studija, pristatymas, rūkas, migla, dūmai, debesis, tūris, šviesos spinduliai, dievo spinduliai, kaustikos, adaptyvus mėginių ėmimas, triukšmas
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Atvaizduoti paveikslėlį…}} sukuria vaizdo paveikslėlį, panašų į dienos šviesą, o ne į brėžinį: dangų, saulę, kuri stovi ten, kur ją nustato modelio vieta ir data, minkštus šešėlius, šviesą iš viso dangaus, kuri patamsina kampus ir tarpus, ir spalvas, kurios gali atrodyti kaip stiklas, metalas ar blizgūs dažai. Modelis nekeičiamas.

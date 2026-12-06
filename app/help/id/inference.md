@@ -2,7 +2,7 @@
 title: Inferensi dan snap
 summary: Arti penanda berwarna, snap mana yang menang, dan cara mengunci arah dengan tombol panah atau Shift.
 keywords: inferensi, snap, snapping, titik ujung, titik tengah, pusat muka, pusat, pada tepi, pada muka, sumbu, sumbu merah, sumbu hijau, sumbu biru, sejajar, tegak lurus, kunci, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Saat alat gambar atau sunting bekerja, ModelCraft melihat apa yang ada di bawah penunjuk dan snap ke hal yang paling berguna di dekatnya. Sebuah penanda menunjukkan apa yang ditemukannya, dan ujung di kiri bawah menyebutkan namanya.

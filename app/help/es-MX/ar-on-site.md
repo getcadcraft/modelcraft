@@ -2,7 +2,7 @@
 title: Ver el modelo en sitio con un teléfono Android (RA)
 summary: Levante un teléfono Android con Chrome y vea el modelo a tamaño real sobre la cámara, alineado con el edificio mediante dos puntos en los que se para, con una lente de rayos X y una comprobación rápida en la siguiente visita. Para observar, no para replantear.
 keywords: ra, realidad aumentada, teléfono, android, chrome, webxr, en sitio, sitio, cámara, tamaño real, rayos x, alinear, alineación, volver a comprobar, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Ver en sitio (RA, teléfono)}} en el menú {{ui:Vistas}} muestra el modelo a su tamaño real sobre la cámara del teléfono. Funciona en un **teléfono Android con Chrome**, en una página segura (https), donde el teléfono admite RA. En un iPhone o iPad, una computadora, o una app de Android que solo muestra una página web, el elemento indica por qué no puede iniciar; use allí la vista 3D, o abra esta página en Chrome en el teléfono.

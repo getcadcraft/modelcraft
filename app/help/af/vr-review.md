@@ -2,7 +2,7 @@
 title: Hersien die model in 'n VR-koptelefoon
 summary: Loop deur die model op volle grootte in 'n VR-koptelefoon: spring rond, draai, meet, sny dit oop, plaas kwessies met 'n prent, sien dit as 'n tafelblad-model, en ontmoet die ander van 'n lewendige sessie.
 keywords: vr, virtuele realiteit, koptelefoon, webxr, xr, immersief, quest, oculus, vive, index, pico, deurstap, deurloop, teleporteer, ontwerpbeoordeling, beoordeling, meet, snit, sny, kwessie, kwessies, bcf, tafelblad, skaalmodel, teenwoordigheid, avatars, lewendig, saam
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Hersien in VR}} plaas jou binne in die model met 'n VR-koptelefoon, op volle grootte. Jy staan waar die aansig se kamera is, op die vloer daaronder, en kyk dieselfde kant toe. Niks word opgelaai nie: die koptelefoon wys wat die blaaier op hierdie rekenaar teken (of in die koptelefoon se eie blaaier).

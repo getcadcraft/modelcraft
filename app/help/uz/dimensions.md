@@ -2,7 +2,7 @@
 title: Chizilgan narsaga oʻlcham qoʻying va uning oʻlchamini oʻzgartiring
 summary: Oʻlchamlarni burchaklar orasiga, yoylar va aylanalarga yoki ikki qirra orasiga joylashtiring; modelni oʻzgartirish uchun yangi uzunlik kiriting. Qirra uzunligini yoki guruhning kengligi, chuqurligi va balandligini Obyekt maʼlumotida qayta kiriting.
 keywords: oʻlcham, oʻlchamlar, oʻlchamini oʻzgartirish, oʻlchamni oʻzgartirish, oʻlchamni tahrirlash, uzunlik, kenglik, chuqurlik, balandlik, choʻzish, boshqaruvchi oʻlcham, izohlash, oʻlchash, keyin oʻzgartirish, radius, diametr, burchak, burchakli, yoy, aylana, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 ModelCraft da oʻlchamlar chizilgandan keyin ham qotib qolmaydi. Oʻlcham modelda uzunlikni koʻrsatadi va unga yangi uzunlik kiritsangiz, model shunga moslashib oʻlchamini oʻzgartiradi. Shuningdek, qirraning uzunligini yoki guruhning kengligi, chuqurligi va balandligini {{ui:Obyekt maʼlumoti}} ichida qayta kiritishingiz mumkin.

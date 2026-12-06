@@ -2,7 +2,7 @@
 title: Skalér efter faktorer og krympningstillæg
 summary: Skalér et valg efter en faktor for hver akse om et punkt, du vælger, eller gør et mønster større med den procent, en støbt del krymper.
 keywords: skalér, ikke-ensartet, faktor, procent, stræk, krympning, krympe, støbning, mønster, støberi, tillæg, ændr størrelse
-from: 37e1bbff
+from: fd75b435
 ---
 
 Skaleringsværktøjet ({{key:S}}) skalerer jævnt eller trækker i et greb for at strække en eller to retninger. **Skalér efter faktorer…** (menuen Værktøjer, eller gruppen Ændr) er den skrevne form: et tal for hver af de tre akser.

@@ -2,7 +2,7 @@
 title: Modelar Live TeamWork ndive
 summary: Mba'épa ojekambia ModelCraft-pe Live TeamWork sesión CadCraft Studio-gui: opa grupo ha componente peteĩ modelo-pe, mbovy ojapo peteĩ jeytapa, nde deshacer, ha navegador ndive ñeʼẽ red mbytépe.
 keywords: live, live teamwork, studio live, juntos, colaborar, sesión, compartir en vivo, unirse, grupo, componente, empuje tirón, cursor, puntero, verse, nombres, color, selección, deshacer, anfitrión
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Mba'épa ereikuaa

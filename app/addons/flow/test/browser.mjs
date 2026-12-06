@@ -238,7 +238,7 @@ try {
   ok(fs.readFileSync(await dlr.path(), 'utf8').startsWith('CCROBOT 1'), 'Save program text writes the neutral program');
 
   // robot formats (0.9 SU.1128, owner 2026-11-06): URScript is not offered for a SCARA; pick the 6-axis model, tick formats, save them
-  ok(await page.evaluate(() => document.querySelector('.flow-robot [data-format="urscript"]').disabled), 'SCARA: URScript is greyed out');
+  ok(await page.evaluate(() => document.querySelector('.flow-robot [data-format="urscript"]').disabled), 'SCARA: URScript is grayed out');
   ok(await page.evaluate(() => document.querySelector('.flow-robot [data-format="csv"]').disabled && document.querySelector('.flow-robot [data-format="csv"]').checked), 'the path list is always ticked');
   await page.selectOption('.flow-robot select[aria-label="Robot model"]', 'generic-arm6');
   await page.click('.flow-robot button:has-text("Use this model")');

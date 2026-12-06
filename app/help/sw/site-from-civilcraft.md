@@ -2,7 +2,7 @@
 title: Chukua eneo kutoka CivilCraft
 summary: Fungua faili la anwani-hadi-eneo ambalo CivilCraft inatengeneza na uongeze majengo na kiwanja kinachoyazunguka kama wingi na mstari wa eneo, yale tu unayoyatia alama.
 keywords: eneo, civilcraft, anwani, kiwanja, majengo ya jirani, wingi, muktadha, ccsite, data wazi, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft inaweza kutafuta anwani na kuhifadhi kile vyanzo vya data wazi vinachojua kuizunguka: majengo ya jirani, kiwanja, na mistari ya mafuriko, ukanda na udongo. ModelCraft inachukua faili hilo kama mapendekezo. Hakuna kinachoongezwa hadi useme.

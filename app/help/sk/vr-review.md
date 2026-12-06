@@ -2,7 +2,7 @@
 title: Kontrola modelu vo VR okuliaroch
 summary: Prejdite model v plnej veľkosti vo VR okuliaroch: skákajte, otáčajte sa, merajte, rozrežte ho, umiestňujte problémy s obrázkom, zobrazte ho ako model na stole a stretnite ostatných zo živej relácie.
 keywords: vr, virtuálna realita, okuliare, webxr, xr, pohlcujúce, quest, oculus, vive, index, pico, prechádzka, prechod, teleportácia, kontrola návrhu, kontrola, meranie, rez, rozrezanie, problém, problémy, bcf, stolový model, mierkový model, prítomnosť, avatary, naživo, spolu
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Kontrola vo VR}} vás postaví dovnútra modelu pomocou VR okuliarov, v plnej veľkosti. Stojíte tam, kde je kamera pohľadu, na podlahe pod ňou, a smerujete rovnakým smerom. Nič sa nenahráva: okuliare zobrazujú to, čo prehliadač kreslí na tomto počítači (alebo v prehliadači samotných okuliarov).

@@ -2,7 +2,7 @@
 title: "Gumuhit ng face gamit ang linya, rectangle, bilog at arko"
 summary: "Gumawa ng patag na face sa lupa o sa ibang face, hatiin ang mga ito gamit ang linya, at gumuhit ng bilog at polygon na may gusto mong bilang ng gilid."
 keywords: "gumuhit, linya, rectangle, bilog, polygon, offset, inset, frame, border, arko, curve, spline, makinis, cable, path, bulge, radius, face, plano ng sahig, footprint, split, gilid, segment, outline, pencil"
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Nagsisimula ang lahat sa ModelCraft bilang isang patag na **face**: surface na sarado ng mga edge. Maaari kang direktang gumuhit ng face gamit ang {{ui:Rectangle}}, {{ui:Bilog}} o {{ui:Polygon}}, o balangkasin ang isang edge sa bawat pagkakataon gamit ang {{ui:Linya}}. Ang mga face ang ginagawang solid ng [Push/pull](topic:push-pull).

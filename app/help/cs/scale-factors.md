@@ -2,7 +2,7 @@
 title: Změna měřítka podle faktorů a přídavek na smrštění
 summary: Změňte měřítko výběru faktorem pro každou osu kolem zvoleného bodu, nebo zvětšete model o procento, o které se odlitek smrští.
 keywords: měřítko, neuniformní, faktor, procento, natáhnout, smrštění, smrštit, odlitek, model, slévárna, přídavek, změna velikosti
-from: 37e1bbff
+from: fd75b435
 ---
 
 Nástroj Měřítko ({{key:S}}) mění měřítko rovnoměrně nebo táhne za úchyt, aby natáhl jeden nebo dva směry. **Měřítko podle faktorů…** (nabídka Nástroje nebo skupina Upravit) je psaná forma: číslo pro každou ze tří os.

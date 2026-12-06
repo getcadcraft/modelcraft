@@ -2,7 +2,7 @@
 title: Gör material med noder
 summary: Bygg ett material av strukturer, bilder och matematik i arbetsytan Skuggning, se det i vyn när du arbetar, och måla ytor med det.
 keywords: skuggning, baka, bakning, strukturbakning, ambient occlusion, ao, krökning, normalbakning, högpolig, lågpolig, ljuskarta, dekal, dekaler, klistermärke, logga, etikett, strukturmålning, måla struktur, material, materialx, mtlx, openpbr, standard surface, materialbibliotek, librarycraft, strukturuppsättning, pbr, importera strukturer, zip, cc0, dra, nod, noder, nodredigerare, shader, struktur, procedurell, brus, schackruta, voronoi, celler, vågor, tegel, plattor, trä, marmor, gradient, smuts, kantslitage, färgramp, blanda, bulk, normalkarta, ruhet, metallicitet, opacitet, utskärning, emission, glöd, förskjutning, lådmappning, triplanär, uv, bild, bildstruktur
-from: d7368b21
+from: c69928b3
 ---
 
 Ett material som görs i arbetsytan **Skuggning** tillhör filen. Det är en liten graf: **noder** som gör strukturer, bilder och tal, länkade till **Materialutgången**, vars ingångar är ytans utseende — basfärg, ruhet, metallicitet, normal, opacitet, emission och resten av OpenPBR-modellen. Du målar ytor med det som med vilket biblioteksmaterial som helst, och varje ändring syns i vyn direkt.

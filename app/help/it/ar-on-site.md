@@ -2,7 +2,7 @@
 title: Vedi il modello in cantiere con un telefono Android (AR)
 summary: Alza un telefono Android con Chrome e vedi il modello a grandezza reale sopra la camera, allineato all'edificio tramite due punti in cui ci si ferma, con una lente a raggi X e un controllo rapido alla visita successiva. Serve per guardare, non per tracciare.
 keywords: ar, realtà aumentata, telefono, android, chrome, webxr, in cantiere, cantiere, sito, camera, grandezza reale, raggi X, allineare, allinea, ricontrollo, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Vista sul cantiere (AR, telefono)}} nel menu {{ui:Viste}} mostra il modello alla sua grandezza reale sopra la camera del telefono. Funziona su un **telefono Android con Chrome**, su una pagina sicura (https), dove il telefono supporta la realtà aumentata. Su un iPhone o un iPad, un computer, o un'app Android che mostra solo una pagina web, la voce indica il motivo per cui non può avviarsi; usare lì la vista 3D, oppure aprire questa pagina in Chrome sul telefono.

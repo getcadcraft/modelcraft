@@ -2,7 +2,7 @@
 title: Brisanje i čišćenje
 summary: Briši ivice, grupe i vodilice gumicom ili tipkom Delete, spoji podijeljene plohe i popravi plohe koje gledaju na pogrešnu stranu.
 keywords: briši, brisanje, gumica, obriši, ukloni, popravi, spoji plohe, očisti, lutajuće linije, obrni plohu, zadnja ploha, poništi
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Brisanje gumicom

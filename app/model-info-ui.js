@@ -11,6 +11,8 @@
  *   About       author, organization, description: the file's `info` (cleanInfo), an unsaved change, outside undo
  *   Components  each component definition and how many times it is placed
  *   Statistics  modelStats()
+ *   Size        what makes the file big: a map of boxes by size (size-map.js, size-map-ui.js; MW.80). The dialog is not modal
+ *               while this tab shows, so a click on a box can select the thing in the model
  *   File        name, the file version Save writes, the size Save would write, saved or not
  *
  * Every setting is the one the page already has: the dialog writes the page's own control and fires its change event,
@@ -19,9 +21,10 @@
  */
 import { el, bytes } from './ui-util.js';
 import { formatLength, parseLength } from './units.js';
+import { buildSizePane } from './size-map-ui.js';
 import { cleanInfo, cleanFormat, INFO_LIMITS, modelStats, componentList, saveVersion } from './model-info.js';
 
-const SECTIONS = ['units', 'format', 'location', 'display', 'rendering', 'about', 'components', 'stats', 'file'];
+const SECTIONS = ['units', 'format', 'location', 'display', 'rendering', 'about', 'components', 'stats', 'size', 'file'];
 const STATS = ['faces', 'edges', 'curves', 'meshes', 'meshFaces', 'groups', 'components', 'placements', 'dims', 'guides', 'lights', 'sections', 'scenes', 'tags', 'storeys', 'materials', 'images'];
 let lastTab = 'units';
 
@@ -112,6 +115,9 @@ export function openModelInfo(ctx) {
   const st = modelStats(model, { materials: ctx.materials() });
   pane.stats = [el('dl', { className: 'mc-mi-dl' }, ...STATS.flatMap((k) => [el('dt', {}, t(k === 'meshFaces' ? 'mi.stats.mesh_faces' : 'mi.stats.' + k)), el('dd', { className: 'tabular', dataset: { miStat: k } }, n(st[k]))])),
     st.unused ? el('p', { className: 'mc-note' }, t('mi.stats.unused', { n: st.unused })) : null, el('p', { className: 'mc-note' }, t('mi.stats.hint'))];
+  // Size (MW.80): measured when the tab opens, in slices
+  const sizePane = buildSizePane({ t, model, el, bytes, fileHead: ctx.fileHead || (() => model.toJSON(true)), select: ctx.selectDef, purge: ctx.purgeUnused });
+  pane.size = [sizePane.el];
   // File (the size is measured when the section opens: a big model takes a moment to write)
   const size = el('dd', { className: 'tabular', dataset: { miFileSize: '' } }, '…');
   pane.file = [el('dl', { className: 'mc-mi-dl' },
@@ -126,11 +132,24 @@ export function openModelInfo(ctx) {
   const tabs = SECTIONS.map((k) => el('button', { type: 'button', role: 'tab', id: 'mc-mi-tab-' + k, 'aria-controls': 'mc-mi-pane-' + k, className: 'mc-mi-tab', dataset: { miTab: k } }, t('mi.tab.' + k)));
   const panes = SECTIONS.map((k) => el('section', { role: 'tabpanel', id: 'mc-mi-pane-' + k, 'aria-labelledby': 'mc-mi-tab-' + k, className: 'mc-mi-pane', dataset: { miPane: k } },
     el('h3', { className: 'mc-mi-h' }, t('mi.tab.' + k)), ...pane[k]));
+  let modal = true, skipClose = 0;
+  /** The map needs the model clickable: Size shows the dialog without blocking the page; every other section is modal as before. */
+  const setModal = (on) => {
+    if (modal === on || !dlg.open) { modal = on; return; }
+    modal = on; skipClose++;
+    dlg.close();
+    dlg.classList.toggle('mc-mi-live', !on);
+    if (on) dlg.showModal(); else dlg.show();
+    tabs[SECTIONS.indexOf(lastTab)]?.focus();
+  };
   const show = (k, focus) => {
+    const was = lastTab;
     lastTab = k;
+    if (was === 'size' && k !== 'size') sizePane.onHide();
     tabs.forEach((b) => { const on = b.dataset.miTab === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
     panes.forEach((p) => { p.hidden = p.dataset.miPane !== k; });
     if (k === 'file') measure();
+    if (k === 'size') { setModal(false); if (was !== 'size' || !sizePane.el.querySelector('[data-sz-svg],[data-sz-empty]')) sizePane.onShow(); } else setModal(true);
   };
   const list = el('div', { className: 'mc-mi-tabs', role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': t('mi.title') }, ...tabs);
   list.addEventListener('click', (e) => { const b = e.target.closest('[data-mi-tab]'); if (b) show(b.dataset.miTab); });
@@ -146,10 +165,13 @@ export function openModelInfo(ctx) {
     el('div', { className: 'mc-dialog-head' }, el('h2', { className: 'mc-h', id: 'mc-mi-h' }, t('mi.title'))),
     el('div', { className: 'mc-mi-body' }, list, el('div', { className: 'mc-mi-panes' }, ...panes)),
     el('div', { className: 'mc-dialog-foot' }, el('button', { type: 'button', className: 'btn-plot btn-sm-cc', dataset: { miClose: '' }, onclick: () => dlg.close() }, t('mi.close'))));
-  dlg.addEventListener('close', () => { dlg.remove(); ctx.focusView(); });
+  dlg.addEventListener('close', () => { if (skipClose > 0) { skipClose--; return; } sizePane.onHide(); document.removeEventListener('keydown', escLive); dlg.remove(); ctx.focusView(); });
+  // not modal: Escape closes it from anywhere on the page, while this dialog is the open one
+  const escLive = (e) => { if (e.key === 'Escape' && !modal && dlg.open && !e.defaultPrevented && !document.querySelector('dialog[open]:modal')) { e.preventDefault(); dlg.close(); } };
+  document.addEventListener('keydown', escLive);
   root.append(dlg);
   show(SECTIONS.includes(lastTab) ? lastTab : 'units');
-  dlg.showModal();
+  if (modal) dlg.showModal(); else { dlg.classList.add('mc-mi-live'); dlg.show(); }
   tabs[SECTIONS.indexOf(lastTab)].focus();
   return dlg;
 }

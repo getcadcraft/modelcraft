@@ -31,6 +31,7 @@ export function activate(api) {
         load: (k) => api.storage.get(k), save: (k, v) => api.storage.set(k, v),
         moreLinks: () => {
           const reg = window.ccAddons?.loader;
+          // i18n-ignore: printer model name, as the maker writes it
           return reg?.setEnabled && !(window.ccPrintLinks || []).some((l) => l.id === 'bambu-p2s') ? [{ addon: 'printer-bambu', name: 'Bambu Lab P2S', add: () => reg.setEnabled('printer-bambu', true) }] : [];
         },
         moreSlicers: () => {

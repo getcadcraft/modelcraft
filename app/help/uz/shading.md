@@ -2,7 +2,7 @@
 title: Tugunlar bilan materiallar yasash
 summary: Teksturalar, rasmlar va hisoblardan material yarating, uni Soyalash ish maydonida koʻrinishda kuzatib boring va yuzalarni u bilan boʻyang.
 keywords: soyalash, pishirish, tekstura pishirish, ambient occlusion, ao, egrilik, normal pishirish, yuqori poligonli, past poligonli, yorugʻlik xaritasi, dekal, dekallar, stiker, logotip, yorliq, tekstura boʻyash, boʻyash, material, materiallar, materialx, mtlx, openpbr, standard surface, material kutubxonasi, librarycraft, tekstura toʻplami, pbr, teksturalarni import qilish, zip, cc0, sudrash, tugun, tugunlar, tugun muharriri, shader, tekstura, protsedural, shovqin, katakcha, voronoi, hujayralar, toʻlqinlar, gradient, kir, qirra eskirishi, rang gradienti, aralashtirish, boʻrtma, normal xarita, gʻadir-budurlik, metallilik, shaffoflik, kesib olish, nurlanish, yorugʻlik, siljitish, quti proyeksiyasi, triplanar, uv, rasm, tasvir tuguni
-from: d7368b21
+from: c69928b3
 ---
 
 **Soyalash** ish maydonida yaratilgan material fayilga tegishli boʻladi. U kichik grafik: teksturalar, rasmlar va raqamlar yaratadigan **tugunlar** boʻlib, **Material chiqishi** ga ulangan; uning kirishlari yuzaning koʻrinishi — asosiy rang, gʻadir-budurlik, metallilik, normal, shaffoflik, nurlanish va OpenPBR modelining qolgan qismi. Yuzalarni har qanday kutubxona materiali kabi u bilan boʻyaysiz va har bir oʻzgarish koʻrinishda darhol aks etadi.

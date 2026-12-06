@@ -2,7 +2,7 @@
 title: Shintsha usayizi ngezici nesilinganiso sokuncipha
 summary: Shintsha usayizi wokukhethiwe ngesici ngasinye seshoni ezungeze indawo oyikhethile, noma yenza ipethini libe likhulu ngephesenti okuzoncipha ngalo ingxenye elahlwayo.
 keywords: shintsha usayizi, okungalingani, isici, iphesenti, elula, ukuncipha, ukuncipha kwensimbi, ipethini, ifawundri, isilinganiso, shintsha usayizi
-from: 37e1bbff
+from: fd75b435
 ---
 
 Ithuluzi Lokushintsha usayizi ({{key:S}}) lishintsha usayizi ngokulinganayo noma lidonse ipheni ukuze lelule kwezinye noma ezimbili izindlela. **Shintsha usayizi ngezici…** (imenyu yamathuluzi, noma eqenjini Lokuguqula) luhlobo lokubhala: inombolo ngayinye yama-eksisi amathathu.

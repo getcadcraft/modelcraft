@@ -1,7 +1,7 @@
 ---
 title: Der Einsteiger-Stil
 summary: Ein paar große Schaltflächen für den Einstieg ins 3D-Modellieren: Formen ablegen, Bohrungen erzeugen, verschieben und ausrichten, gruppieren, damit die Bohrungen schneiden, und das Ergebnis auf 3D-Druck prüfen.
-from: 049a2fa2
+from: 8516a9e8
 keywords: Einsteiger, Anfänger, einfach, erstes Modell, Kinder, Schule, Formen, Quader, Zylinder, Kugel, Kegel, Dach, Bohrung, Bohrungen, schneiden, subtrahieren, ausrichten, Gruppe, auf den Boden setzen, Menüstil, Menüband
 ---
 

@@ -2,7 +2,7 @@
 title: Zaključivanje i hvatanje
 summary: Šta znače obojeni markeri, koje hvatanje pobjeđuje i kako zaključati pravac strelicama ili Shift tasterom.
 keywords: zaključivanje, hvatanje, krajnja tačka, sredina, centar plohe, centar, na ivici, na plohi, osa, crvena osa, zelena osa, plava osa, paralelno, normalno, zaključavanje, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Dok alat za crtanje ili uređivanje radi, ModelCraft gleda što je pod pokazivačem i hvata se za najkorisnije što je blizu. Marker pokazuje što je pronašao, a vrh dolje lijevo to imenuje.

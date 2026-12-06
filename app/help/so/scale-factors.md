@@ -2,7 +2,7 @@
 title: Miisaan qiimayaal iyo ogolaansho yareyn
 summary: Miisaan xulasho qiimo kasta oo dhinac ah barta aad doorato, ama samee nashqad weyn boqolkiiba ah ee qaybta shubma yaraanaysa.
 keywords: miisaan, qiimayaal, aan isku mid ahayn, boqolkiiba, jiid, yareyn, shubid, nashqad, warshad shubis, ogolaansho, dib u cabbir
-from: 37e1bbff
+from: fd75b435
 ---
 
 Qalabka Miisaan ({{key:S}}) wuxuu si siman u miisaanaa ama wuxuu jiidaa grip si uu hal ama laba dhinac u fidiyo. **Miisaan qiimayaal…** (liiska Qalabka, ama kooxda Beddel) waa qaabka qoran: lambar dhinac kasta, saddexda dhinac.

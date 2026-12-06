@@ -2,7 +2,7 @@
 title: Android telefon (AR) bilan modelni uchastkada koʻring
 summary: Chrome oʻrnatilgan Android telefonni koʻtaring va modelni kamera ustida toʻliq oʻlchamda koʻring, uni siz turgan ikki nuqta bilan binoga tekislab; rentgen linzasi va keyingi tashrifda tez qayta tekshirish bilan. Koʻrish uchun, belgilash uchun emas.
 keywords: ar, kengaytirilgan haqiqat, telefon, android, chrome, webxr, uchastka, joy, kamera, toʻliq oʻlcham, rentgen, tekislash, bir chiziqqa keltirish, qayta tekshirish, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Koʻrinishlar}} menyusidagi {{ui:Uchastkada koʻrinish (AR, telefon)}} modelni haqiqiy oʻlchamida telefon kamerasi ustida koʻrsatadi. U **Chrome** oʻrnatilgan **Android telefonda** ishlaydi, xavfsiz (https) sahifada, telefon AR ni qoʻllab-quvvatlasa. iPhone yoki iPad, kompyuter yoki faqat veb-sahifani koʻrsatadigan Android ilovada bu element nima uchun ishga tushmasligini aytadi; u yerda 3D koʻrinishdan foydalaning yoki bu sahifani telefondagi Chrome da oching.

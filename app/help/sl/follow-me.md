@@ -2,7 +2,7 @@
 title: "Sledi poti: potegnite ploskev vzdolž poti"
 summary: Izdelajte cevi, kable, ročaje, profile in obroče tako, da ploskev potegnete vzdolž robov, lokov ali krivulje.
 keywords: sledi poti, potegni, pot, sweep, cev, kabel, cevka, ročaj, profil, žleb, obroč, torus, struženje, potegni vzdolž
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Follow me}} premakne ploskev vzdolž poti in zgradi telo, skozi katerega gre. Ploskev ohrani svojo obliko in ostane pravokotna na pot; na vsakem oglišču poti se kosi srečajo na čistem poševnem rezu.

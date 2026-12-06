@@ -2,7 +2,7 @@
 title: Jaa suuri malli tulostusta varten
 summary: Leikkaa tulostimesi alustalle liian suuri malli osiin, jotka mahtuvat alustalle, tapeilla, avaimilla, hännityssiivillä, vaarna- tai magneettireikillä ja liitoksen numerolla molemmilla pinnoilla, ja lataa jokainen osa sekä kokoonpanoarkki yhteen zip-tiedostoon.
 keywords: 3D-tulostus, jako, vino, vinoleikkaus, kulmaleikkaus, vinoon, jakaja, leikkaus, liian suuri, alustan koko, tulostustilavuus, osat, liittimet, tapit, avaimet, hännitys, vaarna, magneetti, väljyys, toleranssi, osanumerot, kokoonpano, räjäytetty näkymä, zip, stl, 3mf, lisenssi, license, USB-avain, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kun malli on suurempi kuin tulostimesi alusta, **Jaa tulostusta varten** leikkaa sen osiin, jotka mahtuvat alustalle, lisää liittimet, joilla osat asettuvat kohdalleen yhteen, ja kaivertaa saman numeron jokaisen liitoksen molemmille pinnoille. Avaa {{ui:Vie}} › {{ui:Tarkista 3D-tulostusta varten (STL tai 3MF)…}}; valintaikkunan **Tulostustyökalut**-rivillä on {{ui:Jaa tulostusta varten}}. Se avautuu kortiksi näkymän päälle.

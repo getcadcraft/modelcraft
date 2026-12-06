@@ -2,7 +2,7 @@
 title: Tegn flater med linjer, rektangler, sirkler og buer
 summary: Lag flate flater på bakken eller på andre flater, del dem med linjer, og tegn sirkler og mangekanter med det antallet sider du vil ha.
 keywords: tegn, linje, rektangel, sirkel, mangekant, forskyv, ramme, kant, bue, kurve, spline, glatt, kabel, bane, bule, radius, flate, plantegning, fotavtrykk, del, sider, segmenter, omriss, blyant
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Alt i ModelCraft begynner som en flat **flate**: en overflate lukket av kanter. Du kan tegne en flate direkte med {{ui:Rektangel}}, {{ui:Sirkel}} eller {{ui:Mangekant}}, eller tegne omrisset én kant om gangen med {{ui:Linje}}. Flater er det [Trykk/trekk](topic:push-pull) gjør om til volumlegemer.

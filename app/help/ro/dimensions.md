@@ -2,7 +2,7 @@
 title: Cotați și redimensionați ce ați desenat
 summary: Puneți cote între colțuri, pe arce și cercuri sau între două muchii; scrieți o lungime nouă ca să redimensionați modelul. Rescrieți lungimea unei muchii sau lățimea, adâncimea și înălțimea unui grup în Informații entitate.
 keywords: cotă, cote, cotare, redimensionare, schimbare dimensiune, editare dimensiune, lungime, lățime, adâncime, înălțime, întindere, cotă motoare, adnotare, măsurare, după fapt, rază, diametru, unghi, unghiular, arc, cerc, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Dimensiunile din ModelCraft nu sunt fixe odată ce ceva a fost desenat. O **cotă** arată o lungime pe model, iar dacă scrieți o lungime nouă în ea, modelul se redimensionează după ea. Puteți rescrie și lungimea unei muchii, sau lățimea, adâncimea și înălțimea unui grup, în {{ui:Informații entitate}}.

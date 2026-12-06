@@ -2,7 +2,7 @@
 title: Csomópontok: modell építése összekötéssel
 summary: Számok pontokba, pontok görbékbe, görbék felületekbe kapcsolhatók. Egy szám megváltoztatásakor minden utána következő újraépül. Minden csomópont egy CraftScript-sor is, a gráf pedig a fájlban marad meg.
 keywords: csomópontok, csomópont-szerkesztő, vizuális szkriptelés, paraméteres, gráf, vezetékek, portok, szabad formájú, nurbs, loft, kihúzás, forgatás, kör, görbe, felület, sorozat, tartomány, véletlen, lista, szkript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 A **Csomópontok** szerkesztő úgy épít geometriát, hogy dobozokat köt össze. Minden doboz (csomópont) egy kis feladatot lát el: számot, pontot, kört vagy loftot készít. Az egyik eredményét a következő csomópont bemenetére köti, és ha az elején lévő számot megváltoztatja, a modell követi.

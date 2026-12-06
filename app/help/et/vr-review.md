@@ -2,7 +2,7 @@
 title: Vaata mudelit üle VR-peakomplektis
 summary: Kõnni mudelis täissuuruses VR-peakomplektis: hüppa ringi, pööra, mõõda, lõika lahti, pane probleeme pildiga, vaata seda lauamudelina ja kohtu reaalajas sessiooni teistega.
 keywords: vr, virtuaalreaalsus, peakomplekt, webxr, xr, immersiivne, quest, oculus, vive, index, pico, läbikõnd, läbikäik, teleporteerumine, disainiülevaatus, ülevaatus, mõõtmine, lõige, lõika, probleem, probleemid, bcf, lauamudel, mõõtkavamudel, kohalolek, avatarid, reaalajas, koos
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Vaata üle VR-is}} paneb sind VR-peakomplektiga mudeli sisse täissuuruses. Seisad seal, kus on vaate kaamera, selle all olevale põrandale, vaadates samas suunas. Midagi ei laadita üles: peakomplekt näitab seda, mida brauser joonistab sellel arvutil (või peakomplekti enda brauseris).

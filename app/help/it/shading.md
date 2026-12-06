@@ -2,7 +2,7 @@
 title: Creare materiali con i nodi
 summary: Costruire un materiale da texture, immagini e formule nell'area di lavoro Shading, vederlo nella vista mentre si procede, e dipingere le facce con esso.
 keywords: shading, bake, baking, texture baking, ambient occlusion, ao, curvatura, bake delle normali, alta poligonazione, bassa poligonazione, mappa di luce, decalcomania, decalcomanie, adesivo, logo, etichetta, pittura della texture, pennello, materiale, materiali, materialx, mtlx, openpbr, standard surface, libreria di materiali, librarycraft, set di texture, pbr, importa texture, zip, cc0, trascina, nodo, nodi, editor dei nodi, shader, texture, procedurale, rumore, scacchiera, voronoi, celle, onde, mattoni, piastrelle, legno, marmo, sfumatura, sporco, usura dei bordi, rampa di colore, mix, bump, normal map, rugosità, metallicità, opacità, ritaglio, emissione, bagliore, spostamento, mappatura a scatola, triplanare, uv, immagine, texture immagine
-from: d7368b21
+from: c69928b3
 ---
 
 Un materiale creato nell'area di lavoro **Shading** appartiene al file. È un piccolo grafo: **nodi** che creano texture, immagini e numeri, collegati all'**Uscita materiale**, i cui ingressi definiscono l'aspetto della superficie — colore di base, rugosità, metallicità, normale, opacità, emissione e il resto del modello OpenPBR. Si dipingono le facce con esso come con qualsiasi materiale della libreria, e ogni modifica appare subito nella vista.

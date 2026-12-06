@@ -2,7 +2,7 @@
 title: 与Live TeamWork一起建模
 summary: 在CadCraft Studio的Live TeamWork会话中，ModelCraft会发生哪些变化：所有人的组和组件共处于同一模型、谁可以同时修改什么、你自己的撤销，以及从同一网络中的浏览器加入。
 keywords: 实时协作, live, live teamwork, studio live, 一起, 协作, 会话, 共享, 加入, 组, 组件, 推拉, 光标, 指针, 相互查看, 名称, 颜色, 选择, 撤销, 主持人
-from: d8d2f282
+from: 6da85965
 ---
 
 ## 你将学到什么

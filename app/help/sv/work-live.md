@@ -2,7 +2,7 @@
 title: Modellera tillsammans med Live TeamWork
 summary: Vad som ändras i ModelCraft medan du är i en Live TeamWork-session från CadCraft Studio: alla grupper och komponenter i en modell, vem som kan forma om vad samtidigt, din egen ångra och att ansluta från en webbläsare på samma nätverk.
 keywords: live, live teamwork, studio live, tillsammans, samarbeta, session, dela live, anslut, grupp, komponent, push pull, markör, pekare, se varandra, namn, färg, markering, ångra, värd
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Vad du lär dig

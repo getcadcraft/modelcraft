@@ -2,7 +2,7 @@
 title: យកទីតាំងពី CivilCraft
 summary: បើកឯកសារ address-to-site ដែល CivilCraft បង្កើត ហើយបន្ថែមអាគារ និងដីព័ទ្ធជុំវិញជាម៉ាស និងបន្ទាត់ទីតាំង តែអ្វីដែលអ្នកធីកប៉ុណ្ណោះ។
 keywords: site, civilcraft, address, parcel, neighbouring buildings, masses, context, ccsite, open data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft អាចស្វែងរកអាសយដ្ឋាន ហើយរក្សាទុកអ្វីដែលប្រភពទិន្នន័យបើកចំហដឹងជុំវិញវា៖ អាគារជិតខាង ដីព័ទ្ធ និងព្រំដែនទឹកជំនន់ ការកំណត់ដី និងដី។ ModelCraft យកឯកសារនោះជាការផ្តល់យោបល់។ គ្មានអ្វីត្រូវបានបន្ថែមទេរហូតដល់អ្នកនិយាយ។

@@ -2,7 +2,7 @@
 title: Nakreslení obrázku jiným programem
 summary: Náš vlastní sledovač paprsků nakreslí obrázek Vykreslit; jiný program ho může nakreslit jen přes engine doplňku pro vykreslování v CadCraft Studio. Co se přenese a proč některé programy nikdy nenabízíme.
 keywords: vykreslení, engine, externí program, engine doplňku, studio, pozadí, fronta, usd, gltf, nakresleno programem, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Obrázek v {{ui:Vykreslit obrázek…}} kreslí **naše vlastní enginy**: Rychlý a Sledování paprsků, v prohlížeči i v CadCraft Studio. Jiný program ho může nakreslit jen tehdy, když ho přinese **engine pro vykreslování v doplňku**: viz [Přidání enginu pro vykreslování pomocí doplňku](topic:render-engine-addons). Chcete-li scénu převzít do jiného programu a pracovat v něm dál, použijte [Otevření scény v jiném programu](topic:render-open-in) nebo [Odeslání scény do herního enginu](topic:render-unreal).

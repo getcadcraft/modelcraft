@@ -1,27 +1,27 @@
 ---
 title: Groupes et composants
-summary: Empêchez les objets de se coller entre eux, modifiez une copie pour les changer toutes, et utilisez les panneaux Arborescence et Composants.
-keywords: groupe, composant, créer un groupe, créer un composant, décomposer, rendre unique, arborescence, instances, copies, bloc, imbriqué, modifier le groupe, placer
-from: 7cb925f3
+summary: Empêcher les objets de se coller les uns aux autres, modifier une copie pour changer toutes les autres, et utiliser les panneaux Arborescence et Composants.
+keywords: groupe, composant, créer un groupe, créer un composant, décomposer, rendre unique, arborescence, instances, copies, bloc, imbriqué, modifier un groupe, placer
+from: 72a6b6ce
 ---
 
-La géométrie libre dans ModelCraft se colle : les lignes qui se touchent se coupent mutuellement, et les faces qui partagent une arête se déplacent ensemble. C'est ce qui permet de dessiner sur les faces, mais cela signifie aussi qu'une boîte dessinée contre une autre fusionne avec elle. **Les groupes** et **les composants** gardent les éléments séparés.
+La géométrie libre dans ModelCraft colle : les lignes qui se touchent se coupent mutuellement, et les faces qui partagent une arête se déplacent ensemble. C'est ce qui rend le dessin sur les faces possible, mais cela signifie aussi qu'une boîte dessinée contre une autre fusionne avec elle. Les **groupes** et les **composants** gardent les choses séparées.
 
 - Un **groupe** enveloppe une géométrie pour qu'elle se comporte comme un seul objet. Rien à l'extérieur ne peut s'y coller.
-- Un **composant** est un groupe qui peut être placé plusieurs fois. Chaque copie partage le même contenu : modifiez-en une et elles changent toutes. Utilisez des composants pour tout ce qui se répète : fenêtres, colonnes, bureaux, arbres.
+- Un **composant** est un groupe qui peut être placé plusieurs fois. Toutes les copies partagent le même contenu : modifiez-en une et elles changent toutes. Utilisez les composants pour tout ce qui se répète : fenêtres, colonnes, bureaux, arbres.
 
 ## Créer un groupe ou un composant
 
-1. Sélectionnez la géométrie. Un triple-clic sur une face sélectionne tout l'objet connecté ; un glissement de fenêtre sélectionne tout ce qui se trouve dans la boîte.
-2. Appuyez sur {{key:Shift+G}} pour un groupe, ou sur {{key:G}} pour un composant. Vous pouvez aussi cliquer sur {{ui:Group}} ou {{ui:Component}} dans le groupe {{ui:Organize}} de la barre d'outils, ou sur {{ui:Make group (Shift+G)}} ou {{ui:Make component (G)}} dans {{ui:Entity info}}.
+1. Sélectionnez la géométrie. Un triple-clic sur une face sélectionne tout l'objet connecté ; un glissement de fenêtre sélectionne tout ce qui est dans le cadre.
+2. Appuyez sur {{key:Shift+G}} pour un groupe, ou {{key:G}} pour un composant. Vous pouvez aussi cliquer sur {{ui:Groupe}} ou {{ui:Composant}} dans le groupe {{ui:Organiser}} de la barre d'outils, ou sur {{ui:Créer un groupe (Maj+G)}} ou {{ui:Créer un composant (G)}} dans {{ui:Infos sur l'entité}}.
 
-   La barre d'état indique « Groupe créé : Group#1. » ou « Composant créé : Component#1. », le nouvel objet est sélectionné et il apparaît dans {{ui:Outliner}}.
+   La barre d'état indique « Groupé en Group#1. » ou « Composant Component#1 créé. », le nouvel objet est sélectionné, et il apparaît dans l'{{ui:Arborescence}}.
 
-3. Pour le nommer, saisissez un nom dans le champ {{ui:Name}} de {{ui:Entity info}} puis appuyez sur {{key:Enter}} ou cliquez ailleurs.
+3. Pour le nommer, tapez un nom dans le champ {{ui:Nom}} de {{ui:Infos sur l'entité}} et appuyez sur {{key:Enter}} ou cliquez ailleurs.
 
-Sélectionner une face entraîne ses arêtes. Si rien n'est sélectionné, la barre d'état indique : « Sélectionnez d'abord de la géométrie (faites glisser une fenêtre, ou faites un triple-clic pour tout sélectionner de manière connectée). »
+Sélectionner une face amène ses arêtes avec elle. Si rien n'est sélectionné, la barre d'état indique « Sélectionnez d'abord de la géométrie (tracez une fenêtre, ou triple-cliquez pour tout sélectionner de ce qui est connecté). »
 
-Vous pouvez aussi regrouper des groupes : sélectionnez plusieurs groupes et appuyez sur {{key:Shift+G}}. {{ui:Outliner}} affiche l'imbrication.
+Vous pouvez aussi grouper des groupes : sélectionnez plusieurs groupes et appuyez sur {{key:Shift+G}}. L'{{ui:Arborescence}} montre l'imbrication.
 
 :::note
 Les lettres des touches correspondent aux réglages par défaut de SketchUp : {{key:G}} crée un composant, {{key:Shift+G}} un groupe.
@@ -29,31 +29,37 @@ Les lettres des touches correspondent aux réglages par défaut de SketchUp : {{
 
 ## Modifier à l'intérieur d'un groupe ou d'un composant
 
-1. Double-cliquez dessus (dans la vue ou dans {{ui:Outliner}}), ou sélectionnez-le et cliquez sur {{ui:Edit}} dans {{ui:Entity info}}.
+1. Double-cliquez dessus (dans la vue ou dans l'{{ui:Arborescence}}), ou sélectionnez-le et cliquez sur {{ui:Édition}} dans {{ui:Infos sur l'entité}}.
 
-   Le reste du modèle s'estompe, les axes passent aux axes propres du groupe, et {{ui:Outliner}} affiche « Modification : Model › Group#1 ». La barre d'état indique « Modification de Group#1. Échap ou un double-clic à l'extérieur le ferme. »
+   Le reste du modèle s'estompe, les axes se déplacent vers les axes propres du groupe, et l'{{ui:Arborescence}} affiche « Modification : Modèle › Group#1 ». La barre d'état indique « Modification de Group#1. {{key:Esc}} ou double-clic à l'extérieur la ferme. »
 
-2. Dessinez, poussez/tirez, déplacez et effacez comme d'habitude. Tout ce que vous faites reste à l'intérieur du groupe.
-3. Pour le fermer, appuyez sur {{key:Esc}} (deux fois si quelque chose est sélectionné), double-cliquez sur un espace vide, ou cliquez sur {{ui:Close group}} dans {{ui:Outliner}}.
+2. Dessinez, poussez-tirez, déplacez et effacez comme d'habitude. Tout ce que vous faites reste à l'intérieur du groupe.
+3. Pour le fermer : appuyez sur {{key:Esc}} (deux fois si quelque chose est sélectionné), double-cliquez sur un espace vide, ou cliquez sur {{ui:Fermer le groupe}} dans l'{{ui:Arborescence}}.
 
-Pendant qu'un composant est ouvert, chacune de ses copies change au fur et à mesure de votre travail.
+Pendant qu'un composant est ouvert, chaque copie change au fur et à mesure de votre travail.
 
 ## Placer d'autres copies d'un composant
 
-- Copiez-le avec {{ui:Move}} et {{key:Ctrl}} (voir [Déplacer et copier](topic:move-copy)). Chaque copie est un autre placement du même composant.
-- Ou cliquez sur {{ui:Place}} à côté de lui dans le panneau {{ui:Components}}, puis cliquez à l'endroit voulu. Son origine, le coin le plus bas de la boîte autour de ce que vous avez sélectionné à sa création, se place là où vous cliquez. L'outil revient ensuite à {{ui:Select}}.
+- Copiez-le avec {{ui:Déplacer}} et {{key:Ctrl}} (voir [Déplacer et copier](topic:move-copy)). Chaque copie est un autre placement du même composant.
+- Ou cliquez sur {{ui:Placer}} à côté de lui dans le panneau {{ui:Composants}}, puis cliquez à l'endroit voulu. Son origine, le coin le plus bas de la boîte autour de ce que vous aviez sélectionné à sa création, se place là où vous cliquez. L'outil revient ensuite à {{ui:Sélectionner}}.
 
-{{ui:Components}} indique le nombre de copies placées (« 4× »), et {{ui:Outliner}} affiche ce nombre après le nom.
+{{ui:Composants}} indique combien de copies sont placées (« 4× »), et l'{{ui:Arborescence}} affiche le nombre après le nom.
 
-## Réorganiser dans l'arborescence
+## Trouver chaque copie
 
-Faites glisser une ligne dans {{ui:Outliner}} pour changer son appartenance. Rien ne bouge dans la vue : un groupe conserve sa place dans le modèle.
+Pour voir combien de fois un composant est placé, et sélectionner chaque copie, ouvrez **Infos sur le modèle**, puis **Taille**, choisissez la boîte du composant et appuyez sur **Où utilisé**. Les copies sont sélectionnées dans le modèle, et la ligne d'état donne le nombre.
 
-- **Dans un groupe :** déposez-le au milieu de la ligne d'un groupe (la ligne prend un contour en pointillés). Il y entre, en dernier.
-- **Dans un autre ordre :** déposez-le sur le bord supérieur ou inférieur d'une ligne (un trait s'affiche). Il se place juste avant ou après cette ligne, dans le même groupe que celle-ci ; vous pouvez donc aussi le placer dans un groupe, à l'endroit choisi.
-- **Au niveau supérieur :** déposez-le sur l'en-tête de {{ui:Outliner}}. Il se place en dernier.
+## Réorganiser dans l'Arborescence
 
-Chaque dépôt constitue une étape : {{key:Mod+Z}} le remet en place. {{key:Esc}} pendant un glissement annule le dépôt. Un groupe ne peut pas être placé dans lui-même ni dans un groupe qu'il contient. Le glissement est désactivé lorsque {{ui:Find by name}} contient du texte.
+Faites glisser une ligne dans l'{{ui:Arborescence}} pour changer son appartenance. Rien ne bouge dans la vue : un groupe garde sa place dans le modèle.
+
+- **Dans un groupe :** déposez-le au milieu de la ligne d'un groupe (la ligne prend un contour en pointillés). Il entre à l'intérieur, en dernier.
+- **Dans un autre ordre :** déposez-le sur le bord supérieur ou inférieur d'une ligne (une ligne l'indique). Il se place juste avant ou après cette ligne, à l'intérieur du même groupe que cette ligne ; cela permet donc aussi de le mettre dans un groupe à un endroit choisi.
+- **Vers le premier niveau :** déposez-le sur l'en-tête de l'{{ui:Arborescence}}. Il va en dernier.
+
+Chaque dépôt est une étape : {{key:Mod+Z}} le remet en place. {{key:Esc}} pendant un glissement n'annule rien. Un groupe ne peut pas se placer dans lui-même ni dans un groupe qu'il contient. Le glissement est désactivé lorsque {{ui:Chercher par nom}} contient du texte.
+
+Le choix de tri au-dessus de la liste peut regrouper un niveau par étiquette, avec un en-tête par étiquette ; voir [Étiquettes](topic:tags).
 
 :::touch
 Maintenez le doigt sur une ligne un instant, puis faites-la glisser. Un balayage rapide fait défiler la liste à la place.
@@ -61,26 +67,26 @@ Maintenez le doigt sur une ligne un instant, puis faites-la glisser. Un balayage
 
 ## Rendre une copie différente
 
-Sélectionnez la copie et cliquez sur {{ui:Make unique}} dans {{ui:Entity info}} (affiché lorsque le composant est placé plus d'une fois). Cette copie reçoit sa propre définition, nommée comme l'original avec un nouveau numéro. Modifiez-la sans toucher aux autres.
+Sélectionnez la copie et cliquez sur {{ui:Rendre unique}} dans {{ui:Infos sur l'entité}} (affiché lorsque le composant est placé plus d'une fois). Cette copie reçoit sa propre définition, nommée comme l'original avec un nouveau numéro. Modifiez-la sans toucher aux autres.
 
 ## Transformer un groupe en composant
 
-Sélectionnez le groupe et cliquez sur {{ui:Make component}} dans {{ui:Entity info}}. Il reçoit un nouveau nom, par exemple Component#2, même si vous aviez nommé le groupe ; saisissez à nouveau le nom dans {{ui:Name}}.
+Sélectionnez le groupe et cliquez sur {{ui:Créer un composant}} dans {{ui:Infos sur l'entité}}. Il reçoit un nouveau nom, par exemple Component#2, même si vous avez nommé le groupe ; retapez le nom dans {{ui:Nom}}.
 
 ## Décomposer
 
-Sélectionnez un groupe ou un composant et cliquez sur {{ui:Explode}} (dans la barre d'outils ou dans {{ui:Entity info}}). Son contenu devient une géométrie libre à sa place, et se colle à ce qu'il touche. Les groupes qu'il contient restent des groupes.
+Sélectionnez un groupe ou un composant et cliquez sur {{ui:Décomposer}} (dans la barre d'outils ou dans {{ui:Infos sur l'entité}}). Son contenu devient géométrie libre à sa place, et colle à ce qu'il touche. Les groupes qu'il contient restent des groupes.
 
 ## Solide et volume
 
-Lorsque vous sélectionnez un groupe ou un composant, {{ui:Entity info}} affiche **Solide : Oui** si ses faces se referment sans trou (chaque arête est partagée par exactement deux faces) et s'il ne contient aucun groupe imbriqué. Il affiche alors aussi le **volume**. Une boîte, un mur avec une fenêtre découpée et un cylindre tiré sont des solides ; une boîte dont on a effacé le dessus ne l'est pas.
+Lorsque vous sélectionnez un groupe ou un composant, {{ui:Infos sur l'entité}} affiche **Solide : Oui** si ses faces se referment sans trou (chaque arête est partagée par exactement deux faces) et s'il ne contient aucun groupe imbriqué. Il affiche alors aussi le **volume**. Une boîte, un mur avec une fenêtre découpée, et un cylindre tiré sont des solides ; une boîte dont on a effacé le dessus ne l'est pas.
 
 ## Quand la dernière copie disparaît
 
-Effacer la dernière copie d'un composant le retire aussi du panneau {{ui:Components}}. {{key:Mod+Z}} le fait revenir.
+Effacer la dernière copie d'un composant le retire aussi du panneau {{ui:Composants}}. {{key:Mod+Z}} le ramène.
 
-## Points à connaître
+## À savoir
 
-- Les copies d'un **groupe** créé avec {{ui:Move}} partagent leur contenu dans cette version, comme les copies de composants : modifier l'une modifie les autres. Pour en faire une copie indépendante, cliquez sur {{ui:Make component}}, puis sur {{ui:Make unique}}. Voir [Dépannage](topic:troubleshooting#editing-one-group-changed-another).
-- Les composants ne découpent pas d'ouvertures dans les murs et ne se collent pas aux faces, et il n'existe pas de bibliothèque de composants prêts à l'emploi. Vous créez les vôtres, ou vous les importez.
+- Les copies d'un **groupe** faites avec {{ui:Déplacer}} partagent leur contenu dans cette version, comme les copies de composants : modifier l'une change les autres. Pour en rendre une indépendante, cliquez sur {{ui:Créer un composant}}, puis sur {{ui:Rendre unique}}. Voir [Dépannage](topic:troubleshooting#editing-one-group-changed-another).
+- Les composants ne percent pas d'ouvertures dans les murs et ne se collent pas aux faces, et il n'existe pas de bibliothèque de composants prêts à l'emploi. Vous créez les vôtres, ou vous les importez.
 - Les fichiers importés arrivent sous forme de groupe. Les fichiers Collada conservent leurs propres groupes et composants à l'intérieur.

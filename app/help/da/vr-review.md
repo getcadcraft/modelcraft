@@ -2,7 +2,7 @@
 title: Gennemgå modellen i et VR-headset
 summary: Gå rundt i modellen i fuld størrelse i et VR-headset. Hop rundt, drej, mål, skær den op, placér emner med et billede, se den som en bordmodel, og mød de andre i en levende session.
 keywords: vr, virtual reality, headset, webxr, xr, immersiv, quest, oculus, vive, index, pico, gå igennem, rundtur, teleportér, designgennemgang, gennemgang, mål, snit, skær, emne, emner, bcf, bordmodel, skalamodel, tilstedeværelse, avatarer, levende, sammen
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Gennemgå i VR}} placerer dig inde i modellen med et VR-headset i fuld størrelse. Du står, hvor visningens kamera er, på gulvet under det, og vender samme vej. Intet uploades: headsettet viser det, browseren tegner på denne computer (eller i headsettets egen browser).

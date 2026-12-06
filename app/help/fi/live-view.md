@@ -2,7 +2,7 @@
 title: Live-näkymä
 summary: Ikkuna mallin vieressä, joka näyttää sen reaaliaikaisella ilmeellä auringon ja varjojen kanssa ja seuraa jokaista muutosta. Kävele sen läpi ja aseta vuorokaudenaika ja kuukausi.
 keywords: jaa, panoraama, 360, kierros, virtuaalikierros, itsenäinen katselin, offline-katselin, lähetä asiakkaalle, video, kävelyvideo, sirottelu, ruoho, niitty, metsä, kivet, kasvit, puut, väkijoukko, maalaa kasvit, live-näkymä, reaaliaika, reaaliaikarenderöinti, kävely, läpikävely, ensimmäinen persoona, esitys, asiakas, toinen näyttö, toinen ikkuna, näyttö, vuorokaudenaika, aurinko, vuodenaika, kuukausi, varjot, ympäristön okkluusio, heijastukset, heijastuva valo, globaali valaistus, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Vie}} › {{ui:Live-näkymä}} avaa paneelin sovelluksen päälle. Se näyttää mallin reaaliaikaisella ilmeellä: taivaan ja auringon mallisi paikan ja päivämäärän mukaan, auringon varjot, pinnoille antamasi ilmeet ja materiaalit, lamput sekä seinistä ja lattioista heijastuvan valon. Se seuraa tekemiäsi asioita: kun käännät näkymää, sekin kääntyy, ja kun muutat mallia, muutos näkyy hetken kuluttua. Mitään ei lähetetä mihinkään.

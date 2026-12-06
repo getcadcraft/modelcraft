@@ -2,7 +2,7 @@
 title: Narysuj obraz innym programem
 summary: Nasz własny path tracer rysuje obraz Renderuj; inny program może go narysować tylko przez dodatek silnika renderowania w CadCraft Studio. Co jest przenoszone i dlaczego niektórych programów nigdy się nie proponuje.
 keywords: renderowanie, silnik, zewnętrzny program, silnik z dodatku, studio, tło, kolejka, usd, gltf, narysowany przez, Blender, GPL
-from: 150f94f1
+from: a8b32198
 ---
 
 Obraz w {{ui:Wyrenderuj obraz…}} rysują **nasze własne silniki**: Szybki i Śledzenie ścieżek, w przeglądarce i w CadCraft Studio. Inny program może go narysować tylko wtedy, gdy przyniesie go **dodatek silnika renderowania**: zobacz [Dodaj silnik renderowania przez dodatek](topic:render-engine-addons). Aby zabrać scenę do innego programu i dalej pracować w nim, użyj [Otwórz scenę w innym programie](topic:render-open-in) lub [Wyślij scenę do silnika gry](topic:render-unreal).

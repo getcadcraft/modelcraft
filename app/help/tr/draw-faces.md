@@ -2,7 +2,7 @@
 title: Çizgi, dikdörtgen, daire ve yaylarla yüzey çizin
 summary: Zeminde veya diğer yüzeyler üzerinde düz yüzeyler oluşturun, bunları çizgilerle bölün ve istediğiniz kenar sayısıyla daire ve çokgen çizin.
 keywords: çiz, çizgi, dikdörtgen, daire, çokgen, ofset, içe kaydır, çerçeve, kenarlık, yay, eğri, spline, yumuşak, kablo, yol, şişkinlik, yarıçap, yüzey, kat planı, taban izi, bölme, kenar sayısı, parça, anahat, kalem
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 ModelCraft'ta her şey düz bir **yüzey** olarak başlar: kenarlarla kapatılmış bir yüzey. Bir yüzeyi doğrudan {{ui:Dikdörtgen}}, {{ui:Daire}} veya {{ui:Çokgen}} ile çizebilir ya da {{ui:Çizgi}} ile her seferinde bir kenarını çizerek anahattını oluşturabilirsiniz. Yüzeyler, [İt/çek](topic:push-pull) ile katılara dönüşür.

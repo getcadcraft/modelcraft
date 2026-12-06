@@ -2,7 +2,7 @@
 title: Teken vlakke met lyne, reghoeke, sirkels en boë
 summary: Maak plat vlakke op die grond of op ander vlakke, verdeel dit met lyne, en teken sirkels en veelhoeke met die aantal sye wat jy wil hê.
 keywords: teken, lyn, reghoek, sirkel, veelhoek, ofset, insit, raamwerk, rand, boog, kurwe, spline, glad, kabel, pad, buling, radius, kurwe, vlak, vloerplan, voetspoor, verdeel, sye, segmente, buitelyn, potlood
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Alles in ModelCraft begin as 'n plat **vlak**: 'n oppervlak wat deur rande gesluit word. Jy kan 'n vlak direk met {{ui:Reghoek}}, {{ui:Sirkel}} of {{ui:Veelhoek}} teken, of een rand op 'n slag met {{ui:Lyn}} omlyn. Vlakke is wat [Druk/trek](topic:push-pull) in soliede liggame verander.

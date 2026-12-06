@@ -2,7 +2,7 @@
 title: Slog Začetnik
 summary: Nekaj velikih gumbov za začetek 3D-modeliranja: spuščanje oblik, ustvarjanje izvrtin, premikanje in poravnava, združevanje, da se izvrtine izrežejo, ter preverjanje rezultata za 3D-tiskanje.
 keywords: začetnik, začetniki, enostavno, preprosto, prvi model, otroci, šola, oblike, kvader, valj, krogla, stožec, streha, izvrtina, izvrtine, izrez, odštej, poravnaj, skupina, spusti na tla, slog menija, vrstica s trakom
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Prvič pri 3D? Slog menija **Začetnik** na prvem zavihku prikaže nekaj velikih gumbov, da lahko iz oblik in izvrtin sestavljate stvari, še preden se naučite risati ploskve in jih potiskati navzgor. Izberete ga v {{ui:Nastavitve}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Meniji, tipke in miška}} › {{ui:Začetnik}}. Vsi drugi slogi ostanejo, kakor so bili; kadar koli se lahko vrnete nazaj.

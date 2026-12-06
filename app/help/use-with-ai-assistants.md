@@ -30,7 +30,7 @@ A browser tab can't open a connection for an assistant: in the browser apps the 
 
 ## You stay in charge
 
-- **Every change is one undo step**, labelled with the assistant's name for it (for example "Assistant: box"). {{key:Mod+Z}} takes back the assistant's last change as a whole.
+- **Every change is one undo step**, labeled with the assistant's name for it (for example "Assistant: box"). {{key:Mod+Z}} takes back the assistant's last change as a whole.
 - **You know when one is connected.** A button in the app bar names the assistant while it is connected; click it to see what it may do, or to **Disconnect** it.
 - **Activity.** {{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Assistants}} › {{ui:Activity}} lists every call: when, which tool, done or refused. {{ui:Save the log}} keeps a copy.
 
@@ -42,9 +42,9 @@ A browser tab can't open a connection for an assistant: in the browser apps the 
 | `view_screenshot` | Read | A picture of the 3D view as shown |
 | `box_add`, `cylinder_add` | Edit | A box or a cylinder as a new group, at a place and size you or it give ("3m", "10'" or a number in the model's unit) |
 | `instance_move`, `instances_erase` | Edit | Moves or erases groups and components |
-| `faces_list`, `materials_list` | Read | The faces of a group or of the loose geometry (each one's direction, area and centre); the materials and colours it can paint with |
+| `faces_list`, `materials_list` | Read | The faces of a group or of the loose geometry (each one's direction, area and center); the materials and colors it can paint with |
 | `push_pull` | Edit | Pushes or pulls a face, as {{ui:Push/Pull}} does |
-| `paint` | Edit | Paints faces or a whole group with a colour or a material |
+| `paint` | Edit | Paints faces or a whole group with a color or a material |
 | `group_make` | Edit | Makes a group or a component of loose faces and groups |
 | `scene_add`, `scene_show` | Edit | Saves the view as a scene; goes to a saved scene |
 | `mesh_add` | Edit | A mesh object to start from (cube, sphere, cylinder …), as the Mesh workspace adds it |

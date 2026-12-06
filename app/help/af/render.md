@@ -2,7 +2,7 @@
 title: Weergee 'n prent van die model
 summary: Maak 'n prent wat soos daglig lyk: lug, son op jou model se plek en datum, sagte skaduwees, glas- en metaalvoorkoms, en stoor dit dan as 'n PNG.
 keywords: weergee, voorinstelling, voorinstellings, toneelvoorinstelling, binne, buite, snitaansig, nag, een klik, weergee, padgevolg, strale-opsporing, padopsporing, globale beligting, weerkaatsings, breking, hoë gehalte, foto, fotorealisties, realisties, prent, beeld, png, stilbeeld, lug, son, daglig, skaduwees, sagte skaduwees, omgewingsokklusie, glas, metaal, glansend, materiale, blootstelling, helderheid, bewolk, skemering, studio, aanbieding, mis, waasheid, newel, rook, wolk, volume, ligstrale, godstrale, kaustieke, aanpasbare steekproefneming, geraas
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Weergee 'n prent…}} maak 'n prent van die aansig wat soos daglig lyk en nie soos 'n tekening nie: 'n lug, die son waar jou model se plek en datum dit plaas, sagte skaduwees, lig uit die hele lug wat hoeke en gapings donkerder maak, en kleure wat soos glas, metaal of glansverf kan lyk. Die model word nie verander nie.

@@ -1793,6 +1793,27 @@ section('radius, diameter and angle dimensions (0.4 M5)');
   ok(model.radialAt(model.dims.get(lone).c)?.live === false, 'its curve erased, a radius dimension keeps its last place');
 }
 
+section('tree sort: by name and by tag (0.13 MW.74)');
+{
+  const { treeRows } = await import(path.join(APP, 'tree-sort.js'));
+  const model = new Model(); model.units = 'm';
+  const box = (x) => model.change('box', (m) => { M.addPolygon(m.root, [[x, 0, 0], [x + 1, 0, 0], [x + 1, 1, 0], [x, 1, 0]], [0, 0, 1]); const f = [...m.root.faces.keys()].at(-1); M.pushPull(m.root, f, 1); return m.makeGroup(m.root, [...[...m.root.faces.keys()].map((id) => ({ t: 'f', id })), ...[...m.root.edges.keys()].map((id) => ({ t: 'e', id }))], 'group'); });
+  const ids = {};
+  let x = 0;
+  for (const nm of ['Chair 10', 'Chair 2', 'Table', 'Lamp', 'Rug']) { ids[nm] = box(x); x += 3; model.change('rename', (m) => { m.def(m.root.insts.get(ids[nm]).def).name = nm; }); }
+  model.change('t', (m) => { m.addTag('Furniture'); m.addTag('Light'); m.addTag('Empty'); m.addTag('Floor'); });
+  model.change('t', (m) => { m.setTag(m.root, [ids['Chair 10'], ids['Table'], ids['Chair 2']], 'Furniture'); m.setTag(m.root, [ids['Lamp']], 'Light'); m.setTag(m.root, [ids['Rug']], 'Floor'); m.setTagHidden('Floor', true); });
+  const names = (rows) => rows.map((r) => r.type === 'head' ? '#' + (r.untagged ? 'Untagged' : r.tag) + ':' + r.count + (r.hidden ? ':hidden' : '') : r.name).join('|');
+  ok(treeRows(model, [], { sort: 'built' }).map((r) => r.name).join('|') === 'Chair 10|Chair 2|Table|Lamp|Rug', 'sort As built: the order the level has, no headings');
+  ok(treeRows(model, [], { sort: 'name' }).map((r) => r.name).join('|') === 'Chair 2|Chair 10|Lamp|Rug|Table', 'sort Name: natural order, Chair 2 before Chair 10');
+  ok(names(treeRows(model, [], { sort: 'tag' })) === '#Furniture:3|Chair 2|Chair 10|Table|#Light:1|Lamp|#Floor:1:hidden|Rug', 'sort Tag: headings in the Tags panel order with counts, hidden flag, objects by name; a tag with none (Empty) left out: ' + names(treeRows(model, [], { sort: 'tag' })));
+  model.change('t', (m) => { m.setTag(m.root, [ids['Rug']], null); });
+  ok(names(treeRows(model, [], { sort: 'tag' })).endsWith('|#Untagged:1|Rug') && !/Floor/.test(names(treeRows(model, [], { sort: 'tag' }))), 'Untagged comes last; a tag with no object here has no heading');
+  const empty = new Model();
+  ok(treeRows(empty, [], { sort: 'tag' }).length === 0 && treeRows(empty, [], { sort: 'name' }).length === 0, 'an empty level has no rows');
+  ok(treeRows(model, [999], { sort: 'tag' }).length === 0, 'a path that is gone has no rows');
+}
+
 section('tags: show and hide groups and components (0.4 M6)');
 {
   const { sceneOf } = await import(path.join(APP, 'infer.js'));
@@ -2710,6 +2731,30 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/format08.mjs'))).run(
 await (await import(path.join(ROOT, 'tools/modelcraft-test/docdata08.mjs'))).run({ ok, close, section, APP });
 // 0.8 SU.934 (session model-08): scale by factors + shrinkage allowance — tools/modelcraft-test/scale08.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/scale08.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.66: Scale each — tools/modelcraft-test/scale-each.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/scale-each.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.95: Picture to print — tools/modelcraft-test/picture-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/picture-solid.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.101: Vase and pot — tools/modelcraft-test/vase-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/vase-solid.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.102: Grid bin and baseplate — tools/modelcraft-test/grid-bin-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/grid-bin-solid.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.105: Wrap, convex hull and box — tools/modelcraft-test/convex-hull.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/convex-hull.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.106: Wood joint — tools/modelcraft-test/wood-joint.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/wood-joint.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.107: Punch — tools/modelcraft-test/punch-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/punch-solid.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.110: Select similar solids — tools/modelcraft-test/similar-solids.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/similar-solids.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.117: Speed meter — tools/modelcraft-test/speed-meter.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/speed-meter.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.116: Scatter copies — tools/modelcraft-test/scatter-copies.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/scatter-copies.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.111: Support rib — tools/modelcraft-test/support-rib.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/support-rib.mjs'))).run({ ok, close, section, APP });
+// 0.13 MW.112: Build from blocks — tools/modelcraft-test/block-build.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/block-build.mjs'))).run({ ok, close, section, APP });
 // 0.8 GH.2 (session model-08): modifier stack on groups and components — tools/modelcraft-test/gh2.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/gh2.mjs'))).run({ ok, close, section, APP });
 section('push/pull to a face\'s level (0.5 DR.4, Discord)');

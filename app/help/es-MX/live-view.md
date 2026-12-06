@@ -2,7 +2,7 @@
 title: La vista en vivo
 summary: Una ventana junto al modelo que lo muestra con el aspecto en tiempo real, con sol y sombras, y que sigue cada cambio que usted haga; recórrala y ajuste la hora del día y el mes.
 keywords: compartir, panorámica, 360, recorrido, recorrido virtual, visor independiente, visor sin conexión, enviar a un cliente, video, video de recorrido, dispersar, dispersión, pasto, pradera, bosque, rocas, plantas, árboles, multitud, pintar plantas, vista en vivo, tiempo real, render en tiempo real, recorrido, caminar, primera persona, presentación, cliente, segunda pantalla, segunda ventana, monitor, hora del día, sol, estación, mes, sombras, oclusión ambiental, reflejos, luz rebotada, iluminación global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} abre un panel sobre la app que muestra el modelo con el aspecto en tiempo real: el cielo y el sol según el lugar y la fecha de su modelo, las sombras del sol, los aspectos y materiales que dio a las caras, las lámparas y la luz que rebota en paredes y pisos. Sigue lo que usted hace: si gira la vista, el panel también gira; si cambia el modelo, muestra el cambio poco después. No se sube nada.

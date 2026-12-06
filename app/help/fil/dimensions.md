@@ -2,7 +2,7 @@
 title: Dimension at baguhin ang laki ng iginuhit mo
 summary: Maglagay ng dimension sa pagitan ng mga sulok, sa mga arc at circle, o sa pagitan ng dalawang gilid; mag-type ng bagong haba para i-resize ang model. Mag-retype ng haba ng gilid, o ng lapad, lalim at taas ng group, sa Entity info.
 keywords: dimension, dimensions, resize, baguhin ang laki, i-edit ang laki, haba, lapad, lalim, taas, stretch, driving dimension, annotate, sukatin, pagkatapos ng katotohanan, radius, diameter, angle, angular, arc, circle, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Hindi nakapirmi ang mga laki sa ModelCraft kapag nakaguhit na ang isang bagay. Ipinapakita ng dimension ang haba sa model, at ang pag-type ng bagong haba dito ay nagre-resize sa model para tumugma. Maaari mo ring i-retype ang haba ng gilid, o ang lapad, lalim at taas ng group, sa {{ui:Entity info}}.

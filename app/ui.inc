@@ -45,6 +45,10 @@ $__tools = [
         ['tool', 'arcc', 'pie-chart', Lang::t('ui.tool.arcc'), Lang::t('ui.tool.arcc.title')],
         ['tool', 'curve', 'bezier', Lang::t('ui.tool.curve'), Lang::t('ui.tool.curve.title')],
         ['act', 'text3d', 'fonts', Lang::t('ui.tool.text3d'), Lang::t('ui.tool.text3d.title')],
+        ['act', 'picture-solid', 'image', Lang::t('pic.open'), Lang::t('pic.open.title')],   // 0.13 MW.95
+        ['act', 'vase', 'cup', Lang::t('vase.open'), Lang::t('vase.open.title')],   // 0.13 MW.101
+        ['act', 'grid-bin', 'grid', Lang::t('gridbin.open'), Lang::t('gridbin.open.title')],   // 0.13 MW.102
+        ['act', 'inflate', 'balloon', Lang::t('ui.tool.inflate'), Lang::t('ui.tool.inflate.title')],   // 0.13 MW.84
     ],
     'Modify' => [   // i18n-ignore: group key
         ['tool', 'select', 'cursor', Lang::t('ui.tool.select'), Lang::t('ui.tool.select.title')],
@@ -58,6 +62,9 @@ $__tools = [
         ['tool', 'rotate', 'arrow-repeat', Lang::t('ui.tool.rotate'), Lang::t('ui.tool.rotate.title')],
         ['tool', 'scale', 'arrows-angle-expand', Lang::t('ui.tool.scale'), Lang::t('ui.tool.scale.title')],
         ['act', 'scale-by', 'aspect-ratio', Lang::t('sx.scale.open'), Lang::t('sx.scale.open.title')],   // 0.8 SU.934
+        ['act', 'scatter-copies', 'grid-3x3-gap', Lang::t('scatter.copies.open'), Lang::t('scatter.copies.open.title')],   // 0.13 MW.116
+        ['act', 'scale-each', 'aspect-ratio', Lang::t('sx.each.open'), Lang::t('sx.each.open.title')],   // 0.13 MW.66
+        ['act', 'wrap', 'bounding-box-circles', Lang::t('wrap.open'), Lang::t('wrap.open.title')],   // 0.13 MW.105
         ['tool', 'erase', 'eraser', Lang::t('ui.tool.erase'), Lang::t('ui.tool.erase.title')],
         ['tool', 'tape', 'rulers', Lang::t('ui.tool.tape'), Lang::t('ui.tool.tape.title')],
         ['tool', 'protractor', 'compass', Lang::t('ui.tool.protractor'), Lang::t('ui.tool.protractor.title')],
@@ -119,6 +126,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-export="obj"><?= Lang::e('ui.export.obj') ?></button>
                 <button type="button" role="menuitem" data-export="stl"><?= Lang::e('ui.export.stl') ?></button>
                 <button type="button" role="menuitem" data-export="ply"><?= Lang::e('ui.export.ply') ?></button>
+                <button type="button" role="menuitem" data-export="fbx"><?= Lang::e('ui.export.fbx') ?></button><?php /* 0.13 ORS5.2 */ ?>
                 <button type="button" role="menuitem" data-export="usd"><?= Lang::e('usd.menu.export') ?></button>
                 <button type="button" role="menuitem" data-export="print3d"><?= Lang::e('ui.export.print3d') ?></button>
                 <button type="button" role="menuitem" data-export="ifc"><?= Lang::e('ui.export.ifc') ?></button>
@@ -156,7 +164,10 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
               <div class="mc-menu-list" role="menu">
                 <button type="button" role="menuitem" data-act="solid-union"><?= Lang::e('ui.solids.union') ?></button>
                 <button type="button" role="menuitem" data-act="solid-subtract"><?= Lang::e('ui.solids.subtract') ?></button>
+                <button type="button" role="menuitem" data-act="punch"><?= Lang::e('pu.open') ?></button>
                 <button type="button" role="menuitem" data-act="solid-intersect"><?= Lang::e('ui.solids.intersect') ?></button>
+                <button type="button" role="menuitem" data-act="woodjoint"><?= Lang::e('wj.open') ?></button>
+                <button type="button" role="menuitem" data-act="support-rib"><?= Lang::e('sr.open') ?></button>
               </div>
             </details>
           <?php endif; ?>
@@ -164,6 +175,11 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
             <details class="mc-menu" data-edit-menu>
               <summary class="mc-tool" title="<?= Lang::e('ui.editmenu.title') ?>"><i class="bi bi-three-dots" aria-hidden="true"></i><span><?= Lang::e('ui.editmenu') ?></span></summary>
               <div class="mc-menu-list" role="menu">
+                <button type="button" role="menuitem" data-act="repeat-last"><?= Lang::e('restore.repeat') ?> <kbd>Ctrl+Shift+Y</kbd></button>
+                <button type="button" role="menuitem" data-act="restore-point-save"><?= Lang::e('restore.menu.save') ?></button>
+                <button type="button" role="menuitem" data-act="restore-points"><?= Lang::e('restore.menu.list') ?></button>
+                <button type="button" role="menuitem" data-act="revert-saved"><?= Lang::e('restore.menu.revert') ?></button>
+                <hr>
                 <button type="button" role="menuitem" data-act="cut"><?= Lang::e('ui.editmenu.cut') ?> <kbd>Ctrl+X</kbd></button>
                 <button type="button" role="menuitem" data-act="copy"><?= Lang::e('ui.editmenu.copy') ?> <kbd>Ctrl+C</kbd></button>
                 <button type="button" role="menuitem" data-act="paste"><?= Lang::e('ui.editmenu.paste') ?> <kbd>Ctrl+V</kbd></button>
@@ -186,6 +202,9 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-act="intersect-model"><?= Lang::e('ui.editmenu.intersect_model') ?></button>
                 <button type="button" role="menuitem" data-act="intersect-sel"><?= Lang::e('ui.editmenu.intersect_sel') ?></button>
                 <hr>
+                <button type="button" role="menuitem" data-act="contours"><?= Lang::e('ui.editmenu.contours') ?></button>
+                <button type="button" role="menuitem" data-act="wrap"><?= Lang::e('wrap.open') ?></button>
+                <button type="button" role="menuitem" data-act="block-build" title="<?= Lang::e('bb.open.title') ?>"><?= Lang::e('bb.open') ?></button>
                 <button type="button" role="menuitem" data-act="terrain-contours"><?= Lang::e('ui.editmenu.terrain_contours') ?></button>
                 <button type="button" role="menuitem" data-act="terrain-grid"><?= Lang::e('ui.editmenu.terrain_grid') ?></button>
                 <button type="button" role="menuitem" data-act="sculpt"><?= Lang::e('ui.editmenu.sculpt') ?></button>
@@ -196,6 +215,11 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <hr>
                 <button type="button" role="menuitem" data-act="select-all"><?= Lang::e('ui.editmenu.select_all') ?> <kbd data-keys-kbd="all">Ctrl+A</kbd></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('ui.editmenu.select_none') ?> <kbd data-keys-kbd="none">Esc</kbd></button>
+                <button type="button" role="menuitem" data-act="select-same-look"><?= Lang::e('ui.editmenu.select_same_look') ?></button>
+                <button type="button" role="menuitem" data-act="select-similar-solids"><?= Lang::e('sim.open') ?></button>
+                <button type="button" role="menuitem" data-act="select-sharp-edges"><?= Lang::e('ui.editmenu.select_sharp') ?></button>
+                <hr>
+                <button type="button" role="menuitem" data-act="my-objects" title="<?= Lang::e('myobj.tool.title') ?>"><?= Lang::e('myobj.title') ?></button>
                 <hr>
                 <button type="button" role="menuitemradio" aria-checked="true" data-act="keys-sketchup"><?= Lang::e('ui.editmenu.keys_sketchup') ?></button>
                 <button type="button" role="menuitemradio" aria-checked="false" data-act="keys-blender"><?= Lang::e('ui.editmenu.keys_blender') ?></button>
@@ -210,7 +234,15 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                   <button type="button" role="menuitem" data-view="<?= e($__k) ?>"><?= Lang::e('ui.views.' . $__k) ?></button>
                 <?php endforeach; ?>
                 <hr>
+                <button type="button" role="menuitem" data-match-photo title="<?= Lang::e('ui.views.match.title') ?>"><?= Lang::e('ui.views.match') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-persp><?= Lang::e('ui.views.persp') ?></button>
+                <?php /* 0.13 MW.44: red and cyan 3D (stereo-view.js); how you look, not saved */ ?>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-stereo><?= Lang::e('ui.views.stereo') ?></button>
+                <div class="mc-stereo-opts" data-stereo-opts hidden>
+                  <label><span><?= Lang::e('ui.views.stereo.strength') ?></span> <input type="range" min="0" max="300" step="5" value="100" data-stereo-strength> <output data-stereo-strength-out>100%</output></label>
+                  <label><span><?= Lang::e('ui.views.stereo.depth') ?></span> <input type="range" min="25" max="400" step="5" value="100" data-stereo-depth> <output data-stereo-depth-out>100%</output></label>
+                  <label><span><?= Lang::e('ui.views.stereo.tone') ?></span> <select data-stereo-tone><option value="grey"><?= Lang::e('ui.views.stereo.tone.grey') ?></option><option value="colour"><?= Lang::e('ui.views.stereo.tone.colour') ?></option></select></label>
+                </div>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-views4><?= Lang::e('ui.views.four') ?> <kbd>Ctrl+M</kbd></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-present><?= Lang::e('ui.views.present') ?> <kbd>Shift+P</kbd></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-timeline-toggle><?= Lang::e('ui.views.timeline') ?></button>
@@ -222,6 +254,14 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-xray><?= Lang::e('ui.views.xray') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-hide-rest><?= Lang::e('ui.views.hide_rest') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-show-hidden><?= Lang::e('ui.views.hidden') ?></button>
+                <?php /* 0.13 ORS4.33: floor grid, axes, turntable (view-floor-mc.js) */ ?>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-floor-grid><?= Lang::e('ui.views.floor_grid') ?></button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-render-frame><?= Lang::e('ui.views.render_frame') ?></button>
+                <?php /* 0.13 MW.117: Speed meter (speed-meter-ui.js); the choice is kept on this computer */ ?>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-speed-meter title="<?= Lang::e('ui.views.speed_meter.title') ?>"><?= Lang::e('ui.views.speed_meter') ?></button>
+                <button type="button" role="menuitemcheckbox" aria-checked="true" data-hide-axes><?= Lang::e('ui.views.axes') ?></button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-spin><?= Lang::e('ui.views.spin') ?></button>
+                <button type="button" role="menuitem" data-refpic-menu><?= Lang::e('refpic.menu') ?></button>
                 <hr>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-sec-planes><?= Lang::e('ui.views.sec_planes') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-sec-cuts><?= Lang::e('ui.views.sec_cuts') ?></button>
@@ -379,6 +419,14 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
       <div data-nurbs aria-labelledby="mc-nurbs-h">
         <p class="mc-note"><?= Lang::e('nurbs.ui.intro') ?></p>
         <button type="button" class="btn-line btn-sm-cc" data-nurbs-open><i class="bi bi-bezier2" aria-hidden="true"></i> <?= Lang::e('nurbs.ui.open') ?></button>
+      </div>
+    </section>
+    <?php /* Reference pictures (0.13 ORS4.40, session model-13): pictures on a plane to draw over, kept in the file; refpic-mc.js builds the panel on first use. */ ?>
+    <section class="mc-sec" data-refpic-sec>
+      <h2 class="mc-h" id="mc-refpic-h"><?= Lang::e('refpic.title') ?></h2>
+      <div data-refpic aria-labelledby="mc-refpic-h">
+        <p class="mc-note"><?= Lang::e('refpic.intro') ?></p>
+        <button type="button" class="btn-line btn-sm-cc" data-refpic-open><i class="bi bi-image" aria-hidden="true"></i> <?= Lang::e('refpic.open') ?></button>
       </div>
     </section>
     <?php /* Nodes (0.8 DC.54, round 3 nodes_PART_3): the node editor — a window over the view, loaded by nodes-mc.js on first use. */ ?>

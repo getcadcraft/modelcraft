@@ -2,7 +2,7 @@
 title: Maat en verander grootte van wat jy geteken het
 summary: Plaas afmetings tussen hoeke, op bôë en sirkels, of tussen twee rande; tik 'n nuwe lengte in om die model te verander. Tik 'n rand se lengte of 'n groep se breedte, diepte en hoogte weer in in Entiteitinligting.
 keywords: maat, afmetings, verander grootte, grootte wysig, lengte, breedte, diepte, hoogte, rek, aandrywende maat, annoteer, meet, na die feit, radius, deursnee, hoek, boog, sirkel, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Groottes in ModelCraft is nie vas nadat iets geteken is nie. 'n Maat wys 'n lengte op die model, en 'n nuwe lengte daarin tik verander die model om daarby te pas. Jy kan ook 'n rand se lengte, of 'n groep se breedte, diepte en hoogte, in {{ui:Entiteitinligting}} weer intik.

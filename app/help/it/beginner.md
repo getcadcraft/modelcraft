@@ -2,7 +2,7 @@
 title: Lo stile Principiante
 summary: Pochi pulsanti grandi per iniziare con il modellatore 3D: inserire forme, fare fori, spostare e allineare, raggruppare in modo che i fori taglino e verificare il risultato per la stampa 3D.
 keywords: principiante, principianti, facile, semplice, primo modello, bambini, scuola, forme, box, cilindro, sfera, cono, tetto, foro, fori, taglio, sottrazione, allinea, gruppo, appoggia a terra, stile dei menu, barra multifunzione
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Nuovo al 3D? Lo stile di menu **Principiante** mette alcuni pulsanti grandi nella prima scheda, così è possibile costruire oggetti con forme e fori prima di imparare a disegnare le facce e a spingerle verso l'alto. Sceglierlo in {{ui:Impostazioni}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menu, tasti e mouse}} › {{ui:Principiante}}. Tutti gli altri stili restano come erano; è possibile tornare indietro in qualsiasi momento.

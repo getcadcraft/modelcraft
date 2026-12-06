@@ -2,7 +2,7 @@
 title: Styl Początkujący
 summary: Kilka dużych przycisków na start modelowania 3D: upuszczaj kształty, rób otwory, przesuwaj i wyrównuj, grupuj, aby otwory wycinały, i sprawdź wynik pod kątem druku 3D.
 keywords: początkujący, początkujące, łatwe, proste, pierwszy model, dzieci, szkoła, kształty, prostopadłościan, walec, kula, stożek, dach, otwór, otwory, wycięcie, odejmowanie, wyrównanie, grupa, opuść na grunt, styl menu, wstążka
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Zaczynasz z 3D? Styl menu **Początkujący** umieszcza kilka dużych przycisków na pierwszej karcie, dzięki czemu możesz budować z kształtów i otworów, zanim nauczysz się rysować ściany i je wypychać. Wybierz go w {{ui:Ustawienia}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menu, klawisze i mysz}} › {{ui:Początkujący}}. Każdy inny styl pozostaje bez zmian; w każdej chwili możesz wrócić.

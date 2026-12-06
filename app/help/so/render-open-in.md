@@ -2,7 +2,7 @@
 title: Muuqaalka barnaamij kale ku fur
 summary: Kaydi muuqaalka sida fayl USD ama glTF barnaamij kasta oo akhrisan karo, ama ka Studio ku fur barnaamij ku jira kombiyuutarkan.
 keywords: fur ku, usd, gltf, glb, dhoofin, barnaamijka rendarka, archviz, studio, usdview, u dir, wareejin, pakaj, folder unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Dooro ikhtiyaarka **Fur ku …** ee liiska Matoorka ee {{ui:Rendar sawir…}} si aad muuqaalka u qaaddo barnaamij kale. Waxba ma soo noqdo moodeelka.

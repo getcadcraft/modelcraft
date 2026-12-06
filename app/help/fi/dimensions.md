@@ -2,7 +2,7 @@
 title: Mitoita ja muuta piirtämäsi kokoa
 summary: Aseta mitoituksia kulmien väliin, kaarille ja ympyröille tai kahden särmän väliin; kirjoita uusi pituus muuttaaksesi mallin kokoa. Kirjoita särmän pituus tai ryhmän leveys, syvyys ja korkeus uudelleen kohdassa Kohteen tiedot.
 keywords: mitoitus, mitat, koon muuttaminen, muuta kokoa, muokkaa kokoa, pituus, leveys, syvyys, korkeus, venytä, ohjaava mitoitus, mittaa, jälkikäteen, säde, halkaisija, kulma, kaari, ympyrä, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Koot ModelCraftissa eivät ole lukittuja, kun jokin on piirretty. Mitoitus näyttää pituuden mallissa, ja kun kirjoitat siihen uuden pituuden, malli muuttaa kokoaan vastaamaan sitä. Voit myös kirjoittaa uudelleen särmän pituuden tai ryhmän leveyden, syvyyden ja korkeuden kohdassa {{ui:Kohteen tiedot}}.

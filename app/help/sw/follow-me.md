@@ -2,7 +2,7 @@
 title: Fuatilia njia: sukuma uso kando ya njia
 summary: Tengeneza mabomba, kebo, mikono ya reli, mapambo na pete kwa kusukuma uso kando ya kingo, matao au mkunjo.
 keywords: fuatilia njia, sukuma kando ya njia, njia, bomba, kebo, mrija, reli ya mkono, mapambo, mfereji wa maji ya mvua, pete, torus, zungusha, sukuma kando
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Fuatilia njia}} inasogeza uso kando ya njia na kujenga kigumu kinachopitia. Uso unahifadhi umbo lake na unabaki wima kwa njia; kwenye kila kona ya njia, vipande vinakutana kwa mkato safi wa pembe.

@@ -2,7 +2,7 @@
 title: Renderda mudelist pilt
 summary: Tee pilt, mis näeb välja nagu päevavalgus: taevas, päike mudeli asukoha ja kuupäeva järgi, pehmed varjud, klaasi- ja metallilaad ning salvesta see PNG-na.
 keywords: renderdamine, eelseade, eelseaded, stseeni eelseade, sisemine, väline, lõikevaade, öö, üks klõps, kiirte jälgimine, kiirte jälgitud, valgusekiirte jälgimine, globaalne valgustus, peegeldused, murdumine, kvaliteetne, foto, fotorealistlik, realistlik, pilt, kujutis, png, staatiline, taevas, päike, päevavalgus, varjud, pehmed varjud, ümbritsev okluusioon, klaas, metall, läikiv, materjalid, säritus, heledus, pilvine, hämarik, stuudio, esitlus, udu, hägu, suits, pilv, maht, valguskiired, jumalakiired, kaustikud, adaptiivne proovivõtt, müra
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderda pilt…}} teeb vaatest pildi, mis näeb välja nagu päevavalgus, mitte nagu joonis: taeva, päikese sinna, kus mudeli asukoht ja kuupäev seda asetavad, pehmed varjud, valguse kogu taevast, mis tumedamaks muudab nurgad ja pilud, ning värvid, mis võivad näida nagu klaas, metall või läikiv värv. Mudelit ei muudeta.

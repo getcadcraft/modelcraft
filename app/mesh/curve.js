@@ -8,6 +8,7 @@
  * rotation-minimizing frames by double reflection (W. Wang, B. Jüttler, D. Zheng, Y. Liu, "Computation of Rotation
  * Minimizing Frames", ACM TOG 27(1), 2008); fills by ear clipping (earcut.js).
  *
+ *   curve.inflate? = {height, heightMode, profile, sides, detail, follow, src} (0.13 MW.84, mesh/inflate.js): the splines are made a soft solid
  *   curve = { dim: '3d' | '2d', fill: bool (2d, closed splines), extrude, bevel: {depth, resolution}, caps: bool,
  *             taper: [scale…] (evenly along each spline, ≥ 1 value), splines: [spline], text?: {string, height, weight} }
  *   spline = { type: 'bezier' | 'nurbs' | 'poly', cyclic, resolution (samples per segment), order (nurbs, 2…6),
@@ -21,6 +22,7 @@
  */
 import { Mesh } from '../mesh.js';
 import { earcut } from '../earcut.js';
+import { cleanInflate, inflateCurve } from './inflate.js';   // 0.13 MW.84: a curve object may be inflated (curve.inflate)
 import { add3 as add, cross3 as cross, dot3 as dot, len3 as len, lerp3 as lerp, scale3 as mul, sub3 as sub } from '../geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { ringArea as area2 } from '../geom2d.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
@@ -56,7 +58,7 @@ export function cleanCurve(x) {
   return {
     dim: x.dim === '2d' ? '2d' : '3d', fill: !!x.fill, extrude: Math.max(0, fin(x.extrude, 0, 1e6)),
     bevel: { depth: Math.max(0, fin(x.bevel?.depth, 0, 1e6)), resolution: Math.round(Math.max(0, Math.min(16, fin(x.bevel?.resolution, 4)))) },
-    caps: x.caps !== false, taper: taper.length ? taper : [1], splines, ...(text ? { text } : {}),
+    caps: x.caps !== false, taper: taper.length ? taper : [1], splines, ...(text ? { text } : {}), ...(x.inflate && cleanInflate(x.inflate) ? { inflate: cleanInflate(x.inflate) } : {}),
   };
 }
 const pt = (p, extra = {}) => ({ p, hl: p.slice(), hr: p.slice(), h: 'auto', w: 1, radius: 1, tilt: 0, ...extra });
@@ -225,6 +227,7 @@ function profile(depth, res, extrude) {
 
 /** The mesh a curve makes. */
 export function curveMesh(curve) {
+  if (curve.inflate) { try { return inflateCurve(curve, curve.inflate); } catch (e) { return new Mesh(); } }   // 0.13 MW.84: refusals are said where it is made (ws-curve.js)
   const P = [], F = [];
   const fill = curve.dim === '2d' && curve.fill;
   const loops = [];

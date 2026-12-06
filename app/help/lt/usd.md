@@ -2,7 +2,7 @@
 title: USD įrašymas, atidarymas ir eksportas
 summary: Įrašykite visą modelį kaip USD (.usda, .usdc arba .usdz) be jokių praradimų, atidarykite jį vėl ir importuokite USD scenas iš kitų 3D programų.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, įrašyti kaip, eksportas, importas, scenos surinkimas, archviz, openpbr, materialx, paketas
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD yra scenos formatas, kurį naudoja daugybė 3D, atvaizdavimo ir archviz programų. ModelCraft jį rašo ir skaito. `.modelcraft` lieka formatu, kurį įrašo {{ui:Įrašyti}}; USD yra pasirinkimas {{ui:Įrašyti kaip}}.

@@ -2,7 +2,7 @@
 title: Kumuha ng site mula sa CivilCraft
 summary: Buksan ang file na address-papuntang-site na ginagawa ng CivilCraft at idagdag ang mga gusali at ang parcel sa paligid nito bilang mass at linya ng site, ang mga tina-tick mo lang.
 keywords: site, civilcraft, address, parcel, katabing gusali, masses, konteksto, ccsite, open data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 Kayang maghanap ng CivilCraft ng address at i-save ang alam ng mga bukas na pinagmulan ng datos sa paligid nito: mga katabing gusali, ang parcel, at ang mga outline ng baha, zoning at lupa. Itinuturing ng ModelCraft ang file na iyon bilang mungkahi. Walang idinadagdag hangga't hindi mo ito sinasabi.

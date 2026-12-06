@@ -2,7 +2,7 @@
 title: Kép renderelése a modellről
 summary: Nappali fényre emlékeztető képet készíthet: égbolt, nap a modell helyszíne és dátuma szerint, lágy árnyékok, üveg- és fémhatás, majd PNG-ként mentheti.
 keywords: render, előbeállítás, előbeállítások, jelenet-előbeállítás, belső, külső, metszetnézet, éjszaka, egy kattintás, renderelés, útkövetés, útkövetéses, sugárkövetés, globális megvilágítás, tükröződés, törés, nagy minőség, fotó, fotórealisztikus, valósághű, kép, png, állókép, égbolt, nap, nappali fény, árnyékok, lágy árnyékok, környezeti elzáródás, üveg, fém, fényes, anyagok, expozíció, fényerő, borult, szürkület, stúdió, bemutató, köd, pára, füst, felhő, térfogat, fénysugarak, kausztikák, adaptív mintavételezés, zaj
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render a picture…}} a nézetről olyan képet készít, amely inkább nappali fényre hasonlít, mint rajzra: égbolt, a nap ott, ahol a modell helyszíne és dátuma szerint lennie kell, lágy árnyékok, az egész égboltról érkező fény, amely elsötétíti a sarkokat és réseket, továbbá olyan szín, amely üvegnek, fémnek vagy fényes festéknek látszik. A modell nem változik.

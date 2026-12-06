@@ -3,7 +3,7 @@ title: Modifiers on a mesh, a group or a component
 summary: Scale, mirror, array, smooth, bevel, cut and bend a mesh without changing it, and repeat or scale a group or component with the same stack; make it permanent when you are ready.
 section: tasks
 order: 60
-keywords: modifier, modifiers, stack, group, component, scale, bake, edit source, non-destructive, mirror, array, radial array, subdivision, subdivision surface, smooth, bevel, solidify, thickness, boolean, cut, displace, noise, weld, decimate, simplify, lattice, cage, curve deform, bend, shrinkwrap, apply
+keywords: modifier, modifiers, stack, group, component, scale, bake, edit source, non-destructive, mirror, array, radial array, subdivision, subdivision surface, smooth, bevel, solidify, thickness, boolean, cut, displace, noise, weld, decimate, simplify, lattice, cage, curve deform, bend, shrinkwrap, deform, twist, taper, stretch, apply
 ---
 
 A **modifier** changes what a mesh shows without changing the mesh itself. Mirror one half of a part and model only that half; round a box with a subdivision surface and keep editing the box. Modifiers sit in a **stack** and work in order, top to bottom. What you see, export, print and render is the mesh with every modifier that is on.
@@ -39,10 +39,26 @@ Every change is one undo step: {{key:Mod+Z}} takes it back.
 | Displace | Moves the surface in or out by smooth noise. The same seed gives the same bumps every time. |
 | Weld | Joins vertices closer than a distance. |
 | Decimate | Keeps a share of the triangles, removing the ones that change the shape least. |
-| Smooth | Relaxes the vertices toward their neighbours. |
+| Smooth | Relaxes the vertices toward their neighbors. |
 | Lattice | Bends the mesh with a cage: move the cage's points and the mesh follows. |
 | Curve deform | Bends the mesh along a curve in the model, along red, green or blue. |
 | Shrinkwrap | Moves every vertex onto the nearest point of another object. |
+| Deform | Twists, bends, tapers or stretches the mesh along red, green or blue by an angle or a factor you type. See below. |
+
+## Deform: twist, bend, taper, stretch
+
+Pick {{ui:Deform (twist, bend, taper, stretch)}}, then a **Kind** and an **Axis**, and type the angle or factor. The mesh keeps its own shape until you press {{ui:Apply}}.
+
+- **Twist** turns each slice about the axis by a share of the angle, from nothing at the start to the whole angle at the end. 90 on blue turns the top a quarter against the bottom; the height does not change.
+- **Bend** curls the axis into a circular arc of the angle you type, towards the first of the other two axes (for blue that is red, for red green, for green blue), and keeps the length along the middle. 180 on a long bar turns the ends to face each other.
+- **Taper** scales the cross-section from 1 at the start to the **Factor** at the end: 0.5 makes the end half as wide and deep, 1 changes nothing.
+- **Stretch** makes the axis longer by the factor and thinner across so the volume stays the same: 0.5 makes it 1.5 times as tall, 0 changes nothing.
+- **Starts at** and **Ends at** (0 to 1 along the axis) limit where it works. The part before is left as it is; the part after is carried along without further change.
+- **Leave … alone** keeps one of the other two axes at its old value.
+
+Twist, taper and stretch work about the object's own axis through its origin, like Scale. The angle goes from −3600 to 3600 degrees. A mesh with no length along the axis shows as it is, with a note. Deform is not offered on a group or a component (those take Scale and Array only).
+
+Not yet tried: animating the settings, very dense meshes, touch. A copy of ModelCraft from before this modifier leaves a Deform out of a file it opens.
 
 ## On a group or a component
 

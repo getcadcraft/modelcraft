@@ -2,7 +2,7 @@
 title: Ambil tapak dari CivilCraft
 summary: Buka file alamat-ke-tapak yang dibuat CivilCraft dan tambahkan bangunan serta persil di sekitarnya sebagai massa dan garis tapak, hanya yang Anda centang.
 keywords: tapak, civilcraft, alamat, persil, bangunan tetangga, massa, konteks, ccsite, data terbuka, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft dapat mencari sebuah alamat dan menyimpan apa yang diketahui sumber data terbuka di sekitarnya: bangunan tetangga, persil, serta garis batas banjir, zonasi dan tanah. ModelCraft menerima file itu sebagai saran. Tidak ada yang ditambahkan sampai Anda memintanya.

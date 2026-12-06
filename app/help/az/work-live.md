@@ -2,7 +2,7 @@
 title: Canlı TeamWork ilə modelləşdirin
 summary: CadCraft Studio-dan Canlı TeamWork sessiyasında ModelCraft-da nə dəyişir: hamının qrupları və komponentləri bir modeldə, kim nəyi eyni anda yenidən formalaşdıra bilər, öz geri qaytarmanız və eyni şəbəkədəki brauzerdən qoşulma.
 keywords: canlı, canlı teamwork, studio canlı, birlikdə, birgə iş, sessiya, canlı paylaş, qoşul, qrup, komponent, itələ çək, kursor, göstərici, bir-birini görmək, adlar, rəng, seçim, geri qaytarma, təşkilatçı
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Nəyi öyrənəcəksiniz

@@ -2,7 +2,7 @@
 title: 從CivilCraft匯入場地
 summary: 開啟CivilCraft由地址製作的場地檔，並只加入你勾選的周邊建築與地籍，作為體塊與場地線。
 keywords: 場地, civilcraft, 地址, 地籍, 鄰近建築, 體塊, 周邊環境, ccsite, 開放資料, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft可以查詢地址，並儲存開放資料來源所知的周邊資訊：鄰近建築、地籍，以及洪水、分區與土壤的輪廓。ModelCraft會將該檔案當作建議。在你下令之前，不會加入任何東西。

@@ -2,7 +2,7 @@
 title: Gå gjennom modellen i et VR-hodesett
 summary: Gå rundt i modellen i full størrelse i et VR-hodesett: hopp rundt, snu deg, mål, kutt den opp, plasser saker med et bilde, se den som en bordmodell, og møt de andre i en live-økt.
 keywords: vr, virtuell virkelighet, hodesett, webxr, xr, oppslukende, quest, oculus, vive, index, pico, gå gjennom, gjennomgang, teleportering, designgjennomgang, mål, snitt, kutt, sak, saker, bcf, bordmodell, skalamodell, tilstedeværelse, avatarer, live, sammen
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Gjennomgang i VR}} setter deg inne i modellen med et VR-hodesett, i full størrelse. Du står der visningens kamera er, på gulvet under det, og vender samme vei. Ingenting lastes opp: hodesettet viser det nettleseren tegner på denne datamaskinen (eller i hodesettets egen nettleser).

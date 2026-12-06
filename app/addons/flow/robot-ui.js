@@ -37,6 +37,7 @@ export function layoutTargets(layout) {
 /** A first program that picks at the first target and places at the second. */
 export function sampleProgram(robot, targets) {
   const a = targets[0], b = targets[1] || targets[0];
+  // i18n-ignore: robot program text written to a file (CCROBOT 1), not words
   if (!a) return 'CCROBOT 1\nrobot ' + robot.id + '\nhome\nwait 1\nhome\n';
   return formatProgram({ robot: robot.id, points: {}, ops: [{ op: 'speed', v: 100 }, { op: 'home' }, { op: 'pick', to: a.name }, { op: 'place', to: b.name }, { op: 'home' }] });
 }
@@ -192,11 +193,13 @@ export function mountRobotUi({ api, t, getLayout, docApi, download, useCycle }) 
         el('button', { type: 'button', text: t('robot.sample'), onclick: () => { text = sampleProgram(cell, layoutTargets(getLayout())); run = null; parse = null; save(); render(); } }),
         el('button', { type: 'button', text: t('robot.exportProgram'), onclick: () => download('robot-program.ccrobot.txt', text, 'text/plain') }))));
     if (parse && !parse.ok) {
+      // i18n-ignore: CSS class names
       p.append(el('p', { class: 'msg bad', role: 'status', text: t('robot.syntax') }));
       p.append(el('ul', {}, parse.errors.slice(0, 10).map((e) => el('li', { text: t((e.code === 'io-syntax' ? 'robotx.issue.' : 'robot.issue.') + e.code, { line: e.line, word: e.word || '' }) }))));
     }
     if (run) {
       const res = el('fieldset', {}, el('legend', { text: t('robot.result') }),
+        // i18n-ignore: CSS class names
         el('p', { class: run.ok ? 'msg' : 'msg bad', role: 'status', text: run.ok ? t('robot.cycle', { s: r3(run.cycle) }) : t('robot.stopped', { s: r3(run.cycle) }) }),
         run.issues.length ? el('ul', {}, run.issues.map((i) => el('li', { text: issueText(i) }))) : null,
         el('table', {}, run.steps.map((s) => el('tr', {}, el('td', { text: String(s.line) }), el('td', { text: t((s.op === 'out' || s.op === 'waitin' ? 'robotx.op.' : 'robot.op.') + s.op) }), el('td', { text: s.target }), el('td', { text: r3(s.t) + ' s' }), el('td', { text: r3(s.tcum) + ' s' })))));

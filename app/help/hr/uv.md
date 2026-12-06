@@ -2,7 +2,7 @@
 title: Raspored UV-ova mreže
 summary: Označite šavove, razmotajte, projicirajte i složite teksturne koordinate mreže u radnom prostoru UV i provjerite ih šahovnicom i bojama razvlačenja.
 keywords: uv, uv-ovi, razmotavanje, šav, šavovi, tekstura, teksturne koordinate, atlas, slaganje, pakiranje, otok, otoci, šahovnica, razvlačenje, distorzija, projekcija kutije, projekcija valjka, projekcija kugle, konformno, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstura je ravna slika; mreža nije ravna. Njezini **UV-ovi** određuju gdje se svaki kut svake plohe nalazi na slici. Radni prostor UV ih izrađuje: mrežu rasijecate po **šavovima**, dijelove položite ravno (**razmotajte**) i uklopite ih u kvadrat (**složite**).

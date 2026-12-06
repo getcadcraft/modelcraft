@@ -2,7 +2,7 @@
 title: Pobieranie terenu z CivilCraft
 summary: Otwórz plik adres-teren utworzony przez CivilCraft i dodaj budynki oraz działkę wokół niego jako bryły i linię terenu — tylko te, które zaznaczysz.
 keywords: teren, civilcraft, adres, działka, sąsiednie budynki, bryły, kontekst, ccsite, dane otwarte, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft potrafi wyszukać adres i zapisać to, co źródła danych otwartych wiedzą o jego okolicy: sąsiednie budynki, działkę oraz zarysy terenów zalewowych, stref planistycznych i gleb. ModelCraft traktuje ten plik jako propozycje. Nic nie zostaje dodane, dopóki tego nie zatwierdzisz.

@@ -2,7 +2,7 @@
 title: Sekot ceļam: virsmas pārvietošana pa ceļu
 summary: Veidojiet caurules, kabeļus, margas, profilus un gredzenus, pārvietojot virsmu pa malām, lokiem vai līkni.
 keywords: sekot ceļam, pārvietot, ceļš, caurule, kabelis, caurule, margas, profils, profils, notece, gredzens, tors, virpot, izstiept pa
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Sekot ceļam}} pārvieto virsmu pa ceļu un veido cietu ķermeni, caur kuru tā iet. Virsma saglabā savu formu un paliek taisna pret ceļu, un katrā ceļa stūrī gabali saskaras ar tīru slīpgriezumu.

@@ -2,7 +2,7 @@
 title: Enregistrer, ouvrir et exporter en USD
 summary: Enregistrez le modèle entier en USD (.usda, .usdc ou .usdz) sans rien perdre, rouvrez-le, et importez des scènes USD provenant d'autres programmes 3D.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, enregistrer en, exporter, importer, assemblage de scène, archviz, openpbr, materialx, paquet
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD est un format de scène partagé par de nombreux programmes 3D, de rendu et d'archviz. ModelCraft l'écrit et le lit. `.modelcraft` reste le format qu'écrit {{ui:Enregistrer}} ; USD est un choix proposé dans {{ui:Enregistrer en}}.

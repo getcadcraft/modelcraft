@@ -2,7 +2,7 @@
 title: Čuvanje, otvaranje i izvoz USD-a
 summary: Sačuvaj ceo model kao USD (.usda, .usdc ili .usdz) bez gubitaka, otvori ga ponovo i uvezi USD scene iz drugih 3D programa.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, sačuvaj kao, izvoz, uvoz, sastavljanje scene, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD je format scene koji mnogi 3D, programi za renderovanje i archviz dele. ModelCraft ga piše i čita. `.modelcraft` ostaje format koji piše {{ui:Sačuvaj}}; USD je izbor u {{ui:Sačuvaj kao}}.

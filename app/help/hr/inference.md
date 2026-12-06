@@ -2,7 +2,7 @@
 title: Usmjeravanje i hvatanje
 summary: Što znače obojene oznake, koje hvatanje pobjeđuje i kako zaključati smjer strelicama ili tipkom Shift.
 keywords: usmjeravanje, hvatanje, krajnja točka, polovište, središte plohe, središte, na bridu, na plohi, os, crvena os, zelena os, plava os, paralelno, okomito, zaključavanje, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Dok radi alat za crtanje ili uređivanje, ModelCraft gleda što je pod pokazivačem i hvata se za najkorisniju stvar u blizini. Oznaka pokazuje što je pronašao, a natpis u donjem lijevom kutu to imenuje.

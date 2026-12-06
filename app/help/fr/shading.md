@@ -2,7 +2,7 @@
 title: Créer des matériaux avec des nœuds
 summary: Construisez un matériau à partir de textures, d'images et de calculs dans l'espace de travail Ombrage, voyez-le dans la vue au fil de vos modifications, et peignez des faces avec.
 keywords: ombrage, précalcul, précalcul de texture, occlusion ambiante, ao, courbure, précalcul des normales, haute densité, basse densité, carte de lumière, décalque, décalques, autocollant, logo, étiquette, peinture de texture, peindre la texture, pinceau, matériau, matériaux, materialx, mtlx, openpbr, surface standard, bibliothèque de matériaux, librarycraft, jeu de textures, pbr, importer des textures, zip, cc0, glisser, nœud, nœuds, éditeur de nœuds, shader, texture, procédural, bruit, damier, voronoi, cellules, ondes, briques, carreaux, bois, marbre, dégradé, saleté, usure des arêtes, rampe de couleurs, mélange, relief, carte de normales, rugosité, métallicité, opacité, découpe, émission, lueur, déplacement, projection en boîte, triplanaire, uv, image, texture d'image, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Un matériau créé dans l'espace de travail **Ombrage** appartient au fichier. C'est un petit graphe : des **nœuds** qui produisent des textures, des images et des nombres, reliés à la **sortie de matériau**, dont les entrées définissent l'apparence de la surface (couleur de base, rugosité, métallicité, normale, opacité, émission et le reste du modèle OpenPBR). Vous peignez les faces avec lui comme avec n'importe quel matériau de la bibliothèque, et chaque modification apparaît aussitôt dans la vue.

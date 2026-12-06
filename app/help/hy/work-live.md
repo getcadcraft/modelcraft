@@ -2,7 +2,7 @@
 title: Մոդելավորել միասին Live TeamWork-ով
 summary: Ինչ է փոխվում ModelCraft-ում CadCraft Studio-ի Live TeamWork նիստի ընթացքում՝ բոլորի խմբերն ու բաղադրիչները մեկ մոդելում, ով կարող է միաժամանակ վերափոխել ինչ, ձեր սեփական հետարկումը և միանալը նույն ցանցի բրաուզերից։
 keywords: live, live teamwork, studio live, միասին, together, համագործակցել, collaborate, նիստ, session, կիսվել live, share live, միանալ, join, խումբ, group, բաղադրիչ, component, մղել/քաշել, push pull, կուրսոր, cursor, pointer, իրար տեսնել, see each other, անուններ, names, գույն, color, ընտրություն, selection, հետարկում, undo, հոսթ, host
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Ինչ կսովորեք

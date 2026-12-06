@@ -2,7 +2,7 @@
 title: Medžiagų kūrimas su mazgais
 summary: Sukurkite medžiagą iš tekstūrų, paveikslėlių ir matematikos Šešėliavimo darbo srityje, matykite ją vaizde kaip dirbate ir dažykite paviršius.
 keywords: šešėliavimas, kepimas, tekstūros kepimas, aplinkinis užtemimas, ao, kreivumas, normalių kepimas, aukštas tinklas, žemas tinklas, šviesos žemėlapis, lipdukas, decal, logotipas, etiketė, tekstūros dažymas, dažyti tekstūrą, teptukas, medžiaga, medžiagos, materialx, mtlx, openpbr, standartinis paviršius, medžiagų biblioteka, librarycraft, tekstūrų rinkinys, pbr, tekstūrų importas, zip, cc0, vilkimas, mazgas, mazgai, mazgų redaktorius, šeideris, tekstūra, procedūrinis, triukšmas, šachmatinis, voronoi, ląstelės, bangos, plytos, plytelės, medis, marmuras, gradientas, purvas, briaunų nusidėvėjimas, spalvų rampa, mišinys, reljefas, normalė, šiurkštumas, metališkumas, nepermatomumas, iškirpimas, emisija, švytėjimas, poslinkis, dėžės atvaizdavimas, triplanarinis, uv, paveikslėlis, paveikslėlio tekstūra, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Medžiaga, sukurta **Šešėliavimo** darbo srityje, priklauso failui. Tai nedidelis grafas: **mazgai**, kurie kuria tekstūras, paveikslėlius ir skaičius, sujungti į **Medžiagos išvestį**, kurios įvestys nusako paviršiaus išvaizdą – bazinę spalvą, šiurkštumą, metališkumą, normalę, nepermatomumą, emisiją ir kitas OpenPBR modelio savybes. Paviršius dažote su ja, kaip ir su bet kuria bibliotekos medžiaga, o kiekvienas pakeitimas iš karto matomas vaizde.

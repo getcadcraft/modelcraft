@@ -2,7 +2,7 @@
 title: Pregled modela z VR očali
 summary: Hodite po modelu v naravni velikosti z VR očali: skačite, se obračajte, merite, ga prerežite, postavljajte zadeve s sliko, si oglejte model kot namizni model in srečajte druge v živi seji.
 keywords: vr, virtualna resničnost, očala, webxr, xr, poglobljeno, quest, oculus, vive, index, pico, sprehod skozi, pregled, teleport, pregled zasnove, pregled, meri, prerez, prereži, zadeva, zadeve, bcf, namizni model, prisotnost, avatarji, živo, skupaj
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Pregled v VR}} vas postavi v model z VR očali, v naravni velikosti. Stojite tam, kjer je kamera pogleda, na tleh pod njo, obrnjeni v isto smer. Nič se ne pošlje nikamor: očala prikazujejo, kar brskalnik nariše na tem računalniku (ali v brskalniku samih očal).

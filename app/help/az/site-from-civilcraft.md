@@ -2,7 +2,7 @@
 title: CivilCraft-dan sahə götürün
 summary: CivilCraft-ın yaratdığı ünvan-sahə faylını açın və ətrafdakı binaları və parseli kütlələr və sahə xətti kimi əlavə edin, yalnız işarələdiklərinizi.
 keywords: sahə, civilcraft, ünvan, parsel, qonşu binalar, kütlələr, kontekst, ccsite, açıq məlumat, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft ünvanı axtara və açıq məlumat mənbələrinin bildiyini ətrafında saxlaya bilər: qonşu binalar, parsel, həmçinin sel, zonalama və torpaq konturları. ModelCraft həmin faylı təklif kimi qəbul edir. Siz demədən heç nə əlavə olunmur.

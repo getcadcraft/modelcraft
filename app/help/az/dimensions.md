@@ -2,7 +2,7 @@
 title: Ölçü qoyun və çəkdiyiniz şeyin ölçüsünü dəyişin
 summary: Künclər arasında, qövslər və çevrələr üzrə və ya iki kənar arasında ölçülər qoyun; modelin ölçüsünü dəyişmək üçün yeni uzunluq yazın. Kənarın uzunluğunu və ya qrupun enini, dərinliyini və hündürlüyünü Obyekt məlumatında yenidən yazın.
 keywords: ölçü, ölçülər, ölçüləndirmə, ölçüsünü dəyiş, ölçünü dəyiş, ölçü redaktə, uzunluq, en, dərinlik, hündürlük, uzanma, sürücü ölçü, qeyd, ölçmək, sonradan, radius, diametr, bucaq, bucaqlı, qövs, çevrə, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 ModelCraft-da ölçülər çəkildikdən sonra sabit deyil. Ölçü modeldə uzunluq göstərir, ona yeni uzunluq yazmaq modeli ona uyğunlaşdırır. Kənarın uzunluğunu və ya qrupun enini, dərinliyini və hündürlüyünü {{ui:Obyekt məlumatı}}nda da yenidən yaza bilərsiniz.

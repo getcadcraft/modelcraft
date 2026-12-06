@@ -2,7 +2,7 @@
 title: Štýl Začiatočník
 summary: Pár veľkých tlačidiel na začiatok 3D modelovania: pokladanie tvarov, vytváranie dier, presúvanie a zarovnávanie, zoskupenie, aby diery vyrezávali, a kontrola výsledku pre 3D tlač.
 keywords: začiatočník, začiatočníci, jednoduché, ľahké, prvý model, deti, škola, tvary, kváder, valec, guľa, kužeľ, strecha, diera, diery, vyrezať, odčítať, zarovnať, zoskupiť, spustiť na zem, štýl ponúk, pás kariet
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Ste v 3D nováčik? Štýl ponúk **Začiatočník** dáva na prvú kartu pár veľkých tlačidiel, aby ste mohli stavať z tvarov a dier skôr, než sa naučíte kresliť plochy a vytláčať ich nahor. Vyberiete ho v {{ui:Nastavenia}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Ponuky, klávesy a myš}} › {{ui:Začiatočník}}. Všetky ostatné štýly zostávajú také, aké boli; kedykoľvek sa môžete vrátiť.

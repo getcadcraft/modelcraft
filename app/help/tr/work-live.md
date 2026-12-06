@@ -2,7 +2,7 @@
 title: Canlı TeamWork ile birlikte modelleme
 summary: CadCraft Studio'daki bir Canlı TeamWork oturumundayken ModelCraft'ta neyin değiştiği: herkesin grupları ve bileşenleri tek bir modelde, aynı anda kimin neyi yeniden biçimlendirebileceği, kendi geri almanız ve aynı ağdaki bir tarayıcıdan katılma.
 keywords: canlı, canlı teamwork, studio canlı, birlikte, işbirliği, oturum, canlı paylaş, katıl, grup, bileşen, it çek, imleç, işaretçi, birbirini görme, adlar, renk, seçim, geri al, ev sahibi
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Bu konuda neler öğreneceksiniz

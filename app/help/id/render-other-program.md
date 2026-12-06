@@ -2,7 +2,7 @@
 title: Gambar gambar dengan program lain
 summary: Path tracer kami sendiri menggambar gambar Render; program lain hanya dapat menggambar melalui add-on mesin render di CadCraft Studio. Apa yang dibawa serta, dan mengapa beberapa program tidak pernah ditawarkan.
 keywords: render, engine, program luar, mesin add-on, studio, latar belakang, antrean, usd, gltf, digambar oleh, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Gambar di {{ui:Render gambar…}} digambar oleh **mesin kami sendiri**: Cepat dan Path tracer, di browser dan di CadCraft Studio. Program lain hanya dapat menggambar ketika sebuah **add-on mesin render** membawanya: lihat [Tambahkan mesin render dengan add-on](topic:render-engine-addons). Untuk membawa adegan ke program lain dan tetap bekerja di sana, gunakan [Buka adegan di program lain](topic:render-open-in) atau [Kirim adegan ke mesin game](topic:render-unreal).

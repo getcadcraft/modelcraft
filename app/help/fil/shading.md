@@ -2,7 +2,7 @@
 title: Gumawa ng materyal gamit ang node
 summary: Bumuo ng materyal mula sa texture, larawan at matematika sa workspace ng Shading, tingnan ito sa view habang ginagawa mo, at ipinta ang mga face gamit ito.
 keywords: shading, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Ang materyal na ginawa sa workspace na **Shading** ay kabilang sa file. Isa itong maliit na graph: mga **node** na gumagawa ng texture, larawan at numero, na nakakabit sa **Material output**, na ang mga input ay ang itsura ng surface: base color, roughness, metalness, normal, opacity, emission at ang iba pa sa modelong OpenPBR. Ipinipinta mo ang mga face gamit ito gaya ng anumang materyal mula sa library, at lumalabas agad sa view ang bawat pagbabago.

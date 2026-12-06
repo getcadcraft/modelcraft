@@ -2,7 +2,7 @@
 title: Ona modeli eneoni kwa simu ya Android (AR)
 summary: Inua simu ya Android yenye Chrome na uone modeli kwa ukubwa halisi juu ya kamera, ikipangwa kwenye jengo kwa nukta mbili unazosimama, pamoja na lenzi ya X-ray na ukaguzi wa haraka kwenye ziara inayofuata. Kwa kutazama, si kwa kupima.
 keywords: ar, uhalisia ulioongezwa, simu, android, chrome, webxr, eneoni, eneo, kamera, ukubwa halisi, x-ray, pangilia, panga mstari, kagua tena, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Mwonekano eneoni (AR, simu)}} kwenye menyu ya {{ui:Mionekano}} inaonyesha modeli kwa ukubwa wake halisi juu ya kamera ya simu. Inafanya kazi kwenye **simu ya Android yenye Chrome**, kwenye ukurasa salama (https), pale simu inapounga mkono AR. Kwenye iPhone au iPad, kompyuta, au programu ya Android inayoonyesha ukurasa wa wavuti tu, kipengee kinasema kwa nini hakiwezi kuanza; tumia mwonekano wa 3D hapo, au fungua ukurasa huu kwenye Chrome ya simu.

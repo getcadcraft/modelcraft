@@ -2,7 +2,7 @@
 title: Podążaj za mną: przeciągnij ścianę wzdłuż ścieżki
 summary: Twórz rury, kable, poręcze, profile i pierścienie, przeciągając ścianę wzdłuż krawędzi, łuków lub krzywej.
 keywords: podążaj za mną, przeciągnij, ścieżka, rura, kabel, rurka, poręcz, listwa, profilowanie, rynna, pierścień, torus, toczenie, wyciągnij wzdłuż
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Podążaj za mną}} przesuwa ścianę wzdłuż ścieżki i buduje bryłę, przez którą przechodzi. Ściana zachowuje kształt i pozostaje prostopadła do ścieżki, a na każdym zakręcie ścieżki elementy łączą się na czystym ścięciu na ukos.

@@ -3,7 +3,7 @@ title: Model on a site plan from a DWG or DXF
 summary: Bring a CAD site or floor plan in as lines on the ground, answer the units question, and trace it into faces and masses.
 section: tasks
 order: 100
-keywords: site plan, dwg, dxf, cad, import, sketch, sketch photo, hand sketch, napkin sketch, photo, paper, pen colours, dynamic blocks, visibility states, text, hatch, spline, ellipse, 3d face, trace, floor plan, lot, property line, units, underlay, context
+keywords: site plan, dwg, dxf, cad, import, sketch, sketch photo, hand sketch, napkin sketch, photo, paper, pen colours, dynamic blocks, visibility states, text, hatch, spline, ellipse, 3d face, trace, floor plan, lot, property line, units, underlay, context, pen colors
 ---
 
 ModelCraft can bring in the lines of a 2D CAD drawing, a site plan or a floor plan, and lay them on the ground so you can model on top of them.
@@ -33,6 +33,12 @@ ModelCraft can bring in the lines of a 2D CAD drawing, a site plan or a floor pl
 - Layers are not kept: all lines come in alike.
 
 If the drawing is far from its origin (state plane coordinates, for instance), it still imports, but it may land far from ModelCraft's origin. Drawings reaching more than 10,000 km from their origin are refused: move the drawing nearer to 0,0 in the CAD program first.
+
+## How finely curved faces of 3D solids are drawn
+
+When the DWG or DXF holds 3D solids from another program, the import asks {{ui:Curved faces of the 3D solids}} before it reads them: **Coarse** (15° between pieces, fewer triangles), **Normal** (7.5°, as before), **Fine** (3.75°, rounder, heavier) or **Custom** with three limits: the angle between neighboring pieces in degrees, the distance from the true face and the longest edge, both in the file's units (0 means no limit). The dialog says about how many triangles the choice comes to, and the status bar says how many came in. Flat faces never change, and faces always meet without gaps.
+
+If a very fine choice would pass 2 million triangles for one solid, the import says "Limit reached", names the setting it used instead and leaves no face out. The choice is kept in ModelCraft's settings (Settings › ModelCraft), not written into the file. A finer choice makes a heavier model. It is not offered for STEP or other 3D formats, and not per solid.
 
 ## Trace it into faces
 
@@ -65,6 +71,6 @@ To turn contour lines into ground you can sculpt, see [Terrain](topic:terrain).
 
 ## From a photo of a hand sketch
 
-**File › Import a sketch photo…** takes a photo of a sketch on paper (JPEG, PNG or TIFF, straight from a phone is fine) and makes the same kind of edges on the ground. Say which paper it is (or let it find the sheet, taken as A4) and the sketch's scale, 1 : 100 for example. The paper's edge is found and the photo straightened, the ink is traced into lines and arcs, and each pen colour (black, red, blue, green) becomes a group of its own with a tag (**Sketch black**, **Sketch red**, …), all inside one group named after the photo. It is one undo step, and everything happens on this computer: nothing is sent anywhere.
+**File › Import a sketch photo…** takes a photo of a sketch on paper (JPEG, PNG or TIFF, straight from a phone is fine) and makes the same kind of edges on the ground. Say which paper it is (or let it find the sheet, taken as A4) and the sketch's scale, 1 : 100 for example. The paper's edge is found and the photo straightened, the ink is traced into lines and arcs, and each pen color (black, red, blue, green) becomes a group of its own with a tag (**Sketch black**, **Sketch red**, …), all inside one group named after the photo. It is one undo step, and everything happens on this computer: nothing is sent anywhere.
 
 When no paper edge can be found the whole photo is taken as the sheet and the status line says so: measure something you know and scale the group if it is off. Trace the lines into faces as above.

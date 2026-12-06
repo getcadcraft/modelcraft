@@ -2,7 +2,7 @@
 title: Ausrichtung und Fang
 summary: Was die farbigen Markierungen bedeuten, welcher Fang gewinnt und wie Sie eine Richtung mit den Pfeiltasten oder Shift sperren.
 keywords: Ausrichtung, Fang, Fangen, Endpunkt, Mittelpunkt, Flächenmitte, Zentrum, auf Kante, auf Fläche, Achse, rote Achse, grüne Achse, blaue Achse, parallel, senkrecht, sperren, Shift, Objektfang
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Während ein Zeichen- oder Bearbeitungswerkzeug arbeitet, schaut ModelCraft, was unter dem Zeiger liegt, und fängt am nützlichsten Punkt in der Nähe ein. Eine Markierung zeigt, was gefunden wurde, und der Hinweis unten links benennt es.

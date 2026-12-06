@@ -2,7 +2,7 @@
 title: Preuzimanje lokacije iz CivilCraft
 summary: Otvori datoteku adresa-lokacija koju pravi CivilCraft i dodaj zgrade i parcelu oko nje kao mase i liniju lokacije, samo one koje označiš.
 keywords: lokacija, civilcraft, adresa, parcela, susedne zgrade, mase, kontekst, ccsite, otvoreni podaci, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft može da potraži adresu i sačuva ono što izvori otvorenih podataka znaju oko nje: susedne zgrade, parcelu i konture poplava, zoniranja i tla. ModelCraft tu datoteku prihvata kao predloge. Ništa se ne dodaje dok ne kažeš.

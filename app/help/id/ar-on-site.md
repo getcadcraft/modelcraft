@@ -2,7 +2,7 @@
 title: Lihat model di lokasi dengan ponsel Android (AR)
 summary: Angkat ponsel Android dengan Chrome dan lihat model pada ukuran penuh di atas kamera, sejajarkan di bangunan dengan dua titik tempat Anda berdiri, dengan lensa sinar-X dan pemeriksaan ulang cepat pada kunjungan berikutnya. Untuk melihat, bukan untuk menentukan posisi.
 keywords: ar, augmented reality, realitas tertambah, ponsel, android, chrome, webxr, di lokasi, lokasi, kamera, ukuran penuh, sinar-X, sejajarkan, garis lurus, periksa ulang, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Lihat di lokasi (AR, ponsel)}} di menu {{ui:Tampilan}} menampilkan model pada ukuran sebenarnya di atas kamera ponsel. Fitur ini berfungsi pada **ponsel Android dengan Chrome**, di halaman aman (https), jika ponsel mendukung AR. Pada iPhone atau iPad, komputer, atau aplikasi Android yang hanya menampilkan halaman web, item tersebut memberi tahu alasannya tidak bisa dimulai; gunakan tampilan 3D di sana, atau buka halaman ini di Chrome pada ponsel.

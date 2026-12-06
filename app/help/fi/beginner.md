@@ -2,7 +2,7 @@
 title: Aloittelijatyyli
 summary: Muutama iso painike 3D-mallinnuksen aloittamiseen: pudota muotoja, tee reikiä, siirrä ja kohdista, ryhmittele niin että reiät leikkaavat, ja tarkista tulos 3D-tulostusta varten.
 keywords: aloittelija, aloittelijat, helppo, yksinkertainen, ensimmäinen malli, lapset, koulu, muodot, laatikko, sylinteri, pallo, kartio, katto, reikä, reiät, leikkaa, vähennä, kohdista, ryhmä, pudota maahan, valikkotyyli, valintanauha
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Onko 3D uutta? **Aloittelija**-valikkotyyli tuo ensimmäiselle välilehdelle muutaman ison painikkeen, jotta voit rakentaa muodoista ja rei'istä ennen kuin opit piirtämään pintoja ja työntämään niitä ylös. Valitse se kohdassa {{ui:Asetukset}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Valikot, näppäimet ja hiiri}} › {{ui:Aloittelija}}. Kaikki muut tyylit pysyvät ennallaan; voit vaihtaa takaisin milloin tahansa.

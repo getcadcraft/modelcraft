@@ -26,14 +26,14 @@ export function photoTools({ app, C }) {
 
   const make = {
     name: 'material_make', group: 'edit', title: 'Make a material from a photo',
-    description: 'Make a tiling material from one photo of a surface: the lighting is flattened, the edges are made to join, and a colour map, a roughness map and a normal map are worked out from the picture by image processing (no model). Give a file in an allowed folder (Studio) or a picture already in the file (pictures_list). Returns the material\'s paint id (use it with the paint tool), the seam before and after (1 is invisible) and notes. Roughness is an estimate: set it for the surface. The material and its pictures are not in Undo; material_delete removes them.',
+    description: 'Make a tiling material from one photo of a surface: the lighting is flattened, the edges are made to join, and a color map, a roughness map and a normal map are worked out from the picture by image processing (no model). Give a file in an allowed folder (Studio) or a picture already in the file (pictures_list). Returns the material\'s paint id (use it with the paint tool), the seam before and after (1 is invisible) and notes. Roughness is an estimate: set it for the surface. The material and its pictures are not in Undo; material_delete removes them.',
     inputSchema: obj({
       path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: a PNG, JPEG or WebP file inside the folders the person allowed (Settings › Assistants › Folders it may use), up to 32 MB.' },
       picture: { type: 'string', minLength: 1, maxLength: 64, description: 'The id of a picture already in the file, from pictures_list (browser or Studio).' },
       name: { type: 'string', minLength: 1, maxLength: 80, description: 'The material\'s name. Default: "Photo material".' },
-      tile: { type: 'number', minimum: 0.01, maximum: 100, default: 1, description: 'How many metres across the photo (the part used) shows in real life. This sets the size of one repeat. Default 1.' },
+      tile: { type: 'number', minimum: 0.01, maximum: 100, default: 1, description: 'How many meters across the photo (the part used) shows in real life. This sets the size of one repeat. Default 1.' },
       crop: { type: 'array', items: FRACTION, minItems: 4, maxItems: 4, description: 'The part of the photo to use as [x, y, width, height] fractions of the picture, from the top left (e.g. [0.2, 0.2, 0.5, 0.5]). Default: the largest square in the middle.' },
-      flatten: { type: 'boolean', default: true, description: 'Take the lighting falling off across the photo out of the colours (a side-lit photo tiles as stripes otherwise).' },
+      flatten: { type: 'boolean', default: true, description: 'Take the lighting falling off across the photo out of the colors (a side-lit photo tiles as stripes otherwise).' },
       seamless: { type: 'boolean', default: true, description: 'Make the tile join itself at the edges. A busy pattern can show a soft ghost along the old middle.' },
       roughness: { type: 'number', minimum: 0, maximum: 1, default: 0.65, description: 'The surface\'s base roughness: 0.15 polished, 0.4 satin, 0.65 default, 0.9 chalk. The photo adds detail around it.' },
       bump: { type: 'number', minimum: 0, maximum: 4, default: 1, description: 'How strongly the relief reads in the normal map: 0 none, 1 default, 4 deep.' },
@@ -74,7 +74,7 @@ export function photoTools({ app, C }) {
 
   const del = {
     name: 'material_delete', group: 'edit', title: 'Remove a material from the file',
-    description: 'Remove one of the file\'s own materials (an id such as the one material_make returned, with or without "mat:"). Faces that wore it show the default colour. The library\'s materials cannot be removed. Returns whether it went.',
+    description: 'Remove one of the file\'s own materials (an id such as the one material_make returned, with or without "mat:"). Faces that wore it show the default color. The library\'s materials cannot be removed. Returns whether it went.',
     inputSchema: obj({ id: { type: 'string', minLength: 1, maxLength: 20, description: 'The material\'s id, e.g. "m3k9x0aq" or "mat:m3k9x0aq".' } }, ['id']),
     preview: (a) => { const id = String(a.id).replace(/^mat:/, ''); return { exists: P().has(id), id }; },
     run: async (a) => {

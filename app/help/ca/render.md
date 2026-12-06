@@ -2,7 +2,7 @@
 title: Renderitza una imatge del model
 summary: Feu una imatge que sembli la llum del dia: cel, sol segons el lloc i la data del model, ombres suaus, aspectes de vidre i metall, i després deseu-la com a PNG.
 keywords: renderitza, preajust, preajustos, preajust d'escena, interior, exterior, vista de secció, nit, un clic, renderitzat, traçat de camins, traçat de raigs, il·luminació global, reflexions, refracció, alta qualitat, foto, fotorealista, realista, imatge, png, fixa, cel, sol, llum del dia, ombres, ombres suaus, oclusió ambiental, vidre, metall, brillant, materials, exposició, brillantor, ennuvolat, crepuscle, estudi, presentació, boira, bruma, vapor, fum, núvol, volum, raigs de llum, càustiques, mostreig adaptatiu, soroll
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderitza una imatge…}} fa una imatge de la vista que sembla la llum del dia i no un dibuix: un cel, el sol a la posició que li donen el lloc i la data del model, ombres suaus, llum de tot el cel que enfosqueix els racons i els buits, i colors que poden semblar vidre, metall o pintura brillant. El model no es modifica.

@@ -2,7 +2,7 @@
 title: Rozdelenie veľkého modelu na tlač
 summary: Rozrežte model, ktorý je príliš veľký pre vašu tlačiareň, na kusy, ktoré sa zmestia na podložku, s čapmi, perami, rybinovými spojmi, dierami pre kolíky alebo magnety a číslom spoja na oboch plochách; každý kus a list zostavy si stiahnete v jednom zip súbore.
 keywords: 3D tlač, rozdelenie, šikmý rez, šikmý, rozrezanie, rez, príliš veľký, veľkosť podložky, objem tlače, kusy, súčiastky, spojovacie prvky, čapy, perá, rybinový spoj, kolíky, magnet, vôľa, tolerancia, čísla kusov, zostava, rozložený pohľad, zip, stl, 3mf, licencia, license, USB kľúč, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Keď je model väčší než podložka vašej tlačiarne, **Rozdeliť na tlač** ho rozreže na kusy, ktoré sa zmestia, pridá spojovacie prvky, aby sa kusy po zložení zarovnali, a vyryje rovnaké číslo na obe plochy každého spoja. Otvorte {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; na riadku **Nástroje na tlač** v dialógu je {{ui:Split for printing}}. Otvorí sa ako karta nad zobrazením modelu.

@@ -2,7 +2,7 @@
 title: Sawir wajiyo xariiqyo, afar-geesle, goobo iyo qaanso
 summary: Samee wajiyo sinaan ah dhulka ama wajiyo kale, kala jarr xariiqyo, oo sawir goobo iyo poligon oo leh tirada dhinacyada aad rabto.
 keywords: sawir, xariiq, afar-geesle, goobo, poligon, ka fogaan, fareem, xuduud, qaanso, qalin, qalin siman, kable, jid, dhicin, radius, wajiga, qorshe dabaq, aasaaska, kala jarr, dhinacyo, qaybo, muuqaal, qalin-qoraal
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Waxa ku jira ModelCraft oo dhan wuxuu bilaabmaa **wajig** siman: dusha ay geesuhu xidhayaan. Wajiga waxaad si toos ah ugu sawiri kartaa {{ui:Afar-geesle}}, {{ui:Goobo}} ama {{ui:Poligon}}, ama mid mid geesaha waxaad ku hagi kartaa {{ui:Xarriiq}}. Wajiyadu waa waxa [Riix/jiid](topic:push-pull) u beddelo jirjirro.

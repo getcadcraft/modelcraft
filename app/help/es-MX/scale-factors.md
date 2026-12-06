@@ -2,7 +2,7 @@
 title: Escalar por factores y margen de contracción
 summary: Escale una selección por un factor para cada eje alrededor de un punto que elija, o agrande un patrón por el porcentaje que se encogerá una pieza fundida.
 keywords: escalar, no uniforme, factor, porcentaje, estirar, contracción, encoger, patrón, fundición, margen, cambiar tamaño
-from: 37e1bbff
+from: fd75b435
 ---
 
 La herramienta {{ui:Escalar}} ({{key:S}}) escala por igual, o arrastra un pinzamiento para estirar una o dos direcciones. **Escalar por factores…** (menú Herramientas, o el grupo Modificar) es la forma escrita: un número para cada uno de los tres ejes.

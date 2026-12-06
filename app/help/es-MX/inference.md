@@ -2,7 +2,7 @@
 title: Inferencia y referencias a objetos
 summary: Qué significan los marcadores de colores, qué referencia gana y cómo bloquear una dirección con las teclas de flecha o Shift.
 keywords: inferencia, referencia, referencias a objetos, punto final, punto medio, centro de cara, centro, sobre arista, sobre cara, eje, eje rojo, eje verde, eje azul, paralela, perpendicular, bloquear, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mientras una herramienta de dibujo o edición trabaja, ModelCraft mira lo que está bajo el puntero y se ajusta a lo más útil que haya cerca. Un marcador muestra lo que encontró, y la punta en la parte inferior izquierda lo nombra.

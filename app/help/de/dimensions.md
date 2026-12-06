@@ -2,7 +2,7 @@
 title: Bemaßen und Größe ändern, was Sie gezeichnet haben
 summary: Bemaßungen zwischen Ecken, an Bögen und Kreisen oder zwischen zwei Kanten platzieren; eine neue Länge eintippen, um das Modell zu ändern. Die Länge einer Kante oder Breite, Tiefe und Höhe einer Gruppe in der Objektinfo neu eintragen.
 keywords: Bemaßung, Bemaßungen, Größe ändern, Größe anpassen, Länge, Breite, Tiefe, Höhe, strecken, Bemaßung als Antrieb, annotieren, messen, nachträglich, Radius, Durchmesser, Winkel, Bogen, Kreis, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Größen in ModelCraft sind nach dem Zeichnen nicht festgelegt. Eine Bemaßung zeigt eine Länge am Modell, und wenn Sie dort eine neue Länge eintippen, passt sich das Modell an. Sie können auch die Länge einer Kante neu eintragen oder die Breite, Tiefe und Höhe einer Gruppe in {{ui:Objektinfo}}.

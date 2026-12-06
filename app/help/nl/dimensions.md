@@ -2,7 +2,7 @@
 title: Maatvoering plaatsen en wat u tekende van formaat wijzigen
 summary: Plaats maatvoeringen tussen hoeken, op bogen en cirkels, of tussen twee randen; typ een nieuwe lengte om het model van formaat te laten veranderen. Typ de lengte van een rand, of de breedte, diepte en hoogte van een groep, opnieuw in Entiteitsinformatie.
 keywords: maatvoering, formaat wijzigen, grootte wijzigen, afmeting bewerken, lengte, breedte, diepte, hoogte, uitrekken, sturende maatvoering, annoteren, meten, achteraf, straal, diameter, hoek, hoekmaat, boog, cirkel, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Afmetingen in ModelCraft liggen niet vast zodra iets getekend is. Een maatvoering toont een lengte op het model, en als u daar een nieuwe lengte in typt, past het model zich aan. U kunt ook de lengte van een rand opnieuw typen, of de breedte, diepte en hoogte van een groep, in {{ui:Entity info}}.

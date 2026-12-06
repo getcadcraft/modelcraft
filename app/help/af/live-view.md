@@ -2,7 +2,7 @@
 title: Die lewe-aansig
 summary: Die lewe-aansig is 'n venster langs die model wat dit in die werklike-tyd-voorkoms wys, met son en skaduwees, en elke verandering volg wat jy doen; loop daardeur, en stel die tyd van die dag en die maand.
 keywords: deel, panorama, 360, toer, virtuele toer, alleenstaande kyker, aflyn kyker, stuur na 'n kliënt, video, stapvideo, verstrooi, verstrooiing, gras, weiveld, woud, rotse, plante, bome, skare, verf plante, lewe-aansig, werklike tyd, werklike-tyd-weergawe, stap, deurstap, eerste persoon, aanbieding, kliënt, tweede skerm, tweede venster, monitor, tyd van die dag, son, seisoen, maand, skaduwees, omgewingsokklusie, weerkaatsings, stuiterlig, globale verligting, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Voer uit}} › {{ui:Lewe-aansig}} maak 'n paneel oor die program oop wat die model in die werklike-tyd-voorkoms wys: die lug en die son by jou model se plek en datum, die son se skaduwees, die voorkomste en materiale wat jy aan die vlakke gegee het, lampe, en lig wat van mure en vloere weerkaats word. Dit volg wat jy doen: draai die aansig en dit draai ook, verander die model en dit wys die verandering 'n oomblik later. Niks word opgelaai nie.

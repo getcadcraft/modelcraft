@@ -2,7 +2,7 @@
 title: Ouvrir la scène dans un autre programme
 summary: Enregistrez la scène sous forme de fichier USD ou glTF pour n'importe quel programme qui les lit, ou ouvrez-la depuis Studio dans un programme de cet ordinateur.
 keywords: ouvrir dans, usd, gltf, glb, exporter, programme de rendu, archviz, studio, usdview, envoyer, transfert, paquet, dossier unreal
-from: 812329d5
+from: 396d0d72
 ---
 
 Choisissez une entrée **Ouvrir dans** dans la liste Moteur de {{ui:Calculer un rendu…}} pour transporter la scène vers un autre programme. Rien ne revient dans le modèle.

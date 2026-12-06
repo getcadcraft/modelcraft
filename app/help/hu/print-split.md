@@ -2,7 +2,7 @@
 title: Nagy modell felosztása nyomtatáshoz
 summary: Vágja a nyomtatóhoz túl nagy modellt a tárgyasztalra illeszkedő darabokra, csapokkal, kulcsokkal, galambfarkakkal, csapszeg- vagy mágnesfuratokkal, az illesztés számával mindkét lapon, és töltse le az összes darabot és egy összeszerelési lapot egy zip-fájlban.
 keywords: 3d nyomtatás, felosztás, ferde, ferde vágás, szögvágás, ferdített vágás, felosztó, vágás, túl nagy, tárgyasztal mérete, építési térfogat, darabok, alkatrészek, csatlakozók, csapok, kulcsok, galambfark, csapszeg, mágnes, hézag, tűrés, darabszámok, összeszerelés, szétszedett nézet, zip, stl, 3mf, licenc, license, USB-kulcs, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Ha a modell nagyobb a nyomtató tárgyasztalánál, a **Felosztás nyomtatáshoz** a darabokat a tárgyasztalra illeszkedő részekre vágja, csatlakozókat ad hozzá, hogy a darabok összeillesztéskor egymáshoz igazodjanak, és minden illesztés mindkét lapján ugyanazt a számot gravírozza. Nyissa meg a {{ui:Exportálás}} › {{ui:3D nyomtatás ellenőrzése (STL vagy 3MF)…}} menüpontot; a párbeszédpanel **Nyomtatási eszközök** sorában található a {{ui:Felosztás nyomtatáshoz}}. Kártyaként nyílik meg a nézet fölött.

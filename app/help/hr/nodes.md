@@ -2,7 +2,7 @@
 title: Čvorovi: izrada modela povezivanjem
 summary: Povežite brojeve u točke, točke u krivulje, krivulje u plohe. Promijenite broj i sve ovisno o njemu se ponovno izgrađuje. Svaki čvor je ujedno i redak CraftScripta, a graf se sprema u datoteku.
 keywords: čvorovi, uređivač čvorova, vizualno skriptiranje, parametarski, graf, veze, priključci, slobodni oblik, freeform, nurbs, loft, izvuci, rotiraj, kružnica, krivulja, ploha, niz, raspon, slučajno, popis, skripta, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Uređivač **Čvorovi** izrađuje geometriju povezivanjem kutija. Svaka kutija (čvor) obavlja jedan mali posao: izrađuje broj, točku, kružnicu ili loft. Rezultat jednog spajate na ulaz sljedećeg, pa model slijedi promjenu broja na početku.

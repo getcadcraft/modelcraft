@@ -2,7 +2,7 @@
 title: Gambar muka dengan garis, persegi panjang, lingkaran dan busur
 summary: Buat muka datar di tanah atau di muka lain, pisahkan dengan garis, dan gambar lingkaran serta poligon dengan jumlah sisi yang Anda inginkan.
 keywords: gambar, garis, persegi panjang, lingkaran, poligon, offset, inset, bingkai, batas, busur, kurva, spline, halus, kabel, jalur, tonjolan, radius, kurva, muka, denah lantai, jejak, pisah, sisi, segmen, garis besar, pensil
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Semua di ModelCraft dimulai sebagai **muka** datar: permukaan yang tertutup oleh tepi. Anda dapat menggambar muka langsung dengan {{ui:Persegi panjang}}, {{ui:Lingkaran}} atau {{ui:Poligon}}, atau membuat garis besar satu tepi per satu dengan {{ui:Garis}}. Muka adalah yang diubah [Dorong/tarik](topic:push-pull) menjadi solid.

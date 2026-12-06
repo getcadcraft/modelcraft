@@ -2,7 +2,7 @@
 title: Dagli altri modellatori
 summary: Come le abitudini di modellazione push/pull si traducono in ModelCraft, tasto per tasto, e le differenze che colgono di sorpresa.
 keywords: passaggio, migrazione, familiare, differenze, modellatore push pull, skp, scorciatoie, abitudini, confronto, riquadro misure, outliner, informazioni sull'entità
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Se si è modellato in SketchUp, ModelCraft risulterà familiare: la stessa idea di facce e push/pull, le stesse lettere degli strumenti, una casella dei valori in cui digitare senza fare clic, l'inferenza con gli assi rosso, verde e blu, gruppi, componenti, un Outliner, Informazioni sull'entità e scene. Questa pagina elenca ciò che si traduce direttamente e, soprattutto, ciò che non si traduce.

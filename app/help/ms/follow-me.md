@@ -2,7 +2,7 @@
 title: Ikut saya: sapu muka sepanjang laluan
 summary: Buat paip, kabel, susur tangga, acuan dan gelang dengan menyapu muka sepanjang tepi, lengkok atau lengkung.
 keywords: ikut saya, sapu, laluan, paip, kabel, tiub, susur tangga, acuan, parit bumbung, gelang, torus, larik, ekstrud sepanjang
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Ikut saya}} menggerakkan muka sepanjang laluan dan membina pepejal yang dilaluinya. Muka mengekalkan bentuknya dan kekal bersudut tepat dengan laluan, dan pada setiap sudut laluan, kepingan bertemu pada mitre yang kemas.

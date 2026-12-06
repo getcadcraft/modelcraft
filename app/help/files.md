@@ -3,7 +3,7 @@ title: Open, save, import and export
 summary: The ModelCraft file, what you can bring in and send out, where files go, and what changes offline and between browsers.
 section: start
 order: 30
-keywords: open, save, import, export, file, 3dm, skp, recover, autosave, recent, desktop, open in 3d, handoff, download, modelcraft file, dae, collada, obj, gltf, glb, stl, step, stp, ifc, dwg, dxf, formats, offline, save as
+keywords: file size, big file, size map, what makes the file big, open, save, import, export, file, 3dm, skp, recover, autosave, recent, desktop, open in 3d, handoff, download, modelcraft file, dae, collada, obj, gltf, glb, stl, step, stp, ifc, dwg, dxf, formats, offline, save as
 ---
 
 ModelCraft reads and writes files on your computer. Nothing is uploaded: a file you open is read inside your browser, and a file you save is a download. See [Where your files go](common:your-files).
@@ -20,7 +20,7 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 | glTF (`.glb`, `.gltf`) | no | yes | `.glb` only | Web viewers, game engines, AR. |
 | STL (`.stl`) | no | yes | yes | 3D printing (in millimeters). |
 | PLY (`.ply`) | no | yes | yes | Meshes with colors: scans, color printing. |
-| FBX (`.fbx`) | no | yes | no | Models from animation and game programs (FBX 2011 and newer). |
+| FBX (`.fbx`) | no | yes | yes | Models from and for animation and game programs (read: FBX 2011 and newer; written: binary FBX 7.4). |
 | Alembic (`.abc`) | no | yes | no | Geometry caches, at their first sample. |
 | STEP (`.step`, `.stp`) | no | yes | no | Parts from part modelers and suppliers, as closed meshes at their true size. See [File formats](topic:formats). |
 | SolidCraft (`.sc`, `.solidcraft`) | no | yes | no | A design's saved solids, each body its own shape, closed where the body is closed, ready for the print stage. Dimensions and history stay in the file: open it in PartCraft to change them. See [File formats](topic:formats). |
@@ -85,6 +85,18 @@ ModelCraft keeps a copy of unsaved work in your browser a couple of seconds afte
 
 In the CadCraft drafting app, **View**, then **More**, then **Open in ModelCraft** hands the open drawing to ModelCraft in a new tab, as a DWG. It arrives the way an imported DWG does: lines on the ground, in a group, ready to model on. Nothing is uploaded; the file passes through your browser's own storage.
 
+### What makes the file big
+
+A large model is slow to save, and it helps to know why. **Model info**, then **Size**, draws the file as boxes: the bigger the box, the more of the saved file it takes. Pictures, components, groups, meshes, materials, scenes and the loose geometry at the top level each get a color, and a legend sits under the map. A component placed fifty times is one box, marked "placed 50 times", because the file keeps it once.
+
+- **Click a box** to pick it. For a group or a component, its placements are also selected in the model and shown in the Outliner. The Size window does not block the model while this tab is open, so you can keep working beside it.
+- **Double-click a box**, or press {{key:Enter}}, to go inside it and see its parts. The line above the map shows where you are; click an earlier step, or press {{key:Backspace}}, to go back out.
+- **Arrow keys** move between boxes. Each box has a spoken name with its size and its share of the part around it.
+- **Largest things** lists the twenty biggest things with name, kind, size and share. Click a heading to sort by size, name or kind; click a row to mark its box in the map.
+- **Where used** selects the placements of the picked group or component. **Purge unused** removes groups and components that are not placed anywhere; **Undo** brings them back.
+
+The sizes are those of the text Save writes, which is not compressed, so the total is the size of the saved file (the File section shows the same number). Very small parts, under 0.2% of the box they sit in, are gathered in one **Other** box. ModelCraft has no picture resize yet, so a large picture cannot be shrunk from here; replace it with a smaller one.
+
 ## Import
 
 Importing adds a file to the model you have open; it does not replace it.
@@ -105,7 +117,7 @@ Some things to know:
 ## Export
 
 1. Click {{ui:Export}} in the {{ui:File}} group.
-2. Choose a format: {{ui:glTF binary (.glb)}}, {{ui:Collada (.dae)}}, {{ui:OBJ (.obj)}}, {{ui:STL for printing (.stl, millimeters)}}, {{ui:PLY with colours (.ply)}}, {{ui:USD (.usda, .usdc, .usdz)…}}, {{ui:IFC for BimCraft (.ifc)}}, {{ui:DWG for CAD (.dwg, 2004)}} or {{ui:DXF for CAD (.dxf, R12)}}.
+2. Choose a format: {{ui:glTF binary (.glb)}}, {{ui:Collada (.dae)}}, {{ui:OBJ (.obj)}}, {{ui:STL for printing (.stl, millimeters)}}, {{ui:PLY with colors (.ply)}}, {{ui:USD (.usda, .usdc, .usdz)…}}, {{ui:IFC for BimCraft (.ifc)}}, {{ui:DWG for CAD (.dwg, 2004)}} or {{ui:DXF for CAD (.dxf, R12)}}.
 
 The browser downloads the file, named like the model. The whole model is exported, not just the selection. glTF, Collada and OBJ files are written in the background, so ModelCraft keeps working while a big model exports; the download starts when the file is ready. An empty model is not exported: "The model is empty: draw something first." See [Export a model for other programs](topic:export-model).
 
@@ -132,6 +144,12 @@ You are offline. You can keep modeling and saving. Unless the app bar shows {{ui
 :::desktop
 You are using ModelCraft in CadCraft Studio, the desktop app with all eight apps. Files open and save where you choose.
 :::
+
+## Restore points, Revert and Repeat
+
+- {{ui:Save a restore point...}} (Edit menu) keeps a named copy of the whole model inside the open file. {{ui:Restore points...}} lists them with the date, the time and its time zone; {{ui:Bring back}} puts one back as a single step, so {{ui:Undo}} returns to where you were. You can rename or delete a point. A file holds up to 20 points and about 6 MB of them; when a new point does not fit you are told and nothing is thrown away. Points are saved with the file (save it to keep them) and are not part of undo or of exports.
+- {{ui:Revert to the saved file}} puts the model back as it was when you last saved or opened it. It is one step too, so Undo brings your edits back. A model that was never saved has nothing to go back to. It restores the model; the view and the settings stay as they are.
+- {{ui:Repeat the last command}} (Edit menu, Ctrl+Shift+Y) runs the last toolbar or menu command again. Undo, Redo, Select all, Cancel and the restore commands are not repeated.
 
 :::web
 ModelCraft runs in the browser on Mac, Windows and Linux, and in CadCraft Studio, the desktop app with all eight apps in one install, from getcadcraft.com/download.

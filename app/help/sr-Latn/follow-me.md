@@ -2,7 +2,7 @@
 title: Prati me: provuci površinu duž putanje
 summary: Pravi cevi, kablove, rukohvate, profilisane letvice i prstenove provlačenjem površine duž ivica, lukova ili krive.
 keywords: prati me, provlačenje, putanja, cev, kabl, cevčica, rukohvat, profil, profilisanje, oluk, prsten, torus, obrtanje, izvuci duž putanje
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Prati me}} pomera površinu duž putanje i pravi čvrsto telo kroz koje prolazi. Površina zadržava svoj oblik i ostaje normalna na putanju, a na svakom uglu putanje delovi se spajaju čistim kosim spojem.

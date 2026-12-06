@@ -2,7 +2,7 @@
 title: Pradedančiojo stilius
 summary: Keli dideli mygtukai 3D modeliavimui pradėti - įdėkite formas, sukurkite skyles, perkelkite ir lygiuokite, grupuokite, kad skylės išpjautų, ir patikrinkite rezultatą 3D spausdinimui.
 keywords: pradedantysis, pradedantieji, lengva, paprasta, pirmas modelis, vaikai, mokykla, formos, dėžė, cilindras, sfera, kūgis, stogas, skylė, skylės, išpjauti, atimti, lygiuoti, grupė, nuleisti ant žemės, meniu stilius, juosta
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Naujokas 3D srityje? **Pradedantysis** meniu stilius pirmame skirtuke rodo kelis didelius mygtukus, todėl galite kurti daiktus iš formų ir skylių dar neišmokę braižyti paviršių ir jų traukti aukštyn. Pasirinkite jį {{ui:Parametrai}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Meniu, klavišai ir pelė}} › {{ui:Pradedantysis}}. Kiti stiliai lieka tokie, kokie buvo; grįžti galite bet kada.

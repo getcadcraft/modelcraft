@@ -2,7 +2,7 @@
 title: Lifandi sýn
 summary: Gluggi við hlið líkansins sem sýnir það í rauntímaútliti, með sól og skuggum, og fylgir öllum breytingum sem þú gerir; gakktu um hana og stilltu tíma dags og mánuð.
 keywords: deila, víðmynd, 360, ferð, sýndarferð, sjálfstæður skoðari, án nettengingar, senda til viðskiptavinar, myndband, gönguferðamyndband, dreifing, dreifa, gras, engi, skógur, steinar, plöntur, tré, mannfjöldi, mála plöntur, lifandi sýn, rauntími, rauntímamyndgerð, ganga, gönguferð, fyrstu persónu, kynning, viðskiptavinur, annar skjár, annar gluggi, tími dags, sól, árstíð, mánuður, skuggar, umhverfislokun, endurkast, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Flytja út}} › {{ui:Lifandi sýn}} opnar spjald yfir forritinu sem sýnir líkanið í rauntímaútliti: himininn og sólina eftir stað og dagsetningu líkansins, sólarskugga, útlit og efni sem þú gafst flötunum, lampa og ljós sem endurkastast af veggjum og gólfum. Það fylgir því sem þú gerir: snúðu sýninni og það snýst líka, breyttu líkaninu og það sýnir breytinguna eftir augnablik. Ekkert er hlaðið upp.

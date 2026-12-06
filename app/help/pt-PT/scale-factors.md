@@ -2,7 +2,7 @@
 title: Escalar por fatores e margem de retração
 summary: Escale uma seleção por um fator para cada eixo em torno de um ponto escolhido, ou aumente um modelo pela percentagem que uma peça fundida vai retrair.
 keywords: escala, não uniforme, fator, percentagem, esticar, retração, encolhimento, fundição, modelo, margem, redimensionar
-from: 37e1bbff
+from: fd75b435
 ---
 
 A ferramenta Escala ({{key:S}}) escala de forma uniforme ou arrasta uma pega para esticar uma ou duas direções. **Escalar por fatores…** (menu Ferramentas, ou grupo Modificar) é a forma escrita: um número para cada um dos três eixos.

@@ -2,7 +2,7 @@
 title: Kaydi, fur iyo soo saar USD
 summary: Kaydi moodeelka oo dhan sida USD (.usda, .usdc ama .usdz) iyadoo aan wax lumin, dib u fur, oo soo dhoofi muuqaalada USD ee barnaamijyada 3D ee kale.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, kaydi sida, soo saar, soo dhoofi, isku-dhisidda muuqaalka, archviz, openpbr, materialx, xidhmo
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD waa qaab muuqaal oo barnaamijyo badan oo 3D, sawirid iyo archviz wadaagaan. ModelCraft wuu qoraa oo wuu akhriyaa. `.modelcraft` wuxuu weli yahay qaabka {{ui:Kaydi}} qorto; USD waa doorasho ku jirta {{ui:Kaydi sida}}.

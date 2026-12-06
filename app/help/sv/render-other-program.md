@@ -2,7 +2,7 @@
 title: Rita bilden med ett annat program
 summary: Vår egen path tracer ritar renderingsbilden; ett annat program kan rita den bara via ett renderingsmotor-tillägg i CadCraft Studio. Vad som förs över, och varför vissa program aldrig erbjuds.
 keywords: rendering, motor, externt program, tillägsmotor, studio, bakgrund, kö, usd, gltf, ritas av, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Bilden i {{ui:Rendera en bild…}} ritas av **våra egna motorer**: Snabb och Path tracer, i webbläsaren och i CadCraft Studio. Ett annat program kan bara rita den när ett **renderingsmotor-tillägg** tar hit det: se [Lägg till en renderingsmotor med ett tillägg](topic:render-engine-addons). För att ta scenen till ett annat program och fortsätta arbeta där, använd [Öppna scenen i ett annat program](topic:render-open-in) eller [Skicka scenen till en spelmotor](topic:render-unreal).

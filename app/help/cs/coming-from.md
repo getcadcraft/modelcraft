@@ -2,7 +2,7 @@
 title: Přechod od jiných modelářů
 summary: Jak návyky z modelování tažením a posunem odpovídají ModelCraftu, klávesa po klávese, a rozdíly, na které lidé narazí.
 keywords: přechod, migrace, známé, rozdíly, modelář tažením, skp, zkratky, návyky, porovnání, pole měření, strom objektů, informace o prvku
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Pokud jste modelovali v SketchUpu, ModelCraft vám bude připadat povědomý: stejná představa ploch a tažení a posunu, stejná písmena nástrojů, pole pro hodnoty, do kterého píšete bez klikání, odvozování s červenou, zelenou a modrou osou, skupiny, komponenty, strom objektů, informace o prvku a scény. Tato stránka vypisuje, co se přenáší přímo a, důležitější, co ne.

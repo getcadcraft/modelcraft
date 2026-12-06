@@ -2,7 +2,7 @@
 title: Yenza izinto ezinama-nodi
 summary: Yakha impahla kusuka ku-texture, izithombe nezibalo ku-workspace ethi Ukushadisa, ubone kumbono njengoba uqhubeka, bese upenda ubuso ngayo.
 keywords: ukushadisa, bhaka, ukubhaka, ukubhaka kwe-texture, ukuvinjelwa okuzungezile, ao, ukugoba, ukubhaka okujwayelekile, phezu kwesiqukathi, ukuphezulu okuphansi, imephu yokukhanya, idekali, idekali, isitika, logo, ilebhuli, ukupenda kwe-texture, ukupenda i-texture, ibhulashi, impahla, izimpahla, materialx, mtlx, openpbr, standard surface, umtapo wezimpahla, librarycraft, isethi ye-texture, pbr, ngenisa ama-texture, zip, cc0, hudula, inodi, amanodi, umhleli wenodi, shader, texture, procedural, umsindo, ichekhi, voronoi, amaseli, amagagasi, izitini, amathayili, ukhuni, imabula, ukuguquka kombala, ukungcola, ukuguga kwemiphetho, ibhendi lombala, xuba, ukuvuvuka, imephu ejwayelekile, ukuqina, ubungcwebe, ukungaboni, ukusika, ukukhipha, ukukhanya, ukuqhathaniswa, ukuhlelwa kwebhokisi, triplanar, uv, isithombe, i-texture yesithombe, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Impahla eyenziwe ku-workspace ethi **{{ui:Ukushadisa}}** ingeyefayela. Iyigrafu encane: **amanodi** adala ama-texture, izithombe nezinombolo, axhunyiwe ku-**Okuphumayo kwempahla**, okungenayo kuyisimo sobuso — umbala oyisisekelo, ukuqina, ubungcwebe, normal, ukungaboni, ukukhipha nezinye izingxenye zemodeli ye-OpenPBR. Upenda ubuso ngayo njengalowo nalowo mpahla yomtapo, futhi lonke ushintsho buvela kumbono ngesikhathi esisodwa.

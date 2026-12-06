@@ -2,7 +2,7 @@
 title: A jelenet megnyitása másik programban
 summary: Mentse a jelenetet USD-fájlként vagy glTF-fájlként bármely olyan programhoz, amely ezeket olvassa, vagy nyissa meg a Studióból egy programban ezen a számítógépen.
 keywords: megnyitás másik programban, usd, gltf, glb, export, renderelő program, archviz, studio, usdview, küldés, átadás, csomag, unreal-mappa
-from: 812329d5
+from: 396d0d72
 ---
 
 A {{ui:Kép renderelése…}} Motor listájában válasszon egy **Megnyitás másik programban …** bejegyzést, ha a jelenetet át szeretné vinni egy másik programba. Semmi nem jön vissza a modellbe.

@@ -2,7 +2,7 @@
 title: Divideix un model gran per imprimir
 summary: Talla un model massa gran per a la impressora en peces que hi càpiguen, amb tacs, claus, cues d'oreneta, forats per a tassells o imants i el número de la unió a les dues cares, i descarrega totes les peces i una fulla de muntatge en un sol zip.
 keywords: impressió 3D, divideix, inclinat, tall inclinat, tall oblic, divisor, tall, massa gran, mida del llit, volum d'impressió, peces, part, connectors, tacs, claus, cua d'oreneta, tassell, imant, joc, tolerància, números de peça, muntatge, vista explosionada, zip, stl, 3mf, llicència, license, clau USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Quan un model és més gran que el llit de la impressora, **Divideix per imprimir** el talla en peces que hi càpiguen, afegeix connectors perquè les peces encaixin en unir-les i grava el mateix número a les dues cares de cada unió. Obriu {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; la línia **Eines d'impressió** del diàleg té {{ui:Divideix per imprimir}}. S'obre com una targeta sobre la vista.

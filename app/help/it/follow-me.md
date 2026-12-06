@@ -2,7 +2,7 @@
 title: Segui percorso: far scorrere una faccia lungo un percorso
 summary: Creare tubi, cavi, corrimano, modanature e anelli facendo scorrere una faccia lungo spigoli, archi o una curva.
 keywords: segui percorso, sweep, far scorrere, percorso, tubo, cavo, tubazione, corrimano, modanatura, grondaia, anello, toro, tornitura, estrudi lungo
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Segui percorso}} sposta una faccia lungo un percorso e costruisce il solido che attraversa. La faccia mantiene la sua forma e resta perpendicolare al percorso, e in ogni angolo del percorso i pezzi si incontrano con un taglio a 45° pulito.

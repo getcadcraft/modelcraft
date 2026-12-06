@@ -2,7 +2,7 @@
 title: Ndiq mua: zhvendos një faqe përgjatë një rruge
 summary: Krijo tuba, kabllo, dorezë, profile dhe unaza duke zhvendosur një faqe përgjatë skajeve, harqeve ose një kurbe.
 keywords: ndiq mua, zhvendos, rrugë, tub, kabllo, tub, dorezë, profil, shirit, unazë, torus, tornim, nxirr përgjatë
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Ndiq mua}} zhvendos një faqe përgjatë një rruge dhe ndërton trupin e ngurtë që kalon nëpër të. Faqja mban formën e saj dhe mbetet pingul me rrugën, dhe në çdo kënd të rrugës copat takohen në një prerje të pastër me kënd.

@@ -18,6 +18,7 @@
 import { Mesh } from '../mesh.js';
 import { evaluate, cleanMods, refsOf } from './modifiers.js';
 import { curveMesh, curveLines, cleanCurve } from './curve.js';
+import { effectiveCurve } from './inflate.js';
 import { apply, invert, mmul, ident } from '../vec.js';
 import { faceTris, curveInfo, MESH_HOOKS } from '../model.js';
 
@@ -146,11 +147,13 @@ export class ModEval {
     const b = this.curveBase(def);
     return (MESH_HOOKS.deform && MESH_HOOKS.deform(def, b)) || b;
   }
+  /** The curve a curve object is made from: an inflated one that follows its source takes the source's splines (0.13 MW.84). */
+  curveOf(def) { return effectiveCurve(this.model.defs, def.curve); }
   curveBase(def) {
     if (!def.curve) return def.mesh;
-    const key = JSON.stringify(def.curve), c = this.bases.get(def.id);
+    const cv = this.curveOf(def), key = JSON.stringify(cv), c = this.bases.get(def.id);
     if (c && c.key === key) return c.mesh;
-    const mesh = curveMesh(def.curve);
+    const mesh = curveMesh(cv);
     this.bases.set(def.id, { key, mesh, lines: null });
     return mesh;
   }
@@ -159,11 +162,11 @@ export class ModEval {
     if (!def.curve) return null;
     this.curveBase(def);
     const c = this.bases.get(def.id);
-    return c.lines || (c.lines = curveLines(def.curve));
+    return c.lines || (c.lines = curveLines(this.curveOf(def)));
   }
   keyOf(def, render = false) {
     const refs = refsOf(def.mods);
-    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(def.curve) : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.length ? ':' + this.model.version : '') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
+    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.length ? ':' + this.model.version : '') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
   }
   /** A new view budget (the machine's tier is known): what shows is worked out again. */
   setBudget(faces) { if (faces > 0 && faces !== this.faceBudget) { this.faceBudget = faces; this.onReady(); } }

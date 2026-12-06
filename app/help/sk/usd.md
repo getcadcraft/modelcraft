@@ -2,7 +2,7 @@
 title: Uloženie, otvorenie a export USD
 summary: Uložte celý model ako USD (.usda, .usdc alebo .usdz) bez straty, otvorte ho znova a importujte scény USD z iných 3D programov.
 keywords: usd, usda, usdc, usdz, openusd, univerzálny popis scény, uložiť ako, export, import, zostavenie scény, archviz, openpbr, materialx, balík
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD je formát scény, ktorý zdieľa veľa 3D, renderovacích a archviz programov. ModelCraft ho zapisuje aj číta. `.modelcraft` zostáva formátom, do ktorého zapisuje {{ui:Uložiť}}; USD je voľba v {{ui:Uložiť ako}}.

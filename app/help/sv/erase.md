@@ -2,7 +2,7 @@
 title: Radera och städa upp
 summary: Radera kanter, grupper och hjälplinjer med radergummit eller tangenten Delete, läk delade ytor och rätta ytor som vetter åt fel håll.
 keywords: radera, radergummi, delete, ta bort, läk, slå ihop ytor, städa upp, lösa linjer, vänd yta, baksida, ångra
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Radera med radergummit

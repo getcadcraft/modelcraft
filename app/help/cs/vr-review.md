@@ -2,7 +2,7 @@
 title: Prohlídka modelu ve VR brýlích
 summary: Procházejte model v plné velikosti ve VR brýlích: skákejte, otáčejte se, měřte, řezejte jej, umisťujte problémy s obrázkem, zobrazte jej jako model na stole a potkejte ostatní z živé relace.
 keywords: vr, virtuální realita, brýle, webxr, xr, pohlcující, quest, oculus, vive, index, pico, procházka, průchod, teleport, revize návrhu, revize, měření, řez, řezání, problém, problémy, bcf, model na stole, měřítkový model, přítomnost, avatary, živě, společně
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Prohlédnout ve VR}} vás s VR brýlemi postaví dovnitř modelu, v plné velikosti. Stanete tam, kde je kamera pohledu, na podlaze pod ní, a díváte se stejným směrem. Nic se nenahrává: brýle zobrazují to, co prohlížeč kreslí na tomto počítači (nebo v prohlížeči samotných brýlí).

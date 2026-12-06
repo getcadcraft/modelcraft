@@ -17,7 +17,7 @@ A CSV file (commas, semicolons or tabs). The first row names the columns; the na
 | time_s, time_min, time_h or time | When the order arrives, counted from the start of the run, in seconds, minutes or hours. A column named just time uses the unit chosen under the file buttons (seconds at first). | one of these |
 | clock | A time of day (h:mm or h:mm:ss). The run starts at the first row's time of day, so 06:00:30 then 06:01:00 are 0 and 30 seconds. | or this instead |
 | type | The load's type name (letters, digits, _ and -). Empty means the source's first type. | no |
-| length_m, length_mm or length | The load's length (length is metres). Empty means the length the source gives that type, else 0.4 m. | no |
+| length_m, length_mm or length | The load's length (length is meters). Empty means the length the source gives that type, else 0.4 m. | no |
 | qty | How many loads arrive together, 1 to 1000. Empty means 1. | no |
 | source | The id of the source that takes the row. Empty means every source set to this table takes it. | no |
 | order, id or note | A label for you. Kept, not used by the run. | no |

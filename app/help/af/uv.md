@@ -2,7 +2,7 @@
 title: Rangskik 'n maas se UV's
 summary: Merk naatlyne, ontvou, projekteer en pak 'n maas se tekstuurkoördinate in die UV-werkruimte, en kontroleer dit met 'n skaakbord en die rekkleure.
 keywords: uv, uv's, ontvou, ontvouing, naat, naatlyne, tekstuur, tekstuurkoördinate, atlas, pak, pakking, eiland, eilande, skaakbord, rek, vervorming, boksprojeksie, silinderprojeksie, sferiese projeksie, konform, hoekgebaseerd, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 'n Tekstuur is 'n plat prent; 'n maas is nie plat nie. Sy **UV's** sê waar elke hoek van elke vlak op die prent sit. Die UV-werkruimte maak hulle: jy sny die maas oop langs **naatlyne**, lê die stukke plat (**ontvou**), en pas hulle in die vierkant (**pak**).

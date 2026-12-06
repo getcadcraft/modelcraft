@@ -2,7 +2,7 @@
 title: Modelin resmini render et
 summary: Gün ışığı gibi görünen bir resim yapın: gökyüzü, modelinizin konumuna ve tarihine göre güneş, yumuşak gölgeler, cam ve metal görünümleri; sonra PNG olarak kaydedin.
 keywords: render, ön ayar, ön ayarlar, sahne ön ayarı, iç mekân, dış mekân, kesit görünümü, gece, tek tıkla, render etme, yol izleme, yol izlemeli, ışın izleme, küresel aydınlatma, yansımalar, kırılma, yüksek kalite, fotoğraf, fotogerçekçi, gerçekçi, resim, görüntü, png, durağan, gökyüzü, güneş, gün ışığı, gölgeler, yumuşak gölgeler, ortam tıkanıklığı, cam, metal, parlak, malzemeler, pozlama, parlaklık, bulutlu, alacakaranlık, stüdyo, sunum, sis, pus, duman, bulut, hacim, ışın demetleri, tanrı ışınları, kostikler, uyarlanabilir örnekleme, gürültü
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Resim render et…}} görünümün bir çizim gibi değil, gün ışığı gibi görünen bir resmini yapar: bir gökyüzü, modelinizin konumu ve tarihinin gösterdiği yerdeki güneş, yumuşak gölgeler, köşeleri ve boşlukları karartan gökyüzünden gelen ışık ve cam, metal ya da parlak boya gibi görünebilen renkler. Model değiştirilmez.

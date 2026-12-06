@@ -2,7 +2,7 @@
 title: Materialen maken met knopen
 summary: Bouw een materiaal uit texturen, afbeeldingen en rekenkunde in de werkomgeving Shading, zie het ondertussen in de weergave, en beschilder vlakken ermee.
 keywords: shading, bakken, texturen bakken, ambient occlusion, ao, kromming, normaal bakken, hoge poly, lage poly, lichtkaart, decal, decals, sticker, logo, label, textuur schilderen, penseel, materiaal, materialen, materialx, mtlx, openpbr, standard surface, materiaalbibliotheek, librarycraft, textuurset, pbr, texturen importeren, zip, cc0, slepen, knoop, knopen, knopeneditor, shader, textuur, procedureel, ruis, schaakbord, voronoi, cellen, golven, stenen, tegels, hout, marmer, verloop, vuil, randslijtage, kleurverloop, mengen, bump, normaalkaart, ruwheid, metaalgehalte, ondoorzichtigheid, uitsnede, emissie, gloed, verplaatsing, box-mapping, triplanar, uv, afbeelding, afbeeldingstextuur
-from: d7368b21
+from: c69928b3
 ---
 
 Een materiaal dat in de werkomgeving **Shading** is gemaakt, hoort bij het bestand. Het is een kleine graaf: **knopen** die texturen, afbeeldingen en getallen maken, verbonden met de **Materiaaluitvoer**, waarvan de ingangen het uiterlijk van het oppervlak bepalen — basiskleur, ruwheid, metaalgehalte, normaal, ondoorzichtigheid, emissie en de rest van het OpenPBR-model. U beschildert vlakken ermee zoals met elk bibliotheekmateriaal, en elke wijziging is meteen in de weergave te zien.

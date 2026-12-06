@@ -2,7 +2,7 @@
 title: Chia một mô hình lớn để in
 summary: Cắt một mô hình quá lớn so với máy in thành các mảnh vừa bàn in, với chốt, khóa, mộng đuôi én, lỗ chốt gỗ hoặc lỗ nam châm và số của mối nối ở cả hai mặt, rồi tải xuống mọi mảnh và một tờ lắp ráp trong một tệp zip.
 keywords: in 3d, chia, cắt nghiêng, cắt xiên, cắt góc, xiên, bộ chia, cắt, quá lớn, kích thước bàn in, thể tích in, mảnh, chi tiết, đầu nối, chốt tròn, chốt vuông, mộng đuôi én, chốt gỗ, nam châm, khe hở, dung sai, số chi tiết, lắp ráp, hình tách rời, zip, stl, 3mf, giấy phép, license, khóa USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Khi một mô hình lớn hơn bàn in của máy in, **Chia để in** sẽ cắt nó thành các mảnh vừa khít, thêm đầu nối để các mảnh khớp với nhau khi ghép lại, và khắc cùng một số lên cả hai mặt của mỗi mối nối. Mở {{ui:Xuất}} › {{ui:Kiểm tra in 3D (STL hoặc 3MF)…}}; dòng **Công cụ in** trong hộp thoại có {{ui:Chia để in}}. Lệnh này mở thành một thẻ nằm trên khung nhìn.

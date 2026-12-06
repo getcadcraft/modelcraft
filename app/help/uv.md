@@ -1,6 +1,6 @@
 ---
 title: Lay out a mesh's UVs
-summary: Mark seams, unwrap, project and pack a mesh's texture coordinates in the UV workspace, and check them with a checker and the stretch colours.
+summary: Mark seams, unwrap, project and pack a mesh's texture coordinates in the UV workspace, and check them with a checker and the stretch colors.
 section: tasks
 order: 61
 keywords: uv, uvs, unwrap, unwrapping, seam, seams, texture, texture coordinates, atlas, pack, packing, island, islands, checker, stretch, distortion, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf
@@ -34,7 +34,7 @@ For simple shapes a projection is often enough:
 | --- | --- |
 | {{ui:Box}} | Each face onto the side of a box it faces most |
 | {{ui:Cylinder}} | Round the blue axis: across is the angle round, up is the height |
-| {{ui:Sphere}} | From the centre: across is the angle round, up is the latitude |
+| {{ui:Sphere}} | From the center: across is the angle round, up is the latitude |
 | {{ui:From view}} | As the faces are seen in the 3D view now |
 
 A face across the cylinder's or the sphere's join is kept in one piece, so its UVs can run a little past the right edge of the square; textures repeat there.
@@ -49,7 +49,7 @@ Every change is one undo step.
 
 ## Check them
 
-- {{ui:Checker}} shows a labelled checker on the mesh in its UVs: even, square checks mean the texture lies evenly; the labels show which way it runs.
-- {{ui:Stretch}} colours each face by how much its UVs stretch it: blue none, through green, to red a lot. The panel chooses whether that measures **angles bent** or **size changed**, and shows the average.
+- {{ui:Checker}} shows a labeled checker on the mesh in its UVs: even, square checks mean the texture lies evenly; the labels show which way it runs.
+- {{ui:Stretch}} colors each face by how much its UVs stretch it: blue none, through green, to red a lot. The panel chooses whether that measures **angles bent** or **size changed**, and shows the average.
 
 See also [Edit a mesh](topic:mesh-edit), [Meshes](topic:meshes) and [Modifiers on a mesh](topic:modifiers).

@@ -2,7 +2,7 @@
 title: Zobrazení modelu na stavbě v telefonu s Androidem (AR)
 summary: Zvedněte telefon s Androidem a Chrome a uvidíte model v plné velikosti nad obrazem kamery, zarovnaný na budovu podle dvou bodů, na kterých stojíte, s rentgenovou čočkou a rychlou kontrolou při další návštěvě. Slouží k prohlížení, ne k vytyčování.
 keywords: ar, rozšířená realita, telefon, android, chrome, webxr, na stavbě, stavba, kamera, plná velikost, rentgen, zarovnání, zarovnat, seřídit, kontrola, znovu zkontrolovat, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:View on site (AR, phone)}} v nabídce {{ui:Views}} zobrazí model ve skutečné velikosti nad obrazem kamery telefonu. Funguje na **telefonu s Androidem a Chrome**, na zabezpečené stránce (https), tam, kde telefon AR podporuje. Na iPhonu nebo iPadu, na počítači nebo v aplikaci pro Android, která jen zobrazuje webovou stránku, položka řekne, proč nemůže začít; použijte tam 3D pohled, nebo otevřete tuto stránku v Chrome na telefonu.

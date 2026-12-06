@@ -31,7 +31,7 @@ These three are add-ons, off until you switch them on in {{ui:Settings}} › {{u
 
 - **Fillets, thickening and booleans on NURBS.** The {{ui:Surfaces}} panel has {{ui:Fillet between faces}}, {{ui:Fillet several edges}}, {{ui:Thicken into a solid}} and Union, Subtract and Intersect, each with its measured deviation. See [Freeform surfaces (NURBS)](topic:nurbs-surfaces).
 - **Fit surfaces to a scan.** Select a scanned mesh and use {{ui:Fit surfaces to the scan}} in the **Scan** group, then {{ui:Stitch the surfaces to a solid}}. It is a first fit, not a full reverse-engineering package.
-- **A live link from a .3dm modeller.** One way, from Rhino 8 or Grasshopper, and it needs CadCraft Studio on the same computer. See [Keep a .3dm model live](topic:live-3dm-link).
+- **A live link from a .3dm modeler.** One way, from Rhino 8 or Grasshopper, and it needs CadCraft Studio on the same computer. See [Keep a .3dm model live](topic:live-3dm-link).
 - **See the model on site.** {{ui:View on site (AR, phone)}} in the {{ui:Views}} menu works on an Android phone with Chrome. See [See the model on site with an Android phone (AR)](topic:ar-on-site).
 - **Arc methods.** The {{ui:Arc methods}} drop-down offers ten ways to draw an arc, including {{ui:3-Point}} and {{ui:Start, Center, End}}.
 - **More units.** Weights (kg, lb, t, ton) and temperatures (degrees C, F, K and R) are understood where you type values with units.

@@ -2,7 +2,7 @@
 title: Inférence et accrochage
 summary: Ce que signifient les repères colorés, quel accrochage l'emporte, et comment verrouiller une direction avec les touches fléchées ou Maj.
 keywords: inférence, accrochage, accrocher, extrémité, milieu, centre de face, centre, sur l'arête, sur la face, axe, axe rouge, axe vert, axe bleu, parallèle, perpendiculaire, verrouiller, maj, accrochage aux objets
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Pendant qu'un outil de dessin ou de modification travaille, ModelCraft examine ce qui se trouve sous le pointeur et s'accroche à l'élément le plus utile à proximité. Un repère indique ce qu'il a trouvé, et l'indication en bas à gauche le nomme.

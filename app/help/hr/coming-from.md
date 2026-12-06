@@ -2,7 +2,7 @@
 title: Dolazak iz drugih alata za modeliranje
 summary: Kako navike modeliranja potisni/povuci preslikavaju u ModelCraft, tipku po tipku, i razlike koje zbunjuju ljude.
 keywords: prebacivanje, migracija, poznato, razlike, modelar potisni povuci, skp, prečaci, navike, usporedba, okvir mjera, struktura, informacije o entitetu
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ako ste modelirali u SketchUpu, ModelCraft će vam biti poznat: ista ideja ploha i potiskivanja i povlačenja, ista slova alata, okvir za vrijednosti u koji upisujete bez klika, zaključavanje uz crvenu, zelenu i plavu os, grupe, komponente, struktura, {{ui:Informacije o entitetu}} i scene. Ova stranica navodi što se preslikava izravno i, važnije, što ne.

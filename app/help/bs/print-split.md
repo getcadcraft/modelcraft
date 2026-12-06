@@ -2,7 +2,7 @@
 title: Podijeli velik model za štampu
 summary: Presiječi model prevelik za tvoj štampač na dijelove koji stanu na podlogu, sa klinovima, ključevima, lastinim repovima, rupama za tiplove ili magnete i brojem spoja na obje strane, i preuzmi svaki dio i list sklopa u jednoj zip datoteci.
 keywords: 3d štampa, podijeli, kosi rez, nagnuti rez, kosi, razdjelnik, rez, prevelik, veličina podloge, zapremina štampe, dijelovi, spojnice, klinovi, ključevi, lastin rep, tiplovi, magnet, zazor, tolerancija, brojevi dijelova, sklop, rastavljeni prikaz, zip, stl, 3mf, licenca, licence, license, usb ključ, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kada je model veći od podloge tvog štampača, **Podijeli za štampu** ga reže na dijelove koji stanu, dodaje spojnice da se dijelovi poklope kada ih spojiš i urezuje isti broj na obje strane svakog spoja. Otvori {{ui:Izvezi}} › {{ui:Provjeri za 3D štampanje (STL ili 3MF)…}}; u redu **Alati za štampu** u dijalogu nalazi se {{ui:Podijeli za štampu}}. Otvara se kao kartica iznad prikaza.

@@ -2,7 +2,7 @@
 title: Borrar e limpar
 summary: Borrar arestas, grupos e guías coa goma ou a tecla Delete, reparar caras divididas e corrixir caras que miran á dirección contraria.
 keywords: borrar, goma, eliminar, retirar, reparar, unir caras, limpar, liñas soltas, inverter cara, cara posterior, desfacer
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Borrar coa goma

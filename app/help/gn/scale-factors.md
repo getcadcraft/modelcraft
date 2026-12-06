@@ -2,7 +2,7 @@
 title: Escala factor rupi ha encogimiento margen
 summary: Selección eje mba'e factor rupi escala cada eje punto eiporavo rehe, térã modelo tamaño guasu ojapo material encogimiento porcentaje rupi.
 keywords: scale, non-uniform, factor, percent, stretch, shrinkage, shrink, casting, pattern, foundry, allowance, resize
-from: 37e1bbff
+from: fd75b435
 ---
 
 Escala herramienta ({{key:S}}) uniforme escala térã grip ojeruka peteĩ térã mokõi dirección oñemyasy. **Escala factor rupi…** (Herramientas menú, térã Modificar grupo) ha'e escrito forma: mbohapy eje número.

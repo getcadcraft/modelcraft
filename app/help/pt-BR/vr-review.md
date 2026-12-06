@@ -2,7 +2,7 @@
 title: Revisar o modelo em um headset de RV
 summary: Percorra o modelo em tamanho real em um headset de RV: pule, gire, meça, corte o modelo, coloque problemas com uma imagem, veja-o como um modelo sobre a mesa e encontre os outros de uma sessão ao vivo.
 keywords: rv, realidade virtual, headset, webxr, xr, imersivo, quest, oculus, vive, index, pico, percorrer, passeio, teletransporte, revisão de projeto, revisão, medir, corte, problema, problemas, bcf, sobre a mesa, modelo em escala, presença, avatares, ao vivo, juntos
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Revisar em RV}} coloca você dentro do modelo com um headset de RV, em tamanho real. Você fica onde está a câmera da vista, no chão abaixo dela, olhando para o mesmo lado. Nada é enviado: o headset mostra o que o navegador desenha neste computador (ou no próprio navegador do headset).

@@ -2,7 +2,7 @@
 title: Reaalajavaade
 summary: Mudeli kõrval olev aken, mis näitab seda reaalajalises välimuses päikese ja varjudega ning järgib iga sinu muudatust; kõnni läbi seda ning seadista päevaaeg ja kuu.
 keywords: jaga, panoraam, 360, tuur, virtuaalne tuur, iseseisev vaataja, võrguta vaataja, saada kliendile, video, läbikõnnivideo, hajutamine, rohi, niit, mets, kivid, taimed, puud, rahvahulk, taimede värvimine, reaalajavaade, reaalaeg, reaalajarenderdus, läbikõnd, kõnni, esimese isiku vaade, esitlus, klient, teine ekraan, teine aken, monitor, päevaaeg, päike, hooaeg, kuu, varjud, ümbritsev okluusioon, peegeldused, peegeldav valgus, globaalne valgustus, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} avab paneeli rakenduse kohal, mis näitab mudelit reaalajalises välimuses: taevas ja päike mudeli asukoha ja kuupäeva järgi, päikese varjud, pindadele antud vaated ja materjalid, lambid ning seintelt ja põrandatelt peegelduv valgus. See järgib sinu tegevust: pööra vaadet ja see pöördub samuti, muuda mudelit ja muutus ilmub hetk hiljem. Midagi ei laadita üles.

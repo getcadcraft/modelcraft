@@ -2,7 +2,7 @@
 title: Dimensikan dan ubah ukuran apa yang sudah Anda gambar
 summary: Tempatkan dimensi di antara sudut, pada busur dan lingkaran, atau di antara dua tepi; ketik panjang baru untuk mengubah ukuran model. Ketik ulang panjang tepi, atau lebar, kedalaman, dan tinggi grup, di Info entitas.
 keywords: dimensi, dimensions, ubah ukuran, ubah skala, ukuran, ubah ukuran, panjang, lebar, kedalaman, tinggi, regangkan, dimensi penggerak, anotasi, ukur, setelah kejadian, radius, diameter, sudut, busur, lingkaran, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Ukuran di ModelCraft tidak tetap setelah sesuatu digambar. Sebuah dimensi menunjukkan panjang pada model, dan mengetik panjang baru ke dalamnya akan mengubah ukuran model agar sesuai. Anda juga bisa mengetik ulang panjang tepi, atau lebar, kedalaman, dan tinggi grup, di {{ui:Info entitas}}.

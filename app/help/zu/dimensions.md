@@ -2,7 +2,7 @@
 title: Silinganisa futhi ushintse usayizi walokho okudwetshiwe
 summary: Beka izilinganiso phakathi kwamakhona, phezu kwama-arc namasekeli, noma phakathi kwemiphetho emibili; thayipha ubude obusha ukuze ushintse usayizi wemodeli. Phinda uthayiphe ubude bomphetho noma ububanzi, ukujula nokuphakama kweqembu ku-Entity info.
 keywords: isilinganiso, izilinganiso, shintsha usayizi, hlela usayizi, ubude, ububanzi, ukujula, ukuphakama, elula, isilinganiso sokushayela, chaza, linganisa, ngemva kwalokho, umsakazo, ububanzi bendilinga, engeli, i-angular, i-arc, indilinga, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Usayizi kuModelCraft awuhlali ungaguquki uma sekudwetshiwe okuthile. Isilinganiso sibonisa ubude emodelini, futhi uthayipha ubude obusha kuso kushintsha imodeli ifane nalo. Ungaphinda uthayiphe ubude bomphetho, noma ububanzi, ukujula nokuphakama kweqembu, ku-{{ui:Entity info}}.

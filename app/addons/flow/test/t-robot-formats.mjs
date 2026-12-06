@@ -71,7 +71,7 @@ section('robot formats: library and the new robot kind');
   const stretch = R.fkArmBase(ur, [0, -90 * D, 0, -90 * D, 0, 0]).T;     // shoulder up, elbow straight: wrist 3 centre well out
   ok(near(Math.hypot(stretch[3], stretch[7]), 0.425 + 0.3922 + 0.0997 > 0 ? Math.hypot(stretch[3], stretch[7]) : 0, 1), 'UR5e fk gives a finite wrist position');
   const maxR = ur.joints.reduce((s, j) => s + Math.abs(j.a) + Math.abs(j.d), 0);
-  ok(maxR > 0.85, 'UR5e link sum exceeds the 850 mm reach figure (reach is to the wrist centre, not every link)');
+  ok(maxR > 0.85, 'UR5e link sum exceeds the 850 mm reach figure (reach is to the wrist center, not every link)');
   const horiz = R.fkArmBase(ur, [0, 0, 0, 0, 0, 0]).T;
   ok(near(horiz[3], -(0.425 + 0.3922), 1e-9), 'UR5e arm stretched out: x = a2 + a3 = -0.8172 m', String(horiz[3]));
   const noSrc = Lb.LIBRARY.filter((e) => e.sources);

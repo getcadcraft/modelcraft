@@ -2,7 +2,7 @@
 title: Distribuir las UV de una malla
 summary: Marque costuras, desenvuelva, proyecte y empaquete las coordenadas de textura de una malla en el espacio de trabajo UV, y compruébelas con un damero y los colores de estiramiento.
 keywords: uv, uvs, desenvolver, desenvolvimiento, costura, costuras, textura, coordenadas de textura, atlas, empaquetar, empaquetado, isla, islas, damero, estiramiento, distorsión, proyección de caja, proyección de cilindro, proyección de esfera, conforme, basado en ángulos, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Una textura es una imagen plana; una malla no lo es. Sus **UV** indican dónde se ubica cada esquina de cada cara sobre la imagen. El espacio de trabajo UV las genera: usted corta la malla a lo largo de **costuras**, extiende las piezas planas (**desenvolver**) y las ajusta dentro del cuadrado (**empaquetar**).

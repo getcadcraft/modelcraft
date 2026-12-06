@@ -2,7 +2,7 @@
 title: Revisar el modelo con un casco de RV
 summary: Recorra el modelo a tamaño real con un casco de RV: salte, gire, mida, corte el modelo, coloque incidencias con una imagen, véalo como maqueta sobre una mesa y encuentre a los demás de una sesión en vivo.
 keywords: rv, realidad virtual, casco, webxr, xr, inmersivo, quest, oculus, vive, index, pico, recorrer, recorrido, teletransporte, revisión de diseño, revisión, medir, sección, cortar, incidencia, incidencias, bcf, maqueta, modelo a escala, presencia, avatares, en vivo, juntos
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Revisar en RV}} le coloca dentro del modelo con un casco de RV, a tamaño real. Usted se sitúa donde está la cámara de la vista, en el piso debajo de ella, mirando en la misma dirección. No se sube nada: el casco muestra lo que el navegador dibuja en este equipo (o en el propio navegador del casco).

@@ -2,7 +2,7 @@
 title: Ava stseen teises programmis
 summary: Salvesta stseen USD-failina või glTF-failina mis tahes programmile, mis neid loeb, või ava see Studiost arvutis olevas programmis.
 keywords: ava programmis, usd, gltf, glb, eksport, renderdusprogramm, archviz, studio, usdview, saada, üleandmine, pakk, unreal kaust
-from: 812329d5
+from: 396d0d72
 ---
 
 Vali {{ui:Renderda pilt…}} mootorite loendist kirje **Ava programmis …**, et viia stseen teise programmi. Midagi ei tule mudelisse tagasi.

@@ -2,7 +2,7 @@
 title: "Follow me: i-sweep ang face sa kahabaan ng path"
 summary: "Gumawa ng tubo, cable, handrail, molding at singsing sa pamamagitan ng pag-sweep ng face sa kahabaan ng mga edge, arko o curve."
 keywords: "follow me, sweep, path, tubo, cable, tube, handrail, molding, moulding, gutter, singsing, torus, lathe, i-extrude sa kahabaan"
-from: ec7b3839
+from: e447f877
 ---
 
 Inililipat ng {{ui:Follow me}} ang face sa kahabaan ng path at binubuo ang solid na dinadaanan nito. Pinapanatili ng face ang hugis nito at nananatiling patayo sa path, at sa bawat corner ng path, nagkakatagpo ang mga piraso sa malinis na mitre.

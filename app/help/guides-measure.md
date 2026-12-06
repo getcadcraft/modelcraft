@@ -65,3 +65,18 @@ Drawing tools snap to guide lines ("On guide") and guide points ("Guide point"),
 - All guides: with nothing selected, click {{ui:Delete all guides}} in {{ui:Entity info}}.
 
 Guides are saved in the `.modelcraft` file. They are not exported to other formats.
+
+## Reference pictures
+
+
+To set the 3D camera to a photograph instead (so the model's axes lie on the photo), use [Match photo](topic:match-photo).
+{{ui:Views}} › {{ui:Reference pictures...}} opens a section in the side panel for pictures you want to draw over: a photo, a scanned plan, a sketch. Choose the plane first ({{ui:Ground}}, {{ui:Front wall}}, {{ui:Right wall}}, or {{ui:Selected face}} after you select a face), then {{ui:Add a picture...}} (PNG, JPEG or WebP; a big picture is cut to 2048 pixels on its long side).
+
+- **Kept in the file, not in the model.** The picture is saved with the model, but it is never a solid or a face, never snapped to or picked, and never in an export or a render. A picture of the view (a screenshot you save) shows what is on screen, pictures included, so hide them first if you do not want them there.
+- **See-through, hide, lock.** The slider sets how see-through it is; {{ui:Hide}} stops drawing it; {{ui:Lock}} stops {{ui:Move}}, {{ui:Scale}}, typed changes and flips until you unlock it.
+- **Width, turn, flip.** Type its width (in the model's unit) or an angle, or use {{ui:Turn 90}}, {{ui:Flip left-right}} and {{ui:Flip up-down}}. {{ui:Put on:}} moves it to another plane.
+- **Move.** Click a point of the picture, then click where it should go.
+- **Scale.** Click two points of the picture whose real distance you know, then type that distance (for example `12 m`). The picture grows or shrinks about the first point, so that the two points are exactly that far apart.
+- **Straighten.** For a photo taken at a slant: click the four corners of something of a known size in the photo (top left, top right, bottom right, bottom left), then type its size as `6 m x 4 m`. The picture is redrawn as if seen straight on, 6 m wide, and put where you clicked. Corners that cross or lie in a line are refused. The original photo is not kept: {{ui:Undo picture change}} brings it back.
+
+The panel has its own Undo and Redo (30 steps), apart from the model's.

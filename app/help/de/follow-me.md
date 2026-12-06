@@ -2,7 +2,7 @@
 title: Folge mir: Fläche entlang eines Pfads führen
 summary: Rohre, Kabel, Handläufe, Profilleisten und Ringe erstellen, indem Sie eine Fläche entlang von Kanten, Bögen oder einer Kurve führen.
 keywords: Folge mir, Sweep, Pfad, Rohr, Kabel, Röhre, Handlauf, Profilleiste, Zierleiste, Dachrinne, Ring, Torus, Drehkörper, entlang extrudieren
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Folge mir}} bewegt eine Fläche entlang eines Pfads und baut den Volumenkörper, den sie durchläuft. Die Fläche behält ihre Form und steht rechtwinklig zum Pfad. An jeder Ecke des Pfads treffen sich die Teile auf einer sauberen Gehrung.

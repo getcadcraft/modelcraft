@@ -2,7 +2,7 @@
 title: Skipta stóru líkani til prentunar
 summary: Skera líkan sem er of stórt fyrir prentarann í bita sem passa á prentflötinn, með töppum, lyklum, svalaskörðum, dorn- eða seglagötum og númeri samskeytisins á báðum flötum, og sækja alla bitana og samsetningarblað í einni zip-skrá.
 keywords: 3d prentun, skipting, halli, hallandi skurður, skáskurður, skurður, of stórt, stærð prentflatar, byggingarrúmmál, bitar, hlutar, tengi, tappar, lyklar, svalaskarð, dorn, segull, bil, vikmörk, hlutanúmer, samsetning, sundurtekin mynd, zip, stl, 3mf, leyfi, licence, license, USB-lykill, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Þegar líkan er stærra en prentflötur prentarans, skiptir **Skipting til prentunar** því í bita sem passa, bætir við tengjum svo bitarnir falla saman þegar þeir eru settir saman, og grefur sama númerið á báða fleti hverrar samskeytis. Opnaðu {{ui:Flytja út}} › {{ui:Athuga fyrir þrívíddarprentun (STL eða 3MF)…}}; í glugganum er línan **Prentverkfæri** sem hefur {{ui:Skipting til prentunar}}. Hún opnast sem spjald yfir sýninni.

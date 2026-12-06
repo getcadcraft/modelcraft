@@ -2,7 +2,7 @@
 title: වෙනත් වැඩසටහනකින් පින්තූරය ඇඳීම
 summary: අපේ තමන්ගේ path tracer එක Render පින්තූරය ඇඳයි; වෙනත් වැඩසටහනකට CadCraft Studio හි render-engine ඇඩෝනයක් හරහා පමණක් එය ඇඳිය හැක. කුමක් රැගෙන යයි, සහ සමහර වැඩසටහන් කිසි විටෙක නොපිරිනමන්නේ ඇයි.
 keywords: render, engine, පිටත වැඩසටහන, add-on engine, studio, background, queue, usd, gltf, ඇඳින ලද්දේ, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 {{ui:Render a picture…}} හි පින්තූරය ඇඳින්නේ **අපේ තමන්ගේ එන්ජින්** ය: වේගවත් සහ පථ ට්‍රේසර්, බ්‍රවුසරයේ සහ CadCraft Studio හි. වෙනත් වැඩසටහනකට එය ඇඳිය හැක්කේ **render-engine ඇඩෝනයක්** එය ගෙන ඒමේදී පමණි: [render-engine ඇඩෝනයක් සමඟ එන්ජිමක් එකතු කරන්න](topic:render-engine-addons) බලන්න. දර්ශනය වෙනත් වැඩසටහනකට ගෙන ගොස් එහි වැඩ කරගෙන යාමට, [වෙනත් වැඩසටහනක දර්ශනය විවෘත කරන්න](topic:render-open-in) හෝ [ක්‍රීඩා එන්ජිමකට දර්ශනය යවන්න](topic:render-unreal) භාවිතා කරන්න.

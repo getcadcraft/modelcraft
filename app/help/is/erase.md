@@ -2,7 +2,7 @@
 title: Strokaðu og hreinsaðu
 summary: Strokaðu jaðra, hópa og hjálparlínur með strokleðrinu eða Delete-takkanum, lagaðu klofna fleti og snúðu fleti sem snúa öfugt við.
 keywords: strok, strokleður, eyða, fjarlægja, lagfæra, sameina fleti, hreinsa, reikar línur, snúa fleti við, bakhlið, afturkalla
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Strokaðu með strokleðrinu

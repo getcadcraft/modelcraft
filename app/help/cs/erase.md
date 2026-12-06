@@ -2,7 +2,7 @@
 title: Mazání a úklid
 summary: Smažte hrany, skupiny a vodítka gumou nebo klávesou Delete, spojte rozdělené plochy a opravte plochy obrácené špatným směrem.
 keywords: smazat, guma, delete, odebrat, spojit, sloučit plochy, úklid, volné čáry, obrátit plochu, zadní plocha, zpět
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Mazání gumou

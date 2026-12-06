@@ -2,7 +2,7 @@
 title: Tengeneza picha ya modeli
 summary: Tengeneza picha inayofanana na mwanga wa mchana: anga, jua kulingana na mahali na tarehe ya modeli yako, vivuli laini, mwonekano wa kioo na chuma, kisha uihifadhi kama PNG.
 keywords: tengeneza, kiwekelezi, kiwekelezi cha mandhari, mandhari, ndani, nje, sehemu ya mkato, usiku, bofya moja, utoaji, ufuatiliaji wa njia, kuakisi, kupinda kwa mwanga, ubora wa juu, picha, picha halisi, png, picha tuli, anga, jua, mwanga wa mchana, vivuli, vivuli laini, mwanga wa mazingira, kioo, chuma, inayong'aa, nyenzo, mfiduo, mwangaza, mawingu, jioni, studio, ukungu, mvuke, wingu, ujazo, miale ya mwanga, kaustiki, sampuli zinazojirekebisha, kelele
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Tengeneza picha…}} inatengeneza picha ya mwonekano inayofanana na mwanga wa mchana badala ya mchoro: anga, jua lililopo mahali na tarehe ya modeli yako, vivuli laini, mwanga kutoka anga nzima unaofanya pembe na mapengo kuwa meusi, na rangi zinazoweza kuonekana kama kioo, chuma au rangi inayong'aa. Modeli haibadilishwi.

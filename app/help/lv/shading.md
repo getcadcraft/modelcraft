@@ -2,7 +2,7 @@
 title: Materiālu veidošana ar mezgliem
 summary: Veidojiet materiālu no tekstūrām, attēliem un matemātikas darba vietā Ēnojums, redzot to skatā, kamēr veidojat, un krāsojiet virsmas ar to.
 keywords: ēnojums, cepšana, tekstūru cepšana, apkārtējā aizsegšana, ao, izliekums, normāļu cepšana, augsta poligonu skaita, zema poligonu skaita, gaismas karte, uzlīme, uzlīmes, etiķete, tekstūras krāsošana, krāsot tekstūru, ota, materiāls, materiāli, materialx, mtlx, openpbr, standard surface, materiālu bibliotēka, librarycraft, tekstūru kopa, pbr, tekstūru importēšana, zip, cc0, vilkt, mezgls, mezgli, mezglu redaktors, ēnotājs, tekstūra, procedūra, troksnis, šahs, voronoi, šūnas, viļņi, ķieģeļi, flīzes, koks, marmors, gradients, netīrumi, malu nodilums, krāsu rampa, sajaukt, reljefs, normāļu karte, raupjums, metāliskums, necaurredzamība, izgriezums, emisija, spīdums, pārvietojums, kastes kartēšana, triplanārs, uv, attēls, attēla tekstūra
-from: d7368b21
+from: c69928b3
 ---
 
 Materiāls, kas izveidots darba vietā **Ēnojums**, pieder failam. Tas ir neliels grafs: **mezgli**, kas veido tekstūras, attēlus un skaitļus, saistīti ar **Materiāla izvadi**, kuras ieejas ir virsmas izskats — pamatkrāsa, raupjums, metāliskums, normāle, necaurredzamība, emisija un pārējais OpenPBR modelis. Virsmas krāsojat ar to kā ar jebkuru bibliotēkas materiālu, un katra izmaiņa uzreiz parādās skatā.

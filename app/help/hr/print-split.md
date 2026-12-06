@@ -2,7 +2,7 @@
 title: Podjela velikog modela za ispis
 summary: Razrežite model prevelik za vaš pisač na dijelove koji stanu na podlogu, s klinovima, ključevima, lastinim repovima, rupama za moždanike ili magnete i brojem spoja na obje strane, te preuzmite svaki dio i list za sastavljanje u jednom zip-u.
 keywords: 3d ispis, podjela, kosi rez, kosi, rezač, rez, prevelik, veličina podloge, volumen ispisa, dijelovi, dijelovi spoja, spojnice, klinovi, ključevi, lastin rep, moždanik, magnet, zračnost, tolerancija, brojevi dijelova, sastavljanje, zip, stl, 3mf, licenca, license, usb ključ, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kad je model veći od podloge vašeg pisača, **Podijeli za ispis** ga reže na dijelove koji stanu, dodaje spojnice da se dijelovi poklope kad ih spojite i na obje strane svakog spoja urezuje isti broj. Otvorite {{ui:Izvezi}} › {{ui:Provjera za 3D ispis (STL ili 3MF)…}}; u retku **Alati za ispis** nalazi se {{ui:Podijeli za ispis}}. Otvara se kao kartica preko prikaza.

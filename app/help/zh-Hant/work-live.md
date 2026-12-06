@@ -2,7 +2,7 @@
 title: 與 Live TeamWork 共同建模
 summary: 在 CadCraft Studio 的 Live TeamWork 工作階段中，ModelCraft 的模型會有哪些變化：所有人的群組與元件位於同一模型中、誰可同時重塑哪些內容、各自的復原，以及從同一網路的瀏覽器加入。
 keywords: Live, Live TeamWork, Studio Live, 一起, 協作, 工作階段, 分享即時, 加入, 群組, 元件, 推拉, 游標, 指標, 互相看見, 名稱, 顏色, 選取, 復原, 主持人
-from: d8d2f282
+from: 6da85965
 ---
 
 ## 你將學到的內容

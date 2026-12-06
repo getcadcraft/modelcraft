@@ -3,10 +3,10 @@ title: Freeform surfaces (NURBS)
 summary: Smooth curves and surfaces for product shells, car bodies and boat hulls — loft, sweep, curve networks, four-edge patches, blends, trims — with G0, G1 and G2 continuity measured on the exact surfaces, solids with union, subtract and intersect, zebra and curvature views, faces fitted to a scan with the error measured, and STEP or IGES files.
 section: tasks
 order: 106
-keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a
+keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a, isocurve, isoparametric curve, curve on surface, extract curve, u, v
 ---
 
-The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same maths other surface modellers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimetres**, whatever unit the model shows.
+The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same math other surface modelers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimeters**, whatever unit the model shows.
 
 Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces panel}}. A model that already has surfaces opens it by itself.
 
@@ -31,7 +31,7 @@ Curves from points take the points typed one per line (`x, y, z` in mm), or **Pi
 - **Loft** through two or more curves, **Ruled surface** between two, **Extrude curve**, **Revolve curve**.
 - **Sweep along one rail** carries a profile along a path without twisting it; **Sweep along two rails** keeps the profile's ends on both rails. Sweeps are fitted: the status line says how close it stayed to the true sweep.
 - **Surface from a curve network** passes through a grid of curves (the first picks are the profiles, the rest the guides). **Patch from four edges** fills four curves that meet at their corners.
-- **Match surface** makes a surface edge meet a neighbour with G0, G1 or G2; **Blend surface** adds a surface between two edges.
+- **Match surface** makes a surface edge meet a neighbor with G0, G1 or G2; **Blend surface** adds a surface between two edges.
 - **Offset surface**, **Extend surface** (the surface carries on as it was going), **Rebuild surface**, and knots and degree for surfaces.
 
 ## Checking the quality
@@ -41,6 +41,31 @@ The **Shared edges** table lists every edge two surfaces share, with the gap (mm
 **Show as** › **Zebra stripes** and **Curvature (Gaussian)** come from the exact surface: stripes that run on unbroken across an edge mean G1; stripes that also keep their width mean G2. Curvature is blue where the surface is a saddle, red where it is a dome and white where it is flat. **Control points** draws the control nets.
 
 G0–G2 are measured at 33 points per edge. **G3 and "class A" quality are not measured** and are not claimed.
+
+### Curvature comb and isocurves
+
+Two check boxes sit beside **Show as**.
+
+- **Curvature comb** draws a comb on every curve and on the four edges of every surface: at 65 points along the curve, a tooth pointing away from the center of the bend, as long as the curvature there. One scale serves every comb, chosen so that the longest tooth is a tenth of the longest curve, so you can compare curves with each other; a line joins the tooth tips. Under the check box the panel prints the largest curvature (1/mm) and the radius it means (mm). A straight curve has no teeth. The numbers come from the exact curve, not from the drawn lines.
+- **Isocurves** draws 4, 8, 16 or 32 lines each way on every shown surface (lines of constant u and of constant v, evenly spaced in the surface's own parameters). They show how the surface is laid out and where it is dense or stretched.
+
+Both only change how you look; they are not saved in the file. Hidden items show neither.
+
+### Reverse normal
+
+**Reverse normal** (in the Surfaces group) turns a surface over: the same shape, with the side that faced you now the back. Pick the surface and press Run. A trim follows the surface. A face of a solid is not turned over (a solid's faces always point out of it), and the panel says so. Undo gives the first side back.
+
+### Pull out an isocurve
+
+**Isocurve** (in the Surfaces group) keeps the curve of a surface at a place you type as a curve of its own. Use it as a rail or a section for another command, or to measure along the surface. Pick the surface, choose the options and press Run.
+
+- **Direction**: **Along u** gives a curve that runs in the u direction, **Along v** one that runs in the v direction, **Both** makes the two sets.
+- **Where (0 to 1)**: the share of the surface's own range in the other direction (0.5 is half way). It is used when **How many** is 1; outside 0 to 1 it is refused in words and nothing is made.
+- **How many** (1 to 64): with more than one, the curves are spread evenly. **Include the edges** on puts the first and last on the two edges; off leaves the edges out.
+
+The curves are exact (no points are fitted) and each is a free curve in the list: every curve command accepts it. The curve does not follow the surface when the surface changes later. On a trimmed surface the curve runs over the whole surface under the trim, and the panel says so. A face of a solid is allowed; the solid does not change. Undo removes all the curves of one run.
+
+Not built: a curve tied to the surface, a click on the surface to say where, isocurves in a PartCraft sketch, a curve cut to the trim.
 
 ## Trim a surface
 
@@ -56,7 +81,7 @@ The **Solids** group turns surfaces into closed bodies and combines them. A soli
 - **Solid from surfaces** groups surfaces you made yourself. Pick them, or pick none to use every shown surface that is not in a solid yet. They are sewn together within the tolerance: if they do not close, nothing changes and the panel says how many edges stay open and how close they must meet.
 - **Union**, **Subtract** (the second solid is taken away from the first) and **Intersect** (only what both share) take two solids: click a face of each in the view, or press **Pick** in the **Solids** list. Tick **Keep the two solids** to leave them beside the result.
 
-A Boolean keeps every face on its own exact surface and cuts it with new trim outlines along the intersection. The result line gives the measured numbers: how far the solid engine's points had to move to sit on the exact surfaces (never more than the tolerance), how close the intersection points are to both surfaces (usually a few millionths of a millimetre), the volume, and whether the new faces close again when they are sewn afresh from their exact surfaces. Volumes are measured on triangles within the tolerance (0.05 mm unless you set another), so a sphere's or cylinder's volume reads slightly under the exact one: a smaller tolerance comes closer. A Boolean that cannot be done cleanly (the solids share nothing, an outline would cross itself) is refused in words and changes nothing. One Boolean is one step of the panel's **Undo**.
+A Boolean keeps every face on its own exact surface and cuts it with new trim outlines along the intersection. The result line gives the measured numbers: how far the solid engine's points had to move to sit on the exact surfaces (never more than the tolerance), how close the intersection points are to both surfaces (usually a few millionths of a millimeter), the volume, and whether the new faces close again when they are sewn afresh from their exact surfaces. Volumes are measured on triangles within the tolerance (0.05 mm unless you set another), so a sphere's or cylinder's volume reads slightly under the exact one: a smaller tolerance comes closer. A Boolean that cannot be done cleanly (the solids share nothing, an outline would cross itself) is refused in words and changes nothing. One Boolean is one step of the panel's **Undo**.
 
 In the **Solids** list, **Ungroup** keeps the faces as plain surfaces; the bin removes the solid and its faces.
 
@@ -80,7 +105,7 @@ The panel has its own **Undo** and **Redo** (one step per command). The surfaces
 
 Select the scanned mesh in the model (nothing selected means everything shown), open **Surfaces**, and in the **Scan** group choose **Fit surfaces to the scan**. The tool looks for **planes**, **cylinders**, **spheres** and **cones** (the exact surfaces a machined part is made of; each row shows the radius or half-angle it found), finds **fillets** (rounded edges and corners: a small cylinder or sphere that runs tangent into two or more other faces, shown with its radius and the faces it joins), **rim fillets** (a torus: the rounded edge where a flat face meets a cylinder or cone, shown with its radius and its ring radius) and **variable fillets** (a rounded edge whose radius changes along it, shown with the radius at each end), fits **one free-form patch** to a smooth, gently curved piece, and cuts every face to the outline of the part of the scan it came from, so holes and corners stay. Options: the **tolerance** (how far, in mm, a scan point may be from a plane or cylinder and still belong to it, and the target for a free-form patch), the **smallest piece** (a share of the surface area) and the **most faces**. The same scan and options always give the same faces.
 
-The result is a table, one row per face: its kind, how many triangles it came from, and the error **measured from the scan to the face** (rms, the largest, and the share of points within the tolerance). The points measured are the scan's vertices and the middle of each triangle. The error is not measured the other way (face to scan), so a face that reaches beyond the scan would not show. The note under the table also says how much of the area was too small to fit. In the view, the scan points are coloured by their **deviation map**: blue on the face, green halfway to the tolerance, red at the tolerance or more (untick **Show the deviation map** to hide it). Pieces that fold back on themselves (a closed tube fitted with free-form patches, for example) are listed as not fitted, never forced into one surface.
+The result is a table, one row per face: its kind, how many triangles it came from, and the error **measured from the scan to the face** (rms, the largest, and the share of points within the tolerance). The points measured are the scan's vertices and the middle of each triangle. The error is not measured the other way (face to scan), so a face that reaches beyond the scan would not show. The note under the table also says how much of the area was too small to fit. In the view, the scan points are colored by their **deviation map**: blue on the face, green halfway to the tolerance, red at the tolerance or more (untick **Show the deviation map** to hide it). Pieces that fold back on themselves (a closed tube fitted with free-form patches, for example) are listed as not fitted, never forced into one surface.
 
 **Stitch the surfaces to a solid** sews every shown surface that is not in a solid into one closed solid. Scan faces meet only to within the scan's own error, so it tries the smallest join distance that closes (never more than the **stitch distance** you set) and refuses in words when the faces do not close. It never patches over a gap. A box with rounded edges stitches when its fillets were found as faces of their own; the join distance that closed is in the result. The solid then works with Union, Subtract, Intersect and **Add to the model**.
 
@@ -88,7 +113,7 @@ What it does not do: a **rim fillet** (a torus) is looked for only around the ax
 
 ## Surfaces from a SubD cage
 
-Select a mesh object made of quads (for example **Add › Grid** in the Mesh workspace, shaped as you like), open **Surfaces**, and in the **SubD cage** group choose **SubD cage to exact surfaces**. The mesh is read as a subdivision cage: every quad whose four corners each have four edges, with its neighbours all round, becomes one bicubic B-spline surface that is exactly the smooth (Catmull–Clark) surface of the cage there, not an approximation, and neighbouring surfaces meet smoothly. The result line says how many quads became surfaces and why the others did not: quads on the border of the mesh, quads that touch a corner with three, five or more edges, and quads whose neighbours do not close up. The base mesh is used, not the result of its modifiers. The surfaces are ordinary surfaces of the panel: check them, trim them, and **Export › STEP** or **IGES** writes them exactly.
+Select a mesh object made of quads (for example **Add › Grid** in the Mesh workspace, shaped as you like), open **Surfaces**, and in the **SubD cage** group choose **SubD cage to exact surfaces**. The mesh is read as a subdivision cage: every quad whose four corners each have four edges, with its neighbors all round, becomes one bicubic B-spline surface that is exactly the smooth (Catmull–Clark) surface of the cage there, not an approximation, and neighboring surfaces meet smoothly. The result line says how many quads became surfaces and why the others did not: quads on the border of the mesh, quads that touch a corner with three, five or more edges, and quads whose neighbors do not close up. The base mesh is used, not the result of its modifiers. The surfaces are ordinary surfaces of the panel: check them, trim them, and **Export › STEP** or **IGES** writes them exactly.
 
 ## Not built yet
 

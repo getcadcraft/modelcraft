@@ -96,3 +96,11 @@ The view cube at the top right of the view does the same in one click, plus edge
 Choose {{ui:Views}}, then {{ui:Perspective}}. A check mark means perspective is on. With it off, the view is a parallel (orthographic) projection: lines that are parallel in the model stay parallel on screen, which is what you want for elevations from {{ui:Front}} or {{ui:Right}}. The status bar says "Perspective." or "Parallel projection."
 
 Each scene remembers whether it was in perspective. See [Save views as scenes](topic:scenes).
+
+## Floor grid, axes and the turntable
+
+Three more switches sit in the {{ui:Views}} menu. They change how you look at the model; none of them is saved in the file.
+
+- {{ui:Floor grid}} draws a grid of lines on the floor of the drawing axes (the red-green plane), with the two lines through the origin drawn stronger. The lines are 1, 2 or 5 times a power of ten apart, chosen so that about ten fit across the model, and the grid reaches past the model on every side. If you moved the axes ([Move and turn the drawing axes](topic:axes)), the grid moves with them.
+- {{ui:Axes}} shows or hides the red, green and blue axis lines. They are on to start with, and a presentation view hides them anyway.
+- {{ui:Turntable}} turns the view slowly (15 degrees a second) round the middle of the view, like a part on a turntable, and keeps the distance and the height. Touch the view or press any key and it stops where it is.

@@ -2,7 +2,7 @@
 title: Ghi kích thước và đổi kích cỡ những gì bạn đã vẽ
 summary: Đặt kích thước giữa các góc, trên cung và vòng tròn, hoặc giữa hai cạnh; nhập một độ dài mới để đổi kích cỡ mô hình. Nhập lại độ dài của một cạnh, hoặc chiều rộng, chiều sâu, chiều cao của một nhóm trong Entity info.
 keywords: kích thước, đổi kích cỡ, thay đổi kích cỡ, chỉnh kích cỡ, độ dài, chiều rộng, chiều sâu, chiều cao, kéo giãn, kích thước điều khiển, chú thích, đo, sau khi vẽ, bán kính, đường kính, góc, cung, vòng tròn, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Kích cỡ trong ModelCraft không cố định sau khi một thứ đã được vẽ. Một kích thước thể hiện một độ dài trên mô hình, và nhập một độ dài mới vào nó sẽ đổi kích cỡ mô hình cho khớp. Bạn cũng có thể nhập lại độ dài của một cạnh, hoặc chiều rộng, chiều sâu và chiều cao của một nhóm, trong {{ui:Entity info}}.

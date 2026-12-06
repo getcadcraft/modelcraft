@@ -2,7 +2,7 @@
 title: Legg ut et netts UV-er
 summary: Merk sømmer, pakk ut, projiser og pakk et netts teksturkoordinater i UV-arbeidsområdet, og kontroller dem med en sjakkrute og strekkfargene.
 keywords: uv, uv-er, pakk ut, unwrap, søm, sømmer, tekstur, teksturkoordinater, atlas, pakk, pakking, øy, øyer, sjakkrute, strekk, forvrengning, boksprojeksjon, sylinderprojeksjon, kuleprojeksjon, konform, vinkelbasert, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 En tekstur er et flatt bilde; et nett er ikke flatt. Dets **UV-er** sier hvor hvert hjørne av hver flate ligger på bildet. UV-arbeidsområdet lager dem: du skjærer nettet opp langs **sømmer**, legger brikkene flatt (**pakk ut**), og passer dem inn i kvadratet (**pakk**).

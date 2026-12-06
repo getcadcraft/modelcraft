@@ -2,7 +2,7 @@
 title: Lưu, mở và xuất USD
 summary: Lưu toàn bộ mô hình dưới dạng USD (.usda, .usdc hoặc .usdz) mà không mất gì, mở lại, và nhập các cảnh USD từ chương trình 3D khác.
 keywords: usd, usda, usdc, usdz, openusd, mô tả cảnh phổ quát, lưu thành, xuất, lắp ráp cảnh, trực quan kiến trúc, openpbr, materialx, gói
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD là một định dạng cảnh mà nhiều chương trình 3D, kết xuất và trực quan kiến trúc dùng chung. ModelCraft ghi và đọc nó. `.modelcraft` vẫn là định dạng mà {{ui:Lưu}} ghi; USD là một lựa chọn trong {{ui:Lưu thành}}.

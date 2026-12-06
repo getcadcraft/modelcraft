@@ -2,7 +2,7 @@
 title: Taka lóð úr CivilCraft
 summary: Opnaðu heimilisfangs-lóðarskrána sem CivilCraft býr til og bættu við byggingunum og lóðinni í kring sem massa og lóðarlínu, aðeins þeim sem þú hakar við.
 keywords: lóð, civilcraft, heimilisfang, lóðarreitur, nálægar byggingar, massar, umhverfi, ccsite, opin gögn, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft getur flett upp heimilisfangi og vistað það sem opnu gagnagrunnarnir vita í kringum það: nálægar byggingar, lóðarreitinn og útlínur flóðasvæða, skipulags og jarðvegs. ModelCraft tekur þá skrá sem tillögur. Ekkert er bætt við fyrr en þú segir til.

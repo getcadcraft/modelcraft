@@ -2,7 +2,7 @@
 title: Escalar por fatores e compensação de contração
 summary: Escale uma seleção por um fator para cada eixo em torno de um ponto escolhido, ou aumente um modelo pela porcentagem que uma peça fundida vai encolher.
 keywords: escala, não uniforme, fator, porcentagem, esticar, contração, encolhimento, fundição, modelo, compensação, redimensionar
-from: 37e1bbff
+from: fd75b435
 ---
 
 A ferramenta Escala ({{key:S}}) escala uniformemente ou arrasta um grip para esticar uma ou duas direções. **Escalar por fatores…** (menu Ferramentas, ou o grupo Modificar) é a forma digitada: um número para cada um dos três eixos.

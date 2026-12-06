@@ -2,7 +2,7 @@
 title: Wnioskowanie i przyciąganie
 summary: Co znaczą kolorowe znaczniki, które przyciąganie wygrywa i jak zablokować kierunek strzałkami lub Shift.
 keywords: wnioskowanie, przyciąganie, koniec, punkt środkowy, środek ściany, na krawędzi, na ścianie, oś, czerwona oś, zielona oś, niebieska oś, równoległe, prostopadłe, blokada, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Gdy narzędzie rysowania lub edycji pracuje, ModelCraft patrzy, co jest pod wskaźnikiem, i przyciąga do najbardziej przydatnej rzeczy w pobliżu. Znacznik pokazuje, co znalazł, a końcówka w lewym dolnym rogu to nazywa.

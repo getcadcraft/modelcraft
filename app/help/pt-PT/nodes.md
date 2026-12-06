@@ -2,7 +2,7 @@
 title: Nós: construir um modelo por ligações
 summary: Ligue números a pontos, pontos a curvas e curvas a superfícies. Altere um número e tudo o que depende dele é reconstruído. Cada nó é também uma linha de CraftScript, e o grafo fica guardado no ficheiro.
 keywords: nós, editor de nós, programação visual, paramétrico, grafo, fios, portas, forma livre, freeform, nurbs, loft, extrudir, revolução, círculo, curva, superfície, série, intervalo, aleatório, lista, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 O editor **Nós** cria geometria ligando caixas entre si. Cada caixa (um nó) faz uma tarefa pequena: criar um número, um ponto, um círculo, um loft. Ligue o resultado de um à entrada do seguinte, e o modelo acompanha quando altera um número no início.

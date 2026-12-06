@@ -2,7 +2,7 @@
 title: Debuxar a imaxe con outro programa
 summary: O noso trazador de camiños debuxa a imaxe de Renderizar; outro programa só pode debuxala a través dun complemento de motor de render en CadCraft Studio. Que se leva e por que non se ofrecen algúns programas.
 keywords: render, motor, programa externo, motor de complemento, studio, segundo plano, cola, usd, gltf, debuxado por, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 A imaxe de {{ui:Renderizar unha imaxe…}} é debuxada polos **nosos motores**: Rápido e o Trazador de camiños, no navegador e en CadCraft Studio. Outro programa só pode debuxala cando un **complemento de motor de render** o traia: vexa [Engadir un motor de render cun complemento](topic:render-engine-addons). Para levar a escena a outro programa e seguir traballando nel, use [Abrir a escena noutro programa](topic:render-open-in) ou [Enviar a escena a un motor de xogos](topic:render-unreal).

@@ -2,7 +2,7 @@
 title: Nxjerrja dhe ngjitja
 summary: Çfarë do të thonë shenjat me ngjyra, cili ngjitje fiton, dhe si të kyçësh një drejtim me tastet me shigjeta ose Shift.
 keywords: nxjerrje, ngjitje, pikë fundi, pikë mesi, qendra e faqes, qendër, mbi brinjë, mbi faqe, bosht, boshti i kuq, boshti jeshil, boshti blu, paralel, pingul, kyç, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Ndërsa një vegël vizatimi ose redaktimi po punon, ModelCraft shikon çfarë është nën tregues dhe ngjitet te gjëja më e dobishme afër. Një shenjë tregon çfarë gjeti, dhe maja në fund majtas e emëron atë.

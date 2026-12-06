@@ -2,7 +2,7 @@
 title: Tinjau model dengan headset VR
 summary: Jelajahi model dalam ukuran penuh dengan headset VR, dengan melompat, berbalik, mengukur, memotong, menempatkan isu dengan gambar, melihatnya sebagai model di atas meja, dan bertemu yang lain dalam sesi langsung.
 keywords: vr, realitas virtual, headset, webxr, xr, imersif, quest, oculus, vive, index, pico, berjalan melewati, walkthrough, teleport, tinjauan desain, tinjau, ukur, potongan, potong, isu, issue, issues, bcf, atas meja, model skala, kehadiran, avatar, langsung, bersama
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Tinjau dalam VR}} menempatkan Anda di dalam model dengan headset VR, dalam ukuran penuh. Anda berdiri di tempat kamera tampilan berada, di lantai di bawahnya, menghadap arah yang sama. Tidak ada yang diunggah: headset menampilkan apa yang digambar peramban di komputer ini (atau di peramban bawaan headset).

@@ -2,7 +2,7 @@
 title: Ortidan harakatlanish: yuzani yoʻl boʻylab surish
 summary: Yuzani qirralar, yoylar yoki egri chiziq boʻylab harakatlantirib quvurlar, kabellar, tutqichlar, qoliplar va halqalar yasang.
 keywords: ortidan harakatlanish, yoʻl boʻylab harakatlantirish, yoʻl, quvur, kabel, nay, tutqich, qolip, suv oluk, halqa, torus, aylantirish, boʻylab choʻzish
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Ortidan harakatlanish}} yuzani yoʻl boʻylab harakatlantiradi va u oʻtgan yaxlit jismni quradi. Yuza oʻz shaklini saqlaydi va yoʻlga nisbatan tik qoladi; yoʻlning har bir burchagida qismlar toza qiyshiq birikmada uchrashadi.

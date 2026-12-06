@@ -62,9 +62,9 @@ section('robot: delta');
   });
   ok(rodLens(0, 0, z, q).every((l) => near(l, d.re, 1e-9)), 'rods are 0.45 m long at the centre');
   const off = R.deltaIk(d, 0.08, -0.05, -0.33);
-  ok(off && rodLens(0.08, -0.05, -0.33, off).every((l) => near(l, d.re, 1e-9)), 'rods are 0.45 m long off centre');
+  ok(off && rodLens(0.08, -0.05, -0.33, off).every((l) => near(l, d.re, 1e-9)), 'rods are 0.45 m long off center');
   ok(R.ikPoint(d, [1.5, 0, -0.3]).ok === false, 'delta far out of reach');
-  ok(R.ikPoint(d, [0, 0, -0.35]).ok, 'delta centre via ikPoint');
+  ok(R.ikPoint(d, [0, 0, -0.35]).ok, 'delta center via ikPoint');
   ok(R.ikPoint(d, [0, 0, -0.2]).ok === false, 'delta above the work height: refused');
 }
 section('robot: times by hand');

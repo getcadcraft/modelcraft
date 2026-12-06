@@ -2,7 +2,7 @@
 title: Nodusse: bou 'n model deur te verbind
 summary: Verbind getalle met punte, punte met kurwes en kurwes met oppervlaktes. Verander 'n getal en alles stroomaf bou weer op. Elke nodus is ook 'n lyn CraftScript, en die grafiek word in die lêer gestoor.
 keywords: nodusse, nodus-redigeerder, visuele skrywe, parametries, grafiek, drade, poorte, vrye vorm, nurbs, loft, ekstrusie, revolusie, sirkel, kurwe, oppervlak, reeks, omvang, ewekansig, lys, skrif, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Die **Nodusse**-redigeerder bou geometrie deur bokse aan mekaar te verbind. Elke boks (’n nodus) doen een klein werk: maak 'n getal, 'n punt, 'n sirkel, 'n loft. Jy verbind die resultaat van een aan die invoer van die volgende, en die model volg wanneer jy 'n getal aan die begin verander.

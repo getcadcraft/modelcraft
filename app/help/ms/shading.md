@@ -2,7 +2,7 @@
 title: Buat bahan dengan nod
 summary: Bina bahan daripada tekstur, gambar dan matematik dalam ruang kerja Pembayangan, lihat ia dalam pandangan semasa anda membina, dan cat muka dengannya.
 keywords: pembayangan, bakar, pembakaran, pembakaran tekstur, oklusi ambien, ao, kelengkungan, bakar normal, poli tinggi, poli rendah, peta cahaya, dekal, dekal, pelekat, logo, label, lukisan tekstur, cat tekstur, berus, bahan, bahan, materialx, mtlx, openpbr, standard surface, pustaka bahan, librarycraft, set tekstur, pbr, import tekstur, zip, cc0, seret, nod, nod, editor nod, shader, tekstur, prosedur, hingar, papan dam, voronoi, sel, gelombang, bata, jubin, kayu, marmar, kecerunan, kotoran, haus tepi, ramp warna, campur, bump, peta normal, kekasaran, kemagnetan, kelegapan, potong, pancaran, cahaya, sesaran, pemetaan kotak, triplanar, uv, gambar, nod gambar tekstur, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Bahan yang dibuat dalam ruang kerja **Pembayangan** tergolong kepada fail. Ia ialah graf kecil: **nod** yang menghasilkan tekstur, gambar dan nombor, dipautkan ke **Output Bahan**, yang inputnya ialah rupa permukaan — warna asas, kekasaran, kemagnetan, normal, kelegapan, pancaran dan selebihnya model OpenPBR. Anda mengecat muka dengannya seperti mana-mana bahan pustaka, dan setiap perubahan dipaparkan dalam pandangan serta-merta.

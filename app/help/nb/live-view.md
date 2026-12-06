@@ -2,7 +2,7 @@
 title: Live-visningen
 summary: Et vindu ved siden av modellen som viser den i sanntidsutseendet, med sol og skygger, og som følger hver endring du gjør. Gå gjennom den, og still inn tid på døgnet og måned.
 keywords: del, panorama, 360, omvisning, virtuell omvisning, frittstående viser, frakoblet viser, send til kunde, video, gjennomgangsvideo, spre, spredning, gress, eng, skog, steiner, planter, trær, folkemengde, mal planter, live-visning, sanntid, sanntidsgjengivelse, gjennomgang, gå, gå gjennom, førsteperson, presentasjon, kunde, andre skjerm, andre vindu, skjerm, tid på døgnet, sol, årstid, måned, skygger, omgivelsesokklusjon, refleksjoner, indirekte lys, global belysning, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} åpner et panel over appen som viser modellen i sanntidsutseendet: himmelen og solen fra modellens sted og dato, solens skygger, utseendet og materialene du har gitt flatene, lamper og lys som reflekteres fra vegger og gulv. Det følger det du gjør: snur du visningen, snur den også, endrer du modellen, vises endringen et øyeblikk senere. Ingenting lastes opp.

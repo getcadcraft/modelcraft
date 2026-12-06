@@ -2,7 +2,7 @@
 title: Modeli VR qulaqlığında nəzərdən keçirin
 summary: Modeli tam ölçüdə VR qulaqlığında gəzin: tullanın, dönün, ölçün, kəsin, şəkillə məsələ yerləşdirin, masa üstü model kimi görün və canlı sessiyanın digər iştirakçıları ilə görüşün.
 keywords: vr, virtual reallıq, qulaqlıq, webxr, xr, immersiv, quest, oculus, vive, index, pico, gəzmək, gəzinti, teleportasiya, dizayn nəzərdən keçirmə, nəzərdən keçirmə, ölçmək, kəsik, kəsmək, məsələ, məsələlər, bcf, masa üstü, miqyaslı model, iştirakçılar, avatarlar, canlı, birlikdə
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:VR-də nəzərdən keçir}} sizi VR qulaqlığı ilə modelin içinə qoyur, tam ölçüdə. Görünüş kamerasının olduğu yerdə, onun altındakı döşəmədə durursunuz, eyni istiqamətə baxırsınız. Heç nə yüklənmir: qulaqlıq bu kompüterdə (və ya qulaqlığın öz brauzerində) brauzerin çəkdiyini göstərir.

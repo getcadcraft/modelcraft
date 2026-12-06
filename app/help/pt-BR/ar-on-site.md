@@ -2,7 +2,7 @@
 title: Ver o modelo no local com um celular Android (AR)
 summary: Segure um celular Android com Chrome e veja o modelo em tamanho real sobre a câmera, alinhado ao edifício por dois pontos em que você fica, com uma lente de raio-X e uma verificação rápida na próxima visita. Para observar, não para fazer locação.
 keywords: ar, realidade aumentada, celular, android, chrome, webxr, no local, local, câmera, tamanho real, raio-X, alinhar, alinhamento, verificar novamente, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Ver no local (AR, celular)}} no menu {{ui:Vistas}} mostra o modelo em seu tamanho real sobre a câmera do celular. Funciona em um **celular Android com Chrome**, em uma página segura (https), onde o celular oferece suporte a AR. Em um iPhone ou iPad, um computador, ou um aplicativo Android que apenas mostra uma página web, o item informa o motivo de não poder iniciar; use a vista 3D nesses casos, ou abra esta página no Chrome do celular.

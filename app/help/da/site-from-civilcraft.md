@@ -2,7 +2,7 @@
 title: Tag en grund fra CivilCraft
 summary: Åbn adressefilen, som CivilCraft laver, og tilføj bygningerne og matriklen omkring den som masser og en grundlinje, kun dem du sætter flueben ved.
 keywords: grund, civilcraft, adresse, matrikel, nabobygninger, masser, kontekst, ccsite, åbne data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft kan slå en adresse op og gemme det, de åbne datakilder ved om den: nabobygninger, matriklen og konturer for oversvømmelse, zoneinddeling og jord. ModelCraft tager filen som forslag. Intet tilføjes, før du siger det.

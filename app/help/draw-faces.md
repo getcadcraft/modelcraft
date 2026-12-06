@@ -65,7 +65,7 @@ A curve selects as one piece. To change it, select it and click {{ui:Edit points
 The face splits in two: the inner face and a frame around it (or a new ring outside). Push/pull either one straight away: for a screen, draw the box, push it to its thickness, offset the front face 30 mm inward and push the inner face in a little for the glass. Holes in the face are offset too, and an arc or a circle stays one (smaller or larger) curve.
 
 - **Double-click** a face with {{ui:Offset}} to offset it by the last distance again.
-- **Edges:** select a chain of connected edges in one plane (for example the two lines of an L), press {{key:F}}, move to the side you want and type the distance: a parallel copy is drawn, with mitred corners.
+- **Edges:** select a chain of connected edges in one plane (for example the two lines of an L), press {{key:F}}, move to the side you want and type the distance: a parallel copy is drawn, with mitered corners.
 - When the distance is more than the face allows, ModelCraft says so and draws nothing.
 
 ## Arcs, circles and polygons are curves
@@ -96,7 +96,7 @@ This is how you lay out rooms on a floor slab, a window on a wall, or a step on 
 
 ## Faces facing the wrong way
 
-Every face has a front and a back. The back shows blue-grey. Faces drawn on the ground face up; faces drawn on another face face the same way it does.
+Every face has a front and a back. The back shows blue-gray. Faces drawn on the ground face up; faces drawn on another face face the same way it does.
 
 If a face shows its back where you expect the front, select it and click {{ui:Reverse face}} in {{ui:Entity info}}.
 

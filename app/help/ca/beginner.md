@@ -2,7 +2,7 @@
 title: L'estil Principiant
 summary: Uns quants botons grans per començar a modelar en 3D: deixa caure formes, fes forats, mou i alinea, agrupa perquè els forats tallin, i comprova el resultat per imprimir en 3D.
 keywords: principiant, principiants, fàcil, simple, primer model, nens, escola, formes, caixa, cilindre, esfera, con, coberta, forat, forats, talla, resta, alinea, agrupa, baixa a terra, estil de menú, cinta
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Nou en el 3D? L'estil de menú **Principiant** posa uns quants botons grans a la primera pestanya, perquè puguis construir coses amb formes i forats abans d'aprendre a dibuixar cares i empenyer-les cap amunt. Tria'l a {{ui:Configuració}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menús, tecles i ratolí}} › {{ui:Principiant}}. La resta d'estils es queden com estaven; torna enrere en qualsevol moment.

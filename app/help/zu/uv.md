@@ -2,7 +2,7 @@
 title: Lungisa ama-UV e-mesh
 summary: Maka imiphetho, vula isikhumba, phrojekthela futhi pakisha ama-texture coordinates e-mesh kwi-UV workspace, bese uwahlola ngechekha nemibala yokwelula.
 keywords: uv, uvs, vula isikhumba, unwrap, umphetho, imiphetho, ukuthungwa, ama-texture coordinates, atlas, pakisha, ukupakisha, isiqhingi, iziqhingi, ichekha, elula, ukuphambuka, projection yebhokisi, projection yesilinda, projection yebhola, conformal, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Ukuthungwa kuyisithombe esilingene; i-mesh ayilingene. Ama-**UV** wayo athi ikhona kuphi ikhona ngayinye yamakhona wanoma yiyiphi inhlangothi esithombeni. I-UV workspace iwenza: usika i-mesh uyivula ngaseceleni **kwemiphetho** (**imiphetho**), ulinganise izingcezu (**vula isikhumba**), bese uzifaka esikwareni (**pakisha**).

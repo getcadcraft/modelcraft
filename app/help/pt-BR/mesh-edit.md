@@ -2,7 +2,7 @@
 title: Editar uma malha na área de trabalho Malha
 summary: Selecione vértices, arestas e faces de uma malha, mova-os, e extrude, recue, chanfre, corte, mescle, preencha e faça pontes entre eles, com qualquer um dos estilos de teclas.
 keywords: malha, modo de edição, área de trabalho malha, vértice, vértices, aresta, arestas, face, faces, extrudar, recuar, chanfrar, cortar laço, faca, bissetar, rodar, mesclar, dissolver, preencher, preenchimento em grade, ponte, subdividir, deslizar, edição proporcional, queda, área de trabalho
-from: 8aa92607
+from: 4f44e48e
 ---
 
 A área de trabalho **Malha** edita uma [malha](topic:meshes) ponto a ponto: seus vértices, arestas e faces. A geometria de empurrar/puxar continua na área de trabalho **Modelo**.

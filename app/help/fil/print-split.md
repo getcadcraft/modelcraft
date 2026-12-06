@@ -2,7 +2,7 @@
 title: Hatiin ang malaking model para sa pag-print
 summary: Hiwain ang model na masyadong malaki para sa printer mo sa mga piraso na kasya sa bed, may pegs, keys, dovetails, dowel o magnet holes, at numero ng joint sa magkabilang face, at i-download ang bawat piraso at ang assembly sheet sa iisang zip.
 keywords: 3d print, hiwa, split, hilig, hilig na cut, angled cut, oblique, splitter, cut, masyadong malaki, laki ng bed, build volume, mga piraso, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, lisensya, license, usb key, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kapag mas malaki ang model kaysa sa bed ng printer mo, **Split para sa pag-print** ang humihiwa rito sa mga piraso na kasya, nagdadagdag ng connectors para magtugma ang mga piraso kapag pinagsama mo, at nag-e-engrave ng parehong numero sa magkabilang face ng bawat joint. Buksan ang {{ui:Export}} › {{ui:Suriin para sa 3D printing (STL o 3MF)…}}; ang linya ng dialog na **Mga print tool** ay may {{ui:Split para sa pag-print}}. Bumubukas ito bilang card sa ibabaw ng view.

@@ -2,7 +2,7 @@
 title: Importar um local do CivilCraft
 summary: Abra o ficheiro de endereço para local que o CivilCraft cria e adicione, à volta, os edifícios e o lote como massas e uma linha do perímetro do local, apenas os que assinalar.
 keywords: local, civilcraft, endereço, lote, edifícios vizinhos, massas, contexto, ccsite, dados abertos, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 O CivilCraft pode procurar um endereço e guardar o que as fontes de dados abertos conhecem à volta: edifícios vizinhos, o lote, e os contornos de cheias, de zonamento e de solos. O ModelCraft recebe esse ficheiro como sugestões. Nada é adicionado sem confirmação.

@@ -2,7 +2,7 @@
 title: Löschen und aufräumen
 summary: Kanten, Gruppen und Hilfslinien mit dem Radierer oder der Taste Delete löschen, geteilte Flächen zusammenführen und Flächen korrigieren, die in die falsche Richtung zeigen.
 keywords: löschen, Löschen, Radierer, Delete, entfernen, verschmelzen, Flächen zusammenführen, aufräumen, lose Linien, Fläche umkehren, Rückseite, rückgängig
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Mit dem Radierer löschen

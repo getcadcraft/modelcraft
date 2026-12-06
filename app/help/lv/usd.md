@@ -2,7 +2,7 @@
 title: Saglabāt, atvērt un eksportēt USD
 summary: Saglabājiet visu modeli kā USD (.usda, .usdc vai .usdz) bez zaudējumiem, atveriet to atkal un importējiet USD ainas no citām 3D programmām.
 keywords: usd, usda, usdc, usdz, openusd, universālais ainas apraksts, saglabāt kā, eksportēt, ainas salikšana, arhitektūras vizualizācija, openpbr, materialx, pakotne
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD ir ainas formāts, ko daudzas 3D, renderēšanas un arhitektūras vizualizācijas programmas kopīgi lieto. ModelCraft to raksta un lasa. `.modelcraft` paliek formāts, ko raksta {{ui:Saglabāt}}; USD ir izvēle sadaļā {{ui:Saglabāt kā}}.

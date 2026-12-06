@@ -2,7 +2,7 @@
 title: Tee materiaaleja solmuilla
 summary: Rakenna materiaali tekstuureista, kuvista ja laskutoimituksista Varjostus-työtilassa, näe se näkymässä työn edetessä ja maalaa pinnat sillä.
 keywords: varjostus, paistaminen, tekstuurin paistaminen, ympäristön varjostus, ao, kaarevuus, normaalipaistaminen, korkea poly, matala poly, valokartta, tarra, tarrat, logo, etiketti, tekstuurin maalaus, maalaa tekstuuri, sivellin, materiaali, materiaalit, materialx, mtlx, openpbr, standardipinta, materiaalikirjasto, librarycraft, tekstuurisarja, pbr, tuo tekstuureja, zip, cc0, vedä, solmu, solmut, solmueditori, varjostin, tekstuuri, proseduraalinen, kohina, shakki, voronoi, solut, aallot, tiilet, laatat, puu, marmori, liukuväri, lika, reunakuluma, väriramppi, sekoitus, kohouma, normaalikartta, karheus, metallisuus, läpinäkyvyys, leikkaus, emissio, hehku, siirtymä, laatikkokartoitus, triplanar, uv, kuva
-from: d7368b21
+from: c69928b3
 ---
 
 Materiaali, joka tehdään **Varjostus**-työtilassa, kuuluu tiedostoon. Se on pieni kaavio: **solmuja**, jotka tuottavat tekstuureja, kuvia ja lukuja, yhdistettynä **Materiaalin ulostuloon**, jonka tulot ovat pinnan ulkonäkö — perusväri, karheus, metallisuus, normaali, läpinäkyvyys, emissio ja muu OpenPBR-malli. Pinnat maalataan sillä kuten mitä tahansa kirjastomateriaalia, ja jokainen muutos näkyy heti näkymässä.

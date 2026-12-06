@@ -14,7 +14,7 @@ Choose one in the {{ui:Faces}} list:
 
 | Style | Looks like |
 |---|---|
-| {{ui:Shaded}} | Solid faces, lit softly. Faces seen from behind are blue-grey. Imported colors show. |
+| {{ui:Shaded}} | Solid faces, lit softly. Faces seen from behind are blue-gray. Imported colors show. |
 | {{ui:Hidden line}} | Faces in the background color with edges in ink: a clean line drawing with hidden lines removed. White on {{ui:Paper}}, dark on {{ui:Model}}. |
 | {{ui:Wireframe}} | Edges only. Faces are not drawn, but they still count when you click and snap: you cannot pick through them. |
 | {{ui:X-ray}} | See-through faces, to see what is behind or inside. As in wireframe, clicks and snaps still stop at the nearest face. |
@@ -54,3 +54,21 @@ ModelCraft's north is always the **green axis**. To study a real site, turn the 
 ## Presentation view
 
 {{ui:Views}} › {{ui:Presentation view}} (or {{key:Shift+P}}) shows only the model: the axes, guide lines and guide points, section planes' outlines (the cut stays), lamps' marks, the box of an open group, the snapping marks and tips, and the selection highlight all go. Use it to look at the model clearly, or before a screenshot. Tools still work, and still snap; you just do not see the marks. Press {{key:Shift+P}} again to bring them back. Dimensions stay, as they are part of the drawing. While you are editing inside a group, the rest of the model no longer fades: it shows as it is, textures included.
+
+## Red and cyan 3D view
+
+In the lab only: {{ui:Views}} › {{ui:Red and cyan 3D}} shows the model in depth for someone wearing paper glasses with a **red lens over the left eye and a cyan lens over the right**. Orbit, pan and zoom as usual: the model stands out of the screen while you move. Without glasses you see red and cyan fringes along the edges.
+
+Two sliders and a choice appear under the item while it is on:
+
+- {{ui:Eye distance}}: how far apart the two eyes are, as a share of the usual (100% is one thirtieth of the depth). Turn it up for more depth, to 0% for a flat picture with no fringes.
+- {{ui:Depth}}: the distance at which an object has no fringe at all, as a share of the distance to the point you orbit. Things nearer than that come out of the screen; things farther go behind it. Move it until the part you are showing sits on the screen.
+- {{ui:Colors}}: {{ui:Gray}} draws each eye in gray, which keeps the picture clean through the glasses. {{ui:Color}} keeps a little of the model's colors.
+
+Good to know:
+
+- It needs the **perspective** view ({{ui:Views}} › {{ui:Perspective}}). Switching to a parallel view turns it off and says so; it cannot be turned on while the view is parallel.
+- It works with {{ui:Faces}} styles shaded, hidden line, wireframe and X-ray, and with shadows. The model is drawn twice per picture, so a very large model draws more slowly with it on; with it off nothing changes.
+- It is how you look at the model now: kept for this session, not saved in the file, and not stored in scenes. Clicking, snapping and the marks on the drawing work on the middle view, so they land where the pointer is.
+- {{ui:Image of the view (.png)}} saves what is shown, fringes included. Turn the view off and the picture is the plain one again.
+- Not included: side-by-side or headset stereo, other glasses colors, and the four-view window (its other views are drawn flat).

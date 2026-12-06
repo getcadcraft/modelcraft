@@ -2,7 +2,7 @@
 title: USD opslaan, openen en exporteren
 summary: Sla het hele model op als USD (.usda, .usdc of .usdz) zonder verlies, open het weer, en importeer USD-scènes uit andere 3D-programma's.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, opslaan als, exporteren, importeren, scène-assemblage, archviz, openpbr, materialx, pakket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD is een scèneformaat dat veel 3D-, render- en archviz-programma's delen. ModelCraft schrijft en leest het. `.modelcraft` blijft het formaat dat {{ui:Opslaan}} schrijft; USD is een keuze bij {{ui:Opslaan als}}.

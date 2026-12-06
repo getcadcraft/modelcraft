@@ -2,7 +2,7 @@
 title: Pogledaj model na lokaciji sa Android telefonom (AR)
 summary: Podigni Android telefon sa Chrome-om i vidi model u punoj veličini preko kamere, poravnat sa zgradom pomoću dvije tačke na kojima stojiš, uz X-ray lupu i brzu provjeru pri sljedećem dolasku. Za gledanje, ne za obilježavanje.
 keywords: ar, proširena stvarnost, telefon, android, chrome, webxr, na lokaciji, lokacija, kamera, puna veličina, x-ray, poravnanje, poravnaj, ponovna provjera, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Pogled na lokaciji (AR, telefon)}} u meniju {{ui:Pogledi}} prikazuje model u njegovoj stvarnoj veličini preko kamere telefona. Radi na **Android telefonu sa Chrome-om**, na sigurnoj (https) stranici, gdje telefon podržava AR. Na iPhone-u ili iPad-u, računaru ili Android aplikaciji koja samo prikazuje web stranicu, stavka kaže zašto ne može da počne; tada koristi 3D prikaz, ili otvori ovu stranicu u Chrome-u na telefonu.

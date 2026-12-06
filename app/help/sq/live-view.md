@@ -2,7 +2,7 @@
 title: Pamja e drejtpërdrejtë
 summary: Një dritare pranë modelit që e shfaq atë në pamjen në kohë reale, me diell dhe hije, dhe ndjek çdo ndryshim që bën; ecë nëpër të, dhe cakto orën e ditës dhe muajin.
 keywords: ndaj, panoramë, 360, tur, tur virtual, shfaqës i pavarur, shfaqës jashtë linje, dërgo te klienti, video, video shëtitjeje, shpërndaj, shpërndarje, bar, livadh, pyll, shkëmbinj, bimë, pemë, turmë, lyej bimët, pamja e drejtpërdrejtë, kohë reale, renderim në kohë reale, shëtitje, ec, ec nëpër, pamje e parë, prezantim, klient, ekran i dytë, dritare e dytë, monitor, ora e ditës, diell, stinë, muaj, hije, okluzion ambiental, reflektime, dritë e reflektuar, ndriçim global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Eksporto}} › {{ui:Pamja e drejtpërdrejtë}} hap një panel mbi aplikacionin që shfaq modelin në pamjen në kohë reale: qiellin dhe diellin sipas vendit dhe datës së modelit, hijet e diellit, pamjet dhe materialet që i ke dhënë faqeve, llambat, dhe dritën e reflektuar nga muret dhe dyshemetë. Ndjek atë që bën: rrotullo pamjen dhe ajo rrotullohet gjithashtu; ndrysho modelin dhe e shfaq ndryshimin pas një çasti. Asgjë nuk ngarkohet.

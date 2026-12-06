@@ -2,7 +2,7 @@
 title: Suure mudeli jagamine printimiseks
 summary: Lõika printerile liiga suur mudel tükkideks, mis mahuvad printimislauale, koos tappide, võtmete, vääkliidete, tüübli- või magnetiaukude ja liite numbriga mõlemal tahul ning laadi kõik tükid ja koosteleht ühes zip-failis alla.
 keywords: 3D-printimine, jagamine, kaldlõige, nurgaline lõige, kaldus lõige, lõikur, lõige, liiga suur, lauasuurus, printimisruum, tükid, osad, ühendid, tapid, võtmed, vääkliide, tüüblid, magnet, liitevaru, toleerants, detailinumbrid, koost, lahtivõetud vaade, zip, stl, 3mf, litsents, license, USB-võti, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Kui mudel on suurem kui printeri lauapind, lõikab **Jaga printimiseks** selle mahtuvateks tükkideks, lisab ühendid, et tükid joonduksid kokkupanekul, ning graveerib sama numbri iga liite mõlemale tahule. Ava {{ui:Ekspordi}} › {{ui:Kontrolli 3D-printimist (STL või 3MF)…}}; dialoogi rea **Printimise tööriistad** juures on {{ui:Jaga printimiseks}}. See avaneb vaate kohal kaardina.

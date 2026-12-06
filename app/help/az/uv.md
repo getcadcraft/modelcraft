@@ -2,7 +2,7 @@
 title: Mesh-in UV-lərini tərtib edin
 summary: Mesh-in tekstur koordinatlarını UV iş sahəsində tikişləri işarələyərək, açaraq, proyeksiya edərək və yığaraq hazırlayın, onları şaşka və uzanma rənglərilə yoxlayın.
 keywords: uv, uv-lər, açmaq, tikiş, tikişlər, tekstur, tekstur koordinatları, atlas, yığmaq, yığma, ada, adalar, şaşka, uzanma, təhrifləşmə, qutu proyeksiyası, silindr proyeksiyası, kürə proyeksiyası, konform, bucaq əsaslı, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstur düz bir şəkildir; mesh isə düz deyil. Onun **UV**-ləri mesh-in hər üzünün hər küncünün şəkildə harada yerləşdiyini göstərir. UV iş sahəsi onları yaradır: mesh-i **tikişlər** boyunca açır, parçaları düz yerə yayır (**açın**) və kvadrata sığdırırsınız (**yığın**).

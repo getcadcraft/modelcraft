@@ -2,7 +2,7 @@
 title: Tingnan ang model sa site gamit ang Android phone (AR)
 summary: Itaas ang Android phone na may Chrome at tingnan ang model sa totoong laki sa ibabaw ng camera, nakahanay sa gusali sa pamamagitan ng dalawang punto na tinatayuan mo, may x-ray lens at mabilis na muling pagsusuri sa susunod na pagbisita. Para sa pagtingin, hindi para sa paglalatag.
 keywords: ar, augmented reality, phone, android, chrome, webxr, on site, site, camera, buong laki, x-ray, align, ihanay, muling suriin, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 Ang {{ui:View on site (AR, phone)}} sa menu na {{ui:Views}} ay nagpapakita ng model sa totoong laki nito sa ibabaw ng camera ng phone. Gumagana ito sa **Android phone na may Chrome**, sa secure (https) na page, kung saan sinusuportahan ng phone ang AR. Sa iPhone o iPad, sa computer, o sa Android app na nagpapakita lang ng web page, sinasabi ng item kung bakit hindi ito makapagsimula; gamitin ang 3D view doon, o buksan ang pahinang ito sa Chrome sa phone.

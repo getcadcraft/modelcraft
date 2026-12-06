@@ -2,7 +2,7 @@
 title: สร้างวัสดุด้วยโหนด
 summary: สร้างวัสดุจากพื้นผิว รูปภาพ และการคำนวณในพื้นที่ทำงานการแรเงา ดูผลในมุมมองขณะทำ และระบายหน้าด้วยวัสดุนั้น
 keywords: การแรเงา, อบ, การอบพื้นผิว, ambient occlusion, ao, ความโค้ง, normal bake, high poly, low poly, light map, เดคัล, decal, สติกเกอร์, โลโก้, ป้ายกำกับ, ระบายพื้นผิว, paint texture, แปรง, วัสดุ, materials, materialx, mtlx, openpbr, standard surface, คลังวัสดุ, librarycraft, ชุดพื้นผิว, pbr, นำเข้าพื้นผิว, zip, cc0, ลาก, โหนด, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture
-from: d7368b21
+from: c69928b3
 ---
 
 วัสดุที่สร้างในพื้นที่ทำงาน **การแรเงา** เป็นของไฟล์นั้น มันคือกราฟขนาดเล็ก: **โหนด** ที่สร้างพื้นผิว รูปภาพ และตัวเลข เชื่อมเข้ากับ **เอาต์พุตวัสดุ** ซึ่งอินพุตคือลักษณะของพื้นผิว: สีฐาน ความหยาบ โลหะ เส้นปกติ ความทึบ การแผ่แสง และส่วนที่เหลือของโมเดล OpenPBR คุณระบายหน้าด้วยวัสดุนี้เหมือนวัสดุคลังใดๆ และทุกการเปลี่ยนแปลงจะปรากฏในมุมมองทันที

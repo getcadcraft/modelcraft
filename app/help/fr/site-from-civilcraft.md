@@ -2,7 +2,7 @@
 title: Prendre un site depuis CivilCraft
 summary: Ouvrez le fichier adresse-vers-site que CivilCraft crée, et ajoutez les bâtiments et la parcelle autour sous forme de volumes et de ligne de site, uniquement ceux que vous cochez.
 keywords: site, civilcraft, adresse, parcelle, bâtiments voisins, volumes, contexte, ccsite, données ouvertes, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft peut rechercher une adresse et enregistrer ce que les sources de données ouvertes savent autour : bâtiments voisins, parcelle, et contours des zones inondables, de zonage et de sols. ModelCraft lit ce fichier comme des suggestions. Rien n'est ajouté tant que vous ne l'indiquez pas.

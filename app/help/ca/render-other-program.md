@@ -2,7 +2,7 @@
 title: Dibuixa la imatge amb un altre programa
 summary: El nostre propi traçador de camins dibuixa la imatge de Renderitza; un altre programa només la pot dibuixar a través d'un complement de motor de renderitzat a CadCraft Studio. Què es porta i per què alguns programes mai no s'ofereixen.
 keywords: renderitza, motor, programa extern, motor de complement, studio, fons, cua, usd, gltf, dibuixat per, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 La imatge de {{ui:Renderitza una imatge…}} la dibuixen **els nostres motors**: Ràpid i el Traçador de camins, al navegador i a CadCraft Studio. Un altre programa només la pot dibuixar quan un **complement de motor de renderitzat** l'hi porta: vegeu [Afegeix un motor de renderitzat amb un complement](topic:render-engine-addons). Per portar l'escena a un altre programa i seguir treballant-hi, useu [Obre l'escena en un altre programa](topic:render-open-in) o [Envia l'escena a un motor de joc](topic:render-unreal).

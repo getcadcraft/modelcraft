@@ -2,7 +2,7 @@
 title: Stil Početnik
 summary: Nekoliko velikih dugmadi za početak 3D modelovanja: postavljanje oblika, pravljenje rupa, pomeranje i poravnavanje, grupisanje da se rupe izseku i provera rezultata za 3D štampu.
 keywords: početnik, početnici, lako, jednostavno, prvi model, deca, škola, oblici, kutija, cilindar, sfera, konus, krov, rupa, rupe, izseci, oduzmi, poravnaj, grupa, spusti na podlogu, stil menija, traka
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Nov u 3D? Stil menija **Početnik** stavlja nekoliko velikih dugmadi na prvu karticu, pa možeš da praviš stvari od oblika i rupa pre nego što naučiš da crtaš površi i guraš ih naviše. Izaberi ga u {{ui:Podešavanja}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Meniji, tasteri i miš}} › {{ui:Početnik}}. Svi ostali stilovi ostaju kakvi jesu; vrati se na njih kad god hoćeš.

@@ -2,7 +2,7 @@
 title: Ka imaanaya qaabeeyayaasha kale
 summary: Sida habitaadka push/pull ee qaabeeyayaasha kale ula mid yihiin ModelCraft, fur fur, iyo farqiyada dadka badanaa ku qaldama.
 keywords: u beddelid, u guur, caadi, farqiyo, qaabeeyaha push pull, skp, gaagaaban, habitaadyo, isbarbardhig, sanduuqa cabbirrada, outliner, entity info
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Haddii aad ku qaabeysay SketchUp, ModelCraft wuu ku noqon doonaa mid aad ku barataa: isla fikradda wejiyada iyo push/pull, isla xarfaha qalabka, sanduuq qiime ah oo aad ku qorto adigoo aan riixin, cabbir la yaqaan xagal oo casaan, cagaar iyo buluug ah, kooxaha, qaybaha, Outliner, Entity Info iyo goobaha. Bogganu wuxuu liistaa waxa si toos ah u wada socda, iyo waxa ka sii muhiimsan oo aan wada socon.

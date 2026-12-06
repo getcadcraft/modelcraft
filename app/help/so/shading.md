@@ -2,7 +2,7 @@
 title: Samee agabyo nuqadood
 summary: Ka dhis agab textures, sawirro iyo xisaab meel shaqada Hoosaad, ku arag muuqaalka markaad socoto, oo dhinacyada ku rinji.
 keywords: hoosaad, shading, dubid, bake, dubidda texture-ka, ambient occlusion, ao, curvature, dubidda normal, high poly, low poly, light map, decal, nalkiyo, sticker, logo, label, rinjiga texture-ka, paint texture, brush, agab, material, materials, materialx, mtlx, openpbr, standard surface, maktabadda agabka, librarycraft, texture set, pbr, soo dhoofi textures, zip, cc0, jiid, nuqad, nuqadaha, tafatiraha nuqadaha, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, sawir, image texture, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Agab la sameeyay meel shaqada **Hoosaad** wuxuu ku jiraa faylka. Waa grafik yar oo ah **nuqado** samaynaya textures, sawirro iyo lambarro, oo isku xidhan **Soo saarka agabka**, kaas oo galinta uu yeelo muuqaalka dusha — base color, roughness, metalness, normal, opacity, emission iyo inta kale ee moodelka OpenPBR. Dhinacyada waxaad ku rinjiysaa sida agab kasta oo maktabada ka yimid, isbeddel kasta wuxuu isla markiiba ku muuqdaa muuqaalka.

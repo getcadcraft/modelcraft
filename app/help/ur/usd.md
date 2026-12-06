@@ -2,7 +2,7 @@
 title: USD محفوظ کریں، کھولیں اور برآمد کریں
 summary: پورے ماڈل کو USD (.usda، .usdc یا .usdz) کے طور پر بغیر کچھ کھوئے محفوظ کریں، اسے دوبارہ کھولیں، اور دوسرے 3D پروگراموں کے USD سین درآمد کریں۔
 keywords: usd، usda، usdc، usdz، openusd، universal scene description، بطور محفوظ کریں، برآمد، سین اسمبلی، archviz، openpbr، materialx، پیکج
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD ایک سین فارمیٹ ہے جسے بہت سے 3D، رینڈرنگ اور archviz پروگرام استعمال کرتے ہیں۔ ModelCraft اسے لکھتا اور پڑھتا ہے۔ `.modelcraft` وہی فارمیٹ رہتا ہے جو {{ui:محفوظ کریں}} لکھتا ہے؛ USD، {{ui:بطور محفوظ کریں}} میں ایک انتخاب ہے۔

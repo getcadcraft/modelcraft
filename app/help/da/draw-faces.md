@@ -2,7 +2,7 @@
 title: Tegn flader med linjer, rektangler, cirkler og buer
 summary: Lav flade flader på jorden eller på andre flader, del dem med linjer, og tegn cirkler og polygoner med det antal sider, du ønsker.
 keywords: tegn, linje, rektangel, cirkel, polygon, forskyd, indrykning, ramme, kant, bue, kurve, spline, glat, kabel, sti, buet, radius, kurve, flade, plantegning, fodaftryk, del, sider, segmenter, omrids, blyant
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Alt i ModelCraft starter som en flad **flade**: en overflade lukket af kanter. Du kan tegne en flade direkte med {{ui:Rektangel}}, {{ui:Cirkel}} eller {{ui:Polygon}}, eller tegne omridset én kant ad gangen med {{ui:Linje}}. Flader er det, som [Skub/træk](topic:push-pull) gør til massive legemer.

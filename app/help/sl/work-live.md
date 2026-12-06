@@ -2,7 +2,7 @@
 title: Modeliranje skupaj z Live TeamWork
 summary: Kaj se spremeni v ModelCraft med sejo Live TeamWork v CadCraft Studio: skupine in komponente vseh v enem modelu, kdo lahko istočasno preoblikuje kaj, lastna razveljavitev in pridružitev iz brskalnika v istem omrežju.
 keywords: živo, live teamwork, studio live, skupaj, sodelovanje, seja, deli v živo, pridruži se, skupina, komponenta, potisni povleci, kazalec, pokaži, drug drugega, imena, barva, izbor, razveljavitev, gostitelj
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Kaj se boste naučili

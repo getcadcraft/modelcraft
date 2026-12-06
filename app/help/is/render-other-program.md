@@ -2,7 +2,7 @@
 title: Teiknaðu myndina með öðru forriti
 summary: Okkar eigin slóðarekjari teiknar myndina í Myndgera; annað forrit getur aðeins teiknað hana í gegnum myndgerðarviðbót í CadCraft Studio. Hvað flyst með og hvers vegna sum forrit eru aldrei boðin.
 keywords: myndgerð, vél, utanaðkomandi forrit, vélarviðbót, studio, bakgrunnur, biðröð, usd, gltf, teiknað af, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Myndin í {{ui:Myndgera mynd…}} er teiknuð af **okkar eigin vélum**: Hraðvirku vélinni og Slóðarekjaranum, í vafranum og í CadCraft Studio. Annað forrit getur aðeins teiknað hana þegar **myndgerðarvélarviðbót** kemur með það: sjá [Bættu við myndgerðarvél með viðbót](topic:render-engine-addons). Til að fara með senuna í annað forrit og halda áfram að vinna þar, notaðu [Opnaðu senuna í öðru forriti](topic:render-open-in) eða [Senda senuna í leikjavél](topic:render-unreal).

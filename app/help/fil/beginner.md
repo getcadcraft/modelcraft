@@ -2,7 +2,7 @@
 title: Ang istilong Beginner
 summary: Ilang malalaking button para magsimula ng 3D modeling: maglagay ng mga hugis, gumawa ng butas, ilipat at i-align, i-group para maputol ng mga butas, at suriin ang resulta para sa 3D printing.
 keywords: beginner, beginners, madali, simple, unang model, bata, paaralan, hugis, box, cylinder, sphere, cone, bubong, butas, holes, cut, subtract, align, group, ibaba sa lupa, istilo ng menu, ribbon
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Bago ka sa 3D? Inilalagay ng **Beginner** na menu style ang ilang malalaking button sa unang tab, para makabuo ka ng mga bagay mula sa mga hugis at butas bago mo matutunang gumuhit ng mga face at itulak ang mga ito pataas. Piliin ito sa {{ui:Mga setting}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Mga menu, key at mouse}} › {{ui:Beginner}}. Mananatiling gaya ng dati ang bawat ibang style; maaari kang bumalik anumang oras.

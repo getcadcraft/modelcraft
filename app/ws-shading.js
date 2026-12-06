@@ -238,9 +238,11 @@ function addMadePicture(name, im, avg) {
  * preview: true makes the maps and reports, adding nothing. → {id, name, paint ('mat:<id>'), size, maps, ...stats, notes}
  */
 export function makeMaterialFromPhoto(photo, { name = '', size = 1, preview = false, ...opts } = {}) {
+  // i18n-ignore: developer assertion: callers (the Shading panel, the photo tool) check that a model is open first
   if (!model) throw new Error('No model is open.');
   const tile = Math.min(100, Math.max(0.01, Number.isFinite(size) ? size : 1));
   const r = fromPhoto(photo, opts);
+  // i18n-ignore: stored default name when the tool gives none; the panel path names it from shading.photo.default_name
   const title = String(name || 'Photo material').slice(0, 80);
   if (preview) return { id: null, name: title, paint: null, size: tile, maps: ['color', 'roughness', 'normal'], ...r.stats, notes: r.notes };
   const keys = {

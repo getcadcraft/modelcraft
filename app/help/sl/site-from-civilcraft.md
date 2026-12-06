@@ -2,7 +2,7 @@
 title: Uvoz lokacije iz CivilCraft
 summary: Odprite datoteko z naslovom za lokacijo, ki jo ustvari CivilCraft, in dodajte stavbe ter parcelo okoli nje kot mase in črto lokacije, samo tiste, ki jih označite.
 keywords: lokacija, civilcraft, naslov, parcela, sosednje stavbe, mase, kontekst, ccsite, odprti podatki, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft lahko poišče naslov in shrani, kaj odprti podatkovni viri vedo okoli njega: sosednje stavbe, parcelo ter obrise poplav, namenske rabe in tal. ModelCraft to datoteko vzame kot predloge. Nič se ne doda, dokler tega ne potrdite.

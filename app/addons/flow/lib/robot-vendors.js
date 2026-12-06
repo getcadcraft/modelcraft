@@ -45,8 +45,8 @@ const urscript = {
       `# ${opts.generatedBy}`,
       `# Format: URScript (UR E-Series script manual 5.11 and a community tutorial; see the Sources list in the panel).`,
       `# Robot model: ${r.name || r.type}. Joint values in movej are radians of THIS model's joint table; they are right for your robot only if its joint zero positions match.`,
-      `# Poses in movel are the tool point in the model's base frame (metres, rotation vector in radians). Check the base frame of your robot (it may be turned against this model).`,
-      `# Set the tool centre point on the controller to x 0, y 0, z ${n15(r.tool)} m (this program does not set a TCP). Moves stop at every point (no blending).`,
+      `# Poses in movel are the tool point in the model's base frame (meters, rotation vector in radians). Check the base frame of your robot (it may be turned against this model).`,
+      `# Set the tool center point on the controller to x 0, y 0, z ${n15(r.tool)} m (this program does not set a TCP). Moves stop at every point (no blending).`,
       `# Speeds: joint moves use the leading-axis limits of the table scaled by the speed percent; straight moves use ${n15(r.tcpV)} m/s and ${n15(r.tcpA)} m/s2 scaled the same way.`,
       'def cadcraft_cell():',
     ];

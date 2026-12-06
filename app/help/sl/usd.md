@@ -2,7 +2,7 @@
 title: Shranjevanje, odpiranje in izvoz USD
 summary: Shranite cel model kot USD (.usda, .usdc ali .usdz) brez izgube, ga znova odprite in uvozite USD prizore iz drugih 3D programov.
 keywords: usd, usda, usdc, usdz, openusd, univerzalni opis prizorov, shrani kot, izvoz, uvoz, sestavljanje prizorov, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD je format prizorov, ki ga mnogi 3D, upodabljalni in archviz programi delijo. ModelCraft ga zapisuje in bere. `.modelcraft` ostane format, ki ga zapiše {{ui:Shrani}}; USD je izbira v {{ui:Shrani kot}}.

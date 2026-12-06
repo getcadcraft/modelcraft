@@ -2,7 +2,7 @@
 title: USD-tiedoston tallennus, avaaminen ja vienti
 summary: Tallenna koko malli USD-muodossa (.usda, .usdc tai .usdz) häviöttä, avaa se uudelleen ja tuo USD-kohtauksia muista 3D-ohjelmista.
 keywords: usd, usda, usdc, usdz, openusd, yleinen kohtauskuvaus, tallenna muodossa, vienti, tuonti, kohtauskokoonpano, arkkitehtuurin visualisointi, openpbr, materialx, paketti
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD on kohtausmuoto, jota monet 3D-, renderöinti- ja arkkitehtuurin visualisointiohjelmat jakavat. ModelCraft kirjoittaa ja lukee sitä. `.modelcraft` on edelleen muoto, jonka {{ui:Tallenna}} kirjoittaa; USD on valinta kohdassa {{ui:Tallenna muodossa}}.

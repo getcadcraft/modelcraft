@@ -1,18 +1,18 @@
 ---
-title: Plans de coupe : ouvrir le modèle
-summary: Placez un plan de coupe pour voir à l'intérieur du modèle, faites-le glisser, inversez-le ou désactivez la coupe.
-keywords: coupe, plan de coupe, coupe transversale, couper, vue éclatée, écorché, intérieur, plan d'étage, tranche, coupe en section, écrêtage
-from: 28c3a645
+title: Plans de coupe : ouvrir le modèle en coupe
+summary: Placer un plan de coupe pour voir à l'intérieur du modèle, le faire glisser, l'inverser ou désactiver la coupe.
+keywords: coupe, plan de coupe, section, coupe transversale, découpe, vue en coupe, intérieur, plan d'étage, tranche, coupe transversale
+from: 46935400
 ---
 
-Un plan de coupe ouvre le modèle, afin que vous puissiez voir et travailler à l'intérieur : un plan d'étage de maison, l'intérieur d'un meuble. Le modèle n'est pas modifié ; la coupe n'est qu'un affichage.
+Un plan de coupe ouvre le modèle en coupe, pour que vous puissiez voir et travailler à l'intérieur : un plan d'étage d'une maison, l'intérieur d'un meuble. Le modèle n'est pas modifié ; la coupe n'est qu'une vue.
 
 ## En placer un
 
 1. Cliquez sur {{ui:Coupe}} dans le groupe {{ui:Caméra}}.
-2. Cliquez sur une face. Le plan est placé sur cette face, avec quatre flèches qui pointent vers vous.
+2. Cliquez sur une face. Le plan se place sur cette face, avec quatre flèches qui pointent vers vous.
 
-   Cliquez hors de toute face pour placer un plan carré face à la direction dans laquelle vous regardez le plus. Appuyez d'abord sur une touche fléchée pour le placer perpendiculairement au rouge ({{key:Right}}), au vert ({{key:Left}}) ou au bleu ({{key:Up}}).
+   Cliquez à l'écart de toute face pour un plan d'équerre avec la direction dans laquelle vous regardez le plus. Appuyez d'abord sur une touche fléchée pour le placer d'équerre avec le rouge ({{key:Right}}), le vert ({{key:Left}}) ou le bleu ({{key:Up}}) à la place.
 
 Le côté vers lequel pointent les flèches est **coupé et retiré**. Un plan placé sur une face ne coupe encore rien : faites-le glisser dans le modèle.
 
@@ -20,24 +20,25 @@ Le côté vers lequel pointent les flèches est **coupé et retiré**. Un plan p
 
 Cliquez sur le contour du plan pour le sélectionner. Dans {{ui:Infos sur l'entité}} :
 
-- {{ui:Le long de ses flèches}} indique sa position. Saisissez une nouvelle distance et appuyez sur {{key:Enter}} pour le faire glisser à travers le modèle ; saisir `-1m` sur un plan placé sur une face avant le déplace de 1 m dans le modèle.
-- {{ui:Inverser}} retourne les flèches, pour que l'autre côté soit retiré.
+- {{ui:Le long de ses flèches}} indique où il se trouve. Tapez une nouvelle distance et appuyez sur {{key:Enter}} pour le faire glisser dans le modèle ; taper `-1m` sur un plan placé sur une face avant le déplace de 1 m dans le modèle.
+- {{ui:Inverser}} retourne les flèches, de sorte que l'autre côté soit coupé et retiré.
 - {{ui:Active (coupe le modèle)}} : un seul plan coupe à la fois. Cochez la case d'un autre plan, ou placez-en un nouveau, et c'est celui-là qui coupe.
-- Renommez-le dans {{ui:Nom}} ; supprimez-le avec {{key:Delete}} ou avec la {{ui:Gomme}}.
+- Renommez-le dans {{ui:Nom}} ; supprimez-le avec {{key:Delete}} ou la {{ui:Gomme}}.
 
-Là où le plan traverse un solide fermé, la coupe est remplie d'une couleur sombre. Une géométrie qui n'est pas fermée (une seule face, une boîte ouverte) est coupée, mais pas remplie.
+Lorsque le plan traverse un solide fermé, la coupe est remplie d'une couleur sombre. Une géométrie non fermée (une face seule, une boîte ouverte) est coupée mais pas remplie.
 
 ## Afficher et masquer
 
 Dans {{ui:Vues}} :
 
 - {{ui:Afficher les plans de coupe}} masque les contours et les flèches des plans (la coupe reste).
-- {{ui:Afficher les coupes}} désactive la coupe et affiche le modèle entier, sans supprimer les plans.
+- {{ui:Afficher les coupes}} désactive la coupe et montre le modèle entier, sans supprimer les plans.
 
-[Mode présentation](topic:styles-shadows#presentation-view) masque aussi les contours.
+[La vue de présentation](topic:styles-shadows#presentation-view) masque aussi les contours.
 
-## Points à connaître
+## À savoir
 
-- Ce qui est retiré ne peut pas être cliqué ni accroché, si bien que vous pouvez dessiner sur ce que la coupe laisse voir.
-- Les plans de coupe, le plan actif et les deux interrupteurs sont enregistrés dans le fichier ModelCraft. Chaque modification constitue une étape d'annulation.
-- Les exports contiennent toujours le modèle entier : une coupe est un affichage, et non une modification.
+- Ce qui est coupé et retiré ne peut pas être cliqué ni accroché, de sorte que vous pouvez dessiner sur ce que montre la coupe.
+- Les plans de coupe, celui qui est actif et les deux interrupteurs sont enregistrés dans le fichier ModelCraft. Chaque modification constitue une étape d'annulation.
+- Les exports contiennent toujours le modèle entier : une coupe est une vue, non une modification.
+- Pour conserver la coupe sous forme de courbes, utilisez [Courbes de niveau](topic:contours-from-objects).

@@ -107,7 +107,7 @@
   "plc.csv": "Guardar la lista de direcciones (CSV)",
   "plc.port": "Puerto",
   "plc.start": "Iniciar el enlace con el PLC",
-  "plc.start.hint": "Studio escucha en esta computadora a un PLC mientras corre la simulación en vivo",
+  "plc.start.hint": "Studio escucha en este equipo a un PLC mientras se realiza la ejecución en vivo",
   "plc.stop": "Detener el enlace con el PLC",
   "plc.studio": "Un PLC se conecta por CadCraft Studio, que abre el socket en esta computadora. Aquí puedes guardar la lista de direcciones para quien programa el PLC.",
   "plc.listening": "Esperando a un PLC en esta computadora, puerto {port}.",

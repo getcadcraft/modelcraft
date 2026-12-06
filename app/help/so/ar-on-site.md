@@ -2,7 +2,7 @@
 title: Moodeelka ku arag goobta telefoon Android (AR)
 summary: Qaado telefoon Android oo leh Chrome oo ku arag moodeelka cabbirkiisa dhabta ah kor kaamerada, oo lagu hagaajiyo dhismaha laba barood oo aad taagan tahay, leh lensiga X-ray iyo dib-u-hubin degdeg ah booqashada xigta. Waa ilaa eegista, ma aha dejinta.
 keywords: ar, xaqiiqda kordhisay, telefoon, android, chrome, webxr, goobta, goob, kaamera, cabbirka buuxa, x-ray, hagaajin, isku hagaaji, dib-u-hubin, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:View on site (AR, phone)}} oo ku jirta menu-ka {{ui:Views}} wuxuu muujinayaa moodeelka cabbirkiisa dhabta ah kor kaamerada telefoonka. Waxay ka shaqeysaa **telefoon Android oo leh Chrome**, bog amni leh (https), meesha telefoonku taageero AR. iPhone ama iPad, kombuyuutar, ama app Android oo kaliya bog web muujiya, shayga ayaa sheegaa sababta aan u bilaabi karin; halkaas isticmaal aragga 3D, ama fur bogganan Chrome telefoonka.

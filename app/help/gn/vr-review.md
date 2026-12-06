@@ -2,7 +2,7 @@
 title: Revisá modelo VR casco-pe
 summary: Modelo tamaño real-pe VR casco-pe oñemboʼe: ojehupyty, ojeʼe, medí, ojepe'a, lugar ojehai imagen rupi, mesa modelo-pe ehecha, ha ambue Live sesión-pe ojehecha.
 keywords: vr, realidad virtual, casco, webxr, xr, inmersivo, quest, oculus, vive, index, pico, recorrer, recorrido, teletransporte, revisión de diseño, revisión, medir, sección, cortar, incidencia, incidencias, bcf, sobre mesa, modelo a escala, presencia, avatares, live, juntos
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Review in VR}} ndéve oñemboʼe modelo ryépe VR casco rupi, tamaño real. Ojeʼe kámara ári hetãva, piso ári, ojehecha ojeʼe ramo. Nada ndojeʼi: casco ohechauka navegador ojapo ko kompyutadór-pe (térã casco navegador-pe).

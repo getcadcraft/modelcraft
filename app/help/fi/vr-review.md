@@ -2,7 +2,7 @@
 title: Tarkastele mallia VR-kuulokkeilla
 summary: Kävele mallissa täydessä koossa VR-kuulokkeilla: hyppää, käänny, mittaa, leikkaa auki, aseta havaintoja kuvilla, katso pöytämallina ja tapaa live-istunnon muut.
 keywords: vr, virtuaalitodellisuus, kuuloke, webxr, xr, immersiivinen, quest, oculus, vive, index, pico, kävele läpi, kävelykierros, design review, tarkastelu, mittaa, leikkaus, leikkaa, havainto, havainnot, bcf, pöytämalli, mittakaavamalli, läsnäolo, avatarit, live, yhdessä
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Tarkastele VR:ssä}} vie sinut mallin sisään VR-kuulokkeella täydessä koossa. Seisot siinä, missä näkymän kamera on, sen alapuolella olevalla lattialla, samaan suuntaan katsoen. Mitään ei ladata: kuuloke näyttää sen, minkä selain piirtää tällä tietokoneella (tai kuulokkeen omassa selaimessa).

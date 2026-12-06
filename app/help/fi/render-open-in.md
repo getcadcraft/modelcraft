@@ -2,7 +2,7 @@
 title: Avaa kohtaus toisessa ohjelmassa
 summary: Tallenna kohtaus USD- tai glTF-tiedostona mihin tahansa ohjelmaan, joka lukee niitä, tai avaa se Studiosta tällä tietokoneella olevassa ohjelmassa.
 keywords: avaa, usd, gltf, glb, vienti, renderöintiohjelma, arkkitehtuurivisualisointi, studio, usdview, lähetys, luovutus, paketti, Unreal-kansio
-from: 812329d5
+from: 396d0d72
 ---
 
 Valitse {{ui:Renderöi kuva…}}-valintaikkunan Moottori-luettelosta kohta **Avaa …**, jolla viet kohtauksen toiseen ohjelmaan. Mitään ei palaa mallin.

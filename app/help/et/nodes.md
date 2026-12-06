@@ -2,7 +2,7 @@
 title: Sõlmed: mudeli loomine ühendamise teel
 summary: Ühenda arvud punktideks, punktid kõveriteks ja kõverad pindadeks. Muuda arvu ja kõik allavoolu uuenevad. Iga sõlm on ka CraftScripti rida ning graafik salvestatakse faili.
 keywords: sõlmed, sõlmede redaktor, visuaalne skriptimine, parameetriline, graafik, juhtmed, pordid, vabakuju, freeform, nurbs, loft, väljapressimine, pööramine, ring, kõver, pind, seeria, vahemik, juhuslik, loend, skript, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Redaktor **{{ui:Sõlmed}}** loob geomeetria, ühendades kaste omavahel. Iga kast (sõlm) teeb ühe väikese töö: loob arvu, punkti, ringi või loft'i. Ühendad ühe tulemuse järgmise sisendiga ning mudel järgib, kui muudad algul olevat arvu.

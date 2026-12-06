@@ -2,7 +2,7 @@
 title: USD の保存、開く、書き出し
 summary: モデル全体を何も失うことなく USD（.usda、.usdc、.usdz）として保存し、再度開き、他の3Dプログラムの USD シーンをインポートします。
 keywords: usd, usda, usdc, usdz, openusd, Universal Scene Description, 名前を付けて保存, 書き出し, インポート, シーンアセンブリ, アーキビズ, openpbr, materialx, パッケージ
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD は、多くの3D、レンダリング、アーキビズプログラムで共有されるシーン形式です。ModelCraft は USD を書き込みと読み込みの両方に対応しています。`.modelcraft` は引き続き {{ui:保存}} で書き込まれる形式です。USD は {{ui:名前を付けて保存}} の中で選択できます。

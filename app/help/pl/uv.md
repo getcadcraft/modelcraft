@@ -2,7 +2,7 @@
 title: Rozłóż współrzędne UV siatki
 summary: Oznacz szwy, rozwiń, zrzutuj i upakuj współrzędne tekstury siatki w obszarze roboczym UV, a sprawdź je szachownicą i kolorami rozciągnięcia.
 keywords: uv, uvs, rozwijanie, szwy, szew, tekstura, współrzędne tekstury, atlas, upakowanie, wyspa, wyspy, szachownica, rozciągnięcie, zniekształcenie, rzutowanie pudełkowe, rzutowanie walcowe, rzutowanie kuliste, konforemne, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstura jest płaskim obrazem; siatka nie jest płaska. Jej **UV** mówią, gdzie każdy narożnik każdej ściany leży na obrazie. Obszar roboczy UV je tworzy: przecinasz siatkę wzdłuż **szwów**, rozkładasz kawałki płasko (**rozwijanie**) i wpasowujesz je w kwadrat (**upakowanie**).

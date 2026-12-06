@@ -2,7 +2,7 @@
 title: Hlukanisa imodeli enkulu ukuze kuprintwe
 summary: Sika imodeli ebanzi kakhulu kubhedi lomprinta wakho ibe izingcezu ezilingana nebhedi, ngamapegi, okhiye, ama-dovetail, izimbobo zamadawela noma zamagineti, futhi ulande zonke izingcezu kanye nephepha lokuhlanganisa ngesisodwa se-zip.
 keywords: ukuprinta nge-3d, hlukanisa, thambeka, ukusika okuthambekile, ukusika okunyekethile, okuthambekile, isihlukanisi, sika, kukhulu kakhulu, usayizi webhedi, ivolumu yokwakha, izingcezu, izingxenye, izixhumi, amapegi, okhiye, dovetail, idawela, imagnethi, isikhala, ukubekezelela, izinombolo zezingxenye, ukuhlanganisa, ukubuka okuhlukaniswe, zip, stl, 3mf, ilayisense, license, ukhiye we-usb, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Uma imodeli ibanzi kunebhedi lomprinta wakho, **{{ui:Hlukanisa ukuze kuprintwe}}** iyisika ibe izingcezu ezilingana, yengeze izixhumi ukuze izingcezu zihlangane lapho uzihlanganisa, futhi ibhale inombolo efanayo ezinhlangothini zombili zalo lonke uxhumano. Vula {{ui:Khipha}} › {{ui:Hlola ukuprinta nge-3D (STL noma 3MF)…}}; umugqa **Amathuluzi okuprinta** wengxoxo unawo {{ui:Hlukanisa ukuze kuprintwe}}. Ivula njengekhadi phezu kombono.

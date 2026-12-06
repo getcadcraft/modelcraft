@@ -2,7 +2,7 @@
 title: Le style Débutant
 summary: Quelques gros boutons pour débuter la modélisation 3D : poser des formes, faire des trous, déplacer et aligner, grouper pour que les trous découpent, et vérifier le résultat pour l'impression 3D.
 keywords: débutant, débutants, facile, simple, premier modèle, enfants, école, formes, boîte, cylindre, sphère, cône, toit, trou, trous, découper, soustraire, aligner, grouper, poser au sol, style de menu, ruban
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Nouveau dans la 3D ? Le style de menu **Débutant** place quelques gros boutons sur le premier onglet, pour que vous construisiez des objets à partir de formes et de trous avant d'apprendre à dessiner des faces et à les extruder. Choisissez-le dans {{ui:Paramètres}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menus, touches et souris}} › {{ui:Débutant}}. Tous les autres styles restent comme ils étaient ; vous pouvez revenir en arrière à tout moment.

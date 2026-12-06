@@ -2,7 +2,7 @@
 title: Amanodi: yakha imodeli ngokuxhuma
 summary: Xhuma izinombolo zibe amaphoyinti, amaphoyinti abe amajika, namajika abe izindawo. Shintsha inombolo bese konke okulandelayo kwakhiwa kabusha. Yonke i-node nayo iwumugqa we-CraftScript, futhi igrafu igcinwa kufayela.
 keywords: amanodi, umhleli wamanodi, visual scripting, parametric, igrafu, izintambo, amaport, okukhululekile, freeform, nurbs, loft, extrude, revolve, isiyingi, ijika, indawo, uchungechunge, uhlu, isikripthi, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Umhleli we-**Amanodi** wakha ijiyomethri ngokuxhuma amabhokisi ndawonye. Ibhokisi ngalinye (i-node) lenza umsebenzi omncane: lenza inombolo, iphoyinti, isiyingi, i-loft. Uxhuma umphumela wesinye kokufakwayo kwesilandelayo, bese imodeli iyalandela uma ushintsha inombolo eqalayo.

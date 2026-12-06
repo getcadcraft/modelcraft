@@ -2,7 +2,7 @@
 title: Crtanje slike drugim programom
 summary: Naši sopstveni engine-i crtaju sliku za Renderovanje; drugi program može da je nacrta samo preko dodatka engine-a za renderovanje u CadCraft Studio-u. Šta se prenosi i zašto neki programi nikad nisu ponuđeni.
 keywords: renderovanje, engine, spoljni program, engine dodatka, studio, pozadina, red, usd, gltf, nacrtao, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Slika u {{ui:Renderuj sliku…}} crta **naš sopstveni engine**: Fast i Path tracer, u pregledaču i u CadCraft Studio-u. Drugi program je može nacrtati samo kad je donese **dodatak engine-a za renderovanje**: vidi [Dodavanje engine-a za renderovanje dodatkom](topic:render-engine-addons). Da scenu odnesete drugom programu i nastavite rad tamo, koristite [Otvaranje scene u drugom programu](topic:render-open-in) ili [Slanje scene u engine za igre](topic:render-unreal).

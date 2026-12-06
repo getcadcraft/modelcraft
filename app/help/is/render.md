@@ -2,7 +2,7 @@
 title: Myndgera mynd af líkaninu
 summary: Búðu til mynd sem líkist dagsbirtu: himin, sól á stað og dagsetningu líkansins, mjúka skugga, gler- og málmútlit, og vistaðu hana sem PNG.
 keywords: myndgerð, forstilling, forstillingar, forstilling senu, innandyra, utandyra, snið sýnar, nótt, einn smellur, myndgerð, slóðarakning, slóðarakið, geislarakning, alþjóðleg lýsing, speglanir, ljósbrot, hágæði, ljósmynd, ljósmyndaraunsæi, raunsætt, mynd, mynd, png, kyrrmynd, himinn, sól, dagsbirta, skuggar, mjúkir skuggar, umhverfisskuggun, gler, málmur, gljáandi, efni, lýsing, birtustig, skýjað, rökkur, stúdíó, kynning, þoka, móða, mistur, reykur, ský, rúmmál, ljósgeislar, guðsgeislar, ljósbrotsmynstur, aðlagandi sýnataka, kornun
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Myndgera mynd…}} býr til mynd af sýninni sem líkist dagsbirtu frekar en teikningu: himin, sólina þar sem staður og dagsetning líkansins setja hana, mjúka skugga, birtu frá öllum himninum sem dekkir horn og glufur, og liti sem geta virst eins og gler, málmur eða gljáandi málning. Líkaninu er ekki breytt.

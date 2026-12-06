@@ -49,15 +49,15 @@ The {{ui:Select}} group also has {{ui:All}}, {{ui:Linked}}, {{ui:Loop}}, {{ui:Ri
 | {{ui:Bisect}} | Draw a line on screen: the selected faces (or all) are cut along it |
 | {{ui:Spin}} | Turns the selected faces or open edges round the blue axis in steps (the wheel sets them); a full turn closes |
 | {{ui:Subdivide}} | Cuts the selected edges in two; whole faces become a grid |
-| {{ui:Merge}} | The selected vertices become one, at their centre |
+| {{ui:Merge}} | The selected vertices become one, at their center |
 | {{ui:Dissolve}} | Takes the selection out but keeps the surface: faces join |
 | {{ui:Fill}} | A face across a selected open border (or between two open edges) |
 | {{ui:Grid fill}} | Fills an open border with an even number of edges with a grid of quads |
 | {{ui:Bridge}} | Joins two selected open edge loops with faces |
-| {{ui:Crease}} | How sharp the selected edges stay when the mesh is smoothed by a Subdivision surface: move away from the centre, use the wheel (steps of 0.1) or type 0 to 1. The panel shows the selected edges' crease and takes a typed value too. Creased edges are drawn in magenta |
-| {{ui:Flip}}, {{ui:Smooth}}, {{ui:Delete}} | Turn faces over; smooth vertices toward their neighbours; delete by the select mode |
+| {{ui:Crease}} | How sharp the selected edges stay when the mesh is smoothed by a Subdivision surface: move away from the center, use the wheel (steps of 0.1) or type 0 to 1. The panel shows the selected edges' crease and takes a typed value too. Creased edges are drawn in magenta |
+| {{ui:Flip}}, {{ui:Smooth}}, {{ui:Delete}} | Turn faces over; smooth vertices toward their neighbors; delete by the select mode |
 
-Each is one undo step. Texture coordinates, colours and weights follow onto the new faces and vertices.
+Each is one undo step. Texture coordinates, colors and weights follow onto the new faces and vertices.
 
 ## Remesh
 

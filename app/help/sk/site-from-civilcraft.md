@@ -2,7 +2,7 @@
 title: Prevzatie lokality z CivilCraftu
 summary: Otvorte súbor z adresy na lokalitu, ktorý vytvorí CivilCraft, a pridajte okolité budovy a parcelu ako hmoty a čiaru lokality, len tie, ktoré označíte.
 keywords: lokalita, civilcraft, adresa, parcela, susedné budovy, hmoty, kontext, ccsite, otvorené dáta, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft dokáže vyhľadať adresu a uložiť, čo o jej okolí vedia zdroje otvorených dát: susedné budovy, parcelu a obrysy záplav, zonácie a pôdy. ModelCraft ten súbor berie ako návrhy. Nič sa nepridá, kým to nepotvrdíte.

@@ -2,7 +2,7 @@
 title: Innretting og fangst
 summary: Hva de fargede markørene betyr, hvilken fangst som vinner, og hvordan du låser en retning med piltastene eller Shift.
 keywords: innretting, fangst, fang, endepunkt, midtpunkt, flatesenter, senter, på kant, på flate, akse, rød akse, grønn akse, blå akse, parallell, vinkelrett, lås, shift, objektfang
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Mens et tegne- eller redigeringsverktøy arbeider, ser ModelCraft på hva som er under pekeren og fanger til det mest nyttige i nærheten. En markør viser hva den fant, og spissen nederst til venstre navngir det.

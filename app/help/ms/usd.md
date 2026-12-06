@@ -2,7 +2,7 @@
 title: Simpan, buka dan eksport USD
 summary: Simpan keseluruhan model sebagai USD (.usda, .usdc atau .usdz) tanpa kehilangan apa-apa, buka semula, dan import adegan USD dari program 3D lain.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, simpan sebagai, eksport, import, pemasangan adegan, visualisasi seni bina, openpbr, materialx, pakej
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD ialah format adegan yang dikongsi oleh banyak program 3D, pemaparan dan visualisasi seni bina. ModelCraft menulis dan membacanya. `.modelcraft` kekal sebagai format yang ditulis oleh {{ui:Simpan}}; USD ialah satu pilihan dalam {{ui:Simpan sebagai}}.

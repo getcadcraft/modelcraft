@@ -2,7 +2,7 @@
 title: Fylgdu mér: dragðu flöt eftir slóð
 summary: Búðu til pípur, kapla, handrið, mótlista og hringi með því að draga flöt eftir jöðrum, bogum eða ferli.
 keywords: fylgdu mér, draga, slóð, pípa, kapall, rör, handrið, mótun, hringur, tóri, snúa, draga eftir
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Follow me}} færir flöt eftir slóð og býr til rúmtakið sem hann fer í gegnum. Flöturinn heldur lögun sinni og helst hornréttur á slóðina, og á hverju horni slóðarinnar mætast bútarnir í hreinni skáskurð.

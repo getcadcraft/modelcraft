@@ -2,7 +2,7 @@
 title: Volg my: beweeg 'n vlak langs 'n pad
 summary: Maak pype, kabels, leunings, lysting en ringe deur 'n vlak langs rande, bogas of 'n kurwe te beweeg.
 keywords: volg my, beweeg, pad, pyp, kabel, buis, handrusting, lysting, goot, ring, torus, draaibank, uittrek langs
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Volg my}} beweeg 'n vlak langs 'n pad en bou die soliede liggaam wat dit deurloop. Die vlak behou sy vorm en bly regshoekig op die pad, en by elke hoek van die pad kom die stukke op 'n skoon mitre saam.

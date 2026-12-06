@@ -2,7 +2,7 @@
 title: Dispor os UV de uma malha
 summary: Marcar costuras, desdobrar, projetar e arrumar as coordenadas de textura de uma malha na área de trabalho UV, e verificá-las com um xadrez e as cores de estiramento.
 keywords: uv, uvs, desdobrar, desdobramento, costura, costuras, textura, coordenadas de textura, atlas, arrumar, arrumação, ilha, ilhas, xadrez, estiramento, distorção, projeção de caixa, projeção de cilindro, projeção de esfera, conforme, baseado em ângulos, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Uma textura é uma imagem plana; uma malha não é plana. Os **UV** indicam onde fica cada canto de cada face na imagem. A área de trabalho UV cria-os: abre-se a malha ao longo das **costuras**, estendem-se as peças no plano (**desdobrar**) e encaixam-se no quadrado (**arrumar**).

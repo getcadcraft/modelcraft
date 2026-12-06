@@ -2,7 +2,7 @@
 title: အခြားပရိုဂရမ်ဖြင့် ပုံဆွဲခြင်း
 summary: ကိုယ်ပိုင် path tracer က Render ပုံကို ဆွဲသည်; အခြားပရိုဂရမ်တစ်ခုက CadCraft Studio ရှိ render-engine add-on မှတစ်ဆင့်သာ ဆွဲနိုင်သည်။ ဘာတွေ လွှဲပြောင်းသလဲ၊ နှင့် အချို့ပရိုဂရမ်များကို ဘာကြောင့် ဘယ်တော့မှ မပေးသလဲ။
 keywords: render, engine, outside program, add-on engine, studio, background, queue, usd, gltf, drawn by, blender, gpl, ရေးဆွဲ, အင်ဂျင်, ပြင်ပ ပရိုဂရမ်, နောက်ခံ, အတန်း, ပုံဆွဲသူ
-from: 150f94f1
+from: a8b32198
 ---
 
 {{ui:Render a picture…}} ရှိ ပုံကို **ကိုယ်ပိုင် engine များ** က ဆွဲသည်: Fast နှင့် Path tracer၊ browser နှင့် CadCraft Studio နှစ်ခုစလုံးတွင်။ အခြားပရိုဂရမ်တစ်ခုက **render-engine add-on** မှတစ်ဆင့် ယူဆောင်လာမှသာ ပုံကို ဆွဲနိုင်သည်: [add-on ဖြင့် render engine ထည့်ခြင်း](topic:render-engine-addons) ကို ကြည့်ပါ။ ဇာတ်ခင်းကို အခြားပရိုဂရမ်သို့ ယူသွားပြီး ထိုနေရာတွင် ဆက်လုပ်ရန် [ဇာတ်ခင်းကို အခြားပရိုဂရမ်တွင် ဖွင့်ခြင်း](topic:render-open-in) သို့မဟုတ် [ဇာတ်ခင်းကို game engine သို့ ပို့ခြင်း](topic:render-unreal) ကို သုံးပါ။

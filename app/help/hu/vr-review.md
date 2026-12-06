@@ -2,7 +2,7 @@
 title: A modell átnézése VR-szemüvegben
 summary: Járjon körbe a modellben valódi méretben VR-szemüvegben: ugorjon, forduljon, mérjen, vágja fel, helyezzen el problémákat képpel, nézze asztali modellként, és találkozzon egy élő munkamenet többi résztvevőjével.
 keywords: vr, virtuális valóság, szemüveg, webxr, xr, magával ragadó, quest, oculus, vive, index, pico, körbejárás, teleportálás, tervezési átnézés, átnézés, mérés, metszet, vágás, probléma, problémák, bcf, asztali modell, léptékmodell, jelenlét, avatárok, élő, együtt
-from: fa2f591a
+from: 154ebe30
 ---
 
 Az {{ui:Átnézés VR-ben}} a VR-szemüvegben, valódi méretben a modell belsejébe visz. A nézet kamerájának helyén, a kamera alatti padlón áll, ugyanabba az irányba nézve. Semmi sem töltődik fel: a szemüveg azt mutatja, amit a böngésző ezen a számítógépen rajzol (vagy a szemüveg saját böngészőjében).

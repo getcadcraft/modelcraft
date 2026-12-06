@@ -2,7 +2,7 @@
 title: Découper un grand modèle pour l'impression
 summary: Découpez un modèle trop grand pour votre imprimante en morceaux qui tiennent sur le plateau, avec tourillons, clavettes, queues d'aronde, trous de goujons ou d'aimants, et le numéro du joint sur les deux faces ; téléchargez toutes les pièces et une feuille d'assemblage dans un seul zip.
 keywords: impression 3D, découper, biais, coupe oblique, coupe en biais, diviseur, couper, trop grand, taille du plateau, volume d'impression, pièces, connecteurs, tourillons, clavettes, queue d'aronde, goujon, aimant, jeu, tolérance, numéros de pièces, assemblage, vue éclatée, zip, stl, 3mf, licence, license, clé USB, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Lorsqu'un modèle est plus grand que le plateau de votre imprimante, **Découper pour l'impression** le coupe en morceaux qui tiennent, ajoute des connecteurs pour que les pièces s'alignent quand vous les assemblez, et grave le même numéro sur les deux faces de chaque joint. Ouvrez {{ui:Exporter}} › {{ui:Vérifier pour l'impression 3D (STL ou 3MF)…}} ; la ligne **Outils d'impression** de la boîte de dialogue contient {{ui:Découper pour l'impression}}. Elle s'ouvre sous forme de carte au-dessus de la vue.

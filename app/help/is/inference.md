@@ -2,7 +2,7 @@
 title: Leiðsögn og smellun
 summary: Hvað litaðar merkingar þýða, hvaða smellun vinnur, og hvernig læsa á stefnu með örvatökkum eða Shift.
 keywords: leiðsögn, smellun, smella, endapunktur, miðpunktur, miðja flatar, á jaðri, á fleti, ás, rauður ás, grænn ás, blár ás, samsíða, hornrétt, læsa, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Meðan teikni- eða breytingarverkfæri er í gangi skoðar ModelCraft það sem er undir bendlinum og smellur að því gagnlegasta sem er nálægt. Merki sýnir hvað það fann og oddurinn neðst til vinstri nefnir það.

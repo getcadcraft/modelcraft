@@ -2,7 +2,7 @@
 title: Wymiaruj i zmieniaj rozmiar tego, co narysowałeś
 summary: Umieszczaj wymiary między narożnikami, na łukach i okręgach albo między dwiema krawędziami; wpisz nową długość, by zmienić rozmiar modelu. Wpisz ponownie długość krawędzi albo szerokość, głębokość i wysokość grupy w Informacjach o obiekcie.
 keywords: wymiar, wymiary, zmiana rozmiaru, zmień rozmiar, edycja rozmiaru, długość, szerokość, głębokość, wysokość, rozciągnij, wymiar sterujący, adnotacja, zmierz, po fakcie, promień, średnica, kąt, kątowy, łuk, okrąg, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Rozmiary w ModelCraft nie są stałe po narysowaniu czegoś. Wymiar pokazuje długość na modelu, a wpisanie w nim nowej długości zmienia rozmiar modelu, by pasował. Możesz też wpisać ponownie długość krawędzi albo szerokość, głębokość i wysokość grupy w {{ui:Informacje o obiekcie}}.

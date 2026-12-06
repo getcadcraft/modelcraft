@@ -2,7 +2,7 @@
 title: Desdobrar as UVs de uma malha
 summary: Marque costuras, desdobre, projete e empacote as coordenadas de textura de uma malha na área de trabalho UV, e verifique-as com um xadrez e as cores de esticamento.
 keywords: uv, uvs, desdobrar, desdobramento, costura, costuras, textura, coordenadas de textura, atlas, empacotar, empacotamento, ilha, ilhas, xadrez, esticamento, distorção, projeção de caixa, projeção de cilindro, projeção de esfera, conforme, baseado em ângulo, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Uma textura é uma imagem plana; uma malha não é plana. Suas **UVs** dizem onde cada canto de cada face fica na imagem. A área de trabalho UV as cria: você corta a malha abrindo-a ao longo das **costuras**, estende as peças no plano (**desdobrar**) e as encaixa no quadrado (**empacotar**).

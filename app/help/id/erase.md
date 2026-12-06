@@ -2,7 +2,7 @@
 title: Hapus dan bersihkan
 summary: Hapus tepi, grup dan panduan dengan penghapus atau tombol Delete, gabungkan muka yang terbelah, dan perbaiki muka yang menghadap arah yang salah.
 keywords: hapus, penghapus, delete, buang, gabung, gabungkan muka, bersihkan, garis liar, balik muka, muka belakang, urungkan
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Hapus dengan penghapus

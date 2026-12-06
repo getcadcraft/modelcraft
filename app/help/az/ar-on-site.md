@@ -2,7 +2,7 @@
 title: Modeli Android telefonla sahədə görün (AR)
 summary: Chrome-lu Android telefonu qaldırın və modeli kameranın üstündə real ölçüsündə görün, binaya yanında durduğunuz iki nöqtə ilə hizalanmış; x-ray linzası və növbəti ziyarətdə tez yenidən yoxlama ilə. Baxmaq üçündür, yerini işarələmək üçün deyil.
 keywords: ar, artırılmış reallıq, telefon, android, chrome, webxr, sahədə, sayt, kamera, tam ölçü, x-ray, hizalamaq, düzləşdirmək, yenidən yoxla, arcore
-from: 0f43b50b
+from: d5aece6d
 ---
 
 {{ui:Sahədə bax (AR, telefon)}} {{ui:Görünüşlər}} menyusunda modeli telefonun kamerası üzərində real ölçüsündə göstərir. **Chrome-lu Android telefonda** işləyir, təhlükəsiz (https) səhifədə, telefon AR-ı dəstəklədikdə. iPhone və ya iPad-də, kompüterdə, və ya yalnız veb səhifə göstərən Android tətbiqində element niyə başlaya bilmədiyini deyir; orada 3D görünüşdən istifadə edin, və ya bu səhifəni telefonda Chrome-da açın.

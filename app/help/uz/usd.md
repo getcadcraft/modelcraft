@@ -2,7 +2,7 @@
 title: USD ni saqlash, ochish va eksport qilish
 summary: Butun modelni hech narsa yoʻqotmasdan USD (.usda, .usdc yoki .usdz) sifatida saqlang, uni qayta oching va boshqa 3D dasturlaridan USD sahnalarini import qiling.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, boshqacha saqlash, eksport, import, sahna yigʻish, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD — koʻp 3D, renderlash va arxvizualizatsiya dasturlari birgalikda ishlatadigan sahna formati. ModelCraft uni yozadi va oʻqiydi. `.modelcraft` {{ui:Saqlash}} yozadigan format boʻlib qoladi; USD esa {{ui:Boshqacha saqlash}} da tanlovdir.

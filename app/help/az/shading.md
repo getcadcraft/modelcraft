@@ -2,7 +2,7 @@
 title: Düyünlərlə material yaradın
 summary: Kölgələndirmə iş sahəsində teksturalardan, şəkillərdən və riyaziyyatdan material qurun, işlədikcə baxışda görün və üzləri onunla boyayın.
 keywords: kölgələndirmə, bişirmə, tekstura bişirmə, ambient occlusion, ao, əyrilik, normal bişirmə, yüksək poli, aşağı poli, işıq xəritəsi, dekal, dekallar, stiker, loqo, etiket, tekstura ilə boyama, teksturu boya, fırça, material, materiallar, materialx, mtlx, openpbr, standard surface, material kitabxanası, librarycraft, tekstura dəsti, pbr, teksturaları idxal et, zip, cc0, sürüklə, düyün, düyünlər, düyün redaktoru, shader, tekstura, prosedur, səs-küy, şahmat, voronoi, hüceyrələr, dalğalar, kərpiclər, kafellər, ağac, mərmər, gradient, kir, kənar aşınması, rəng şkalası, qarışdır, qabartma, normal xəritə, pürüzlülük, metallıq, şəffaflıq, kəsmə, emissiya, parıltı, yerdəyişmə, qutu xəritələmə, triplanar, uv, şəkil
-from: d7368b21
+from: c69928b3
 ---
 
 **Kölgələndirmə** iş sahəsində yaradılan material fayla aiddir. Bu kiçik bir qrafikdir: teksturalar, şəkillər və rəqəmlər yaradan **düyünlər** Material çıxışına bağlanır, onun girişləri səthin görünüşüdür — əsas rəng, pürüzlülük, metallıq, normal, şəffaflıq, emissiya və OpenPBR modelinin qalan hissəsi. Üzləri hər kitabxana materialı kimi onunla boyayırsınız və hər dəyişiklik dərhal baxışda görünür.

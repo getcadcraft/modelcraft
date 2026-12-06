@@ -2,7 +2,7 @@
 title: Viske ut og rydde opp
 summary: Viske ut kanter, grupper og hjelpelinjer med viskelæret eller Delete-tasten, reparer delte flater, og rett flater som vender feil vei.
 keywords: viske ut, viskelær, slett, fjern, reparer, slå sammen flater, rydd opp, løse linjer, snu flate, baksideflate, angre
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Viske ut med viskelæret

@@ -2,7 +2,7 @@
 title: Renderizar una imagen del modelo
 summary: Cree una imagen con apariencia de luz de día: cielo, sol según el lugar y la fecha de su modelo, sombras suaves, apariencias de vidrio y metal, y después guárdela como PNG.
 keywords: renderizar, preajuste, preajustes, preajuste de escena, interior, exterior, vista de sección, noche, un clic, render, trazado de rayos, trazado de trayectoria, iluminación global, reflejos, refracción, alta calidad, foto, fotorrealista, realista, imagen, png, fija, cielo, sol, luz de día, sombras, sombras suaves, oclusión ambiental, vidrio, metal, brillante, materiales, exposición, brillo, nublado, atardecer, estudio, presentación, niebla, neblina, bruma, humo, nube, volumen, haces de luz, cáusticas, muestreo adaptativo, ruido
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderizar una imagen…}} crea una imagen de la vista con apariencia de luz de día en lugar de un dibujo: un cielo, el sol donde lo ubican el lugar y la fecha de su modelo, sombras suaves, luz de todo el cielo que oscurece esquinas y huecos, y colores que pueden verse como vidrio, metal o pintura brillante. El modelo no se modifica.

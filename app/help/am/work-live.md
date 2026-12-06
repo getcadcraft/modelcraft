@@ -2,7 +2,7 @@
 title: በLive TeamWork አብሮ ሞዴል አድርግ
 summary: በCadCraft Studio የLive TeamWork ክፍለ ጊዜ ውስጥ ሲሆኑ በModelCraft ላይ ምን ይለወጣል፦ የሁሉም ቡድኖችና ክፍሎች በአንድ ሞዴል፣ ማን ምን ሊቀርጽ እንደሚችል፣ የእራስዎ መቀልበስ፣ እና ከአሳሽ በተመሳሳይ አውታረ መረብ መቀላቀል።
 keywords: ቀጥታ, live teamwork, studio live, አብሮ, መተባበር, ክፍለ ጊዜ, ቀጥታ ማጋራት, መቀላቀል, ቡድን, ክፍል, ግፋ/ጎትት, ጠቋሚ, እርስ በእርስ ማየት, ስሞች, ቀለም, ምርጫ, መቀልበስ, አስተናጋጅ
-from: d8d2f282
+from: 6da85965
 ---
 
 ## ምን ይማራሉ

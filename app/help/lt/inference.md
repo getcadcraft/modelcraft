@@ -2,7 +2,7 @@
 title: Krypčių nustatymas ir prisitraukimas
 summary: Ką reiškia spalvoti žymekliai, kuris prisitraukimas laimi ir kaip užfiksuoti kryptį rodyklių klavišais arba Shift.
 keywords: krypčių nustatymas, prisitraukimas, galinis taškas, vidurio taškas, paviršiaus centras, centras, ant briaunos, ant paviršiaus, ašis, raudona ašis, žalia ašis, mėlyna ašis, lygiagretus, statmenas, užfiksuoti, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Kol veikia piešimo ar redagavimo įrankis, ModelCraft žiūri, kas yra po žymekliu, ir prisitraukia prie naudingiausio daikto netoliese. Žymeklis parodo, ką rado, o užuomina apatiniame kairiajame kampe jį įvardija.

@@ -2,7 +2,7 @@
 title: Ainas atvēršana citā programmā
 summary: Saglabājiet ainu kā USD vai glTF failu jebkurai programmai, kas tos lasa, vai atveriet to no Studio programmā šajā datorā.
 keywords: atvērt ar, usd, gltf, glb, eksportēt, renderēšanas programma, archviz, studio, usdview, sūtīt, nodošana, pakotne, unreal mape
-from: 812329d5
+from: 396d0d72
 ---
 
 Izvēlieties ierakstu **Atvērt ar** dzinēju sarakstā {{ui:Renderēt attēlu…}}, lai nogādātu ainu citā programmā. Nekas neatgriežas modelī.

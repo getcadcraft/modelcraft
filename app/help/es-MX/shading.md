@@ -2,7 +2,7 @@
 title: Crear materiales con nodos
 summary: Construya un material con texturas, imágenes y operaciones matemáticas en el espacio de trabajo Sombreado, véalo en la vista mientras avanza y pinte caras con él.
 keywords: sombreado, hornear, horneado de texturas, oclusión ambiental, ao, curvatura, horneado de normales, alta poli, baja poli, mapa de luz, calcomanía, calcomanías, etiqueta, logo, pintura de texturas, pincel, material, materiales, materialx, mtlx, openpbr, standard surface, biblioteca de materiales, librarycraft, conjunto de texturas, pbr, importar texturas, zip, cc0, arrastrar, nodo, nodos, editor de nodos, shader, textura, procedural, ruido, damero, voronoi, celdas, ondas, ladrillos, baldosas, madera, mármol, degradado, suciedad, desgaste de aristas, rampa de color, mezcla, relieve, mapa de normales, rugosidad, metalicidad, opacidad, recorte, emisión, brillo, desplazamiento, mapeo de caja, triplanar, uv, imagen, nodo de imagen
-from: d7368b21
+from: c69928b3
 ---
 
 Un material hecho en el espacio de trabajo **Sombreado** pertenece al archivo. Es un pequeño grafo: **nodos** que crean texturas, imágenes y números, enlazados a la **salida de material**, cuyas entradas definen el aspecto de la superficie: color base, rugosidad, metalicidad, normal, opacidad, emisión y el resto del modelo OpenPBR. Pinte caras con él como con cualquier material de la biblioteca, y cada cambio se muestra en la vista de inmediato.

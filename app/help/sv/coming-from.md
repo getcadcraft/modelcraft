@@ -2,7 +2,7 @@
 title: Från andra modelleringsprogram
 summary: Hur vanorna från push/pull-modellering motsvarar ModelCraft, tangent för tangent, och de skillnader som överraskar folk.
 keywords: byte, migrera, bekant, skillnader, push pull-modellerare, skp, genvägar, vanor, jämför, måttlåda, disposition, entitetsinfo
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Om du har modellerat i SketchUp kommer ModelCraft att kännas bekant: samma idé om ytor och push/pull, samma verktygsbokstäver, en värderuta du skriver i utan att klicka, inferens med röda, gröna och blå axlar, grupper, komponenter, en Disposition, Entitetsinfo och scener. Den här sidan listar vad som överförs direkt och, viktigare, vad som inte gör det.

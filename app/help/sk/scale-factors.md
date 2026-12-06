@@ -2,7 +2,7 @@
 title: Mierka podľa súčiniteľov a prídavok na zmrštenie
 summary: Zmeňte mierku výberu súčiniteľom pre každú os okolo zvoleného bodu alebo zväčšite vzor o percento, o ktoré sa odliatok zmrští.
 keywords: mierka, nerovnomerná, súčiniteľ, percento, natiahnutie, zmrštenie, zmršťovanie, odliatok, vzor, zlievareň, prídavok, zmena veľkosti
-from: 37e1bbff
+from: fd75b435
 ---
 
 Nástroj Mierka ({{key:S}}) mení mierku rovnomerne alebo potiahne úchyt, aby natiahol jeden alebo dva smery. **Zmeniť mierku súčiniteľmi…** (ponuka Nástroje alebo skupina Úpravy) je zadaná forma: číslo pre každú z troch osí.

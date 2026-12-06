@@ -2,7 +2,7 @@
 title: Siga-me: varrer uma face ao longo de um caminho
 summary: Crie tubos, cabos, corrimãos, molduras e anéis varrendo uma face ao longo de arestas, arcos ou uma curva.
 keywords: siga-me, varredura, caminho, tubo, cabo, cano, corrimão, moldura, calha, anel, toro, torno, extrudar ao longo de
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Siga-me}} move uma face ao longo de um caminho e constrói o sólido pelo qual ela passa. A face mantém a sua forma e fica em esquadro com o caminho, e em cada canto do caminho as peças se encontram em uma meia-esquadria limpa.

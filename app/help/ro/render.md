@@ -2,7 +2,7 @@
 title: Randarea unei imagini a modelului
 summary: Imagine care arată ca lumina zilei: cer, soare după locul și data modelului, umbre moi, aspecte de sticlă și metal, apoi salvată ca PNG.
 keywords: randare, presetare, presetări, presetare de scenă, interior, exterior, vizualizare secțiune, noapte, un clic, randare, trasare de cale, trasare de raze, iluminare globală, reflexii, refracție, calitate înaltă, fotografie, fotorealist, realist, imagine, png, fix, cer, soare, lumină de zi, umbre, umbre moi, ocluzie ambientală, sticlă, metal, lucios, materiale, expunere, luminozitate, cer înnorat, amurg, studio, prezentare, ceață, abur, ceață, fum, nor, volum, raze de lumină, caustice, eșantionare adaptivă, zgomot
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render a picture…}} realizează o imagine a vizualizării care arată ca lumina zilei, nu ca un desen: un cer, soarele așezat după locul și data modelului, umbre moi, lumină din tot cerul care întunecă colțurile și golurile, iar culorile pot arăta ca sticlă, metal sau vopsea lucioasă. Modelul nu se modifică.

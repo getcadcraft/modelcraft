@@ -2,7 +2,7 @@
 title: Cancellare e pulire
 summary: Cancellare spigoli, gruppi e guide con la gomma o il tasto Delete, ricucire le facce divise e correggere le facce rivolte nel verso sbagliato.
 keywords: cancella, gomma, elimina, rimuovi, ricuci, unisci facce, pulisci, linee vaganti, inverti faccia, faccia posteriore, annulla
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Cancellare con la gomma

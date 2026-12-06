@@ -2,7 +2,7 @@
 title: Tee materjalid sõlmedega
 summary: Koosta materjal tekstuuridest, piltidest ja arvutustest tööruumis „Varjutus“, vaata seda vaates muudatuste ajal ja värvi sellega tahke.
 keywords: varjutus, küpsetamine, tekstuuri küpsetamine, ümbritsev varjutus, ao, kõverus, normaalide küpsetamine, kõrge poly, madal poly, valguskaart, kleebis, kleebised, kleepsud, logo, silt, tekstuuri värvimine, värvi tekstuur, pintsel, materjal, materjalid, materialx, mtlx, openpbr, standardpind, materjaliteek, librarycraft, tekstuurikomplekt, pbr, tekstuuride import, zip, cc0, lohista, sõlm, sõlmed, sõlmeredaktor, varjur, tekstuur, protseduuriline, müra, ruutmuster, voronoi, rakud, lained, tellised, plaadid, puit, marmor, gradient, mustus, servakulumine, värviramp, segu, reljeef, normaalkaart, karedus, metalsus, läbipaistmatus, väljalõige, kiirgus, hõõgumine, nihe, kasti paigutus, kolmetasandiline, uv, pilt, pildi tekstuur
-from: d7368b21
+from: c69928b3
 ---
 
 Materjal, mis on tehtud tööruumis „Varjutus“, kuulub failile. See on väike graaf: **sõlmed**, mis teevad tekstuure, pilte ja arve, ühendatud **materjali väljundisse**, mille sisendid on pinna välimus: põhivärv, karedus, metalsus, normaal, läbipaistmatus, kiirgus ja ülejäänud OpenPBR-mudel. Tahke värvid selle abil nagu iga teegi materjaliga, ja iga muudatus ilmub vaatesse kohe.

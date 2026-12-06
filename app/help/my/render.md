@@ -2,7 +2,7 @@
 title: မော်ဒယ်၏ ပုံရိပ်ကို ရေးဆွဲရန်
 summary: နေ့ရောင်ခြည်ပုံစံ ပုံရိပ်ကို ဖန်တီးပါ- ကောင်းကင်၊ မော်ဒယ်၏ နေရာနှင့် ရက်စွဲအရ နေ၊ ပျော့ပျောင်းသော အရိပ်များ၊ မှန်နှင့် သတ္တုပုံစံများ၊ ထို့နောက် PNG အဖြစ် သိမ်းပါ။
 keywords: render, ကြိုတင်သတ်မှတ်ချက်, preset, presets, scene preset, အတွင်းပိုင်း, အပြင်ပိုင်း, မြင်ကွင်းဖြတ်ပိုင်း,ည, တစ်ချက်နှိပ်, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, အရည်အသွေးမြင့်, ဓာတ်ပုံ, photoreal, အမှန်တကယ်ဆန်, picture, image, png, still, ကောင်းကင်, နေ, နေ့ရောင်ခြည်, အရိပ်, soft shadows, ambient occlusion, မှန်, သတ္တု, glossy, materials, exposure, အလင်းအား, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render a picture…}} သည် မြင်ကွင်းကို ပုံဆွဲချက်ထက် နေ့ရောင်ခြည်အောက်က ပုံလို ဖန်တီးပေးသည်- ကောင်းကင်၊ မော်ဒယ်၏ နေရာနှင့် ရက်စွဲအရ နေ၊ ပျော့ပျောင်းသော အရိပ်များ၊ ကောင်းကင်တစ်ခုလုံးမှ အလင်းကြောင့် ထောင့်များနှင့် အပေါက်များကို မှောင်စေခြင်း၊ နှင့် မှန်၊ သတ္တု သို့မဟုတ် ပြောင်သော ဆေးအရောင်ကဲ့သို့ ပေါ်စေသော အရောင်များ။ မော်ဒယ်ကို မပြောင်းပါ။

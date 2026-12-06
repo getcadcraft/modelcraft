@@ -2,7 +2,7 @@
 title: Debuxar caras con liñas, rectángulos, círculos e arcos
 summary: Crear caras planas no chan ou noutras caras, dividilas con liñas, e debuxar círculos e polígonos co número de lados que queira.
 keywords: debuxar, liña, rectángulo, círculo, polígono, desfasar, interior, marco, bordo, arco, curva, spline, suavizar, cable, traxectoria, abombamento, raio, curva, cara, planta, pegada, dividir, lados, segmentos, contorno, lapis
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Todo en ModelCraft comeza como unha **cara** plana: unha superficie pechada por arestas. Pode debuxar unha cara directamente con {{ui:Rectangle}}, {{ui:Circle}} ou {{ui:Polygon}}, ou trazar o contorno unha aresta de cada vez con {{ui:Line}}. As caras son o que [Empurrar/tirar](topic:push-pull) converte en sólidos.

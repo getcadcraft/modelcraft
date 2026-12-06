@@ -3,10 +3,10 @@ title: Digital twin: give a part from a STEP file a job
 summary: Make a face of an imported part a conveyor surface, a joint or a sensor. The part is not changed; the job is saved with the file.
 section: tasks
 order: 60
-keywords: step, imported cad, conveyor surface, joint, sensor, behaviour, face, axis, limit, photo-eye
+keywords: step, imported cad, conveyor surface, joint, sensor, behaviour, face, axis, limit, photo-eye, behavior
 ---
 
-An imported part is just shape. Under {{ui:Behaviours on imported parts}} you tell the twin what a face of it does. The part is not edited. The job is saved in the model file and the run reads it.
+An imported part is just shape. Under {{ui:Behaviors on imported parts}} you tell the twin what a face of it does. The part is not edited. The job is saved in the model file and the run reads it.
 
 ## Add a job
 
@@ -17,9 +17,9 @@ An imported part is just shape. Under {{ui:Behaviours on imported parts}} you te
 
 | Job | The face | You set |
 |---|---|---|
-| Conveyor surface | A flat face that points up | Which way it moves loads (along or across its long side, either way) and the speed in metres a second |
-| Joint | A flat face (its normal is the axis) or a round face (its axis) | Turning or sliding, the lowest and highest value, where it starts, the rate. Degrees for turning, metres for sliding |
-| Sensor | A flat face | How far it looks out, in metres. The beam leaves the face along its normal |
+| Conveyor surface | A flat face that points up | Which way it moves loads (along or across its long side, either way) and the speed in meters a second |
+| Joint | A flat face (its normal is the axis) or a round face (its axis) | Turning or sliding, the lowest and highest value, where it starts, the rate. Degrees for turning, meters for sliding |
+| Sensor | A flat face | How far it looks out, in meters. The beam leaves the face along its normal |
 
 A conveyor surface is treated as the smallest rectangle that holds the face, along the direction you chose. A face that points down is refused, and so is one tilted across the direction (the direction has to run along the slope). The message says which.
 

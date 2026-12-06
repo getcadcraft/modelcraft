@@ -2,7 +2,7 @@
 title: Ngilandele: hambisa ubuso ngendlela
 summary: Yenza amapayipi, izintambo, izibambisi zezandla, imibumbo namakhonkco ngokuhambisa ubuso ngemiphetho, imisongo noma ijika.
 keywords: ngilandele, hambisa, indlela, ipayipi, intambo, ithubhu, isibambisi sezandla, umbumbo, igatha, indandatho, torus, ilathe, khipha ngokuhamba
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Ngilandele}} ihambisa ubuso ngendlela futhi yakhe into eqinile edlula kuyo. Ubuso ugcina isimo sawo futhi uhlala uqondile endleleni, futhi emakhoneni endlela izingxenye zihlangana ngombandela ohlanzekile.

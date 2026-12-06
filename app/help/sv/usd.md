@@ -2,7 +2,7 @@
 title: Spara, öppna och exportera USD
 summary: Spara hela modellen som USD (.usda, .usdc eller .usdz) utan att något går förlorat, öppna den igen, och importera USD-scener från andra 3D-program.
 keywords: usd, usda, usdc, usdz, openusd, universal scene description, spara som, exportera, importera, scensammanställning, arkitekturvisualisering, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD är ett scenformat som många 3D-, renderings- och arkitekturvisualiseringsprogram delar. ModelCraft skriver och läser det. `.modelcraft` är fortfarande formatet som {{ui:Spara}} skriver; USD är ett val i {{ui:Spara som}}.

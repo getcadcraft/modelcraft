@@ -44,7 +44,7 @@ const station = (inter, time, servers = 1) => ({
   // M/D/1 at rho = 0.8: lambda = 0.1/s, service 8 s. Pollaczek–Khinchine: Wq = rho·s / (2(1 − rho)) = 16 s, Lq = lambda·Wq = 1.6.
   const r = simulate(station(exp(10), cst(8)), { seed: 11, until: 3e6, warmup: 2e4 });
   const s = r.elements.st;
-  ok(rel(s.utilisation, 0.8) < 0.01, 'M/D/1 ρ=0.8: utilisation 0.8 within 1 %', String(s.utilisation));
+  ok(rel(s.utilisation, 0.8) < 0.01, 'M/D/1 ρ=0.8: utilization 0.8 within 1 %', String(s.utilisation));
   ok(rel(s.waitMean, 16) < 0.04, 'M/D/1 ρ=0.8: mean wait in queue 16 s within 4 %', String(s.waitMean));
   ok(rel(s.queueMean, 1.6) < 0.04, 'M/D/1 ρ=0.8: mean queue 1.6 within 4 %', String(s.queueMean));
   ok(rel(r.lead.mean, 24) < 0.04, 'M/D/1 ρ=0.8: lead time Wq + s = 24 s within 4 %', String(r.lead.mean));
@@ -65,7 +65,7 @@ const station = (inter, time, servers = 1) => ({
   const wq = C / (2 / 16 - 0.1);
   const r = simulate(station(exp(10), exp(16), 2), { seed: 13, until: 4e6, warmup: 2e4 });
   const s = r.elements.st;
-  ok(rel(s.utilisation, 0.8) < 0.015, 'M/M/2 ρ=0.8: utilisation per server 0.8', String(s.utilisation));
+  ok(rel(s.utilisation, 0.8) < 0.015, 'M/M/2 ρ=0.8: utilization per server 0.8', String(s.utilisation));
   ok(rel(s.waitMean, wq) < 0.06, `M/M/2 ρ=0.8: mean wait ${wq.toFixed(2)} s (Erlang C) within 6 %`, String(s.waitMean));
 }
 {
@@ -73,7 +73,7 @@ const station = (inter, time, servers = 1) => ({
   const r = simulate(station(cst(10), cst(8)), { seed: 1, until: 1000 });
   const s = r.elements.st;
   ok(s.waitMean === 0 && s.queueMax === 0, 'D/D/1: nobody waits');
-  ok(near(s.utilisation, 0.792, 1e-9), 'D/D/1: utilisation exactly 0.792 over 0–1000 s (first arrival at 10 s, 99 × 8 s busy)', String(s.utilisation));
+  ok(near(s.utilisation, 0.792, 1e-9), 'D/D/1: utilization exactly 0.792 over 0–1000 s (first arrival at 10 s, 99 × 8 s busy)', String(s.utilisation));
   ok(r.done === 99 && r.lead.min === 8 && r.lead.max === 8, 'D/D/1: 99 done by 1000 s, each in 8 s', `${r.done} ${r.lead.min} ${r.lead.max}`);
 }
 {

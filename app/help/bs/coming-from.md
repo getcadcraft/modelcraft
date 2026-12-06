@@ -2,7 +2,7 @@
 title: Dolazak iz drugih alata za modelovanje
 summary: Kako se navike modelovanja guranjem i povlačenjem prenose u ModelCraft, tipku po tipku, i razlike zbog kojih se ljudi spotaknu.
 keywords: prelazak, migracija, poznato, razlike, guraj povuci, skp, prečice, navike, poređenje, kutija mjera, outliner, podaci o entitetu
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Ako si modelovao u SketchUp-u, ModelCraft će ti biti poznat: ista ideja lica i guranja/povlačenja, ista slova alata, polje za vrijednosti u koje kucaš bez klika, zaključavanje uz crvenu, zelenu i plavu osu, grupe, komponente, Outliner, podaci o entitetu i scene. Ova stranica navodi šta se direktno prenosi i, važnije, šta ne.

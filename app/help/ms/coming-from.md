@@ -2,7 +2,7 @@
 title: Datang daripada pemodel lain
 summary: Cara tabiat pemodelan tolak/tarik dipetakan kepada ModelCraft, kekunci demi kekunci, dan perbezaan yang menangkap orang.
 keywords: pertukaran, berpindah, biasa, perbezaan, pemodel tolak tarik, skp, pintasan, tabiat, bandingkan, kotak ukuran, garis besar, maklumat entiti
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Jika anda pernah memodel dalam SketchUp, ModelCraft akan terasa biasa: idea yang sama tentang muka dan tolak/tarik, huruf alat yang sama, kotak nilai tempat anda menaip tanpa mengkliknya, inferens dengan paksi merah, hijau dan biru, kumpulan, komponen, garis besar, Maklumat entiti dan adegan. Halaman ini menyenaraikan apa yang dipetakan secara langsung dan, yang lebih penting, apa yang tidak.

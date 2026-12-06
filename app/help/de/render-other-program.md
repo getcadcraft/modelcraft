@@ -2,7 +2,7 @@
 title: Das Bild mit einem anderen Programm zeichnen
 summary: Unsere eigene Pfadverfolgung zeichnet das Bild von Render; ein anderes Programm kann es nur über ein Render-Engine-Add-on in CadCraft Studio zeichnen. Was übernommen wird und warum manche Programme nie angeboten werden.
 keywords: Rendern, Engine, externes Programm, Add-on-Engine, Studio, Hintergrund, Warteschlange, USD, glTF, gezeichnet von, Blender, GPL
-from: 150f94f1
+from: a8b32198
 ---
 
 Das Bild in {{ui:Bild rendern…}} wird von **unseren eigenen Engines** gezeichnet: Schnell und der Pfadverfolgung, im Browser und in CadCraft Studio. Ein anderes Programm kann es nur zeichnen, wenn ein **Render-Engine-Add-on** es einbringt: siehe [Eine Render-Engine mit einem Add-on hinzufügen](topic:render-engine-addons). Um die Szene in ein anderes Programm zu bringen und dort weiterzuarbeiten, verwenden Sie [Die Szene in einem anderen Programm öffnen](topic:render-open-in) oder [Die Szene an eine Game-Engine senden](topic:render-unreal).

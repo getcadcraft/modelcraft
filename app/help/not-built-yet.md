@@ -29,7 +29,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Animating faces, edges, the sun's time of day, the style or what is hidden | Make the moving part a group or component; render a separate video for another time of day |
 | A camera that follows a drawn path, or looks at a moving object | Set more camera keys along the way ([Animate](topic:animation)) |
 | Sound in videos, and high-quality (path-traced) videos without WebGPU | Add sound in a video editor; without WebGPU, render the video with the fast renderer ([Render the video](topic:animation#render-the-video)) |
-| Animated lamps (brightness, spread, colour) in a rendered video, a lens angle animated without camera keys in a video, animating materials or render settings | Lamps animate in the view; for a video, key the camera too for a zoom; render separate videos for different lamp settings ([Animate any property](topic:animate)) |
+| Animated lamps (brightness, spread, color) in a rendered video, a lens angle animated without camera keys in a video, animating materials or render settings | Lamps animate in the view; for a video, key the camera too for a zoom; render separate videos for different lamp settings ([Animate any property](topic:animate)) |
 | Mirroring weights or bones from one side to the other, bone envelopes you can see, showing weights shaded point by point (they show per face), seeing the posed mesh while painting weights | Paint both sides, or make one half and use a Mirror modifier before the armature is added; switch between Paint weights and Pose to check |
 | Bones read from glTF, FBX or USD files as an armature, and armatures written to those files | Skinned models come in at rest with the file's weights; add the bones in the file's joint order, then {{ui:Use the file's weights}} ([Animate](topic:animate)) |
 | Moving an IK target or a pole by dragging it in the view, a constraint's own space (local or world) to choose, stretching IK chains, IK along a curve | Type the target's point, or aim at an object and move that; keep chains to their lengths |
@@ -54,7 +54,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Layers of DWG and DXF site plans as tags | The site plan comes in as one group: explode it and group the parts you want to tag |
 | Several section cuts at once, a section box, or a section's outline exported as a drawing | One [section plane](topic:sections) cuts at a time; export the view as an image |
 | Showing soft edges dashed, or softening while you drag a slider | [Soften by angle](topic:soften) in Entity info, and undo to try another angle |
-| An online library of models to search, or components with options to pick (colour, style) | The [starter library](topic:starter); import Collada, OBJ or glTF models; [stretch](topic:stretch) a copy to size |
+| An online library of models to search, or components with options to pick (color, style) | The [starter library](topic:starter); import Collada, OBJ or glTF models; [stretch](topic:stretch) a copy to size |
 | Placing plants from the plant library | [Scatter](topic:live-view#scatter-plants-rocks-and-people) plants in the live view, or place a starter-library tree |
 | Independent copies of a group | Make it a component, then {{ui:Make unique}} (see [Troubleshooting](topic:troubleshooting#editing-one-group-changed-another)) |
 
@@ -63,7 +63,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Not yet | Instead, today |
 |---|---|
 | Rendering in the view (the {{ui:Render}} workspace), the render queue, and the camera, sky-picture, fog and light-mixing options without WebGPU | {{ui:Render a picture…}} in {{ui:High quality}} uses the WebGL path tracer there, without those options ([Render a picture](topic:render#high-quality)) |
-| Another program drawing the Render picture without a render-engine add-on (CadCraft never runs a program under the GNU GPL licence); panorama or stereo cameras and a sky picture through another program; the Unreal Engine plug-in (the files are written, the plug-in that opens them is not released) | Our own Fast and Path tracer engines; an add-on's engine ([draw the picture with another program](topic:render-other-program)); a USD, glTF or Unreal folder file from the Engine list to take to any program |
+| Another program drawing the Render picture without a render-engine add-on (CadCraft never runs a program under the GNU GPL license); panorama or stereo cameras and a sky picture through another program; the Unreal Engine plug-in (the files are written, the plug-in that opens them is not released) | Our own Fast and Path tracer engines; an add-on's engine ([draw the picture with another program](topic:render-other-program)); a USD, glTF or Unreal folder file from the Engine list to take to any program |
 | Scattered plants and rocks in {{ui:Render a picture…}} | They show in the [live view](topic:live-view), its panoramas, viewer and video |
 
 ## Materials and colors
@@ -99,7 +99,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Writing glTF instancing (EXT_mesh_gpu_instancing) | Components are written once and placed many times, which every viewer reads |
 | Alembic animation (every sample of a cache), Alembic points and curves, writing Alembic | The first sample comes in; animate in the [timeline](topic:animation); write glTF, USD or OBJ |
 | Bump and normal maps in OBJ materials | Only the color picture (`map_Kd`) comes in |
-| FBX bones and animation, FBX export, FBX 6 files | Skinned models come in at rest; export glTF; save old files as FBX 2011 or newer |
+| FBX bones and animation, FBX textures on export, FBX 6 files | Skinned models come in at rest; the FBX you export carries colors, not pictures: export glTF to keep textures; save old files as FBX 2011 or newer |
 | Collada skins, morphs, cameras, lights, look-at and skew transforms, external references | Left out on import and counted in the message |
 | Backup files | {{ui:Save as}} ({{key:Mod+Shift+S}}) saves another copy. After a crash, ModelCraft offers your unsaved work back ("Recover your work?") |
 | Cloud saving and sync between computers | Not available yet. Save files to your computer, and copy them where you need them |

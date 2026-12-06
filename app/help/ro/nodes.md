@@ -2,7 +2,7 @@
 title: Noduri: construirea unui model prin conectare
 summary: Conectați numere în puncte, puncte în curbe și curbe în suprafețe. Schimbați un număr și tot ce depinde de el se reconstruiește. Fiecare nod este și o linie de CraftScript, iar graful este salvat în fișier.
 keywords: noduri, editor de noduri, scriere vizuală, parametric, graf, fire, porturi, formă liberă, free-form, nurbs, loft, extrudare, revoluție, cerc, curbă, suprafață, serie, interval, aleatoriu, listă, script, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Editorul **Noduri** construiește geometria prin conectarea unor casete. Fiecare casetă (un nod) face o sarcină mică: creează un număr, un punct, un cerc, un loft. Conectați rezultatul unuia la intrarea următorului, iar modelul urmează când schimbați un număr de la început.

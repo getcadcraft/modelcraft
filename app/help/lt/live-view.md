@@ -2,7 +2,7 @@
 title: Gyvasis vaizdas
 summary: Langas šalia modelio, rodantis jį realaus laiko vaizdu su saule ir šešėliais, sekantis kiekvieną jūsų pakeitimą; vaikščiokite po jį ir nustatykite paros laiką bei mėnesį.
 keywords: bendrinti, panorama, 360, turas, virtualus turas, savarankiška peržiūros priemonė, peržiūros priemonė be ryšio, siųsti klientui, vaizdo įrašas, apžiūros vaizdo įrašas, barstymas, barstyti, žolė, pieva, miškas, uolos, augalai, medžiai, minia, dažyti augalus, gyvasis vaizdas, realus laikas, realiuoju laiku, atvaizdavimas realiuoju laiku, apžiūra, vaikščioti, praeiti, pirmasis asmuo, pristatymas, klientas, antras ekranas, antras langas, monitorius, paros laikas, saulė, sezonas, mėnuo, šešėliai, aplinkinis užtemdymas, atspindžiai, atšokusi šviesa, bendrasis apšvietimas, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Eksportuoti}} › {{ui:Gyvasis vaizdas}} atidaro programos viršuje skydelį, rodantį modelį realaus laiko vaizdu: dangų ir saulę pagal modelio vietą ir datą, saulės šešėlius, paviršiams priskirtas išvaizdas ir medžiagas, lempas bei nuo sienų ir grindų atšokusią šviesą. Jis seka jūsų veiksmus: pasukus vaizdą, jis taip pat pasisuka, pakeitus modelį, pokytis parodomas po akimirkos. Niekas neįkeliama į internetą.

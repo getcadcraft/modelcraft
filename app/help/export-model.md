@@ -21,6 +21,7 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 | You want to | Choose | Notes |
 |---|---|---|
 | Open it in another 3D modeler | {{ui:Collada (.dae)}} | Keeps groups, nested groups, components (shared, not copied), names and colors. Z up, meters. |
+| Use it in an animation or game program | {{ui:FBX with colors (.fbx)}} | Names, nesting, shared components, normals, texture coordinates and one color per paint, in the model's unit, Y up. Pictures are not written. |
 | Render it, or use it in a visualization program | {{ui:OBJ (.obj)}} or {{ui:glTF binary (.glb)}} | OBJ is the most widely read; it writes each group placement as a separate object, but has no colors and no shared components. glTF keeps components and colors. |
 | Put it on the web, in a game engine or in AR | {{ui:glTF binary (.glb)}} | One file with everything in it. |
 | Print it in 3D | {{ui:Check for 3D printing (STL or 3MF)…}} | Checks the model is closed and faces the right way, then writes STL or 3MF in millimeters. See [Get a model ready for 3D printing](topic:print-3d). {{ui:STL for printing (.stl, millimeters)}} writes the whole model without the check. |
@@ -32,7 +33,7 @@ The status bar confirms each export, for example "Exported House.stl (millimeter
 
 - **Group your objects.** Collada, glTF and IFC keep groups and components as separate objects. Loose geometry goes out as one lump; in IFC it becomes one element called "Loose geometry".
 - **Name them.** Group and component names go into Collada and IFC, so a wall called "North wall" arrives as "North wall".
-- **Check face direction.** Faces showing blue-grey on the outside will point inward in the export. Fix them with {{ui:Reverse face}} (see [Erase and clean up](topic:erase#a-face-facing-the-wrong-way)).
+- **Check face direction.** Faces showing blue-gray on the outside will point inward in the export. Fix them with {{ui:Reverse face}} (see [Erase and clean up](topic:erase#a-face-facing-the-wrong-way)).
 - **For printing,** make the parts closed solids: select each group and check that {{ui:Entity info}} says "Solid: Yes". Then scale the model to the printed size, or scale it in the printer software.
 
 ## Send a model to BimCraft

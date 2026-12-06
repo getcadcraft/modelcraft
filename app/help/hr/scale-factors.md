@@ -2,7 +2,7 @@
 title: Skaliranje faktorima i dodatak za skupljanje
 summary: Skalirajte odabir faktorom za svaku os oko točke koju odaberete ili povećajte uzorak za postotak za koji će se lijevani dio skupiti.
 keywords: skaliranje, neravnomjerno, faktor, postotak, rastezanje, skupljanje, lijevanje, uzorak, ljevaonica, dodatak, promjena veličine
-from: 37e1bbff
+from: fd75b435
 ---
 
 Alat Skaliraj ({{key:S}}) skalira ravnomjerno ili povlači ručku da rasteže jedan ili dva smjera. **Skaliraj faktorima…** (izbornik Alati ili grupa Izmjena) je upisani oblik: broj za svaku od tri osi.

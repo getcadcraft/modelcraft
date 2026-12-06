@@ -2,7 +2,7 @@
 title: Modelni VR shlemida koʻrib chiqish
 summary: VR shlemida modelni toʻliq oʻlchamda kezing: sakrang, buriling, oʻlchang, kesib oching, rasm bilan muammolar qoʻying, stol usti modeli sifatida koʻring va jonli sessiyadagi boshqalar bilan uchrashing.
 keywords: vr, virtual reality, virtual haqiqat, shlem, webxr, xr, immersiv, quest, oculus, vive, index, pico, kezish, yurish, teleport, dizayn koʻrib chiqish, koʻrib chiqish, oʻlchash, kesim, kesish, muammo, muammolar, bcf, stol usti, miqyosli model, ishtirok, avatarlar, jonli, birga
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:VR da koʻrib chiqish}} modelning ichiga VR shlemi bilan, toʻliq oʻlchamda kiritadi. Siz koʻrinish kamerasi turgan joyda, undan pastda, xuddi oʻsha tomonga qarab turasiz. Hech narsa yuklanmaydi: shlem brauzer shu kompyuterda (yoki shlemning oʻz brauzerida) chizgan narsani koʻrsatadi.

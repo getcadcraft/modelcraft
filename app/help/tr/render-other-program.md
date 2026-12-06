@@ -2,7 +2,7 @@
 title: Resmi başka bir programla çizin
 summary: Kendi yol izleyicimiz Render resmini çizer; başka bir program yalnızca CadCraft Studio'daki bir render motoru eklentisi aracılığıyla çizebilir. Ne aktarılır ve neden bazı programlar hiç önerilmez.
 keywords: render, motor, dış program, eklenti motoru, studio, arka plan, kuyruk, usd, gltf, çizen, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 {{ui:Resim render et…}} içindeki resim, **kendi motorlarımız** tarafından çizilir: tarayıcıda ve CadCraft Studio'da Hızlı ve Yol izleyici. Başka bir program ancak bir **render motoru eklentisi** getirdiğinde çizebilir: bkz. [Eklentiyle bir render motoru ekleyin](topic:render-engine-addons). Sahneyi başka bir programa götürüp orada çalışmaya devam etmek için [Sahneyi başka bir programda açın](topic:render-open-in) ya da [Sahneyi bir oyun motoruna gönderin](topic:render-unreal) kullanın.

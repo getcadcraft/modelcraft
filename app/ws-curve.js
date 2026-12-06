@@ -13,6 +13,8 @@ import { CURVE_COMMANDS } from './mesh/curve-tool.js';
 import { newCurve, curveMesh } from './mesh/curve.js';
 import { curvePanel } from './mesh/curve-panel.js';
 import { Mesh } from './mesh.js';
+import { curveOutlines, effectiveCurve, INFLATE_DEFAULTS } from './mesh/inflate.js';
+import { inflatePanel } from './mesh/inflate-panel.js';
 
 const G = (cmd, icon) => ({ cmd: 'curve-' + cmd, icon, labelKey: 'app.curve.cmd.' + cmd, titleKey: 'app.curve.cmd.' + cmd + '.title' });
 const KINDS = ['bezier', 'bezier-circle', 'nurbs', 'nurbs-circle', 'path', 'text'];
@@ -23,7 +25,7 @@ export const CURVE_WS = registerWorkspace({
     { labelKey: 'app.curve.group.points', items: [G('select-all', 'check2-all'), G('extrude', 'plus-circle'), G('subdivide', 'three-dots'), G('delete', 'trash'), G('grab', 'arrows-move'), G('rotate', 'arrow-clockwise'), G('scale', 'arrows-angle-expand')] },
     { labelKey: 'app.curve.group.spline', items: [G('cyclic', 'arrow-repeat'), G('reverse', 'arrow-left-right'), G('handles-auto', 'bezier'), G('handles-vector', 'slash-lg'), G('handles-free', 'vector-pen')] },
     { labelKey: 'app.curve.group.type', items: [G('type-bezier', 'bezier2'), G('type-nurbs', 'activity'), G('type-poly', 'graph-up')] },
-    { labelKey: 'app.curve.group.curve', items: [G('add', 'plus-square'), G('to-mesh', 'box'), G('done', 'box-arrow-left')] },
+    { labelKey: 'app.curve.group.curve', items: [G('add', 'plus-square'), G('inflate', 'balloon'), G('to-mesh', 'box'), G('done', 'box-arrow-left')] },
   ],
   enter(host) { return enter(host); },
   exit(host) { leave(host); },
@@ -33,6 +35,7 @@ export const CURVE_WS = registerWorkspace({
   toolState(cmd, host) {
     const name = cmd.slice(6);
     if (name === 'add' || name === 'done') return { ok: true };
+    if (host.inflate && name !== 'inflate') return { ok: false, why: host.t('app.inflate.why.open') };
     return editing(host) ? { ok: true } : { ok: false, why: host.t('app.curve.why.no_curve') };
   },
   changed(host) {
@@ -54,6 +57,7 @@ function enter(host) {
     else if (d) { host.print(t('app.curve.not_a_curve')); }
   }
   if (!target) { host.tools.set('select'); host.print(t('app.curve.pick_or_add')); host.renderPanel(); return true; }
+  target = sourceOf(host, target) || target;   // 0.13 MW.84: an inflated object that follows its curve opens the curve
   start(host, target);
   return true;
 }
@@ -66,6 +70,7 @@ function start(host, path) {
   host.print(host.t('app.curve.editing', { name: host.model.context(path)?.def.name || '' }));
 }
 function leave(host) {
+  endInflate(host, false);
   const tool = editing(host), path = tool?.path;
   host.tools.set('select');
   host.view.setCurveEdit(null);
@@ -74,6 +79,8 @@ function leave(host) {
 
 function command(name, host) {
   const { t } = host;
+  if (name === 'inflate') return startInflate(host);
+  if (host.inflate) { host.print(t('app.inflate.why.open')); return false; }
   if (name === 'done') { host.setWorkspace('model'); return true; }
   if (name === 'add') { addDialog(host); return true; }
   const tool = editing(host);
@@ -88,7 +95,7 @@ function command(name, host) {
 export function toMesh(host, defId) {
   const d = host.model.def(defId);
   if (!d?.curve) return false;
-  const made = curveMesh(d.curve);
+  const made = curveMesh(effectiveCurve(host.model.defs, d.curve));
   if (!made.faceCount) { host.print(host.t('app.curve.nothing_to_mesh')); return false; }
   try {
     host.model.meshEdit(defId, host.t('app.curve.undo.to_mesh'), (me, dd) => {
@@ -96,7 +103,7 @@ export function toMesh(host, defId) {
       for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
       if (all.length) me.removeFaces(all);
       me.appendMesh(made);
-      dd.curve = null;
+      dd.curve = null;   // the link to the curve (inflate) ends with it
     });
   } catch (e) { host.print(e.message); return false; }
   host.print(host.t('app.curve.to_mesh.done', { faces: made.faceCount }));
@@ -170,7 +177,99 @@ function panel(host, box) {
       el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { curveAdd: '' }, onclick: () => addDialog(host) }, t('app.curve.cmd.add')));
     return t('app.ws.curve');
   }
+  if (host.inflate) { box.append(inflateSessionPanel(host)); return t('app.ws.curve'); }
   if (host.curvePanel) box.append(host.curvePanel(tool.defId, tool.selPoints()));
   if (host.modPanel) box.append(host.modPanel(tool.defId));
   return t('app.ws.curve');
+}
+
+// ---- Inflate (0.13 MW.84) ----
+/** The curve object an inflated one follows: the placement of its source beside it, else null. */
+export function sourceOf(host, path) {
+  const ctx = host.model.context(path), i = ctx?.def.curve?.inflate;
+  if (!i || !i.follow || !i.src) return null;
+  const parent = host.model.context(path.slice(0, -1));
+  if (!parent) return null;
+  for (const [iid, inst] of parent.def.insts) if (inst.def === i.src && host.model.defs.get(i.src)?.curve) return [...path.slice(0, -1), iid];
+  return null;
+}
+const nice = (x) => { if (!(x > 0)) return 0.05; const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; };
+/** Open Inflate on the curve being edited: the object is made live (a preview), OK keeps it as one undo step. */
+function startInflate(host, tool = editing(host)) {
+  const { t, model } = host;
+  if (!tool) { host.print(t('app.curve.why.no_curve')); return false; }
+  if (host.inflate) return true;
+  const d = tool.def;
+  if (d.curve.inflate) { host.print(t('app.inflate.err.already')); return false; }
+  let out;
+  try { out = curveOutlines(d.curve); } catch (e) { host.print(t('app.inflate.err.' + (e.code || 'failed'))); return false; }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const L of out.loops) for (const [x, y] of L) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const settings = { ...INFLATE_DEFAULTS, heightMode: 'share', height: 0.35, detail: nice(Math.max(x1 - x0, y1 - y0) / 40), src: d.id };
+  const path = tool.path, inst = model.context(path.slice(0, -1)).def.insts.get(path[path.length - 1]);
+  host.inflate = { settings, srcPath: path.slice(), srcId: d.id, m: inst.m.slice(), name: d.name, iid: null, id: null };
+  model.begin();
+  if (!applyInflate(host)) { model.abort(); host.inflate = null; return false; }
+  host.renderPanel();
+  host.print(t('app.inflate.open'));
+  return true;
+}
+function applyInflate(host) {
+  const S = host.inflate, { model, t } = host;
+  const src = model.def(S.srcId);
+  // check first, so a refusal leaves the preview as it was (the curve may have been edited since)
+  try { curveOutlines(src.curve); } catch (e) { host.print(t('app.inflate.err.' + (e.code || 'failed'))); return false; }
+  const curve = { ...structuredClone(src.curve), dim: '2d', fill: false, extrude: 0, inflate: { ...S.settings } };
+  const parentPath = S.srcPath.slice(0, -1);
+  model.preview((m) => {
+    const d = m.newMeshDef(new Mesh(), t('app.inflate.name', { name: S.name }));
+    d.curve = curve;
+    S.id = d.id;
+    S.iid = m.place(m.context(parentPath).def, d.id, S.m);
+  });
+  host.view.builtFor = null; host.view.invalidate();
+  return true;
+}
+function endInflate(host, keep) {
+  const S = host.inflate;
+  if (!S) return;
+  host.inflate = null;
+  if (keep) { host.model.commit(host.t('app.inflate.undo')); host.print(host.t('app.inflate.done')); }
+  else host.model.abort();
+  host.view.builtFor = null; host.view.invalidate();
+}
+function inflateSessionPanel(host) {
+  const { t, el } = host, S = host.inflate;
+  const buttons = el('div', { className: 'mc-row' },
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { inflateOk: '' }, onclick: () => { endInflate(host, true); host.renderPanel(); } }, t('app.inflate.ok')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { inflateCancel: '' }, onclick: () => { endInflate(host, false); host.renderPanel(); } }, t('app.btn.cancel')));
+  return inflatePanel({
+    settings: S.settings, el, t, units: host.units, formatLength: host.formatLength, parseLength: host.parseLength, print: host.print, buttons,
+    put: (k, v) => {
+      const was = { ...S.settings };
+      S.settings[k] = v;
+      if (k === 'heightMode') {   // keep the same look: convert the number
+        const D = widest(host, S);
+        S.settings.height = v === 'share' ? Math.min(10, was.height / (2 * D)) : was.height * 2 * D;
+      }
+      if (!applyInflate(host)) S.settings = was;
+      host.renderPanel();
+    },
+  });
+}
+function widest(host, S) {
+  const { loops } = curveOutlines(host.model.def(S.srcId).curve);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const L of loops) for (const [x, y] of L) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return Math.max(1e-9, Math.min(x1 - x0, y1 - y0) / 2);   // about D for a convex shape
+}
+/** Inflate from the Model workspace (the Draw menu): the selected curve object opens in the Curve workspace with Inflate. */
+export function inflateSelected(host, setWs) {
+  const { t, model } = host;
+  if (host.sel.length === 1 && host.sel[0].t === 'i') {
+    const p = [...host.path, host.sel[0].id], d = model.context(p)?.def;
+    if (d?.curve) { host.meshPath = p; setWs('curve'); const tool = editing(host); return tool ? startInflate(host, tool) : false; }
+  }
+  host.print(t('app.inflate.pick'));
+  return false;
 }

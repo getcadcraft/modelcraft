@@ -2,7 +2,7 @@
 title: Panga UV za matundu
 summary: Weka alama kwenye mishono, fungua, panga na pakia kuratibu za umbile za matundu kwenye eneo kazi la UV, kisha uzikague kwa gridi ya ukaguzi na rangi za kunyoosha.
 keywords: uv, uvs, fungua uv, unwrap, mshono, mishono, umbile, kuratibu za umbile, atlas, panga, kupanga, kisiwa, visiwa, gridi ya ukaguzi, kunyoosha, mkengeuko, makadirio ya sanduku, makadirio ya silinda, makadirio ya tufe, konforma, angle based, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Umbile ni picha bapa; matundu si bapa. **UV** zake zinaonyesha kila kona ya kila uso inakaa wapi kwenye picha. Eneo kazi la UV ndilo linalozitengeneza: unakata matundu kando ya **mishono**, unayalaza bapa (**fungua**), kisha unayatosha kwenye mraba (**panga**).

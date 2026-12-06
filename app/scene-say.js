@@ -127,7 +127,7 @@ export function weatherLook(weather) {
 /** Which engines draw what: said once, in the result, so the assistant can tell the person. */
 function engineNotes(weather, engine) {
   const w = WEATHER[weather], out = [];
-  if (w.fog) out.push('Fog and the soft light in it show in the high-quality render (the path tracer, Render › Mode). The quick render and the outside engines (Blender, Unreal) draw the grey sky, the light and the wet surfaces, not the haze.');
+  if (w.fog) out.push('Fog and the soft light in it show in the high-quality render (the path tracer, Render › Mode). The quick render and the outside engines (Blender, Unreal) draw the gray sky, the light and the wet surfaces, not the haze.');
   if (w.rain) out.push('Rain is shown by the overcast sky, the dim light, the haze, shiny wet paving and umbrellas; falling streaks are not drawn.');
   if (engine && !['', 'fast', 'pt'].includes(engine)) out.push('The render engine is "' + engine + '": it receives the sun, the sky and the wet surfaces in the hand-off package; the haze stays in the built-in path tracer.');
   return out;

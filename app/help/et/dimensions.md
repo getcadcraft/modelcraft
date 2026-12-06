@@ -2,7 +2,7 @@
 title: Mõõda ja muuda suurust joonistatu järgi
 summary: Aseta mõõtmed nurkade vahele, kaarte ja ringide peale või kahe serva vahele; sisesta uus pikkus, et mudelit suurust muuta. Muuda serva pikkust või grupi laiust, sügavust ja kõrgust jaotises Objekti teave.
 keywords: mõõt, mõõdud, suuruse muutmine, muuda suurust, pikkus, laius, sügavus, kõrgus, venitus, juhtiv mõõt, märgistamine, mõõtmine, hiljem, raadius, läbimõõt, nurk, nurga all, kaar, ring, R, Ø
-from: a1f815ec
+from: 8da308e0
 ---
 
 Suurused ModelCraftis ei ole pärast joonistamist lukus. Mõõt näitab mudelil pikkust ja selle sisestamine uue pikkusena muudab mudeli selle järgi. Samuti võid sisestada uuesti serva pikkuse või grupi laiuse, sügavuse ja kõrguse jaotises {{ui:Objekti teave}}.

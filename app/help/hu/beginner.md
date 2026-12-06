@@ -2,7 +2,7 @@
 title: A Kezdő stílus
 summary: Néhány nagy gomb a 3D-modellezés elkezdéséhez: alakzatok ejtése, lyukak készítése, mozgatás és igazítás, csoportosítás, hogy a lyukak vágjanak, és az eredmény ellenőrzése 3D nyomtatáshoz.
 keywords: kezdő, kezdők, egyszerű, első modell, gyerekek, iskola, alakzatok, doboz, henger, gömb, kúp, tető, lyuk, lyukak, vágás, kivonás, igazítás, csoport, leejtés a talajra, menüstílus, szalag
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Új a 3D-ben? A **Kezdő** menüstílus néhány nagy gombot tesz az első lapra, így alakzatokból és lyukakból építhet, mielőtt megtanulna lapokat rajzolni és felfelé húzni. Válassza ki itt: {{ui:Beállítások}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menük, billentyűk és egér}} › {{ui:Kezdő}}. Minden más stílus úgy marad, ahogy volt; bármikor visszaválthat.

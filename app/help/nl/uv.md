@@ -2,7 +2,7 @@
 title: De UV's van een mesh indelen
 summary: Markeer naden, ontvouw, projecteer en pak de texturecoördinaten van een mesh in de UV-werkomgeving, en controleer ze met een schaakbord en de rekkleuren.
 keywords: uv, uv's, ontvouwen, ontvouwing, naad, naden, textuur, texturecoördinaten, atlas, inpakken, eiland, eilanden, schaakbord, rek, vervorming, boxprojectie, cilinderprojectie, bolprojectie, conform, hoekgebaseerd, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Een textuur is een vlakke afbeelding; een mesh is niet vlak. De **UV's** geven aan waar elke hoek van elk vlak op de afbeelding ligt. De UV-werkomgeving maakt ze: u snijdt de mesh open langs **naden**, legt de stukken plat (**ontvouwen**) en past ze in het vierkant (**inpakken**).

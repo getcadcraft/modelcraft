@@ -2,7 +2,7 @@
 title: Ang live view
 summary: Isang window sa tabi ng model na nagpapakita nito sa real-time na itsura, may araw at mga anino, at sumusunod sa bawat pagbabago mo; maglakad dito, at itakda ang oras ng araw at ang buwan.
 keywords: share, panorama, 360, tour, virtual tour, standalone viewer, offline viewer, ipadala sa client, video, walkthrough video, scatter, scattering, damo, parang, gubat, bato, halaman, puno, tao, ipinta ang halaman, live view, real time, realtime, real-time render, walkthrough, lakad, first person, presentasyon, client, pangalawang screen, pangalawang window, monitor, oras ng araw, araw, season, buwan, anino, ambient occlusion, reflections, bounce light, global illumination, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} ay nagbubukas ng panel sa ibabaw ng app na nagpapakita ng model sa real-time na itsura: ang langit at araw mula sa lugar at petsa ng model mo, ang mga anino ng araw, ang mga look at materyal na ibinigay mo sa mga face, mga lampara, at liwanag na tumalbog mula sa mga dingding at sahig. Sumusunod ito sa ginagawa mo: ikutin ang view at iikot din ito, baguhin ang model at makikita mo ang pagbabago pagkaraan ng sandali. Walangina-upload.

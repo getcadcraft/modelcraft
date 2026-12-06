@@ -2,7 +2,7 @@
 title: Renda isithombe semodeli
 summary: Yenza isithombe esifana nokukhanya kwemini: isibhakabhaka, ilanga elisuka endaweni nasuku lwemodeli yakho, izithunzi ezithambile, ukubukeka kwengilazi nensimbi, bese ulondoloza njenge-PNG.
 keywords: renda, isethingi, izethingi zembonini, ngaphakathi, ngaphandle, ukubuka isigaba, ubusuku, inkinobho eyodwa, ukurenda, ukulandelela indlela, ukulandelela imisebe, ukukhanya kwemini, izithunzi, izithunzi ezithambile, ingilazi, insimbi, okukhazimulayo, izinto zokwakha, ukuvezwa, ukukhanya, ukuguqula, umusi, intuthu, ifu, imisebe yokukhanya, ukukhanya kwesibani, ukusampula okuzivumelanisayo, umsindo, isithombe, i-PNG
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renda isithombe…}} yenza isithombe sombono esifana nokukhanya kwemini kunokuba kube umdwebo: isibhakabhaka, ilanga endaweni nasuku lwemodeli yakho, izithunzi ezithambile, ukukhanya okuvela esibhakabhakeni sonke okufiphaza amakhona namagebe, nemibala engabonakala njengengilazi, insimbi noma upende okukhazimulayo. Imodeli ayishintshwa.

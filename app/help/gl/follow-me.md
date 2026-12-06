@@ -2,7 +2,7 @@
 title: Seguirme: barrer unha cara ao longo dunha traxectoria
 summary: Crear tubaxes, cables, pasamáns, molduras e aros barrendo unha cara ao longo de arestas, arcos ou unha curva.
 keywords: seguirme, barrer, traxectoria, tubaxe, cable, tubo, pasamán, moldura, canleta, aro, toro, torneado, extrudir ao longo de
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Follow me}} move unha cara ao longo dunha traxectoria e constrúe o sólido polo que pasa. A cara conserva a súa forma e mantense perpendicular á traxectoria, e en cada esquina da traxectoria as pezas xúntanse nun inglete limpo.

@@ -2,7 +2,7 @@
 title: Futa na usafishe
 summary: Futa kingo, vikundi na miongozo kwa kifutio au kitufe cha Delete, unganisha nyuso zilizogawanyika, na urekebishe nyuso zinazotazama upande mbaya.
 keywords: futa, kifutio, delete, ondoa, unganisha, unganisha nyuso, safisha, mistari iliyopotea, geuza uso, uso wa nyuma, tendua
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Futa kwa kifutio

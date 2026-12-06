@@ -2,7 +2,7 @@
 title: Kustuta ja puhasta
 summary: Kustuta servi, gruppe ja abijooni kustutaja või kustutusklahvi abil, paranda lõhestatud tahud ja paranda valesti suunatud tahud.
 keywords: kustuta, kustutaja, kustutusklahv, eemalda, paranda, ühenda tahud, puhasta, hajuvad jooned, pööra tahk ümber, tagakülg, võta tagasi
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Kustutamine kustutajaga

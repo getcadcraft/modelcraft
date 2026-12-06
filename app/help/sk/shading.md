@@ -2,7 +2,7 @@
 title: Vytvorenie materiálov pomocou uzlov
 summary: Vytvorte materiál z textúr, obrázkov a výpočtov v pracovnom priestore Tieňovanie, sledujte ho v zobrazení počas práce a maľujte ním plochy.
 keywords: tieňovanie, spiecť, pečenie, pečenie textúry, ambientná okluzia, ao, zakrivenie, pečenie normál, vysoký počet polygónov, nízky počet polygónov, svetelná mapa, nálepka, nálepky, samolepka, logo, štítok, maľovanie textúry, maľovať textúru, štetec, materiál, materiály, materialx, mtlx, openpbr, standard surface, knižnica materiálov, librarycraft, sada textúr, pbr, import textúr, zip, cc0, potiahnutie, uzol, uzly, editor uzlov, shader, textúra, procedurálny, šum, šachovnica, voronoi, bunky, vlny, tehly, dlaždice, drevo, mramor, prechod, špina, opotrebovanie hrán, farebná rampa, zmiešať, reliéf, normálová mapa, drsnosť, kovovosť, nepriehľadnosť, výrez, emisia, žiara, posunutie, mapovanie krabice, triplanárne, uv, obrázok, textúra z obrázka, openpbr
-from: d7368b21
+from: c69928b3
 ---
 
 Materiál vytvorený v pracovnom priestore **Tieňovanie** patrí k súboru. Je to malý graf: **uzly**, ktoré vytvárajú textúry, obrázky a čísla, prepojené do **Výstup materiálu**, ktorého vstupy určujú vzhľad povrchu — základná farba, drsnosť, kovovosť, normála, nepriehľadnosť, emisia a ostatný model OpenPBR. Plochy ním maľujete ako ktorýkoľvek materiál z knižnice a každá zmena sa hneď zobrazí v zobrazení.

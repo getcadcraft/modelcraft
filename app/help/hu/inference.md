@@ -2,7 +2,7 @@
 title: Következtetés és fogás
 summary: Mit jelentenek a színes jelölők, melyik fogás nyer, és hogyan rögzít irányt a nyílbillentyűkkel vagy a Shift billentyűvel.
 keywords: következtetés, fogás, fogás (snap), végpont, felezőpont, lap középpontja, középpont, élen, lapon, tengely, piros tengely, zöld tengely, kék tengely, párhuzamos, merőleges, rögzítés, shift, objektumfogás
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Amíg egy rajzoló vagy szerkesztő eszköz dolgozik, a ModelCraft azt nézi, mi van a kurzor alatt, és a leghasznosabb közeli dologhoz illeszkedik. Egy jelölő mutatja, mit talált, a bal alsó sarokban lévő jelzés pedig megnevezi.

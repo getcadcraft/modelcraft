@@ -2,7 +2,7 @@
 title: Modelarea împreună cu Live TeamWork
 summary: Ce se schimbă în ModelCraft cât sunteți într-o sesiune Live TeamWork din CadCraft Studio: grupurile și componentele tuturor într-un singur model, cine poate remodela ce simultan, anularea proprie și alăturarea dintr-un browser din aceeași rețea.
 keywords: live, live teamwork, studio live, împreună, colaborare, sesiune, partajare live, alăturare, grup, componentă, împinge trage, cursor, indicator, vezi unul pe altul, nume, culoare, selecție, anulare, gazdă
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Ce veți afla

@@ -2,7 +2,7 @@
 title: නෝඩ් සමඟ ද්‍රව්‍ය සාදන්න
 summary: ටෙක්ස්චර, රූප සහ ගණිතයෙන් ද්‍රව්‍යයක් ෂේඩින් වැඩ කරන ප්‍රදේශයේ ගොඩනඟා, ඔබ යන විට දර්ශනයේ බලන්න, සහ මුහුණත් එයින් තීන්ත ගාන්න.
 keywords: ෂේඩින්, බේක් කිරීම, ටෙක්ස්චර් බේක්, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, ඩෙකල්, ස්ටිකර්, ලෝගෝ, ලේබලය, ටෙක්ස්චර් තීන්ත ගාන්න, බුරුසුව, ද්‍රව්‍යය, materialx, mtlx, openpbr, standard surface, ද්‍රව්‍ය පුස්තකාලය, librarycraft, ටෙක්ස්චර් කට්ටලය, pbr, ටෙක්ස්චර් ආයාත, zip, cc0, අදින්න, නෝඩය, නෝඩ් සංස්කාරකය, shader, ටෙක්ස්චරය, ක්‍රියාවලිය, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture
-from: d7368b21
+from: c69928b3
 ---
 
 **ෂේඩින්** වැඩ කරන ප්‍රදේශයේ සාදන ලද ද්‍රව්‍යයක් ගොනුවට අයත් වේ. එය කුඩා ප්‍රස්ථාරයකි: ටෙක්ස්චර, රූප සහ සංඛ්‍යා සාදන **නෝඩ**, **ද්‍රව්‍ය ප්‍රතිදානය** වෙත සම්බන්ධ කර ඇත; එහි ආදාන පෘෂ්ඨයේ පෙනුම වේ — මූලික වර්ණය, රළුබව, ලෝහමය බව, අභිලම්බය, අපාරදෘශ්‍යතාව, විමෝචනය සහ OpenPBR ආකෘතියේ අනෙක් සියල්ල. ඕනෑම පුස්තකාල ද්‍රව්‍යයක් මෙන් ඔබ මුහුණත් එයින් තීන්ත ගාන්න, සහ සෑම වෙනසක්ම දර්ශනයේ වහාම පෙන්වයි.

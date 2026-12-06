@@ -2,7 +2,7 @@
 title: Skaleeri teguritega ja kahanemisvaru
 summary: Skaleeri valikut teguri kaupa iga telje jaoks valitud punkti ümber või suurenda mustrit sel protsendi võrra, mille võrra valatud detail kahaneb.
 keywords: skaleerimine, mittühtlane, tegur, protsent, venitamine, kahanemine, kahanemisvaru, valamine, muster, valukoda, varu, suuruse muutmine
-from: 37e1bbff
+from: fd75b435
 ---
 
 Mõõtkava tööriist ({{key:S}}) skaleerib ühtlaselt või lohistab käepidet, et venitada ühes või kahes suunas. **{{ui:Skaleeri teguritega…}}** (menüü Tööriistad või rühm Muuda) on kirjutatud vorm: arv iga kolme telje jaoks.

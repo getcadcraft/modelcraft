@@ -2,7 +2,7 @@
 title: Paiguta võrgu UV-d
 summary: Märgi õmblused, lahuta, projekteeri ja paki võrgu tekstuurikoordinaadid UV-tööruumis ning kontrolli neid kontrollruudustiku ja venitusvärvidega.
 keywords: uv, uv-d, lahuta, lahtirullimine, õmblus, õmblused, tekstuur, tekstuurikoordinaadid, atlas, pakkimine, saar, saared, kontrollruudustik, venitus, moonutus, kasti projektsioon, silindri projektsioon, sfääri projektsioon, konformne, nurgapõhine, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstuur on tasane pilt; võrk ei ole tasane. Selle **UV-d** ütlevad, kus iga tahu iga nurk asub pildil. UV-tööruum need loob: lõikad võrgu **õmbluste** kohalt lahti, lased tükid tasaseks (**lahuta**) ja sobitad need ruutu (**paki**).

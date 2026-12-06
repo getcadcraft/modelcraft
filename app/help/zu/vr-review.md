@@ -2,7 +2,7 @@
 title: Hlola imodeli ku-VR headset
 summary: Hamba imodeli ngosayizi ophelele ku-VR headset: gxuma, phendukela, linganisa, vula ngokusika, faka izinkinga ngesithombe, bona njengemodeli yetafula, bese uhlangana nabanye besikhathi esiphilayo.
 keywords: vr, virtual reality, i-headset, webxr, xr, okuzwisisayo, quest, oculus, vive, index, pico, hamba ngaphakathi, walkthrough, teleport, ukubuyekeza kwedizayini, buyekeza, linganisa, isigaba, sika, inkinga, izinkinga, bcf, table top, imodeli yesikali, ukuba khona, ama-avatar, ukuphila, ndawonye
-from: fa2f591a
+from: 154ebe30
 ---
 
 {{ui:Hlola ku-VR}} ikubeka ngaphakathi kwemodeli nge-VR headset, ngosayizi ophelele. Umi lapho kukhona ikhamera yombono, phansi kwayo, ubheke ngendlela efanayo. Akukho okuthunyelwayo: i-headset ibonisa lokho isiphequluli salo siboniselayo kulo khompyutha (noma kwisiphequluli se-headset yalo).

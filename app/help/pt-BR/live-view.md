@@ -2,7 +2,7 @@
 title: A vista em tempo real
 summary: Uma janela ao lado do modelo que o mostra com a aparência em tempo real, com sol e sombras, e acompanha cada alteração que você faz; percorra-o e defina a hora do dia e o mês.
 keywords: compartilhar, panorama, 360, tour, tour virtual, visualizador independente, visualizador offline, enviar ao cliente, vídeo, vídeo de percurso, espalhar, espalhamento, grama, campo, floresta, rochas, plantas, árvores, multidão, pintar plantas, vista em tempo real, tempo real, renderização em tempo real, percurso, caminhar, primeira pessoa, apresentação, cliente, segunda tela, segunda janela, monitor, hora do dia, sol, estação, mês, sombras, oclusão ambiente, reflexos, luz refletida, iluminação global, webgpu, webgl
-from: fca3b0d6
+from: 0aeb1bb3
 ---
 
 {{ui:Export}} › {{ui:Live view}} abre um painel sobre o aplicativo que mostra o modelo com a aparência em tempo real: o céu e o sol a partir do local e da data do seu modelo, as sombras do sol, as aparências e os materiais que você deu às faces, as lâmpadas e a luz refletida nas paredes e nos pisos. Ele acompanha o que você faz: gire a vista e ele também gira; altere o modelo e ele mostra a mudança logo depois. Nada é enviado.

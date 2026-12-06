@@ -2,7 +2,7 @@
 title: Modelar junto com o TeamWork ao vivo
 summary: O que muda no ModelCraft durante uma sessão do TeamWork ao vivo a partir do CadCraft Studio: os grupos e componentes de todos em um só modelo, quem pode remodelar o quê ao mesmo tempo, o seu próprio desfazer, e entrar a partir de um navegador na mesma rede.
 keywords: ao vivo, teamwork ao vivo, studio ao vivo, juntos, colaborar, sessão, compartilhar ao vivo, entrar, grupo, componente, empurrar puxar, cursor, ponteiro, ver uns aos outros, nomes, cor, seleção, desfazer, anfitrião
-from: d8d2f282
+from: 6da85965
 ---
 
 ## O que você vai aprender

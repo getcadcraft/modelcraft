@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * print-geom.js — rays and distances on a printer mesh (0.7 LC.21, session print-07), shared by the supports preview,
- * the wall-thickness check and hollowing. DOM-free and import-light (bvh.js for the box tree). ModelCraft's alone.
+ * the wall-thickness check and hollowing. DOM-free and import-light (bvh.js for the box tree). Shared: PartCraft carries a byte-identical copy (print-split-sync.mjs); edit only here.
  *
  * A printer mesh is print3d.js's: {positions: Float64Array (mm, Z up), indices: Uint32Array}, triangles wound
  * counter-clockwise seen from outside (use weld() first so corners are shared).

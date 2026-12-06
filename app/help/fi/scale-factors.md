@@ -2,7 +2,7 @@
 title: Skaalaa kertoimilla ja kutistumisvarauksella
 summary: Skaalaa valinta kertoimella kullekin akselille valitsemasi pisteen ympäri tai suurenna kuvio valettavan osan kutistumisprosentin verran.
 keywords: skaalaus, epätasainen, kerroin, prosentti, venytys, kutistuma, kutistuminen, valu, kuvio, valimo, varaus, koon muutos
-from: 37e1bbff
+from: fd75b435
 ---
 
 Skaalaustyökalu ({{key:S}}) skaalaa tasaisesti tai vetää kahvasta venyttääkseen yhtä tai kahta suuntaa. **Skaalaa kertoimilla…** (Työkalut-valikko tai Muokkaa-ryhmä) on kirjoitettu muoto: yksi luku kullekin kolmelle akselille.

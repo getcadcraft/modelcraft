@@ -2,7 +2,7 @@
 title: Şəkli başqa proqramla çəkin
 summary: Bizim öz yol izləyicimiz Render şəklini çəkir; başqa proqram onu yalnız CadCraft Studio-da render-mühərriki əlavəsi ilə çəkə bilər. Nə köçürülür və niyə bəzi proqramlar heç vaxt təklif olunmur.
 keywords: render, mühərrik, xarici proqram, əlavə mühərriki, studio, arxa plan, növbə, usd, gltf, çəkilən, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 {{ui:Render a picture…}}-dəki şəkli **bizim öz mühərriklərimiz** çəkir: Fast və Path tracer, brauzerdə və CadCraft Studio-da. Başqa proqram onu yalnız **render-mühərriki əlavəsi** gətirdikdə çəkə bilər: bax: [Əlavə ilə render mühərriki əlavə edin](topic:render-engine-addons). Səhnəni başqa proqrama aparmaq və orada işləməyə davam etmək üçün [Səhnəni başqa proqramda açın](topic:render-open-in) və ya [Səhnəni oyun mühərrikinə göndərin](topic:render-unreal) istifadə edin.

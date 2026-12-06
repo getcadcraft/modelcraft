@@ -2,7 +2,7 @@
 title: Çıkarım ve yakalama
 summary: Renkli işaretçilerin ne anlama geldiğini, hangi yakalamanın öne geçtiğini ve bir yönü ok tuşları ya da Shift ile nasıl kilitleyeceğinizi öğrenin.
 keywords: çıkarım, yakalama, uç nokta, orta nokta, yüzey merkezi, merkez, kenarda, yüzeyde, eksen, kırmızı eksen, yeşil eksen, mavi eksen, paralel, dik, kilit, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Bir çizim ya da düzenleme aracı çalışırken ModelCraft imlecin altındaki şeye bakar ve yakındaki en yararlı şeye yapışır. Bir işaretçi neyi bulduğunu gösterir ve sol alttaki uç da adını söyler.

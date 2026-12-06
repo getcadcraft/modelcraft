@@ -2,7 +2,7 @@
 title: Risanje ploskev s črtami, pravokotniki, krožnicami in loki
 summary: Ustvarite ravne ploskve na tleh ali na drugih ploskvah, jih razdelite s črtami ter narišite krožnice in mnogokotnike s številom stranic, ki ga želite.
 keywords: risanje, črta, pravokotnik, krožnica, mnogokotnik, odmik, okvir, obroba, lok, krivulja, zlepek, gladko, kabel, pot, izboklina, polmer, ploskev, tloris, odtis, razdeli, stranice, odseki, obris, svinčnik
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Vse v ModelCraft se začne kot ravna **ploskev**: površina, zaprta z robovi. Ploskev lahko narišete neposredno z {{ui:Rectangle}}, {{ui:Circle}} ali {{ui:Polygon}}, ali pa obrišete en rob naenkrat z {{ui:Line}}. Ploskve so tisto, kar [Potisni/povleci](topic:push-pull) spremeni v telesa.

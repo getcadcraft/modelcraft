@@ -2,7 +2,7 @@
 title: Afleiding en vasvang
 summary: Wat die gekleurde merkers beteken, watter vasvang wen, en hoe om 'n rigting met die pylsleutels of Shift vas te sluit.
 keywords: afleiding, vasvang, vaspunt, eindpunt, middelpunt, sentrum van vlak, op rand, op vlak, as, rooi as, groen as, blou as, parallel, loodreg, slot, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Terwyl 'n teken- of wysiggereedskap werk, kyk ModelCraft na wat onder die wyser is en vang vas aan die nuttigste ding naby. 'n Merker wys wat dit gevind het, en die aanwyser linksonder noem dit.

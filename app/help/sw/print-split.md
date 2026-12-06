@@ -2,7 +2,7 @@
 title: Gawanya modeli kubwa kwa uchapishaji
 summary: Kata modeli iliyo kubwa mno kwa printa yako vipande vinavyotoshea kitanda, pamoja na pegi, funguo, mikia ya njiwa, matundu ya dowel au sumaku, na namba ya kiungio pande zote mbili, kisha pakua kila kipande na karatasi ya mkusanyiko katika zip moja.
 keywords: uchapishaji wa 3d, gawanya, mteremko, kata ya mteremko, kata ya pembe, mteremko wa pembe, kigawanyaji, kata, kubwa mno, ukubwa wa kitanda, ujazo wa ujenzi, vipande, sehemu, viunganishi, pegi, funguo, mkia wa njiwa, dowel, sumaku, nafasi ya kulegea, uvumilivu, namba za sehemu, mkusanyiko, mwonekano uliotenganishwa, zip, stl, 3mf, leseni, license, funguo ya usb, dongle
-from: ee96ba77
+from: 1ef370f1
 ---
 
 Modeli inapokuwa kubwa kuliko kitanda cha printa yako, **Gawanya kwa uchapishaji** hukata modeli vipande vinavyotoshea, huongeza viunganishi ili vipande vilingane vikikusanywa, na huchonga namba ile ile pande zote mbili za kila kiungio. Fungua {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; mstari wa **Zana za uchapishaji** wa kidirisha una {{ui:Split for printing}}. Hufunguka kama kadi juu ya mwonekano.

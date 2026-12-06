@@ -2,7 +2,7 @@
 title: Əmsallarla miqyaslayın və büzülmə payı
 summary: Seçimi seçdiyiniz nöqtə ətrafında hər ox üçün əmsalla miqyaslayın, ya da tökülən detalın büzüləcəyi faizə görə nümunəni böyüdün.
 keywords: miqyas, qeyri-bərabər, əmsal, faiz, uzatma, büzülmə, büzülmə payı, tökmə, nümunə, tökmə zavodu, pay, ölçünü dəyiş
-from: 37e1bbff
+from: fd75b435
 ---
 
 Miqyas aləti ({{key:S}}) bərabər miqyaslayır və ya bir və ya iki istiqaməti uzatmaq üçün tutacağı sürükləyir. **{{ui:Əmsallarla miqyasla…}}** (Alətlər menyusu və ya Dəyişdir qrupu) üç oxun hər biri üçün rəqəm yazmaq formasıdır.

@@ -2,7 +2,7 @@
 title: USD kaydet, aç ve dışa aktar
 summary: Tüm modeli hiçbir şey kaybetmeden USD (.usda, .usdc ya da .usdz) olarak kaydedin, yeniden açın ve diğer 3B programlardan USD sahneleri içe aktarın.
 keywords: usd, usda, usdc, usdz, openusd, evrensel sahne tanımı, farklı kaydet, dışa aktar, içe aktar, sahne birleştirme, archviz, openpbr, materialx, paket
-from: 73d299f9
+from: 5dbd6190
 ---
 
 USD, birçok 3B, oluşturma ve archviz programının paylaştığı bir sahne biçimidir. ModelCraft onu yazar ve okur. `.modelcraft`, {{ui:Kaydet}} ile yazılan biçim olarak kalır; USD, {{ui:Farklı kaydet}} içinde bir seçenektir.

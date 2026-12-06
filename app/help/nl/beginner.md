@@ -2,7 +2,7 @@
 title: De stijl Beginner
 summary: Een paar grote knoppen om met 3D-modelleren te beginnen: vormen neerzetten, gaten maken, verplaatsen en uitlijnen, groeperen zodat de gaten uitsnijden, en het resultaat controleren op 3D-printen.
 keywords: beginner, beginners, makkelijk, eenvoudig, eerste model, kinderen, school, vormen, kubus, cilinder, bol, kegel, dak, gat, gaten, uitsnijden, aftrekken, uitlijnen, groep, op de grond zetten, menustijl, lint
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 Nieuw met 3D? De menustijl **Beginner** zet een paar grote knoppen op het eerste tabblad, zodat u dingen kunt bouwen van vormen en gaten voordat u leert vlakken te tekenen en op te trekken. Kies hem in {{ui:Instellingen}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menu's, toetsen en muis}} › {{ui:Beginner}}. Elke andere stijl blijft zoals hij was; u kunt altijd terugschakelen.

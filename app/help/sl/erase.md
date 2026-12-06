@@ -2,7 +2,7 @@
 title: Brisanje in čiščenje
 summary: Izbrišite robove, skupine in vodila z radirko ali tipko Delete, zlijte razcepljene ploskve in popravite ploskve, obrnjene v napačno smer.
 keywords: izbriši, radirka, delete, odstrani, zlij, združi ploskve, počisti, zalutane črte, obrni ploskev, zadnja stran ploskve, razveljavi
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Brisanje z radirko

@@ -2,7 +2,7 @@
 title: Inferență și agățare
 summary: Ce înseamnă markerele colorate, care agățare are prioritate și cum blocați o direcție cu tastele săgeți sau cu Shift.
 keywords: inferență, agățare, capăt, mijloc, centrul feței, centru, pe muchie, pe față, axă, axa roșie, axa verde, axa albastră, paralel, perpendicular, blocare, shift, agățare la obiect
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Cât timp un instrument de desen sau de editare lucrează, ModelCraft se uită la ce se află sub indicator și se agață de cel mai util lucru din apropiere. Un marker arată ce a găsit, iar vârful din stânga jos îi dă numele.

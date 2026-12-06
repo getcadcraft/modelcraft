@@ -2,7 +2,7 @@
 title: Fshi dhe pastro
 summary: Fshi skajet, grupet dhe udhëzuesit me gomën ose tastin Delete, bashko faqet e ndara dhe rregullo faqet që shikojnë në drejtimin e gabuar.
 keywords: fshi, gomë, delete, hiq, shëro, bashko faqet, pastro, vija të humbura, ktheje faqen, faqe prapa, zhbëj
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Fshi me gomën

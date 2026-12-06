@@ -2,7 +2,7 @@
 title: Disegnare l'immagine con un altro programma
 summary: Il nostro path tracer disegna l'immagine di Render; un altro programma può disegnarla solo tramite un add-on di motore di rendering in CadCraft Studio. Cosa viene portato con sé, e perché alcuni programmi non vengono mai proposti.
 keywords: render, motore, programma esterno, motore add-on, studio, sfondo, coda, usd, gltf, disegnato da, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 L'immagine in {{ui:Render di un'immagine…}} è disegnata dai **nostri motori**: Veloce e Path tracer, nel browser e in CadCraft Studio. Un altro programma può disegnarla solo quando un **add-on di motore di rendering** lo porta: vedere [Aggiungere un motore di rendering con un add-on](topic:render-engine-addons). Per portare la scena in un altro programma e continuare a lavorarci, usare [Aprire la scena in un altro programma](topic:render-open-in) oppure [Inviare la scena a un motore di gioco](topic:render-unreal).

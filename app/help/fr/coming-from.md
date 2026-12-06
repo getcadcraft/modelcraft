@@ -2,7 +2,7 @@
 title: Venir d'autres modeleurs
 summary: Comment les habitudes de modelage par pousser/tirer correspondent à ModelCraft, touche par touche, et les différences qui surprennent.
 keywords: changement, migrer, familier, différences, modeleur pousser/tirer, skp, raccourcis, habitudes, comparer, zone de mesures, arborescence, infos sur l'entité
-from: 74ffd4ac
+from: b374bdc3
 ---
 
 Si vous avez modelé dans SketchUp, ModelCraft vous semblera familier : la même idée de faces et de pousser/tirer, les mêmes lettres d'outils, une zone de valeur où vous saisissez sans cliquer, l'inférence avec les axes rouge, vert et bleu, les groupes, les composants, une arborescence, des {{ui:Infos sur l'entité}} et des scènes. Cette page liste ce qui se transpose directement et, plus important encore, ce qui ne se transpose pas.

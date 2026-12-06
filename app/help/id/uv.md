@@ -2,7 +2,7 @@
 title: Tata letak UV mesh
 summary: Tandai jahitan, unwrap, proyeksikan, dan susun koordinat tekstur mesh di ruang kerja UV, lalu periksa dengan papan catur dan warna regangan.
 keywords: uv, uvs, unwrap, unwrapping, jahitan, seam, seams, tekstur, texture, koordinat tekstur, atlas, susun, penyusunan, pulau, island, islands, papan catur, checker, regangan, stretch, distorsi, proyeksi kotak, proyeksi silinder, proyeksi bola, konformal, berbasis sudut, lscm, abf
-from: 00028f20
+from: cbdd6fb0
 ---
 
 Tekstur adalah gambar datar; mesh tidak datar. **UV**-nya menentukan di mana setiap sudut dari setiap muka berada pada gambar. Ruang kerja UV membuatnya: Anda memotong mesh sepanjang **jahitan**, meratakan potongannya (**unwrap**), lalu memasukkannya ke dalam persegi (**susun**).

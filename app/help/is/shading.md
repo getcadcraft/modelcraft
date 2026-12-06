@@ -2,7 +2,7 @@
 title: Búa til efni með hnútum
 summary: Búðu til efni úr áferðum, myndum og reikningi í Skyggnun-vinnusvæðinu, sjáðu það í sýninni á meðan þú vinnur, og málaðu fleti með því.
 keywords: skyggnun, baka, bakstur áferða, umhverfislokun, ao, sveigja, bakstur normala, há fjölrúmfræði, lág fjölrúmfræði, ljóskort, límmiði, límmiðar, merki, miði, málun áferðar, mála áferð, bursti, efni, efni, materialx, mtlx, openpbr, standard surface, efnissafn, librarycraft, áferðasett, pbr, flytja inn áferðir, zip, cc0, draga, hnútur, hnútar, hnútaritill, skuggalitur, áferð, reiknuð áferð, hávaði, skákborð, voronoi, frumur, bylgjur, flísar, múrsteinar, viður, marmari, halli, óhreinindi, slit á brúnum, litastigi, blanda, upphleðsla, normalkort, grófleiki, málmleiki, ógegnsæi, útskurður, útgeislun, ljómi, færsla, kassavarpa, þríplan, uv, mynd, myndaáferð
-from: d7368b21
+from: c69928b3
 ---
 
 Efni sem búið er til í **Skyggnun**-vinnusvæðinu tilheyrir skránni. Það er lítið net: **hnútar** sem búa til áferðir, myndir og tölur, tengdir við **Efnisúttak**, en inntök þess eru útlit yfirborðsins: grunnlitur, grófleiki, málmleiki, normal, ógegnsæi, útgeislun og restin af OpenPBR-líkaninu. Þú málar fleti með því eins og hverju öðru efni úr safni, og sérhver breyting birtist í sýninni samstundis.

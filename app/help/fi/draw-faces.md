@@ -2,7 +2,7 @@
 title: Piirrä pintoja viivoilla, suorakulmioilla, ympyröillä ja kaarilla
 summary: Tee tasaisia pintoja maahan tai muille pinnoille, jaa niitä viivoilla ja piirrä ympyröitä ja monikulmioita haluamallasi sivumäärällä.
 keywords: piirrä, viiva, suorakulmio, ympyrä, monikulmio, siirtymä, sisennys, kehys, reunus, kaari, käyrä, spline, sileä, kaapeli, polku, pullistuma, säde, pinta, pohjapiirros, jako, sivut, segmentit, ääriviiva, kynä
-from: b6d7b7dd
+from: f262cbe0
 ---
 
 Kaikki ModelCraftissa alkaa tasaisena **pintana**: suljettuna särmillä rajattuna pintana. Voit piirtää pinnan suoraan {{ui:Suorakulmio}}-, {{ui:Ympyrä}}- tai {{ui:Monikulmio}}-työkalulla, tai rajata sen yksi särmä kerrallaan {{ui:Viiva}}-työkalulla. Pinnoista [Työnnä/vedä](topic:push-pull) tekee kiintokappaleita.

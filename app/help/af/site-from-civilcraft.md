@@ -2,7 +2,7 @@
 title: Neem 'n terrein van CivilCraft
 summary: Maak die adres-na-terrein-lêer oop wat CivilCraft maak, en voeg die geboue en die erf daarom as massas en 'n terreinlyn by, net die wat jy merk.
 keywords: terrein, civilcraft, adres, erf, aangrensende geboue, massas, konteks, ccsite, oop data, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft kan 'n adres opsoek en stoor wat die oop databronne daarom weet: aangrensende geboue, die erf, en vloed-, sonerings- en grondomtrekke. ModelCraft neem daardie lêer as voorstelle. Niks word bygevoeg voordat jy dit sê nie.

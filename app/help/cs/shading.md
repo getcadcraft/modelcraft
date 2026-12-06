@@ -2,7 +2,7 @@
 title: Tvorba materiálů pomocí uzlů
 summary: Sestavte materiál z textur, obrázků a výpočtů v pracovním prostoru Stínování, průběžně ho vidíte v pohledu a malujte jím plochy.
 keywords: stínování, zapéct, zapékání textur, ambientní okluze, ao, zakřivení, zapečení normál, vysoký poly, nízký poly, světelná mapa, obtisk, obtisky, nálepka, logo, štítek, malování textur, malovat texturu, štětec, materiál, materiály, materialx, mtlx, openpbr, standard surface, knihovna materiálů, librarycraft, sada textur, pbr, import textur, zip, cc0, přetažení, uzel, uzly, editor uzlů, shader, textura, procedurální, šum, šachovnice, voronoi, buňky, vlny, cihly, dlaždice, dřevo, mramor, přechod, špína, opotřebení hran, barevný přechod, míchání, reliéf, mapa normál, drsnost, kovovost, průhlednost, výřez, emise, záře, posunutí, box mapping, triplanar, uv, obrázek, obrazová textura
-from: d7368b21
+from: c69928b3
 ---
 
 Materiál vytvořený v pracovním prostoru **Stínování** patří k souboru. Je to malý graf: **uzly**, které vytvářejí textury, obrázky a čísla, propojené do **Výstupu materiálu**, jehož vstupy určují vzhled povrchu — barvu, drsnost, kovovost, normálu, průhlednost, emisi a zbytek modelu OpenPBR. Plochy jím malujete jako jakýmkoli materiálem z knihovny a každá změna se hned ukáže v pohledu.

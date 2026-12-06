@@ -2,7 +2,7 @@
 title: Rendero një imazh të modelit
 summary: Bëj një imazh që duket si dritë dite: qiell, diell sipas vendit dhe datës së modelit, hije të buta, pamje xhami dhe metali, pastaj ruaje si PNG.
 keywords: rendero, paracaktim, paracaktime, paracaktim skene, brenda, jashtë, pamje prerjeje, natë, një klik, renderim, gjurmim shtegu, gjurmuar shtegu, gjurmim rrezesh, ndriçim global, reflektime, refraksion, cilësi e lartë, foto, fotorealist, realist, imazh, png, fotografi e palëvizshme, qiell, diell, dritë dite, hije, hije të buta, oklusion ambient, xhami, metal, me shkëlqim, materiale, ekspozim, ndriçim, me re, muzg, studio, prezantim, mjegull, hemi, tym, re, vëllim, rreze drite, mostrim adaptiv, zhurmë
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Render a picture…}} bën një imazh të pamjes që duket si dritë dite, jo si vizatim: një qiell, dielli në vendin dhe datën e modelit tënd, hije të buta, dritë nga i gjithë qielli që errëson qoshet dhe hapësirat, dhe ngjyra që mund të duken si xhami, metal ose bojë me shkëlqim. Modeli nuk ndryshohet.

@@ -2,7 +2,7 @@
 title: Boshlovchi uslubi
 summary: 3D modellashtirishni boshlash uchun bir nechta katta tugmalar: shakllarni joylashtirish, teshiklar yaratish, siljitish va tekislash, teshiklar kesilishi uchun guruhlash hamda natijani 3D bosma uchun tekshirish.
 keywords: boshlovchi, boshlovchilar, oson, sodda, birinchi model, bolalar, maktab, shakllar, quti, silindr, sfera, konus, tom, teshik, teshiklar, kesish, ayirish, tekislash, guruh, yerga tushirish, menyu uslubi, lenta
-from: 049a2fa2
+from: 8516a9e8
 ---
 
 3D bilan yangimisiz? **Boshlovchi** menyu uslubi birinchi yorliqqa bir nechta katta tugmani joylashtiradi, shunda yuzalarni chizish va ularni koʻtarishni oʻrganishdan oldin shakllar va teshiklardan narsalar yasashingiz mumkin. Uni {{ui:Sozlamalar}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menyular, tugmalar va sichqoncha}} › {{ui:Boshlovchi}} boʻlimida tanlang. Boshqa barcha uslublar oʻz holicha qoladi; istalgan vaqtda qaytishingiz mumkin.

@@ -2,7 +2,7 @@
 title: Renderizar uma imagem do modelo
 summary: Crie uma imagem com aspeto de luz do dia: céu, sol na localização e na data do modelo, sombras suaves, aspeto de vidro e de metal, e depois guarde-a como PNG.
 keywords: renderizar, predefinição, predefinições, predefinição de cena, interior, exterior, vista de corte, noite, um clique, renderização, path tracing, traçado de caminhos, ray tracing, iluminação global, reflexos, refração, alta qualidade, foto, fotorrealista, realista, imagem, png, fotografia, céu, sol, luz do dia, sombras, sombras suaves, oclusão ambiente, vidro, metal, brilhante, materiais, exposição, luminosidade, encoberto, crepúsculo, estúdio, apresentação, nevoeiro, neblina, bruma, fumo, nuvem, volume, feixes de luz, raios de luz, cáusticas, amostragem adaptativa, ruído
-from: 517ba4d3
+from: ceed2b79
 ---
 
 {{ui:Renderizar uma imagem…}} faz uma imagem da vista com aspeto de luz do dia, e não de desenho: um céu, o sol na localização e na data do modelo, sombras suaves, luz vinda de todo o céu que escurece cantos e frestas, e cores que podem parecer vidro, metal ou tinta brilhante. O modelo não é alterado.

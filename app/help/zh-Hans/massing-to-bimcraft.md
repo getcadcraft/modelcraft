@@ -2,7 +2,7 @@
 title: 将体量发送到BimCraft
 summary: 将推拉建模的体块作为体量方案发送到BimCraft，并根据每个实体计算出楼层、占地面积、总建筑面积和体积。
 keywords: 体量, 块体, 概念, 方案, bimcraft, IFC, BIM, 推拉, 楼层, 层, 总建筑面积, 占地面积, 体积, 发送, 移交, 建筑体块, 第二阶段
-from: 5f62a7d1
+from: c36777e2
 ---
 
 ## 操作内容

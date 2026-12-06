@@ -2,7 +2,7 @@
 title: Theo đường dẫn: quét một mặt dọc theo đường dẫn
 summary: Tạo ống, cáp, tay vịn, gờ chỉ và vòng bằng cách quét một mặt dọc theo cạnh, cung tròn hoặc đường cong.
 keywords: theo đường dẫn, quét, đường dẫn, ống, cáp, ống dẫn, tay vịn, gờ chỉ, máng, vòng, xuyến, quay tròn, đùn dọc theo
-from: ec7b3839
+from: e447f877
 ---
 
 {{ui:Theo đường dẫn}} di chuyển một mặt dọc theo một đường dẫn và tạo khối đặc mà nó đi qua. Mặt giữ nguyên hình dạng và luôn vuông góc với đường dẫn, và tại mỗi góc của đường dẫn các phần gặp nhau bằng một mối cắt vát gọn gàng.

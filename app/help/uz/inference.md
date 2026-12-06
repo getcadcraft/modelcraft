@@ -2,7 +2,7 @@
 title: Yoʻnalishni aniqlash va tutib olish
 summary: Rangli belgilar nimani bildirishi, qaysi tutib olish ustun kelishi va yoʻnalishni oʻq tugmalari yoki Shift bilan qanday qulflash.
 keywords: yoʻnalish, tutib olish, snap, nuqta uchi, oʻrta nuqta, yuza markazi, markaz, qirrada, yuzada, oʻq, qizil oʻq, yashil oʻq, koʻk oʻq, parallel, perpendikulyar, qulflash, shift, osnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Chizish yoki tahrirlash asbobi ishlayotganda ModelCraft kursor ostidagini koʻradi va yaqin atrofdagi eng foydali narsaga tutib oladi. Belgi nima topilganini koʻrsatadi, pastki chapdagi maslahat esa uni nomlaydi.

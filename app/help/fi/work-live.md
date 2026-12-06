@@ -2,7 +2,7 @@
 title: Mallinna yhdessä Live TeamWorkin kanssa
 summary: Mitä ModelCraftissa muuttuu, kun olet Live TeamWork -istunnossa CadCraft Studiosta: kaikkien ryhmät ja komponentit yhdessä mallissa, kuka voi muokata mitäkin kerralla, oma kumoaminen ja liittyminen selaimesta samassa verkossa.
 keywords: live, live teamwork, studio live, yhdessä, yhteistyö, istunto, jaa live, liity, ryhmä, komponentti, työnnä vedä, kohdistin, osoitin, näe toisensa, nimet, väri, valinta, kumoa, isäntä
-from: d8d2f282
+from: 6da85965
 ---
 
 ## Mitä opit

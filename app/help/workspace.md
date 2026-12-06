@@ -44,7 +44,7 @@ The middle of the screen. The red, green and blue lines are the axes: red and gr
 
 - When you start, a card titled "Start modeling" lists the first few keys. It goes away when you pick a drawing tool or click in the view.
 - While a tool is working, the view shows **inference markers**: small colored shapes where the pointer snaps (a green circle at an endpoint, a cyan one at a midpoint, a red square on an edge, a blue diamond on a face). See [Inference and snapping](topic:inference).
-- Selected things turn blue. A face seen from behind is blue-grey.
+- Selected things turn blue. A face seen from behind is blue-gray.
 - When you open a group to edit it, everything outside it fades, and the axes move to the group's own axes.
 - When a model has scenes, a row of scene tabs appears across the top of the view.
 - Drop a file anywhere on the view to open or import it.

@@ -2,7 +2,7 @@
 title: Crtanje slike drugim programom
 summary: Naš vlastiti path tracer crta sliku Renderiraj; drugi program može je nacrtati samo preko dodatka motora za renderiranje u CadCraft Studiju. Što se prenosi i zašto se neki programi nikad ne nude.
 keywords: render, motor, vanjski program, dodatak motora, studio, pozadina, red, usd, gltf, nacrtao, blender, gpl
-from: 150f94f1
+from: a8b32198
 ---
 
 Sliku u {{ui:Renderiraj sliku…}} crtaju **naši vlastiti motori**: Brzo i Path tracer, u pregledniku i u CadCraft Studiju. Drugi program može je nacrtati samo kad je donosi **dodatak motora za renderiranje**: vidi [Dodavanje motora za renderiranje dodatkom](topic:render-engine-addons). Da scenu odnesete drugom programu i nastavite raditi tamo, koristite [Otvaranje scene u drugom programu](topic:render-open-in) ili [Slanje scene u pogonski motor za igre](topic:render-unreal).

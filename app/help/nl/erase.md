@@ -2,7 +2,7 @@
 title: Wissen en opruimen
 summary: Wis randen, groepen en hulplijnen met de gum of de Delete-toets, herstel gesplitste vlakken en repareer vlakken die de verkeerde kant op wijzen.
 keywords: wissen, gum, delete, verwijderen, weghalen, herstellen, vlakken samenvoegen, opruimen, losse lijnen, wissen, vlak omkeren, achtervlak, ongedaan maken
-from: 80b92a81
+from: 2d342e26
 ---
 
 ## Wissen met de gum

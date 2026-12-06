@@ -11,6 +11,7 @@ import { exportDAE, exportIFC, exportDXF, toDwgModel } from './io.js';
 import { exportObj } from './io/obj.js';
 import { exportStl } from './io/stl.js';
 import { exportPly } from './io/ply.js';
+import { exportFbx } from './io/fbx-export.js';   // 0.13 ORS5.2
 
 export function mountExport(ctx) {
   const { ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root } = ctx;
@@ -98,6 +99,13 @@ export function mountExport(ctx) {
       }
       else if (kind === 'stl') download(exportStl(model).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
       else if (kind === 'ply') { const r = exportPly(model); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
+      else if (kind === 'fbx') {
+        // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up
+        const r = exportFbx(model, { name: base() });
+        download(r.bytes, base() + '.fbx', 'application/octet-stream');
+        print(ctx.t('io.export.fbx', { file: base() + '.fbx', meshes: r.report.objects, triangles: r.report.triangles.toLocaleString(), nodes: r.report.nodes, materials: r.report.materials, unit: ctx.unitWords(r.report.units === 'in' ? 'in' : r.report.units) }) + (r.report.textures ? ' ' + ctx.t('io.export.fbx.tex', { n: r.report.textures }) : ''));
+        return;
+      }
       else if (kind === 'ifc') download(exportIFC(model, { name: base() }), base() + '.ifc', 'application/x-step');
       else if (kind === 'ifc43') {
         // 0.11 IFC43.2: the same IFC4 file, moved to IFC 4.3 (ifc/export-schema.js → convert.js, loaded now); never saved as 4.3 unless it is

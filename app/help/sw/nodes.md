@@ -2,7 +2,7 @@
 title: Nodi: jenga modeli kwa kuunganisha
 summary: Unganisha namba kuwa nukta, nukta kuwa mikunjo, mikunjo kuwa nyuso. Badilisha namba na kila kinachofuata kinajengwa upya. Kila nodi pia ni mstari wa CraftScript, na grafu inahifadhiwa kwenye faili.
 keywords: nodi, mhariri wa nodi, uandishi wa picha, parametriki, grafu, waya, vituo, umbo huru, nurbs, loft, extrude, revolve, duara, mkunjo, uso, mfululizo, masafa, nasibu, orodha, hati, craftscript, grasshopper
-from: 9c8e254f
+from: 8921a0df
 ---
 
 Mhariri wa **Nodi** unajenga jiometri kwa kuunganisha masanduku pamoja. Kila sanduku (nodi) linafanya kazi ndogo moja: kutengeneza namba, nukta, duara, loft. Unaunganisha matokeo ya moja na ingizo la nyingine, na modeli inafuata unapobadilisha namba ya mwanzo.

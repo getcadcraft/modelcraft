@@ -2,7 +2,7 @@
 title: Pravljenje materijala čvorovima
 summary: Napravi materijal od tekstura, slika i računa u radnom prostoru Senčenje, vidi ga u prikazu dok radiš, i boji površine njime.
 keywords: senčenje, peci, pečenje, pečenje teksture, ambijentalna okluzija, ao, zakrivljenost, pečenje normala, visoki poli, niski poli, svetlosna mapa, nalepnica, nalepnice, logo, etiketa, slikanje teksture, boja teksture, četkica, materijal, materijali, materialx, mtlx, openpbr, standard surface, biblioteka materijala, librarycraft, set tekstura, pbr, uvoz tekstura, zip, cc0, prevlačenje, čvor, čvorovi, uređivač čvorova, šejder, tekstura, proceduralno, šum, šah, voronoi, ćelije, talasi, cigle, pločice, drvo, mermer, gradijent, prljavština, habanje ivica, rampa boja, mešanje, reljef, mapa normala, hrapavost, metalnost, neprovidnost, isecanje, emisija, sjaj, pomeranje, triplanarno, uv, slika, tekstura slike
-from: d7368b21
+from: c69928b3
 ---
 
 Materijal napravljen u radnom prostoru **Senčenje** pripada datoteci. To je mali graf: **čvorovi** koji prave teksture, slike i brojeve, povezani u **Izlaz materijala**, čiji ulazi su izgled površine — osnovna boja, hrapavost, metalnost, normala, neprovidnost, emisija i ostalo iz OpenPBR modela. Površine boješ njime kao i svaki materijal iz biblioteke, a svaka promena odmah se vidi u prikazu.

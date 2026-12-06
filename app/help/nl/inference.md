@@ -2,7 +2,7 @@
 title: Inferentie en snappen
 summary: Wat de gekleurde markeringen betekenen, welke snap wint, en hoe u een richting vergrendelt met de pijltjestoetsen of Shift.
 keywords: inferentie, snap, snappen, eindpunt, middelpunt, midden van vlak, middelpunt, op rand, op vlak, as, rode as, groene as, blauwe as, evenwijdig, loodrecht, vergrendelen, shift, objectsnap
-from: e78984e9
+from: f3d0bc2d
 ---
 
 Terwijl een teken- of bewerkingsgereedschap werkt, kijkt ModelCraft naar wat onder de aanwijzer ligt en snapt het aan het meest bruikbare in de buurt. Een markering toont wat het vond, en de tip linksonder noemt het.

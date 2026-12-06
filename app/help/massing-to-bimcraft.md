@@ -8,7 +8,7 @@ keywords: massing, mass, concept, options, bimcraft, ifc, bim, push pull, floors
 
 ## What you'll do
 
-Turn the blocks you modelled with push/pull into massing options BimCraft understands, so the concept carries on as a building model.
+Turn the blocks you modeled with push/pull into massing options BimCraft understands, so the concept carries on as a building model.
 
 ## Before you start
 
@@ -36,7 +36,7 @@ In the IFC file each option is a building element proxy (the footprint raised to
 
 ## Simplified shapes
 
-A plain upright block goes over exactly as modelled. Anything else is still sent, and the list says why its shape is simplified:
+A plain upright block goes over exactly as modeled. Anything else is still sent, and the list says why its shape is simplified:
 
 - **Its floors are not all the size of its base** (it steps back or slopes): the mass in BimCraft is the base outline raised to the full height, but the floor areas and the volume are the solid's own.
 - **The solid is not closed**: floors whose section cannot be closed are not measured and count as nothing. Close the solid ({{ui:Entity info}} says "Solid: Yes") for full figures.

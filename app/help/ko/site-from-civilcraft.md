@@ -2,7 +2,7 @@
 title: CivilCraft에서 대지 가져오기
 summary: CivilCraft가 만든 주소-대지 파일을 열고, 체크한 건물과 필지만 그 주변에 덩어리와 대지 선으로 추가합니다.
 keywords: 대지, civilcraft, 주소, 필지, 주변 건물, 덩어리, 맥락, ccsite, 공개 데이터, openstreetmap
-from: f28e4a3b
+from: 8829ba20
 ---
 
 CivilCraft는 주소를 조회하고, 공개 데이터 출처가 그 주변에 대해 알고 있는 내용을 저장할 수 있습니다: 주변 건물, 필지, 그리고 침수, 용도지역, 토양 경계선. ModelCraft는 그 파일을 제안으로 받아들입니다. 사용자가 지시하기 전까지는 아무것도 추가되지 않습니다.
