@@ -98,7 +98,10 @@ export function mountPrintCheck(ctx) {
   // 0.7 LC.21 (session print-07): the Beginner menu style's commands ([data-beginner] in ui.inc; beginner-mc.js, loaded on first use)
   ST.beginner = null;
   root.querySelectorAll('[data-beginner]').forEach((b) => b.addEventListener('click', async () => {
-    ST.beginner ??= (await import('./beginner-mc.js')).mountBeginner({ model, host, t: ctx.t, print, setTool, afterHistory, clickAct: act });
+    // the Line up card shares the print tools' corner: one at a time
+    const before = () => { root.querySelector('[data-ptool]:not([hidden]) [data-ptool-close]')?.click(); if (ST.guideOn) ctx.closeGuide(); };
+    ST.beginner ??= (await import('./beginner-mc.js')).mountBeginner({ model, host, t: ctx.t, el, print, setTool, afterHistory, clickAct: act,
+      view, card: { after: ctx.guideBox, before }, onSelection: (fn) => ctx.selListeners.add(fn) });
     await ST.beginner.run(b.dataset.beginner);
   }));
   // FX.641 (owner 2026-11-28): while the check runs, every button that starts it (File menu item, ribbon button) says
@@ -189,7 +192,9 @@ export function mountPrintCheck(ctx) {
     print(plain.verdict === 'fix' ? ctx.t('app.prep.verdict.fix', { n: plain.fix }) : ctx.t(rep.ok ? 'app.print3d.ready' : 'app.print3d.notready'));
     const buttons = !rep.triangles ? [['cancel', ctx.t('app.btn.close'), 'btn-plot']]
       : [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ...(fixable ? [['fix', ctx.t('app.prep.fixall'), 'btn-line']] : []), ['stl', ctx.t('app.print3d.stl'), 'btn-line'], ['3mf', ctx.t('app.print3d.3mf'), rep.ok ? 'btn-plot' : 'btn-line']];
+    window.ccLessons?.emit('print.check');   // MW.223: the "Get ready to print" lesson
     const key = await ask({ title: ctx.t('app.print3d.title'), body, buttons, cls: 'mc-dialog-print' });
+    window.ccLessons?.emit('print.read');
     if (key.startsWith('tool:')) { await openPrintTool(key.slice(5)); return; }   // 0.7 LC.21 print-07
     if (key.startsWith('show:')) {
       // open the part and select what is wrong in it, as Entity info's Show problems does
@@ -214,6 +219,7 @@ export function mountPrintCheck(ctx) {
     if (key === 'stl') download(P.stlBinary(rep.mesh, 'ModelCraft ' + base()), file, 'model/stl');   // i18n-ignore: the STL header
     else download(P.threeMF(rep.mesh, { name: base(), app: 'ModelCraft' }), file, 'model/3mf');   // i18n-ignore: an app name in the file
     print(ctx.t('app.print3d.done', { file, n: rep.mesh.indices.length / 3 }));
+    window.ccLessons?.emit('print.export');
   }
 
   /** The report as it reads in the dialog, without its buttons (Show, the print tools, the save line). */

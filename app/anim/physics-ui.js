@@ -72,9 +72,9 @@ function render(host, box, tl) {
   wrow('app.an.phys.from', num(ph.from, 0, 3600, 0.5, 'anPhysFrom', (v) => tl.commit(setPhysics(tl.anim, { from: v }))));
   wrow('app.an.phys.to', num(ph.to, 0.1, 3600, 0.5, 'anPhysTo', (v) => tl.commit(setPhysics(tl.anim, { to: v }))));
   wrow('app.an.phys.substeps', num(ph.substeps, 1, 100, 1, 'anPhysSubsteps', (v) => tl.commit(setPhysics(tl.anim, { substeps: Math.round(v) }))));
-  const bk = el('button', { type: 'button', className: 'mc-btn', dataset: { anPhysBake: '' } }, t('app.an.cmd.bake'));
+  const bk = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anPhysBake: '' } }, t('app.an.cmd.bake'));
   bk.addEventListener('click', () => bake(host, tl));
-  const cl = el('button', { type: 'button', className: 'mc-btn', dataset: { anPhysClear: '' } }, t('app.an.phys.clear'));
+  const cl = el('button', { type: 'button', className: 'btn-line btn-xs-cc btn-danger mc-btn', dataset: { anPhysClear: '' } }, t('app.an.phys.clear'));
   cl.addEventListener('click', () => { const next = clearBaked(tl.anim); if (next !== tl.anim) tl.commit(next, t('app.an.phys.cleared')); });
   const n = (tl.anim.physics?.bodies || []).filter((b) => b.kind === 'active').length, m = (tl.anim.physics?.bodies || []).length - n;
   wrap.append(el('h4', {}, t('app.an.phys.world')), world, el('div', { className: 'mc-an-drvbtns' }, bk, cl),

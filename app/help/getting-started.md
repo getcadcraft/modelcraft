@@ -89,6 +89,16 @@ ModelCraft does not save on its own. If you close the tab with unsaved changes, 
 
 Press {{key:F1}} or click {{ui:Help}} in the app bar to open this help beside the model. It works with no connection. Press {{key:F1}} again, or {{key:Esc}} inside the help, to close it. See [Using this help](common:help).
 
+## Lessons
+
+Press {{ui:Lessons}} in the app bar for short guided lessons. Each step ticks itself off when your model shows it was done, however you did it.
+
+- **Your first model**: draw a rectangle, pull it into a box, group it and check it for printing.
+- **Cut a hole**: draw a circle on a face and push it right through.
+- **Get ready to print**: run the check for 3D printing, fix or accept what it finds, and save an STL or 3MF file.
+
+Press {{ui:Start}} on a lesson. Tick {{ui:Mentor mode}} to get a {{ui:Give me a hint}} button that names the tool to use and makes its button pulse for three seconds (a step done by clicking in the view has no button). A finished lesson earns a badge. Your progress stays in this browser.
+
 ## Where to go next
 
 - [Draw faces with lines, rectangles and circles](topic:draw-faces)

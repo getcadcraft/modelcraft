@@ -21,7 +21,9 @@ keywords: scale grips, stretch, non-uniform, per axis, flip, mirror, mirrored co
 
    Positive angles turn counterclockwise, seen from the side the ring faces.
 
-Press {{key:Ctrl}} (or {{key:Alt}}) while you rotate to turn a **copy** and leave the original where it is, as with Move; the tip says whether copy is on, and pressing the key again turns it off. Type `3x` straight after a rotated copy for more copies around the same center.
+Press {{key:Ctrl}} (or {{key:Alt}}) while you rotate to turn a **copy** and leave the original where it is, as with Move; the tip says whether copy is on, and pressing the key again turns it off. Type `3x` straight after a rotated copy for more copies around the same center, or `/3` to divide the angle.
+
+With {{ui:Arrays made with Rotate and Move stay live}} turned on ({{ui:Settings}} › ModelCraft; off at the start), a typed count after copying one group or component makes an [Array modifier](topic:modifiers#on-a-group-or-a-component) around an axis instead of separate copies: rotate a copy by 30°, type `11x`, and the group holds 12 copies 30° apart, still editable. The turn has to be about the group's own red, green or blue axis; if it is not, you get separate copies and a message saying so.
 
 Like Move, rotating part of connected geometry twists the faces attached to it. Group things first to turn them whole.
 

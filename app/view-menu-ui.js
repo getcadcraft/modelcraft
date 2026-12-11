@@ -79,6 +79,8 @@ export function mountViewMenu(ctx) {
     root.querySelector('[data-xray]')?.setAttribute('aria-checked', String(view.style.mode === 'xray'));
     root.querySelector('[data-hide-rest]')?.setAttribute('aria-checked', String(ST.hideRest));
     root.querySelector('[data-show-hidden]')?.setAttribute('aria-checked', String(ST.showHidden));
+    root.querySelector('[data-soft-dashed]')?.setAttribute('aria-checked', String(!!ST.softDashed));
+    root.querySelector('[data-pinned-sizes]')?.setAttribute('aria-checked', String(ST.pinsOn !== false));
   }
   function toggleXray() {
     const on = view.style.mode !== 'xray';
@@ -90,6 +92,10 @@ export function mountViewMenu(ctx) {
   xrayBtn?.addEventListener('click', () => { closeMenus(); toggleXray(); });
   restBtn?.addEventListener('click', () => { closeMenus(); ST.hideRest = !ST.hideRest; syncViewMenu(); print(ctx.t(ST.hideRest ? 'app.view.rest.on' : 'app.view.rest.off')); view.invalidate(); });
   hiddenBtn?.addEventListener('click', () => { closeMenus(); ST.showHidden = !ST.showHidden; syncViewMenu(); print(ctx.t(ST.showHidden ? 'app.view.hidden.on' : 'app.view.hidden.off')); view.invalidate(); });
+  // 0.14 MW.237: soft and hidden edges drawn dashed and open to a click (kept for the session, not in the file)
+  $('[data-soft-dashed]')?.addEventListener('click', () => { closeMenus(); ST.softDashed = !ST.softDashed; syncViewMenu(); print(ctx.t(ST.softDashed ? 'app.view.softdash.on' : 'app.view.softdash.off')); view.invalidate(); });
+  // 0.14 MW.466: pinned sizes drawn in the view (on by default; how you look at the model, kept for this session; pictures and prints of the view follow it)
+  $('[data-pinned-sizes]')?.addEventListener('click', () => { closeMenus(); ST.pinsOn = ST.pinsOn === false; syncViewMenu(); print(ctx.t(ST.pinsOn ? 'app.view.pins.on' : 'app.view.pins.off')); view.invalidate(); });
   ui.mode.addEventListener('change', () => queueMicrotask(syncViewMenu));   // after the Style panel's own handler set view.style
 
   // 0.13 ORS4.33: the floor grid, the axes switch and the turntable. How you look at the model, not part of the file (like Hidden objects).
@@ -192,6 +198,7 @@ export function mountViewMenu(ctx) {
   $('[data-scene-add]').addEventListener('click', () => {
     const name = ctx.t('app.scene.default', { n: model.scenes.length + 1 });
     const s = cleanScene({ name, cam: cam.toJSON(), style: view.style, vis: model.captureVis() });
+    ST.scenePics?.take(s);   // 0.14 MW.267
     model.change(ctx.t('ui.scenes.add'), (m) => { m.scenes = [...m.scenes, s]; }, []);
     ST.sceneIndex = model.scenes.length - 1;
     renderScenes();

@@ -7,11 +7,15 @@
  * Sculpt workspace's panel shows them.
  */
 import { Tool, registerTool } from '../tools.js';
-import { Sculptor, BRUSHES } from './sculpt.js';
-import { apply, applyDir, invert, sub, dot, norm, rayPlane } from '../vec.js';
+import { Sculptor, Target, BRUSHES } from './sculpt.js';
+import { apply, applyDir, invert, mmul, sub, dot, norm, rayPlane } from '../vec.js';
 import { t } from '../i18n.js';
+import { hexToColor } from './paint.js';
 
-export const SCULPT_DEFAULTS = { brush: 'draw', radius: 50, strength: 0.5, invert: false, sym: '', detail: 0, pressureSize: true, pressureStrength: true };
+/** The brush's mirror setting as a string of axes: '' (off), or any of x, y, z (true and 'x' from older callers mean X). */
+export const symAxes = (s) => (s === true ? 'x' : typeof s === 'string' ? [...'xyz'].filter((a) => s.toLowerCase().includes(a)).join('') : '');
+
+export const SCULPT_DEFAULTS = { brush: 'draw', radius: 50, strength: 0.5, invert: false, sym: '', detail: 0, reduce: 0, target: '', color: '#e02020', pressureSize: true, pressureStrength: true };
 
 export class SculptTool extends Tool {
   constructor(T, name, arg = {}) {
@@ -46,6 +50,21 @@ export class SculptTool extends Tool {
     const px = this.set.radius * (this.set.pressureSize && ev?.pen ? Math.max(0.1, ev.pressure ?? 1) : 1);
     return (px * this.h.cam.pixelSize(w)) / scale;
   }
+  /** Attract's target: the mesh named in the settings (a sibling of the mesh being sculpted), in this mesh's space; null with none. */
+  target() {
+    const id = this.set.target;
+    if (!id) return null;
+    const parent = this.h.model.context(this.path.slice(0, -1)), inst = parent && (parent.def.insts.get(id) ?? parent.def.insts.get(Number(id))), d = inst && this.h.model.def(inst.def), W = this.world;
+    if (!d?.mesh || d.id === this.defId || !W) return null;
+    const key = id + ':' + d.mesh.v + ':' + d.mesh.topo;
+    if (this._tg?.key === key) return this._tg.t;
+    const M = mmul(invert(W), mmul(parent.m, inst.m)), me = d.mesh, T = me.triangulate(), pos = new Float64Array(me.nv * 3), tri = new Uint32Array(T.n * 3);
+    for (let v = 0; v < me.nv; v++) { const q = apply(M, [me.P[v * 3], me.P[v * 3 + 1], me.P[v * 3 + 2]]); pos[v * 3] = q[0]; pos[v * 3 + 1] = q[1]; pos[v * 3 + 2] = q[2]; }
+    for (let i = 0; i < T.n * 3; i++) tri[i] = me.hV[T.tri[i]];
+    const tg = T.n ? new Target(pos, tri) : null;
+    this._tg = { key, t: tg };
+    return tg;
+  }
   brushOf(ev) { return ev?.shift ? 'smooth' : this.set.brush; }
   invertOf(ev) { return !!this.set.invert !== !!ev?.ctrl; }
   overlay(ev, hit) {
@@ -61,9 +80,12 @@ export class SculptTool extends Tool {
   begin(ev, hit) {
     const S = this.sculptor(), brush = this.brushOf(ev), r = this.radius(hit.w, ev);
     try { this.stroke = this.h.model.meshStroke(this.defId); } catch (e) { this.h.print(e.message); return; }
+    this.dragTo = null;
     this.brush = brush; this.last = hit.p; this.lastW = hit.w; this.n = 0;
-    if (brush === 'grab') {
-      S.grabStart(hit.p, r, this.set.sym);
+    S.painter = null;   // a new stroke covers colors from where it finds them
+    if (brush === 'grab' || brush === 'drag') {
+      if (brush === 'grab') S.grabStart(hit.p, r, symAxes(this.set.sym));
+      else { this.dragP = hit.p; this.dragR = r; }
       // the grab follows the pointer on the plane through the hit, facing the camera
       const cn = norm(sub(this.h.cam.eye, this.h.cam.target));
       this.grabPlane = { n: cn, d: dot(cn, hit.w), w0: hit.w };
@@ -73,15 +95,29 @@ export class SculptTool extends Tool {
   dabAt(p, r, ev) {
     const S = this.S, set = this.set, W = this.world, scale = Math.hypot(W[0], W[1], W[2]) || 1;
     const detail = set.detail > 0 ? (set.detail * this.h.cam.pixelSize(apply(W, p))) / scale : 0;
-    this.stroke.dab(() => { this.n += S.dab(this.brush, { p, r, strength: set.strength, pressure: set.pressureStrength && ev?.pen ? ev.pressure ?? 1 : 1, invert: this.invertOf(ev), sym: set.sym, detail }); });
+    const reduce = set.reduce > 0 ? (set.reduce * this.h.cam.pixelSize(apply(W, p))) / scale : 0;
+    const extra = this.brush === 'attract' ? { target: this.target() } : this.brush === 'color' ? { color: hexToColor(set.color || '#e02020') } : {};
+    this.stroke.dab(() => { this.n += S.dab(this.brush, { p, r, strength: set.strength, pressure: set.pressureStrength && ev?.pen ? ev.pressure ?? 1 : 1, invert: this.invertOf(ev), sym: symAxes(set.sym), detail, reduce, ...extra }); });
     this.h.changed?.();
   }
   move(ev) {
     if (!this.stroke) { const hit = this.hitAt(ev); this.overlay(ev, hit); if (hit && this.pressed && ev.dragging !== false) this.begin(ev, hit); return; }
-    if (this.brush === 'grab') {
+    if (this.brush === 'grab' || this.brush === 'drag') {
       const r = this.h.cam.ray(ev.x, ev.y), gp = this.grabPlane, hit = rayPlane(r.o, r.d, { n: gp.n, d: gp.d });
       if (!hit) return;
-      const inv = invert(this.world), delta = sub(apply(inv, hit.p), apply(inv, gp.w0));
+      const inv = invert(this.world), here = apply(inv, hit.p), delta = sub(here, apply(inv, gp.w0));
+      if (this.brush === 'drag') {
+        // the pointer's step since the last dab; the vertices are taken again from where the brush now is
+        const step = sub(here, this.dragTo || apply(inv, gp.w0)), set = this.set, W = this.world, scale = Math.hypot(W[0], W[1], W[2]) || 1;
+        this.dragTo = here;
+        const detail = set.detail > 0 ? (set.detail * this.h.cam.pixelSize(apply(W, this.dragP))) / scale : 0;
+        const reduce = set.reduce > 0 ? (set.reduce * this.h.cam.pixelSize(apply(W, this.dragP))) / scale : 0;
+        this.stroke.dab(() => { this.n += this.S.dab('drag', { p: this.dragP, r: this.dragR, strength: 1, delta: step, sym: symAxes(set.sym), detail, reduce }); });
+        this.dragP = [this.dragP[0] + step[0], this.dragP[1] + step[1], this.dragP[2] + step[2]];
+        this.h.changed?.();
+        this.h.overlay({ brush: { x: ev.x, y: ev.y, r: this.set.radius, invert: false } });
+        return;
+      }
       this.stroke.dab(() => { this.n += this.S.dab('grab', { delta, invert: false }); });
       this.h.changed?.();
       this.h.overlay({ brush: { x: ev.x, y: ev.y, r: this.set.radius, invert: false } });

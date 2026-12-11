@@ -96,7 +96,20 @@ export function importGltfScene(model, scene, name) {
     if (meshDefs.has(key)) return meshDefs.get(key);
     const mesh = buildMesh(gm, { paintOf, materials: scene.materials, weights: morphed ? weights : null, skin: skin ? { skin, world } : null, skip, report });
     const def = mesh ? model.newMeshDef(mesh, cleanName(gm.name, t('gltf.mesh'))) : null;
-    if (def) { report.meshes++; report.faces += mesh.faceCount; report.vertices += mesh.vertexCount; }
+    if (def) {
+      report.meshes++; report.faces += mesh.faceCount; report.vertices += mesh.vertexCount;
+      // 0.14 MW.596: the first material with a normal or occlusion picture gives the mesh its maps (kept as images, shown and written back)
+      const mm = gm.primitives.map((p) => scene.materials[p.material]).find((m) => m && (m.normalTex || m.occlusionTex));
+      if (mm) {
+        const maps = {};
+        for (const [k, ref] of [['normal', mm.normalTex], ['occlusion', mm.occlusionTex]]) {
+          const tx = ref ? scene.textures[ref.texture] : null;
+          const id = tx && tx.image !== null ? imageId(tx.image, null) : null;
+          if (id) maps[k] = id;
+        }
+        if (Object.keys(maps).length) { if ((mm.normalTex || mm.occlusionTex).texCoord === 1) maps.set = 'uv.1'; def.maps = maps; }
+      }
+    }
     meshDefs.set(key, def);
     return def;
   };

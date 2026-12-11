@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * browser-plc.mjs — the PLC mode panel of the Material flow add-on in /lab/modelcraft, headless Chromium (0.9 SU.858). Run as root:
- *   node public_html/assets/apps/modelcraft/dev/addons/flow/test/browser-plc.mjs [--keep-admin]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/flow/test/browser-plc.mjs [--keep-admin]
  * Part 1, a browser tab: Soft end to end (starter program, a fast run, attach to Live and the gate opens), the setup in the model file without any host,
  * Real switched off with the reason. Part 2, a window that has a Studio-like PLC bridge (a stand-in written in the test page, no hardware): Real connects,
  * the PLC's coil opens the gate, loads flow, the host is not in the model file, the link closes the gates when the run ends.
@@ -24,7 +24,7 @@ const build = fs.readdirSync(cacheDir).filter((d) => /^chromium-\d+$/.test(d)).s
 const exe = ['chrome-linux64/chrome', 'chrome-linux/chrome'].map((s) => path.join(cacheDir, build, s)).find((p) => fs.existsSync(p));
 const adminPhp = path.join(REPO, 'tools/modelcraft-test/admin.php');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--host-resolver-rules=MAP getcadcraft.com 127.0.0.1', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const FLOW = '/assets/apps/modelcraft/dev/addons/flow/';
+const FLOW = '/assets/apps/modelcraft/0.14/addons/flow/';
 
 // a layout with a gate the PLC drives: source -> belt -> gate (plc) -> belt with a photo-eye -> belt -> sink
 const makeLayout = async (page) => page.evaluate(async (F) => {

@@ -20,7 +20,7 @@ ModelCraft's tools are the same whichever way you reach them. A **menu style** d
 The key style you may know from {{ui:Keys}} at the bottom right of the view and from {{ui:Edit}} › {{ui:More}} is the same choice: picking the modeler keys there picks the {{ui:Modeler}} style, and picking the push-pull keys leaves it for the {{ui:ModelCraft}} style. If you had chosen the modeler keys in an older version, ModelCraft opens in the {{ui:Modeler}} style once, by itself.
 
 :::tip
-A key that belongs to the push-pull keys but that your style gives another command does nothing, and the status line says where its command went ("In Modeler, Push/pull is E"). {{key:Delete}}, {{key:Esc}}, {{key:Enter}}, {{key:Tab}}, {{key:Space}} and the arrows always keep their meaning, numbers always go to the value box, and while a tool is moving something its own keys win.
+A key that belongs to the push-pull keys but that your style gives another command does nothing, and the status line says where its command went ("In Modeler, Push/pull is E"). {{key:Delete}}, {{key:Esc}}, {{key:Enter}}, {{key:Tab}}, {{key:Space}} and the arrows always keep their meaning, numbers go to the value box (in the {{ui:Modeler}} style, {{ui:Views on the number row}} in Settings gives 1, 3, 5, 7 and the period key to the views instead, but never while a tool is busy or a value is being typed, and a digit you bound yourself keeps your command), and while a tool is moving something its own keys win.
 :::
 
 ## Make it your own

@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * browser-behaviours.mjs — behaviours on imported CAD (TW.13) in the real /lab/modelcraft page, headless Chromium (0.9 TW). Run as root (ModelCraft's test admin, as the flow add-on's browser test):
- *   node public_html/assets/apps/modelcraft/dev/addons/twin/test/browser-behaviours.mjs [--out <dir>]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/twin/test/browser-behaviours.mjs [--out <dir>]
   * A real STEP file (fixtures/step/box.step) imported through the app's own Import; a face picked with a real click; a conveyor surface, a joint and a sensor added, tested, saved in the model file, read back. Uses SwiftShader.
  */
 import fs from 'node:fs';
@@ -135,7 +135,7 @@ try {
   await page.waitForSelector(tw('play'), { timeout: 20000 });
   // a time when a load is on the station and the joint is out at its far limit (0.02 m): from the run's own trace
   const when = await page.evaluate(async (sid) => {
-    const J = await import('/assets/apps/modelcraft/dev/twin/jobs.js');
+    const J = await import('/assets/apps/modelcraft/0.14/twin/jobs.js');
     const R = window.ccTwin.ui().runtime(), b = window.ccTwin.ui().state().behaviours.find((x) => x.id === 'j1');
     const w = J.jointWindows(R.result.trace, sid).find(([t0, t1]) => t1 - t0 > 2.5);
     return w ? { t: w[0] + 2.2, v: J.jointValueAt(b, J.jointWindows(R.result.trace, sid), w[0] + 2.2) } : null;

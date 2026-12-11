@@ -7,7 +7,7 @@
 import { hiddenCount, isStacked } from './model.js';
 import { el } from './ui-util.js';
 import { switcher as wsSwitcher, listWorkspaces, toolbarGroups, getWorkspace, workspaceOfCmd } from './workspaces.js';
-import { dist } from './vec.js';
+import { dist, mmul, invert, apply } from './vec.js';
 import { Mesh } from './mesh.js';
 import { formatLength, parseLength } from './units.js';
 import { textCurve } from './ws-curve.js';
@@ -42,6 +42,10 @@ export function mountContextMenu(mnt) {
       it('delete', 'bi-trash', mnt.t('input.cmd.edit.delete'), () => mnt.act('delete'));
       sep();
       if (has('e', 'f', 'i')) { it('hide', 'bi-eye-slash', mnt.t('input.cmd.edit.hide'), () => mnt.act('hide')); it('isolate', 'bi-bullseye', mnt.t('input.cmd.edit.isolate'), () => mnt.act('isolate')); }
+      // 0.14 MW.237
+      if (has('e', 'f', 'i')) it('soften', 'bi-circle-half', mnt.t('input.cmd.edit.soften-edges'), () => mnt.act('soften-edges'));
+      if (sel.filter((x) => x.t === 'e').length > 1) it('weld', 'bi-bezier2', mnt.t('input.cmd.edit.weld-edges'), () => mnt.act('weld-edges'));
+      if (sel.some((x) => x.t === 'e' && mnt.ctxDef().edges.get(x.id)?.curve)) it('explode-curve', 'bi-scissors', mnt.t('input.cmd.edit.explode-curve'), () => mnt.act('explode-curve'));
       it('zoom', 'bi-zoom-in', mnt.t('app.ctx.zoom_sel'), () => mnt.frameSelection());
     }
     sep();
@@ -126,7 +130,9 @@ export function mountContextMenu(mnt) {
     const text = ui.vcb.value.trim();
     if (text) {
       try {
-        if (tools.value(text)) { ui.vcb.value = ''; print(''); }
+        // A typed value clears a stale message, but keeps the one the tool just printed ("Measured 2 m.", "Guide line 1.5 m from the edge.").
+        const before = ui.msg.textContent;
+        if (tools.value(text)) { ui.vcb.value = ''; if (ui.msg.textContent === before) print(''); }
       } catch (err) { print(mnt.t('app.failed', { error: err.message })); }
     }
     ui.vcb.blur();
@@ -210,7 +216,12 @@ export function mountContextMenu(mnt) {
     const bake = () => { model.change(mnt.t('app.gmod.bake'), (m) => m.bakeModifiers(id)); redraw(); print(mnt.t('app.gmod.baked')); };
     const actions = isStacked(def) ? [
       el('button', { type: 'button', className: 'mc-linkbtn', dataset: { modEditSource: '' }, onclick: () => {
-        const first = model.def(id).insts.keys().next().value;
+        let first = model.def(id).insts.keys().next().value;
+        if (first === undefined && model.def(id).faces.size) {   // 0.14 MW.514: a stack with a Boolean holds its result: pause the cut and show the source
+          try { model.change(mnt.t('app.gmod.edit_source'), (m) => { const x = m.def(id); x.open = true; setModifiers(m, x, x.mods.ops); }); } catch (err) { print(err.message); return; }
+          first = model.def(id).insts.keys().next().value;
+          if (first !== undefined) setTimeout(() => print(mnt.t('app.gmod.bool.paused')), 0);
+        }
         if (first === undefined) return;
         const inner = [...host.path, iid, first];
         host.path = inner; host.sel = [];
@@ -219,11 +230,25 @@ export function mountContextMenu(mnt) {
       } }, mnt.t('app.gmod.edit_source')),
       el('button', { type: 'button', className: 'mc-linkbtn', dataset: { modBake: '' }, title: mnt.t('app.gmod.bake.title'), onclick: bake }, mnt.t('app.gmod.bake')),
     ] : [];
+    // 0.14 MW.212: the centre of a radial array by one click in the model, kept in the source's coordinates
+    const pickCenter = (i) => {
+      tools.set('pick', { hint: () => mnt.t('app.gmod.pick.hint'), point: (p) => {
+        const c = model.context(host.path), inst = c?.def.insts.get(iid), cur = inst && model.def(inst.def);
+        if (!cur || !isStacked(cur) || cur.mods.ops[i]?.type !== 'array') return;
+        const local = apply(invert(mmul(c.m, inst.m)), p).map((x) => (Math.abs(x) < 1e-12 ? 0 : x));
+        groupModCtx(cur.id, iid).change(mnt.t('app.mod.undo.change'), (d) => { const next = structuredClone(cur.mods.ops); next[i].params.center = local; d._ops = next; });
+      } });
+      host.tip(mnt.t('app.gmod.pick.hint'));
+    };
     return {
       def, model, el, t: mnt.t, units: model.units, formatLength, parseLength, print,
-      group: { types: GROUP_TYPES, list: (d) => d._ops ?? (isStacked(d) ? d.mods.ops : []), write: (d, next) => { d._ops = next; }, actions },
-      change(label, fn) {
+      group: { types: GROUP_TYPES, list: (d) => d._ops ?? (isStacked(d) ? d.mods.ops : []), write: (d, next) => { d._ops = next; }, actions, pickCenter },
+      async change(label, fn) {
         try {
+          // 0.14 MW.514: a Boolean needs the solid tools (manifold-3d); load them before the one change
+          const cur0 = model.def(id), probe = { _ops: isStacked(cur0) ? structuredClone(cur0.mods.ops) : [] };
+          fn(probe);
+          if (probe._ops.some((o) => o.on && o.type === 'boolean' && o.params.target)) await ST.groupBool.ensure();
           model.change(label, (m) => {
             const cur = m.def(id), proxy = { _ops: undefined };
             proxy._ops = isStacked(cur) ? structuredClone(cur.mods.ops) : [];
@@ -240,11 +265,14 @@ export function mountContextMenu(mnt) {
   function modCtx(id) {
     const def = model.def(id);
     const redraw = () => { view.builtFor = null; scheduleInfo(); view.invalidate(); };
+    if (def.mods.length) void def.shown;   // MW.130: what the evaluation says (too coarse) is of the stack as it is now
     return {
-      def, model, el, t: mnt.t, units: model.units, formatLength, parseLength, print, info: modEval.infoOf(def),
+      def, model, el, t: mnt.t, units: model.units, formatLength, parseLength, print, info: modEval.infoOf(def), busy: modEval.busy.has(id), picture: (pid) => modEval.picture(pid),
       change(label, fn) { model.change(label, (m) => fn(m.def(id)), [id]); redraw(); },
       apply(i) {
-        const d = model.def(id), r = modEval.now(d, { upTo: i });
+        const d = model.def(id);
+        if (!modEval.picturesReady(d, i)) { print(mnt.t('app.mod.relief.loading')); return; }
+        const r = modEval.now(d, { upTo: i });
         try {
           model.meshEdit(id, mnt.t('app.mod.undo.apply'), (me, dd) => {
             const all = [];

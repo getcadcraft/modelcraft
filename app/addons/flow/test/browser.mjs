@@ -3,7 +3,7 @@
 /**
  * browser.mjs — the Material flow add-on in /lab/modelcraft, headless Chromium (0.8 SU.858, session sx-flow). Run as root (it
  * uses ModelCraft's test admin, as tools/modelcraft-test/browser-print07.mjs does):
- *   node public_html/assets/apps/modelcraft/dev/addons/flow/test/browser.mjs [--out <dir>] [--keep-admin]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/flow/test/browser.mjs [--out <dir>] [--keep-admin]
  * Session flow-08 adds: the layout kept in the .modelcraft file (ccDocData) and read back on open/New, dragging and placing with the
  * mouse (ids on the overlay meshes), Undo, the worker run with progress and Cancel, Live, and the shift calendars panel.
  * Checks: off by default; switched on it loads with no console errors; the panel section; both examples draw in the 3D view,

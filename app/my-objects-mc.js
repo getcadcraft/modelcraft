@@ -9,7 +9,9 @@
  * bodyPolys(body) is DOM-free (tools/modelcraft-test/test-myobjects-mc.mjs): [{loops:[[ [x,y,z]… ]]}] in metres, or null.
  */
 import { meshDef, paintFaces } from './model.js';
-import { mountMyObjects } from './myobjects/my-objects.js';
+import { mountMyObjects, VIEW_MIME } from './myobjects/my-objects.js';
+import { placeMatrix } from './shapes-shelf-place.js';
+import { mmul } from './vec.js';
 
 const MM = 0.001;   // an object file is in millimetres; a ModelCraft model is in metres
 const MAX_TRIS = 200000;
@@ -47,10 +49,23 @@ export function bodyPolys(body) {
   return null;
 }
 
+/**
+ * A dropped object stands on its base: the polygons moved so the middle of the body's footprint is (0, 0) and its lowest point is z = 0 (metres), then
+ * placeMatrix(point, normal) stands that on the landing. → { polys, size:[w, d, h] } or null.
+ */
+export function groundPolys(polys) {
+  if (!polys || !polys.length) return null;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (const p of polys) for (const l of p.loops) for (const v of l) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); z0 = Math.min(z0, v[2]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); z1 = Math.max(z1, v[2]); }
+  if (![x0, y0, z0, x1, y1, z1].every(Number.isFinite)) return null;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return { polys: polys.map((p) => ({ loops: p.loops.map((l) => l.map((v) => [v[0] - cx, v[1] - cy, v[2] - z0])) })), size: [x1 - x0, y1 - y0, z1 - z0] };
+}
+
 /** ctx: { model, host, t, print, afterHistory, download }. Returns the panel, mounted when first opened. */
 export function mountMyObjectsMc(ctx) {
-  const { model, host, t, print, afterHistory, download } = ctx;
-  let panel = null;
+  const { model, host, t, print, afterHistory, download, viewEl = null, dropLanding = null } = ctx;
+  let panel = null, wired = false;
   const fileName = (card) => (card.name || 'object').replace(/[^\w .-]+/g, '').trim().slice(0, 60);
   const put = { id: 'model', label: t('myobj.use.model'), title: t('myobj.use.model.title'), run: async (card, io) => {
     const item = await io.item();
@@ -74,5 +89,35 @@ export function mountMyObjectsMc(ctx) {
     download(new Blob([JSON.stringify(item, null, 1)], { type: 'application/json' }), fileName(card) + '.item.json');
     return t('myobj.use.file.done', { name: card.name });
   } };
-  return () => panel || (panel = mountMyObjects({ app: 'modelcraft', t, status: print, uses: [put, file] }));
+  // 0.14 MW.503: a row dragged out of the panel onto the view: the object lands on the face under the pointer, or the ground, base down; one group, one undo step
+  async function dropped(e) {
+    let d = null; try { d = JSON.parse(e.dataTransfer.getData(VIEW_MIME) || 'null'); } catch { d = null; }
+    if (!d || !panel) return;
+    e.preventDefault(); e.stopPropagation();
+    const land = dropLanding ? dropLanding(e.clientX, e.clientY) : null;
+    if (!land) { print(t('myobj.drop.miss')); return; }
+    try {
+      const item = await panel.item(d), g = groundPolys(bodyPolys(item.body));
+      if (!g) { print(t('myobj.use.model.none', { name: d.name })); return; }
+      const path = land.path, ctxn = model.context(path) || model.context([]);
+      const local = mmul(land.inv || ctxn.inv, placeMatrix(land.p, land.n, land.hintX || [1, 0, 0]));
+      let iid = null;
+      model.change(t('myobj.use.model.undo', { name: d.name }), (m) => {
+        const c = m.context(path) || m.context([]);
+        const def = meshDef(m, g.polys, m.uniqueName((item.name || d.name || 'Object').slice(0, 60)), 'group');
+        def.starter = 'my-object';
+        paintFaces(def, [...def.faces.keys()], '#b8c0c8');
+        iid = m.place(c.def, def.id, local);
+      }, ['root']);
+      afterHistory();
+      if (iid != null) host.setSel([{ t: 'i', id: iid }]);
+      print(t('myobj.use.model.done', { name: d.name }));
+    } catch (err) { print(err && err.message ? err.message : String(err)); }
+  }
+  const wire = () => {
+    if (wired || !viewEl) return; wired = true;
+    viewEl.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes(VIEW_MIME)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+    viewEl.addEventListener('drop', dropped);
+  };
+  return () => { if (!panel) { panel = mountMyObjects({ app: 'modelcraft', t, status: print, uses: [put, file], viewDrag: true }); wire(); } return panel; };
 }

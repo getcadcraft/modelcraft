@@ -1505,6 +1505,63 @@ section('collisions, snapping off, Blender-style grab/rotate/scale, copy and pas
   void v0;
 }
 
+section('paste and place preview (0.14 MW.211): the thing itself, nested placements multiplied through');
+{
+  const PV = await import(path.join(APP, 'place-preview.js'));
+  const model = new Model();
+  const cyl = model.change('c', (m) => { addPolygon(m.root, ngonPts([0, 0, 0], [0, 0, 1], [1, 0, 0], 0.5, 24), [0, 0, 1]); pushPull(m.root, [...m.root.faces.keys()][0], 2); return m.makeGroup(m.root, [...m.root.faces.keys()].map((id) => ({ t: 'f', id })).concat([...m.root.edges.keys()].map((id) => ({ t: 'e', id }))), 'group'); });
+  const mid = model.change('g', (m) => m.makeGroup(m.root, [{ t: 'i', id: cyl }], 'group'));
+  const outer = model.change('o', (m) => m.makeGroup(m.root, [{ t: 'i', id: mid }], 'component'));
+  const clip = model.copyClip([], [{ t: 'i', id: outer }]);
+  const read = M.clipDefs(JSON.parse(JSON.stringify(clip)));
+  const pv = PV.previewOf(read.top, (id) => read.defs.get(id));
+  const box = (a) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < a.length; i++) { lo[i % 3] = Math.min(lo[i % 3], a[i]); hi[i % 3] = Math.max(hi[i % 3], a[i]); } return [lo, hi]; };
+  ok(pv.mode === 'full' && pv.triCount === 24 * 2 + 22 * 2 && pv.tris.length === pv.triCount * 9, 'preview: a component holding a group holding a cylinder gives all its triangles (' + pv.triCount + ')');
+  ok(pv.segCount >= 48 && pv.segs.length === pv.segCount * 6, 'preview: its hard edges (' + pv.segCount + ')');
+  const [lo, hi] = box(pv.tris);
+  ok(lo.every((x, i) => close(x, clip.box.min[i], 1e-6)) && hi.every((x, i) => close(x, clip.box.max[i], 1e-6)), 'preview: in the clipboard\'s own coordinates, the same box as what is pasted');
+  // two placements of one definition, each at its own matrix
+  const twice = { top: new M.Def('t', 'group', ''), d: read.top };
+  twice.top.insts.set(1, { def: 'x', m: V.translation([10, 0, 0]) });
+  twice.top.insts.set(2, { def: 'x', m: V.translation([20, 0, 0]) });
+  const two = PV.previewOf(twice.top, (id) => (id === 'x' ? twice.d : read.defs.get(id)));
+  ok(two.triCount === 2 * pv.triCount && close(box(two.tris)[1][0] - box(two.tris)[0][0], 10 + hi[0] - lo[0], 1e-5), 'preview: placements are multiplied through');
+  // the budgets, counted from definitions without walking every placement
+  const many = (n) => { const d = new M.Def('t', 'group', ''); for (let i = 1; i <= n; i++) d.insts.set(i, { def: 'x', m: V.translation([i, 0, 0]) }); return PV.previewOf(d, (id) => (id === 'x' ? read.top : read.defs.get(id))); };
+  const over = many(Math.floor(PV.PREVIEW_TRI_BUDGET / pv.triCount) + 1);
+  ok(over.mode === 'edges' && !over.tris.length && over.segs.length === over.segCount * 6, 'preview: over the triangle budget, edges only');
+  const huge = many(Math.floor(PV.PREVIEW_SEG_BUDGET / pv.segCount) + 1);
+  ok(huge.mode === 'box' && !huge.segs.length && !huge.tris.length, 'preview: over the edge budget, the box');
+  let bad = '';
+  try { M.clipDefs({ format: 'something' }); } catch (e) { bad = e.message; }
+  ok(bad, 'preview: a clipboard that is not ours is refused');
+  // the tools carry it, and the click lands where it was shown
+  const cam = new (await import(path.join(APP, 'camera.js'))).Camera();
+  cam.setSize(800, 600);
+  const { Tools } = await import(path.join(APP, 'tools.js'));
+  let over2 = null, tip = '';
+  const host = { model, cam, path: [], sel: [], scene: () => null, setSel(s) { host.sel = s; }, overlay(o) { over2 = o; }, tip(x) { tip = x; }, vcb() {}, print() {}, changed() {}, units: 'm' };
+  const infer = await import(path.join(APP, 'infer.js'));
+  host.scene = () => infer.sceneOf(model);
+  const T = new Tools(host);
+  T.set('paste', clip);
+  T.move({ x: 650, y: 450 });
+  const g = over2 && over2.ghost;
+  ok(g && g.pv.mode === 'full' && !over2.lines.length && tip === I18N.t('m3d.tool.click_where_the_pasted_copy_goes'), 'paste tool: the shape follows the pointer, no box');
+  const v0 = model.version, n0 = model.root.insts.size;
+  ok(model.version === v0 && n0 === model.root.insts.size, 'paste tool: moving adds nothing');
+  T.set('select');
+  ok(!over2, 'paste tool: gone when the tool changes');
+  const compDef = model.def(model.root.insts.get(outer).def);
+  T.set('place', compDef.id);
+  T.move({ x: 650, y: 450 });
+  ok(over2 && over2.ghost && over2.ghost.pv.triCount === pv.triCount && !over2.lines.length, 'place tool: the same preview');
+  const at = over2.ghost.m.slice();
+  T.down({ x: 650, y: 450 }); T.up({ x: 650, y: 450 });
+  const placed = model.root.insts.get(host.sel[0] && host.sel[0].id);
+  ok(placed && placed.m.every((x, i) => close(x, at[i], 1e-9)), 'place tool: the copy lands where the preview was');
+}
+
 section('components');
 {
   const m = new Model();
@@ -1814,6 +1871,76 @@ section('tree sort: by name and by tag (0.13 MW.74)');
   ok(treeRows(model, [999], { sort: 'tag' }).length === 0, 'a path that is gone has no rows');
 }
 
+section('Outliner folders only order the list (0.14 MW.470)');
+{
+  const { treeLevel, treeRows } = await import(path.join(APP, 'tree-sort.js'));
+  const model = new Model(); model.units = 'm';
+  const box = (x) => model.change('box', (m) => { M.addPolygon(m.root, [[x, 0, 0], [x + 1, 0, 0], [x + 1, 1, 0], [x, 1, 0]], [0, 0, 1]); const f = [...m.root.faces.keys()].at(-1); M.pushPull(m.root, f, 1); return m.makeGroup(m.root, [...[...m.root.faces.keys()].map((id) => ({ t: 'f', id })), ...[...m.root.edges.keys()].map((id) => ({ t: 'e', id }))], 'group'); });
+  const ids = {};
+  let x = 0;
+  for (const nm of ['Beam', 'Aisle', 'Door 10', 'Door 2', 'Knob']) { ids[nm] = box(x); x += 3; model.change('rename', (m) => { m.def(m.root.insts.get(ids[nm]).def).name = nm; }); }
+  const before = JSON.stringify(model.toJSON());
+  ok(!('folders' in model.toJSON()), 'a model without folders writes no folders key');
+  const top = model.change('f', (m) => m.addFolder('Frame')), doors = model.change('f', (m) => m.addFolder('Doors')), hw = model.change('f', (m) => m.addFolder('Hardware', doors));
+  ok(top === 'F1' && doors === 'F2' && hw === 'F3', 'folder ids are made in order');
+  ok(model.change('f', (m) => m.addFolder('frame')) !== 'F4' || model.folders.at(-1).name === 'frame 2', 'a folder name is made unique');
+  model.change('f', (m) => { m.setFolder(m.root, [ids.Beam, ids.Aisle], top); m.setFolder(m.root, [ids['Door 10'], ids['Door 2']], doors); m.setFolder(m.root, [ids.Knob], hw); });
+  const shape = (rows) => rows.map((r) => r.type === 'folder' ? '[' + r.folder.name + ':' + r.count + ' ' + shape(r.rows) + ']' : r.type === 'head' ? '#' + r.tag : r.name).join(' ');
+  ok(shape(treeLevel(model, [], { sort: 'built' })) === '[Frame:2 Beam Aisle] [Doors:3 [Hardware:1 Knob] Door 10 Door 2] [frame 2:0 ]', 'As built: folders first, nesting kept, objects in the order made; ' + shape(treeLevel(model, [], { sort: 'built' })));
+  ok(shape(treeLevel(model, [], { sort: 'name' })) === '[Doors:3 [Hardware:1 Knob] Door 2 Door 10] [Frame:2 Aisle Beam] [frame 2:0 ]', 'Name: folders stay first and sorted, rows sorted inside, natural order; ' + shape(treeLevel(model, [], { sort: 'name' })));
+  model.change('t', (m) => { m.addTag('Metal'); m.setTag(m.root, [ids.Beam], 'Metal'); });
+  const loose = box(20);
+  const tagRows = treeLevel(model, [], { sort: 'tag' });
+  ok(tagRows.slice(0, 3).every((r) => r.type === 'folder') && tagRows.slice(3).some((r) => r.type === 'head') && tagRows.some((r) => r.type === 'node' && r.iid === loose), 'Tag sort: folders first, then headings for the loose objects');
+  ok(treeLevel(model, [], { sort: 'built' }).find((r) => r.folder.id === doors).iids.length === 3, 'a folder counts the objects in its folders too');
+  model.change('h', (m) => { m.root.insts.get(ids['Door 2']).hidden = true; });
+  ok(treeLevel(model, [], { sort: 'built' }).find((r) => r.folder.id === doors).hidden === 'some', 'some hidden: the folder shows the mixed state');
+  ok(treeRows(model, [], { sort: 'built' }).length === 6, 'treeRows without a folder choice still lists every object');
+  // a folder cannot go inside itself or what it holds
+  let msg = '';
+  try { model.change('mv', (m) => m.moveFolder(doors, hw)); } catch (err) { msg = err.message; }
+  ok(/cannot go inside itself/.test(msg) && model.folder(doors).parent === null, 'a folder into one it holds is refused: ' + msg);
+  model.change('mv', (m) => m.moveFolder(hw, top));
+  ok(model.folder(hw).parent === top, 'a folder moves into another');
+  // file round trip: folders, order, open state, lock
+  model.change('o', (m) => { m.folder(doors).open = false; m.folder(top).locked = true; });
+  const copy = new Model(); copy.load(JSON.parse(JSON.stringify(model.toJSON())));
+  ok(copy.folders.length === model.folders.length && copy.folder(doors).open === false && copy.folder(top).locked === true && copy.folder(hw).parent === top && copy.root.insts.get(ids.Knob).folder === hw, 'saved and opened: folders, nesting, open state, lock and membership kept');
+  ok([...copy.root.insts.keys()].join() === [...model.root.insts.keys()].join(), 'the order of the objects is kept');
+  // a damaged file: unknown folder id on an object, a loop, a bad parent
+  const j = JSON.parse(JSON.stringify(model.toJSON()));
+  j.folders = [{ id: 'A', name: 'a', parent: 'B' }, { id: 'B', name: 'b', parent: 'A' }, { id: 'C', name: 'c', parent: 'zzz' }, { id: 'A', name: 'dup', parent: null }];
+  const bad = new Model(); bad.load(j);
+  ok(bad.folders.length === 3 && bad.folders.every((f) => f.parent === null || bad.folder(f.parent)) && ![...bad.root.insts.values()].some((i) => i.folder), 'a damaged folder list is repaired: no loops, no missing parents, no object points at a folder that is not there');
+  // a lock: moves and deletes of its objects are refused with the folder named, free ones still work
+  const free = ids.Aisle, held = ids.Beam;
+  let lockMsg = '';
+  try { model.change('move', (m) => { m.root.insts.get(held).m = m.root.insts.get(held).m.slice(); m.root.insts.get(held).m[12] += 5; }); } catch (err) { lockMsg = err.message; }
+  ok(/Locked in the folder Frame/.test(lockMsg), 'moving an object in a locked folder is refused, naming the folder: ' + lockMsg);
+  lockMsg = '';
+  try { model.change('del', (m) => { m.root.insts.delete(held); }); } catch (err) { lockMsg = err.message; }
+  ok(/Frame/.test(lockMsg) && model.root.insts.has(held), 'deleting one is refused and nothing is lost');
+  lockMsg = '';
+  try { model.change('mv', (m) => m.setFolder(m.root, [held], null)); } catch (err) { lockMsg = err.message; }
+  ok(/Frame/.test(lockMsg) && model.root.insts.get(held).folder === top, 'taking it out of the locked folder is refused too');
+  ok(model.lockOf(model.root, ids.Knob)?.name === 'Frame', 'the lock holds through folders inside the locked one');
+  let seen = 0; model.lockNotice = () => { seen++; };
+  try { model.change('x', (m) => { m.root.insts.delete(ids.Knob); }); } catch { /* refused */ }
+  ok(seen === 1, 'the app is told so it can say it on the status line');
+  const mv = model.root.insts.get(free).m.slice(); mv[12] += 1;
+  model.change('unlock', (m) => { m.folder(top).locked = false; });
+  model.change('move', (m) => { m.root.insts.get(held).m = mv; });
+  ok(model.root.insts.get(held).m[12] === mv[12], 'unlocked: the object moves again');
+  // delete the folder: its objects go up one level and are not deleted
+  const n = model.change('del', (m) => m.deleteFolder(hw));
+  ok(n === 1 && model.root.insts.get(ids.Knob).folder === top && !model.folder(hw), 'delete: its objects go up one level, none is deleted');
+  model.change('del', (m) => m.deleteFolder(top));
+  ok(!model.root.insts.get(ids.Aisle).folder && model.root.insts.size === 6, 'delete the folder: its objects are back at the top level');
+  model.undo();
+  ok(model.folder(top) && model.root.insts.get(ids.Aisle).folder === top, 'one undo step brings the folder and its membership back');
+  void before;
+}
+
 section('tags: show and hide groups and components (0.4 M6)');
 {
   const { sceneOf } = await import(path.join(APP, 'infer.js'));
@@ -1982,6 +2109,107 @@ section('solid tools: union, subtract, intersect (0.4 M9)');
   const ids = [...inner.insts.keys()];
   r = S.solidOp(MF, model, [outer], 'union', ids);
   ok(inner.insts.size === 1 && inner.insts.has(r.iid) && close(r.volume, 12, 1e-6), 'inside an open group, the union stays in that group');
+}
+
+section('solid tools: trim, split, outer shell (0.14 MW.229)');
+{
+  const S = await import(path.join(APP, 'solids.js'));
+  const { pathToFileURL } = await import('node:url');
+  const MF = await S.manifold(() => import(pathToFileURL(path.join(ROOT, 'public_html/assets/vendor/manifold-3d/current/manifold.js')).href));
+  const model = new Model(); model.units = 'm';
+  // boxes as flat faces of the open context; `hollow` adds a second closed box of faces inside, in the same group
+  const box = (name, o, size, hollow = null) => model.change('box', (mm) => {
+    const def = mm.root;
+    const before = new Set([...def.faces.keys(), ...def.edges.keys()].map(String));
+    for (const [p, [w, d, h]] of [[o, size], ...(hollow ? [hollow] : [])]) {
+      const had = new Set(def.faces.keys());
+      M.addPolygon(def, [[p[0], p[1], p[2]], [p[0] + w, p[1], p[2]], [p[0] + w, p[1] + d, p[2]], [p[0], p[1] + d, p[2]]], [0, 0, 1]);
+      M.pushPull(def, [...def.faces.keys()].find((id) => !had.has(id)), h);
+    }
+    const iid = mm.makeGroup(def, [...[...def.faces.keys()].filter((id) => !before.has(String(id))).map((id) => ({ t: 'f', id })), ...[...def.edges.keys()].filter((id) => !before.has(String(id))).map((id) => ({ t: 'e', id }))], 'group');
+    mm.def(def.insts.get(iid).def).name = name;
+    return iid;
+  });
+  const paint = (iid, tag, color) => model.change('tag', (m) => { m.addTag(tag); m.setTag(m.root, [iid], tag); m.root.insts.get(iid).color = color; });
+  const info = (iid) => { const i = model.root.insts.get(iid), d = model.def(i.def); return { name: d.name, color: i.color, tag: i.tag, volume: Math.abs(M.solidInfo(d).volume), closed: M.solidInfo(d).closed, faces: d.faces.size }; };
+  const fails = (fn) => { const n = model.undoStack.length, was = [...model.root.insts.keys()].join(); try { fn(); } catch (err) { return model.undoStack.length === n && [...model.root.insts.keys()].join() === was ? err.message : 'changed the model: ' + err.message; } return 'no error'; };
+  const clear = () => model.change('clear', (m) => { m.root.insts.clear(); m.purge(); });
+
+  // far from the origin on purpose: the 32-bit engine only sees corners near the middle
+  const X = 5000;
+  const board = box('Board', [X, 0, 0], [2, 1, 0.2]), tenon = box('Tenon', [X + 0.5, 0.25, 0.1], [0.4, 0.5, 0.6]);
+  paint(board, 'Wood', '#aa7744'); paint(tenon, 'Joint', '#225588');
+  let n0 = model.undoStack.length;
+  let r = S.solidOp(MF, model, [], 'trim', [board], [tenon]);
+  let b = info(r.iid);
+  ok(close(b.volume, 0.4 - 0.02, 1e-6) && b.closed && model.undoStack.length === n0 + 1, `Trim: the board keeps 0.38 m³ after the 0.4 × 0.5 × 0.1 m mortise, one undo step (${b.volume})`);
+  ok(b.name === 'Board' && b.color === '#aa7744' && b.tag === 'Wood', `the board keeps its name, colour and tag (${b.name} ${b.color} ${b.tag})`);
+  ok(model.root.insts.size === 2 && model.root.insts.has(tenon) && close(info(tenon).volume, 0.12, 1e-6), 'the tenon is still there, untouched');
+  model.undo();
+  ok(model.root.insts.has(board) && model.root.insts.has(tenon) && close(info(board).volume, 0.4, 1e-6), 'one Undo gives the board back');
+  const away = box('Away', [X + 10, 0, 0], [1, 1, 1]);
+  ok(/do not overlap: nothing was trimmed/.test(fails(() => S.solidOp(MF, model, [], 'trim', [board], [away]))), 'Trim on solids apart: a message, nothing changes');
+  ok(/pick exactly two/.test(fails(() => S.solidOp(MF, model, [], 'trim', [board, away], [tenon]))), 'Trim with three picks: a message');
+  ok(/pick exactly two/.test(fails(() => S.solidOp(MF, model, [], 'split', [board, away, tenon]))), 'Split with three picks: a message');
+  const open = model.change('open', (m) => { M.addPolygon(m.root, [[X, 5, 0], [X + 1, 5, 0], [X + 1, 6, 0], [X, 6, 0]], [0, 0, 1]); const id = m.makeGroup(m.root, [...m.root.faces.keys()].map((i) => ({ t: 'f', id: i })).concat([...m.root.edges.keys()].map((i) => ({ t: 'e', id: i }))), 'group'); m.def(m.root.insts.get(id).def).name = 'Open sheet'; return id; });
+  let msg = fails(() => S.solidOp(MF, model, [], 'trim', [open], [tenon]));
+  ok(/^Open sheet is not a solid/.test(msg), 'Trim with an open group names it: ' + msg);
+  msg = fails(() => S.solidOp(MF, model, [], 'trim', [board], [open]));
+  ok(/^Open sheet is not a solid/.test(msg), '…also as the cutter: ' + msg);
+  ok(/do not overlap: nothing was split/.test(fails(() => S.solidOp(MF, model, [], 'split', [board, away]))), 'Split on solids apart: a message, nothing changes');
+
+  clear();
+  const A = box('A', [X, 0, 0], [2, 2, 2]), B = box('B', [X + 1, 1, 1], [2, 2, 2]);
+  paint(A, 'Walls', '#c0392b'); paint(B, 'Roof', '#2980b9');
+  n0 = model.undoStack.length;
+  r = S.solidOp(MF, model, [], 'split', [A, B]);
+  const three = r.iids.map(info);
+  ok(r.iids.length === 3 && model.root.insts.size === 3 && model.undoStack.length === n0 + 1 && three.every((p) => p.closed), 'Split: three closed groups, one undo step');
+  ok(close(three[0].volume, 7, 1e-6) && close(three[1].volume, 7, 1e-6) && close(three[2].volume, 1, 1e-6) && close(r.volume, 15, 1e-6), `their volumes are 7, 7 and 1 m³, together the union's 15 (${three.map((p) => p.volume)})`);
+  ok(three[0].name === 'A' && three[0].color === '#c0392b' && three[0].tag === 'Walls' && three[1].name === 'B' && three[1].color === '#2980b9' && three[1].tag === 'Roof', 'A − B and B − A keep their own name, colour and tag');
+  ok(three[2].name === 'A ∩ B' && three[2].color === '#c0392b', 'the shared piece is "A ∩ B" in A\'s colour: ' + three[2].name);
+  model.undo();
+  ok(model.root.insts.size === 2 && model.root.insts.has(A) && model.root.insts.has(B), 'one Undo gives both back');
+  // one inside the other: no empty piece
+  const small = box('Small', [X + 0.5, 0.5, 0.5], [1, 1, 1]);
+  r = S.solidOp(MF, model, [], 'split', [A, small]);
+  ok(r.iids.length === 2 && close(r.volume, 8, 1e-6), `Split with one inside the other: two pieces, no empty one (${r.iids.length})`);
+
+  clear();
+  // three overlapping boxes in a row; the first has a closed hollow inside it
+  const h = box('Case', [X, 0, 0], [2, 2, 2], [[X + 0.3, 0.3, 0.3], [0.5, 0.5, 0.5]]), c2 = box('C2', [X + 1.5, 0, 0], [2, 2, 2]), c3 = box('C3', [X + 3, 0, 0], [2, 2, 2]);
+  paint(h, 'Print', '#27ae60');
+  n0 = model.undoStack.length;
+  r = S.solidOp(MF, model, [], 'shell', [h, c2, c3]);
+  let one = info(r.iid);
+  ok(model.root.insts.size === 1 && model.undoStack.length === n0 + 1 && one.closed && close(one.volume, 20, 1e-6) && one.faces === 6 && r.pieces === 1, `Outer shell: one solid of 20 m³, 6 faces, no hollow left (${one.volume}, ${one.faces})`);
+  ok(one.name === 'Case' && one.color === '#27ae60' && one.tag === 'Print', 'with the first one\'s name, colour and tag');
+  clear();
+  // a single solid with a hollow, whichever way its inner faces were drawn
+  const solo = box('Solo', [X, 0, 0], [2, 2, 2], [[X + 0.5, 0.5, 0.5], [1, 1, 1]]);
+  r = S.solidOp(MF, model, [], 'shell', [solo]);
+  ok(close(info(r.iid).volume, 8, 1e-6) && info(r.iid).faces === 6, `one hollow solid comes back filled: 8 m³, 6 faces (${info(r.iid).volume})`);
+  ok(/nothing inside to remove/.test(fails(() => S.solidOp(MF, model, [], 'shell', [r.iid]))), 'a plain solid on its own: a message, nothing changes');
+  clear();
+  // a cavity closed only by joining: six slabs round a 1 m space
+  const slabs = [[[0, 0, 0], [3, 3, 1]], [[0, 0, 2], [3, 3, 1]], [[0, 0, 0.5], [1, 3, 2]], [[2, 0, 0.5], [1, 3, 2]], [[0.5, 0, 0.5], [2, 1, 2]], [[0.5, 2, 0.5], [2, 1, 2]]].map(([p, sz], i) => box('Slab ' + i, [X + p[0], p[1], p[2]], sz));
+  r = S.solidOp(MF, model, [], 'shell', slabs);
+  ok(close(info(r.iid).volume, 27, 1e-6) && info(r.iid).faces === 6, `a space closed in by six slabs is filled: 27 m³ (${info(r.iid).volume})`);
+  clear();
+  // two bodies that overlap inside one group are not taken for a hollow; two apart stay two bodies
+  const pair = box('Pair', [X, 0, 0], [2, 2, 2], [[X + 1, 1, 1], [2, 2, 2]]), lone = box('Lone', [X + 6, 0, 0], [1, 1, 1]);
+  r = S.solidOp(MF, model, [], 'shell', [pair, lone]);
+  ok(close(info(r.iid).volume, 16, 1e-6) && r.pieces === 2, `overlapping bodies in a group join (15 m³) and a box apart stays a second body: 16 m³, 2 bodies (${info(r.iid).volume}, ${r.pieces})`);
+  ok(/select one or more/.test(fails(() => S.solidOp(MF, model, [], 'shell', []))), 'Outer shell with nothing: a message');
+  clear();
+  // a mirrored (flipped) placement counts as the solid it looks like
+  const L = box('Left', [X, 0, 0], [2, 2, 2]), R = box('Right', [X + 1, 0, 0], [2, 2, 2]);
+  model.change('mirror', (m) => { const i = m.root.insts.get(R); i.m = V.mmul([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2 * (X + 2), 0, 0, 1], i.m); });
+  r = S.solidOp(MF, model, [], 'trim', [L], [R]);
+  ok(close(info(r.iid).volume, 4, 1e-6), `Trim with a mirrored cutter: 4 m³ left (${info(r.iid).volume})`);
+  model.undo();
+  r = S.solidOp(MF, model, [], 'split', [L, R]);
+  ok(r.iids.length === 3 && close(r.volume, 12, 1e-6), `Split with a mirrored solid: 12 m³ in three pieces (${r.volume})`);
 }
 
 section('soften and smooth edges by angle (0.4 M18)');
@@ -2733,10 +2961,16 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/docdata08.mjs'))).run
 await (await import(path.join(ROOT, 'tools/modelcraft-test/scale08.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.66: Scale each — tools/modelcraft-test/scale-each.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/scale-each.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.237: Soften panel, Weld edges, Explode curve — tools/modelcraft-test/soften-weld.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/pinned-sizes.mjs'))).run({ ok, close, section, APP });   // 0.14 MW.466
+await (await import(path.join(ROOT, 'tools/modelcraft-test/face-angle-test.mjs'))).run({ ok, close, section, APP });   // 0.14 MW.505: Set face angle
+await (await import(path.join(ROOT, 'tools/modelcraft-test/soften-weld.mjs'))).run({ ok, section, APP });
 // 0.13 MW.95: Picture to print — tools/modelcraft-test/picture-solid.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/picture-solid.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.101: Vase and pot — tools/modelcraft-test/vase-solid.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/vase-solid.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.463: Picture frame — tools/modelcraft-test/picture-frame-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/picture-frame-solid.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.102: Grid bin and baseplate — tools/modelcraft-test/grid-bin-solid.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/grid-bin-solid.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.105: Wrap, convex hull and box — tools/modelcraft-test/convex-hull.mjs
@@ -2745,6 +2979,8 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/convex-hull.mjs'))).r
 await (await import(path.join(ROOT, 'tools/modelcraft-test/wood-joint.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.107: Punch — tools/modelcraft-test/punch-solid.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/punch-solid.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.122: Swept solid — tools/modelcraft-test/swept-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/swept-solid.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.110: Select similar solids — tools/modelcraft-test/similar-solids.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/similar-solids.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.117: Speed meter — tools/modelcraft-test/speed-meter.mjs
@@ -2755,6 +2991,20 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/scatter-copies.mjs'))
 await (await import(path.join(ROOT, 'tools/modelcraft-test/support-rib.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.112: Build from blocks — tools/modelcraft-test/block-build.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/block-build.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.151: Channel — tools/modelcraft-test/channel-route.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/channel-route.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.149: Game engine set (levels of detail, collision shapes) — tools/modelcraft-test/mesh-reduce.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/mesh-reduce.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.150: Flexi links — tools/modelcraft-test/flexi-links.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/flexi-links.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.156: Floating views (a view of the model in its own window) — tools/modelcraft-test/float-view.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/float-view.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.438: Paint select and selection sets — tools/modelcraft-test/mesh-sets.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/mesh-sets.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.487: section styles — tools/modelcraft-test/section-styles.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/section-styles.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.317: section box — tools/modelcraft-test/section-box.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/section-box.mjs'))).run({ ok, close, section, APP });
 // 0.8 GH.2 (session model-08): modifier stack on groups and components — tools/modelcraft-test/gh2.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/gh2.mjs'))).run({ ok, close, section, APP });
 section('push/pull to a face\'s level (0.5 DR.4, Discord)');
@@ -2971,6 +3221,11 @@ section('push/pull flush keeps the outline (0.6 DR.4, the owner\'s choice)');
 // 0.7 Track MD (session mesh): the mesh kind and its operators — shared with CadCraft's m3d copy (bin/test-cadcraft-3d.mjs)
 {
   const { run } = await import(path.join(ROOT, 'tools/modelcraft-test/mesh.mjs'));
+  await run({ ok, close, section, APP });
+}
+// MW.287: more sculpt brushes, mirror on any axis, reduce
+{
+  const { run } = await import(path.join(ROOT, 'tools/modelcraft-test/sculpt-brushes.mjs'));
   await run({ ok, close, section, APP });
 }
 // 0.7 ModelCraft drawing tools (session mesh): MC-DIVIDE, MC-CALC

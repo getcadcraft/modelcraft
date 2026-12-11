@@ -7,13 +7,15 @@
 import { solidProblems, fixSolid, softenEdges, curveInfo, cleanStoreys, eraseSel } from './model.js';
 import { el } from './ui-util.js';
 import { getWorkspace } from './workspaces.js';
-import { formatLength, parseLength, formatVolume } from './units.js';
+import { formatLength, parseLength, formatVolume, calcLength } from './units.js';
+import { sectionBoxPanel } from './section-box-ui.js';   // 0.14 MW.317
 import { ident } from './vec.js';
 import './group-mods.js';
 import './mesh/mod-panel.js';
 import './infer.js';
 import * as i18n from "./i18n.js";
 import { mountInfoSections } from './info-sections-ui.js';
+import { classPicker } from './building-class-ui.js';   // 0.14 MW.313
 
 export function mountInfo(mnt) {
   const { ui, model, cam, host, view, tools, print, setTool, syncTool, curveObjectFrom, groupModCtx, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, meshInfo, convertToMesh, divideAsk, explodeSel, syncSectionMenu, closeMenus, scheduleInfo, tagSelection, focusView, root, setInfoTitle, download } = mnt;
@@ -56,7 +58,9 @@ export function mountInfo(mnt) {
     };
     const apply = el('button', { type: 'button', className: 'mc-linkbtn', onclick: () => { const v = Number(inp.value); if (!(v >= 0 && v <= 180)) { print(mnt.t('app.soften.bad')); return; } softenDeg = v; go(v); } }, mnt.t('app.info.soften.go'));
     const hard = el('button', { type: 'button', className: 'mc-linkbtn', onclick: () => go(0) }, mnt.t('app.info.harden'));
-    props.append(el('span', { className: 'mc-inline' }, inp, ' ° ', apply, ' ', hard));
+    // 0.14 MW.237: the same with a slider that shows the result while it moves (Edit › Soften edges…)
+    const panel = el('button', { type: 'button', className: 'mc-linkbtn', dataset: { softPanel: '' }, onclick: () => mnt.root.querySelector('[data-act="soften-edges"]')?.click() }, mnt.t('app.info.soften.panel'));
+    props.append(el('span', { className: 'mc-inline' }, inp, ' ° ', apply, ' ', hard, ' ', panel));
   }
   /** The Tag picker in Entity info for the selected placements (several with different tags: a blank first choice). */
   function tagPicker(props, insts) {
@@ -73,6 +77,7 @@ export function mountInfo(mnt) {
       tagSelection(sel.value);
     });
     props.append(sel);
+    classPicker(props, mnt);   // 0.14 MW.313: the building class and status of the same placements
   }
 
   const { infoModel, infoCurve, infoMany, INFO_ONE } = mountInfoSections({
@@ -107,7 +112,7 @@ export function mountInfo(mnt) {
       inp.dataset.mcLen = id;
       inp.addEventListener('change', () => {
         const L = parseLength(inp.value, u);
-        if (L === null || !(L > 0)) { print(mnt.t('app.len.bad')); inp.value = formatLength(meters, u); return; }
+        if (L === null || !(L > 0)) { const c = calcLength(inp.value, u); print(c && !c.ok ? c.message : mnt.t('app.len.bad')); inp.value = formatLength(meters, u); return; }
         try { fn(L); print(mnt.t('app.len.set', { what: label, len: formatLength(L, u) })); ui.over.focus({ preventScroll: true }); } catch (err) { print(mnt.t('app.failed', { error: err.message })); inp.value = formatLength(meters, u); }
         afterHistory();
       });
@@ -115,9 +120,10 @@ export function mountInfo(mnt) {
       props.append(inp);
     };
     const P = { u, def, sel, props, row, btn, lenBox, notes };
+    const sbox = () => sectionBoxPanel({ model, host, mnt, afterHistory, scheduleInfo, print, tools, syncTool, units: u });   // 0.14 MW.317
     if (!sel.length) {
       infoModel(P);
-      ui.info.replaceChildren(props, actions, el('p', { className: 'mc-note' }, mnt.t('app.info.note', { unit: mnt.unitWords(u) })));
+      ui.info.replaceChildren(props, actions, sbox(), el('p', { className: 'mc-note' }, mnt.t('app.info.note', { unit: mnt.unitWords(u) })));
       return;
     }
     const nF = sel.filter((s) => s.t === 'f').length, nE = sel.filter((s) => s.t === 'e').length, nI = sel.filter((s) => s.t === 'i').length, nG = sel.filter((s) => s.t === 'g').length, nD = sel.filter((s) => s.t === 'd').length, nS = sel.filter((s) => s.t === 's').length;
@@ -132,7 +138,7 @@ export function mountInfo(mnt) {
     const one = sel.length === 1 && Object.hasOwn(INFO_ONE, sel[0].t) ? INFO_ONE[sel[0].t] : null;
     if (one) one(P); else infoMany(P, { nF, nE, nI, nG, nD });
     void rows;
-    ui.info.replaceChildren(props, ...notes, actions);
+    ui.info.replaceChildren(props, ...notes, actions, ...(sel.every((x) => x.t === 'i' || x.t === 's') ? [sbox()] : []));
   }
 
   function askText(title, label, value) {
@@ -185,7 +191,7 @@ export function mountInfo(mnt) {
       sel.addEventListener('change', () => { model.change(mnt.t('app.undo.rule'), (m) => { const i = m.def(comp.id).insts.get(iid); i.rule = { ...(i.rule || {}), [ax]: sel.value }; if (sel.value === 'auto') delete i.rule[ax]; if (!Object.keys(i.rule).length) delete i.rule; }, [comp.id]); scheduleInfo(); });
       box.append(el('label', { for: id }, mnt.t('app.dyn.axis.' + ax)), sel);
       if (inst.rule?.[ax] === 'repeat') {
-        const sp = el('input', { type: 'text', className: 'mc-input', value: formatLength(inst.rule['s' + ax] || (part.box.max[k] - part.box.min[k]) * 2, model.units), 'aria-label': mnt.t('app.dyn.spacing') });
+        const sp = el('input', { type: 'text', className: 'mc-input', value: formatLength(inst.rule['s' + ax] || (part.box.max[k] - part.box.min[k]) * 2, model.units), 'aria-label': mnt.t('app.dyn.spacing'), dataset: { mcNames: '' } });
         sp.addEventListener('change', () => { const v = parseLength(sp.value, model.units); if (!(v > 0)) { print(mnt.t('app.len.bad')); return; } model.change(mnt.t('app.undo.rule'), (m) => { m.def(comp.id).insts.get(iid).rule['s' + ax] = v; }, [comp.id]); });
         box.append(el('label', {}, mnt.t('app.dyn.spacing')), sp);
       }
@@ -196,7 +202,7 @@ export function mountInfo(mnt) {
     const D = await dynLib(), def0 = ctxDef(), inst = def0.insts.get(iid);
     if (!inst) return;
     const cur = model.def(inst.def), src = (cur.dyn && model.def(cur.dyn.src)) || cur, bb = model.bbox(cur), u = model.units;
-    const f = (id, v) => el('input', { type: 'text', id, className: 'mc-input', value: formatLength(v, u), autocomplete: 'off' });
+    const f = (id, v) => el('input', { type: 'text', id, className: 'mc-input', value: formatLength(v, u), autocomplete: 'off', dataset: { mcNames: '' } });
     const W = f('mc-dy-w', bb.max[0] - bb.min[0]), Dp = f('mc-dy-d', bb.max[1] - bb.min[1]), H = f('mc-dy-h', bb.max[2] - bb.min[2]);
     const err = el('p', { className: 'mc-note', role: 'alert' });
     const form = el('form', { method: 'dialog' },
@@ -210,7 +216,7 @@ export function mountInfo(mnt) {
     let size = null;
     form.addEventListener('submit', (e) => {
       const s = [W, Dp, H].map((x) => parseLength(x.value, u));
-      if (s.some((v) => v === null || !(v >= 0))) { e.preventDefault(); err.textContent = mnt.t('app.dyn.bad'); return; }
+      if (s.some((v) => v === null || !(v >= 0))) { e.preventDefault(); const why = [W, Dp, H].map((x) => calcLength(x.value, u)).find((c) => c && !c.ok); err.textContent = why ? why.message : mnt.t('app.dyn.bad'); return; }
       size = s;
     });
     dlg.addEventListener('click', (e) => { if (e.target.closest('button[data-key="cancel"]')) dlg.close(); });
@@ -304,7 +310,7 @@ export function mountInfo(mnt) {
     const row = (s) => {
       const nm = el('input', { type: 'text', className: 'mc-input', value: s.name, maxLength: 80, 'aria-label': mnt.t('app.storeys.name') });
       const ev = el('input', { type: 'text', className: 'mc-input', value: formatLength(s.elevation, u), autocomplete: 'off', 'aria-label': mnt.t('app.storeys.elevation') });
-      const r = el('div', { className: 'mc-storey' }, nm, ev, el('button', { type: 'button', className: 'mc-icon', title: mnt.t('app.storeys.remove'), 'aria-label': mnt.t('app.storeys.remove'), onclick: () => r.remove() }, el('i', { className: 'bi bi-trash3', 'aria-hidden': 'true' })));
+      const r = el('div', { className: 'mc-storey' }, nm, ev, el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: mnt.t('app.storeys.remove'), 'aria-label': mnt.t('app.storeys.remove'), onclick: () => r.remove() }, el('i', { className: 'bi bi-trash3', 'aria-hidden': 'true' })));
       list.append(r);
       return nm;
     };
@@ -374,6 +380,15 @@ export function mountInfo(mnt) {
     const { openScatterCopiesDialog } = await import('./scatter-copies-dialog.js');
     openScatterCopiesDialog({ root, t: mnt.t, model, path: host.path, sel, units: model.units, formatLength, parseLength, label: mnt.t('scatter.copies.undo'), say: print, changed: () => { scheduleInfo(); view.invalidate(); },
       done: (r) => { focusView(); if (r) { host.setSel([{ t: 'i', id: r.iid }]); scheduleInfo(); view.invalidate(); print(mnt.t('scatter.copies.done', { n: r.n })); } } });
+  }
+  // ---- 0.14 MW.149: Game engine set… (game-set.js, game-set-dialog.js): levels of detail and collision shapes, named for a game engine ----
+  async function gameSetDialog() {
+    closeMenus(); tools.escape();
+    if (root.querySelector('dialog[data-dialog="game-set"]')) return;
+    const sel = host.sel.slice(), path = host.path.slice();
+    const [{ openGameSetDialog }, G] = await Promise.all([import('./game-set-dialog.js'), import('./game-set.js')]);
+    openGameSetDialog({ root, t: mnt.t, G, model, path, sel, units: model.units, formatLength, say: print,
+      done: (r) => { focusView(); if (r) { host.setSel(r.ids.map((id) => ({ t: 'i', id }))); scheduleInfo(); view.invalidate(); print(mnt.t('gs.done', { names: r.names.join(', ') })); } } });
   }
   // ---- 0.13 MW.106: Wood joint… (wood-joint.js, wood-joint-dialog.js): a tenon and its mortise, a housing or a rebate between two boards ----
   async function woodJointDialog() {
@@ -452,6 +467,141 @@ export function mountInfo(mnt) {
       },
       done: () => { focusView(); } });
   }
+  // ---- 0.14 MW.151: Channel… (channel-route.js, channel-dialog.js): a routed round tunnel through a solid between a line's two ends ----
+  async function channelDialog() {
+    closeMenus(); tools.escape();
+    if (root.querySelector('dialog[data-dialog="channel"]')) return;
+    const sel = host.sel.slice();
+    const [{ openChannelDialog }, C, PS, V3, MD] = await Promise.all([import('./channel-dialog.js'), import('./channel-route.js'), import('./print-solid.js'), import('./vec.js'), import('./model.js')]);
+    const L = await mnt.solidsLib().catch(() => null);
+    let M = null;
+    if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
+    if (!M) { print(mnt.t('app.solid.noload')); focusView(); return; }
+    const def = () => model.context(host.path).def;
+    const nameOf = (iid) => model.def(def().insts.get(iid)?.def)?.name || mnt.t('app.solid.a_solid');
+    openChannelDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print, M, C, sel, def: def(), nameOf,
+      isSolid: (iid) => L.isSolid(model, def(), iid), tris: (iid) => PS.placementTris(model, def(), iid),
+      apply: (o) => {
+        let failed = false;
+        try {
+          model.change(mnt.t('chn.undo'), (m) => {
+            const d = m.context(host.path).def;
+            const inst = d.insts.get(o.solid), was = m.def(inst.def);
+            const colors = new Set([...was.faces.values()].map((f) => f.color || ''));
+            // the result stands where the solid stands: back into the solid's own frame, so its place and axes are kept
+            const back = V3.invert(inst.m), flip = V3.det3(inst.m) < 0;
+            const local = o.tris.map((t) => { const q = t.map((p) => V3.apply(back, p)); return flip ? [q[0], q[2], q[1]] : q; });
+            const r = PS.solidFromTris(m, local, m.uniqueName(was.name || mnt.t('app.solid.a_solid')));
+            if (!r.def) throw new Error('chn-not-solid');
+            r.def.kind = was.kind;
+            if (colors.size === 1 && !colors.has('')) for (const f of r.def.faces.values()) f.color = [...colors][0];
+            inst.def = r.def.id;
+            if (o.remove) MD.eraseEdges(d, o.eids);
+            if (o.keep) {
+              const ids = o.path.map((p) => MD.vAdd(d, p));
+              for (let i = 0; i + 1 < ids.length; i++) MD.eAdd(d, ids[i], ids[i + 1]);
+            }
+            m.purge?.();
+            if (was.name && ![...m.defs.values()].some((x) => x !== r.def && x.name === was.name)) r.def.name = was.name;
+          });
+        } catch (e) { if (e.message === 'chn-not-solid') failed = true; else throw e; }
+        if (failed) { print(mnt.t('chn.err.keepsolid')); return null; }
+        host.setSel([{ t: 'i', id: o.solid }]);
+        scheduleInfo(); view.invalidate(); focusView();
+        print(mnt.t('chn.done', { d: formatLength(o.diameter, model.units), length: formatLength(o.stats.length / 1000, model.units) }));
+        return { id: o.solid };
+      },
+      done: () => { focusView(); } });
+  }
+  // ---- 0.14 MW.122: Swept solid… (swept-solid.js, swept-solid-dialog.js): the space the selected solid passes through ----
+  let sweepLines = null, sweepDraws = false;
+  const sweepPreview = (lines) => {
+    if (!sweepDraws && lines) {   // the dashed outline of where the solid ends up, over the view
+      sweepDraws = true;
+      const before = view.drawExtra;
+      view.drawExtra = (g, project, c) => {
+        before?.(g, project, c);
+        if (!sweepLines) return;
+        g.save(); g.setLineDash([6, 4]); g.lineWidth = 1.5; g.strokeStyle = c.sel; g.beginPath();
+        for (const [a, b] of sweepLines) { const p = project(a), q = project(b); if (p && q) { g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } }
+        g.stroke(); g.restore();
+      };
+    }
+    sweepLines = lines;
+    view.invalidate();
+  };
+  async function sweptSolidDialog() {
+    closeMenus(); tools.escape();
+    if (root.querySelector('dialog[data-dialog="swept"]')) return;
+    const sel = host.sel.slice();
+    const [{ openSweptDialog }, W, PS, V3] = await Promise.all([import('./swept-solid-dialog.js'), import('./swept-solid.js'), import('./print-solid.js'), import('./vec.js')]);
+    const L = await mnt.solidsLib().catch(() => null);
+    let M = null;
+    if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
+    if (!M) { print(mnt.t('app.solid.noload')); focusView(); return; }
+    const context = () => ({ ...model.context(host.path), key: host.path.join('/') });
+    const def = () => model.context(host.path).def;
+    const nameOf = (iid) => model.def(def().insts.get(iid)?.def)?.name || mnt.t('app.solid.a_solid');
+    openSweptDialog({ root, t: mnt.t, model, sel, units: model.units, formatLength, parseLength, formatVolume, say: print, M, W, PS, tools, focus: focusView, context,
+      isSolid: (iid) => L.isSolid(model, def(), iid), nameOf, preview: sweepPreview,
+      make: (o) => {
+        let gid = null, solid = true;
+        const base = nameOf(o.iid).replace(/\s*#\d+$/, '');
+        model.change(mnt.t('sw.undo'), (m) => {
+          const d = m.context(host.path).def;
+          const name = m.uniqueName(mnt.t('sw.name', { name: base }));
+          let nd = W.keepSolid(m, o.tris, name);
+          if (!nd) { solid = false; nd = m.newMeshDef(PS.meshFromTris(o.tris, { sharpDeg: 30 }), name); }
+          gid = m.place(d, nd.id, V3.translation([0, 0, 0]));
+          m.purge?.();
+        });
+        host.setSel([{ t: 'i', id: gid }]);
+        scheduleInfo(); view.invalidate(); focusView();
+        print(mnt.t(solid ? 'sw.done' : 'sw.done.mesh', { name: nameOf(gid) }));
+        return { id: gid };
+      },
+      done: () => { focusView(); } });
+  }
+  // ---- 0.14 MW.457: Mold from a solid… (mold-solid.js, mold-dialog.js): two mold halves with keys, a pour hole and vents, or a pouring frame ----
+  async function moldDialog() {
+    closeMenus(); tools.escape();
+    if (root.querySelector('dialog[data-dialog="mold"]')) return;
+    const sel = host.sel.slice();
+    const [{ openMoldDialog }, ML, PS, V3, L] = await Promise.all([import('./mold-dialog.js'), import('./mold-solid.js'), import('./print-solid.js'), import('./vec.js'), mnt.solidsLib().catch(() => null)]);
+    let M = null;
+    if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
+    if (!M) { print(mnt.t('app.solid.noload')); focusView(); return; }
+    const def = () => model.context(host.path).def;
+    const nameOf = (iid) => model.def(def().insts.get(iid)?.def)?.name || mnt.t('app.solid.a_solid');
+    openMoldDialog({ root, t: mnt.t, model, path: host.path, sel, units: model.units, formatLength, parseLength, formatVolume, say: print, M, L: ML,
+      isSolid: (iid) => L.isSolid(model, def(), iid), tris: (iid) => PS.placementTris(model, def(), iid), nameOf,
+      apply: (o) => {
+        const base = o.name.replace(/\s*#\d+$/, '');
+        const parts = o.frame ? [[mnt.t('mold.name.frame', { name: base }), o.r.tris]] : [[mnt.t('mold.name.lower', { name: base }), o.r.lower], [mnt.t('mold.name.upper', { name: base }), o.r.upper]];
+        const ids = [];
+        let failed = false;
+        // all halves are made before any is placed: a half that cannot be kept leaves the model as it was (no undo step)
+        model.change(mnt.t('mold.undo'), (m) => {
+          const d = m.context(host.path).def, defs = [];
+          for (const [name, tris] of parts) {
+            const nd = ML.keepSolid(m, tris, m.uniqueName(name));
+            if (!nd) { failed = true; break; }
+            defs.push(nd);
+          }
+          if (failed) { for (const nd of defs) m.defs.delete(nd.id); return; }
+          for (const nd of defs) ids.push(m.place(d, nd.id, V3.translation([0, 0, 0])));
+          m.purge?.();
+        });
+        if (failed) { print(mnt.t('mold.err.keep')); return null; }
+        host.setSel(ids.map((id) => ({ t: 'i', id })));
+        scheduleInfo(); view.invalidate(); focusView();
+        const notes = (o.r.notes || []).map((n) => ' ' + mnt.t('mold.note.' + n)).join('');
+        if (o.frame) print(mnt.t('mold.done.frame', { name: nameOf(ids[0]), ml: (o.r.stats.volume * 1e6).toFixed(1), in3: (o.r.stats.volume / 1.6387064e-5).toFixed(2) }));
+        else print(mnt.t('mold.done', { keys: o.r.stats.keys, wanted: o.r.stats.keysWanted }) + notes);
+        return { ids };
+      },
+      done: () => { focusView(); } });
+  }
   // ---- 0.13 MW.111: Support rib… (support-rib.js, support-rib-dialog.js): a thin break-off wall under the selected solid ----
   async function supportRibDialog() {
     closeMenus(); tools.escape();
@@ -483,6 +633,43 @@ export function mountInfo(mnt) {
         scheduleInfo(); view.invalidate(); focusView();
         print(mnt.t('sr.done', { n: o.ribs.length, len: formatLength(o.stats.length / 1000, model.units), h: formatLength(o.stats.height / 1000, model.units), teeth: o.stats.teeth }));
         return { id: gid };
+      },
+      done: () => { focusView(); } });
+  }
+  // ---- 0.14 MW.150: Flexi links… (flexi-links.js, flexi-links-dialog.js): the selected solid cut into links with print-in-place joints ----
+  async function flexiLinksDialog() {
+    closeMenus(); tools.escape();
+    if (root.querySelector('dialog[data-dialog="flexi-links"]')) return;
+    const sel = host.sel.slice();
+    const [{ openFlexiLinksDialog }, F, PS, V3] = await Promise.all([import('./flexi-links-dialog.js'), import('./flexi-links.js'), import('./print-solid.js'), import('./vec.js')]);
+    const L = await mnt.solidsLib().catch(() => null);
+    let M = null;
+    if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
+    if (!M) { print(mnt.t('app.solid.noload')); focusView(); return; }
+    const def = () => model.context(host.path).def;
+    const nameOf = (iid) => model.def(def().insts.get(iid)?.def)?.name || mnt.t('app.solid.a_solid');
+    openFlexiLinksDialog({ root, t: mnt.t, sel, units: model.units, parseLength, say: print, M, F,
+      isSolid: (iid) => L.isSolid(model, def(), iid), tris: (iid) => PS.placementTris(model, def(), iid), nameOf,
+      apply: (o) => {
+        let failed = false;
+        const name = nameOf(o.iid);
+        try {
+          model.change(mnt.t('flx.undo'), (m) => {
+            const inst = m.context(host.path).def.insts.get(o.iid);
+            const r = PS.solidFromTris(m, o.tris, m.uniqueName(name.replace(/\s*#\d+$/, '')));
+            if (!r.def) throw new Error('flx-not-solid');
+            inst.def = r.def.id;
+            inst.m = V3.translation([0, 0, 0]);   // the new triangles are where the solid stands in this group
+            m.purge?.();
+            if (![...m.defs.values()].some((d) => d !== r.def && d.name === name)) r.def.name = name;   // the old one is gone: its name stays
+          });
+        } catch (e) { if (e.message === 'flx-not-solid') failed = true; else throw e; }
+        if (failed) { print(mnt.t('flx.err.keep')); return null; }
+        host.setSel([{ t: 'i', id: o.iid }]);
+        scheduleInfo(); view.invalidate(); focusView();
+        const left = o.joints.filter((j) => !j.made).length;
+        print(mnt.t('flx.done', { n: o.links, joints: o.links - 1 }) + (left ? ' ' + mnt.t('flx.done.left', { n: left }) : ''));
+        return { id: o.iid };
       },
       done: () => { focusView(); } });
   }
@@ -626,17 +813,47 @@ export function mountInfo(mnt) {
       },
       done: (r) => { focusView(); if (r) { scheduleInfo(); view.invalidate(); print(mnt.t('vase.done', { n: r.n })); } } });
   }
+  // ---- 0.14 MW.463: Picture frame… (picture-frame-solid.js, picture-frame-dialog.js) ----
+  async function pictureFrameDialog() {
+    closeMenus(); tools.escape();
+    const [{ openPictureFrameDialog }, PS, FS, V3] = await Promise.all([import('./picture-frame-dialog.js'), import('./print-solid.js'), import('./picture-frame-solid.js'), import('./vec.js')]);
+    openPictureFrameDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print, solidsLib: mnt.solidsLib,
+      cutTris: (M, keep, cutters) => PS.booleanTris(M, [keep], [cutters], 'subtract'),
+      joinTris: (M, list) => PS.booleanTris(M, list, [], 'union'),
+      placeParts: async (parts) => {
+        let solids = 0;
+        model.change(mnt.t('frame.undo'), (m) => {
+          const d = m.context(host.path).def;
+          for (const pt of parts) {
+            const tris = pt.tris.map((tr) => tr.map((p) => [(p[0] + (pt.dx || 0)) / 1000, (p[1] + (pt.dy || 0)) / 1000, (p[2] + (pt.dz || 0)) / 1000]));
+            const r = PS.solidFromTris(m, tris, pt.name, { max: FS.GROUP_MAX_TRIS });
+            let nd = r.def; if (nd) solids++;
+            if (!nd) nd = m.newMeshDef(PS.meshFromTris(tris, { sharpDeg: 30 }), pt.name);
+            m.place(d, nd.id, V3.translation([0, 0, 0]));
+          }
+          m.purge?.();
+        });
+        return { solid: solids === parts.length, n: parts.length };
+      },
+      done: (r) => { focusView(); if (r) { scheduleInfo(); view.invalidate(); print(mnt.t('frame.done', { n: r.n })); } } });
+  }
   // ---- 0.13 MW.102: Grid bin and baseplate… (grid-bin-solid.js, grid-bin-dialog.js) ----
   async function gridBinDialog() {
     closeMenus(); tools.escape();
-    const [{ openGridBinDialog }, PS, GS, V3] = await Promise.all([import('./grid-bin-dialog.js'), import('./print-solid.js'), import('./grid-bin-solid.js'), import('./vec.js')]);
+    const [{ openGridBinDialog }, PS, GS, V3, PP] = await Promise.all([import('./grid-bin-dialog.js'), import('./print-solid.js'), import('./grid-bin-solid.js'), import('./vec.js'), import('./plate-pieces-mc.js')]);
     let M = null;
     try { print(mnt.t('gridbin.loading')); const L = await mnt.solidsLib(); M = await L.manifold(); } catch (e) { print(mnt.t('gridbin.err.lib', { error: e.message })); focusView(); return; }
     openGridBinDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print,
       cutTris: (keep, cutters) => PS.booleanTris(M, [keep], [cutters], 'subtract'),
       joinTris: (list) => PS.booleanTris(M, list, [], 'union'),
-      placeParts: async (parts) => {
-        let solids = 0;
+      placeParts: async (parts, { perPlate = false, bed = null } = {}) => {
+        let solids = 0, lay = null;
+        if (perPlate) {   // 0.14 MW.474: One piece per plate: each piece square in the middle of a plate of its own (the stage's bed decides)
+          const docData = window.ccDocData?.('print3d') || null;
+          lay = PP.layout(model, parts.map((pt) => ({ tris: pt.tris })), { docData, fallback: [bed[0], bed[1], 250] });
+          parts = parts.map((pt, i) => (lay.shift[i] ? { ...pt, dx: lay.shift[i][0], dy: lay.shift[i][1], dz: lay.shift[i][2] } : { ...pt, dx: (pt.dx || 0) + (lay.bed[0] + 60) * (lay.count + 1), dy: pt.dy || 0, dz: 0 }));
+          PP.keep(docData, lay);
+        }
         model.change(mnt.t('gridbin.undo'), (m) => {
           const d = m.context(host.path).def;
           for (const pt of parts) {
@@ -648,9 +865,22 @@ export function mountInfo(mnt) {
           }
           m.purge?.();
         });
-        return { solid: solids === parts.length, n: parts.length };
+        return { solid: solids === parts.length, n: parts.length, lay };
       },
-      done: (r) => { focusView(); if (r) { scheduleInfo(); view.invalidate(); print(mnt.t('gridbin.done', { n: r.n })); } } });
+      done: (r) => {
+        focusView();
+        if (!r) return;
+        scheduleInfo(); view.invalidate();
+        const L = r.lay, n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(document.documentElement.lang || 'en'), msg = [mnt.t('gridbin.done', { n: r.n })];
+        if (L) {   // 0.14 MW.474
+          msg.push(mnt.t('ppp.done', { n: new Set(L.plan.plate.filter((x) => x !== null)).size, from: L.first + 1, w: n1(L.bed[0]), d: n1(L.bed[1]), own: mnt.t('ppp.bed.' + L.from) }));
+          if (L.from === 'own') msg.push(mnt.t('ppp.nostage'));
+          if (L.oversize.length) msg.push(mnt.t('ppp.oversize', { list: L.oversize.map((i) => i + 1).join(', ') }));
+          if (L.over.length) msg.push(mnt.t('ppp.over', { n: L.over.length }));
+        }
+        print(msg.join(' '));
+        if (L) setTimeout(() => print(msg.join(' ')), 400);   // the first-model hint rewrites the line after a change: say it again
+      } });
   }
   // ---- 3D text (0.4 M11): a dialog, then the text as a component that lies on the face you click ----
   let textLast = { text: '', height: null, depth: 0 };
@@ -696,5 +926,5 @@ export function mountInfo(mnt) {
     print(mnt.t('app.text3d.where'));
   }
 
-  return { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, text3dDialog };
+  return { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, text3dDialog };
 }

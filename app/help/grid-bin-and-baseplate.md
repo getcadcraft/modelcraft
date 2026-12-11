@@ -30,6 +30,8 @@ Tick {{ui:Split to fit the printer bed}} and type the bed width and depth. The p
 
 {{ui:Puzzle tabs between pieces}} puts one dovetail tab per unit on one piece of each cut and the matching socket in its neighbor, with the {{ui:Gap around a tab}} you type (0.15 mm to start). The tabs sit in the rib between two cells, so they make a piece 1.6 mm longer on that side; the window keeps that inside the bed.
 
+With **One piece per plate** ticked (it shows when Split is on), each piece is placed in the middle of a print plate of its own instead of side by side: see [the print stage](topic:print-stage). The plates use the print stage's bed.
+
 ## The Fit page
 
 {{ui:Fit}} holds the numbers that decide how well things fit: the clearance on each side of a bin (0.25 mm to start, so a 1 × 1 bin is 41.5 mm wide), the magnet hole diameter and depth (6.5 mm and 2.4 mm) and the screw hole diameter and depth (3 mm and 6 mm). {{ui:Reset to the table}} brings the starting values back. These values change the size of what is made: a clearance of 0.4 mm makes the 1 × 1 bin 41.2 mm wide. Every size of the grid lives in one table in the program, and these are the ones you may type over.

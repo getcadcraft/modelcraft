@@ -36,6 +36,8 @@ export function mountFileSave(ctx) {
     ST.shell?.load(null); ST.shell?.opened();   // 0.8 round 3
     ST.scatterSets = [];
     ST.videoSettings = null;
+    ST.floats?.fromJSON(null);   // 0.14 MW.156
+    ST.sceneTabs = true;   // 0.14 MW.267
     ST.timeline.reset();
     ST.xrmc.reset();
     model.images.clear();
@@ -54,7 +56,7 @@ export function mountFileSave(ctx) {
   const MODEL_TYPES = [{ description: ctx.t('app.file.type.model'), extensions: ['.modelcraft'] }];
   // 0.7 XF.9: USD opens as the model too (Open) and is a choice in Save as — never the default (owner, 2026-10-20)
   const OPEN_TYPES = [...MODEL_TYPES, { description: ctx.t('usd.file.type'), extensions: ['.usd', '.usda', '.usdc', '.usdz'] }];
-  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft'] }];
+  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft', '.igs', '.iges', '.fcstd', '.sldprt', '.f3d', '.f3z', '.ipt', '.iam', '.catpart', '.prt', '.ics', '.sat', '.sab', '.smt', '.smb', '.ad_prt', '.par', '.psm', '.asm', '.pvz', '.eprt', '.easm', '.3ds', '.wrl', '.x3d', '.off', '.amf', '.vtk', '.vtu', '.vtp', '.splat', '.spz', '.wrz', '.blend', '.scad', '.u3d', '.pdf', '.unitypackage', '.ksplat', '.b3d', '.rlf', '.prisma'] }];
 
   // 0.8 AL.6 "This file uses …": before a save the shell records which add-ons the file's data came from ({ id: version } under `usesAddons`);
   // after an open it offers the ones this computer lacks, in a bar above the stage. The file's `addons` stay each add-on's own data.
@@ -83,6 +85,8 @@ export function mountFileSave(ctx) {
     const j = model.toJSON(noDefs, { raw });
     fileIds(model, j);   // 0.11 DC.27: formatVersion, and the counters this session did not use as the file had them
     j.view = { cam: cam.toJSON(), style: view.style };
+    if (j.scenes?.length && ST.scenePics) j.scenes = ST.scenePics.forFile(j.scenes);   // 0.14 MW.267: each scene's small picture (an optional key: no new file version)
+    if (ST.sceneTabs === false) j.view.sceneTabs = false;   // 0.14 MW.267: View > Scene tabs, kept with the model
     const imgs = model.imagesJSON();
     for (const id of fileMaterials.pictureIds()) if (model.images.has(id) && !imgs.some((x) => x.id === id)) imgs.push({ id, ...model.images.get(id) });   // 0.7 MT.1: pictures a material reads
     if (imgs.length) j.images = imgs;   // 0.5 RC.11 (b): imported textures, beside the model (outside undo)
@@ -98,6 +102,7 @@ export function mountFileSave(ctx) {
     if (ST.modelInfo) j.info = ST.modelInfo;   // 0.7.1 71.13: Model info › About (an optional key: no new file version)
     ST.shell?.save(j, { stamp });   // 0.8 round 3: calc sheets + design reasons (`calcs`, `reasons`: optional keys, outside undo)
     if (ST.scatterSets.length) j.view.scatter = ST.scatterSets;   // 0.7 RT.5: scatter sets (cleaned by rt/rt-scatter.js cleanScatter on use)
+    { const fl = ST.floats?.toJSON(); if (fl) j.view.floats = fl; }   // 0.14 MW.156: the floating views' cameras, names and styles (optional: older versions ignore it)
     if (ST.videoSettings) j.view.video = ST.videoSettings;   // 0.6 LC.10: the Render video dialog's choices
     const an = ST.timeline && ST.timeline.toJSON();
     if (an) j.anim = an;   // 0.6 LC.10: the animation (render/anim.js; checked again on open)
@@ -146,12 +151,25 @@ export function mountFileSave(ctx) {
     return r && typeof r.text === 'string' ? r : { text: modelText(), slots: {} };
   }
   /** An export (glb | obj | dae) written in the worker pool; null = do it on the page (no workers, or the job failed). */
-  async function exportInWorker(kind) {
+  async function exportInWorker(kind, { gameSet } = {}) {
     const j = model.toJSON(false, { raw: true, shown: kind === 'dae' });   // DAE writes meshes as they show; glTF and OBJ their own mesh
     j.images = [...model.images].map(([id, im]) => ({ id, ...im }));
-    return inWorker('exportFile', { j, kind, name: base(), lang: i18n.catalog() });
+    return inWorker('exportFile', { j, kind, name: base(), lang: i18n.catalog(), gameSet });
   }
   ST.usdOpenNote = '';
+  /**
+   * After a successful Save or Save as of the model's OWN file: the header and the tab follow the file that was written. The name keeps
+   * the form Open gives it (the file's name with its extension, file-open-ui.js). A plain download keeps the name the model has (the
+   * browser decides where it lands), and an export (USD, glb, …) or the 0.10 copy never comes here: a copy does not rename the model.
+   * The bar redraws now (it was only drawn when the state published); the tab follows by its own poll of host.document().name.
+   */
+  function followSaved(r) {
+    if (r && r.how === 'written') {
+      const n = String(r.name || r.target?.name || r.path || '').split(/[\\/]/).pop();
+      if (n) ST.fileName = n;
+    }
+    window.ccWorkspaceEngine?.refresh?.();
+  }
   /** Save as (0.7 XF.9): .modelcraft (what Save writes), or USD as text, binary or a package — nothing lost either way. */
   async function saveAs(usdOnly = false) {
     tools.escape();
@@ -174,6 +192,7 @@ export function mountFileSave(ctx) {
       if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
       if (r.target?.writable) ST.saveTarget = r.target;
       model.dirty = false; ctx.adoc.clean();
+      followSaved(r);
       print(r.how === 'written' ? ctx.t('app.save.written', { file: r.path || r.name || name }) : ctx.t('app.save.downloaded', { file: name }));
       return true;
     }
@@ -199,6 +218,7 @@ export function mountFileSave(ctx) {
     if (r.target?.writable) ST.saveTarget = r.target;
     model.dirty = false;
     ctx.adoc.clean();
+    followSaved(r);
     print(r.how === 'written' ? ctx.t('app.save.written', { file: r.path || r.name || name }) : ctx.t('app.save.downloaded', { file: name }));
     return true;
   }

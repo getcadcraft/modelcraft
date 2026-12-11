@@ -49,3 +49,7 @@ The status bar says what was left out, with counts.
 ## Take the model back
 
 ModelCraft cannot save `.skp` files. Export Collada ({{ui:Export}} › `.dae`) and import that in SketchUp: groups, components and colors go across; textures go as their material's color. See [Export your model](topic:export-model).
+
+## Heavy files
+
+A file with more triangles than the limit in Settings asks whether to reduce it as it comes in. See [Reduce a heavy file as it comes in](topic:import-heavy-files).

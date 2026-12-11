@@ -60,6 +60,7 @@ export function mountScenes(ctx) {
     }
     perspBtn.setAttribute('aria-checked', String(to.persp !== false));
     renderScenes();
+    there.then(() => ST.scenePics?.visited(model.scenes[i]));   // 0.14 MW.267: a missing or old picture is taken again
     if (!quiet) print(ctx.t('app.scene.go', { name: s.name }));
     return there;
   }
@@ -167,6 +168,7 @@ export function mountScenes(ctx) {
     // a locked scene (0.6 DC.64) keeps its camera: the style and what is hidden still update
     const old = model.scenes[i];
     const s = cleanScene({ name: old.name, lock: old.lock, cam: old.lock ? old.cam : cam.toJSON(), style: view.style, vis: model.captureVis(), photo: old.photo && ST.photoMatch?.state().mode === 'shown' ? old.photo : undefined });
+    ST.scenePics?.take(s);   // 0.14 MW.267: with the scene's camera, so a locked scene's picture stays on its view
     model.change(ctx.t('app.undo.scene_update'), (m) => { m.scenes = m.scenes.map((x, k) => (k === i ? s : x)); }, []);
     ST.sceneIndex = i;
     renderScenes();

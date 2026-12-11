@@ -59,13 +59,13 @@ async function useLang(lang) {
   langKey = key;
 }
 
-export async function exportFile({ j, kind, name, lang, date = new Date() }) {
+export async function exportFile({ j, kind, name, lang, date = new Date(), gameSet }) {
   await useLang(lang);
   const { Model } = await import('./model.js');
   const model = new Model();
   model.load(j);
   for (const { id, ...im } of Array.isArray(j.images) ? j.images : []) model.images.set(id, im);
-  if (kind === 'glb') { const { exportGltf } = await import('./io/gltf-write.js'); return { bytes: exportGltf(model).bytes }; }
+  if (kind === 'glb') { const { exportGltf } = await import('./io/gltf-write.js'); return { bytes: exportGltf(model, { gameSet }).bytes }; }
   if (kind === 'obj') { const { exportObj } = await import('./io/obj.js'); const r = exportObj(model, { base: name }); return { text: r.obj, extra: { mtl: r.mtl, mtlName: r.mtlName, images: r.images } }; }
   if (kind === 'dae') { const { exportDAE } = await import('./io.js'); return { text: exportDAE(model, { name, date }) }; }
   throw Object.assign(new Error('unknown export ' + kind), { code: 'bad_kind' });

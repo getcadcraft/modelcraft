@@ -3,7 +3,8 @@
  * gltf-write.js — ModelCraft → glTF 2.0 binary (.glb), from the Khronos glTF 2.0 specification (0.7 XF.1, session
  * `interchange`). DOM-free. Supersedes io.js's exportGLB for ModelCraft (io.js keeps it: the m3d kernel copies use it).
  *
- *   exportGltf(model, { lights = true, cameras = true }) → { bytes: Uint8Array, report }
+ *   exportGltf(model, { lights = true, cameras = true, gameSet }) → { bytes: Uint8Array, report }
+ *   gameSet (0.14 MW.149): true writes levels of detail and collision shapes also on hidden tags, false leaves them out.
  *
  * - One glTF mesh per definition (and placement paint), one node per placement, under a root node that turns Z up into
  *   Y up — components stay shared. Push/pull faces are triangulated with their soft-edge normals; **mesh definitions**
@@ -13,13 +14,17 @@
  *   embedded as baseColorTexture (PNG / JPEG / WebP as stored), with UVs from the face's placement (push/pull) or the
  *   mesh's `uv` layer. Metal 0, roughness 0.9, double-sided (ModelCraft shows both sides). The full material model (RN.2,
  *   OpenPBR → the KHR_materials_* extensions) is written once it exists.
+ * - Baked maps (0.14 MW.596): a mesh definition's `maps` {normal, occlusion} → the material's normalTexture and occlusionTexture
+ *   (through TEXCOORD_1 when baked into the second set and the mesh has both).
  * - Lamps (on ones) → KHR_lights_punctual point / spot lights (lumens ÷ 4π = candela; a spot's outer cone = half its
  *   angle); area lamps have no punctual equivalent and are counted. Scenes → cameras (perspective: the vertical field of
  *   view; parallel: the view's height).
  */
 import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
 import { len, norm, cross, sub } from '../vec.js';
+import { cornerColor } from '../mesh/paint.js';   // 0.14 MW.140: a corner never written is white
 import { t } from '../i18n.js';
+import { setMembers, leaveOutMember } from '../game-set-names.js';   // 0.14 MW.149
 
 const Z2Y = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];
 const isIdent = (m) => m.every((v, i) => Math.abs(v - (i % 5 === 0 ? 1 : 0)) < 1e-12);
@@ -35,7 +40,7 @@ function unb64(s) {
   return u;
 }
 
-export function exportGltf(model, { lights = true, cameras = true } = {}) {
+export function exportGltf(model, { lights = true, cameras = true, gameSet } = {}) {
   const report = { meshes: 0, triangles: 0, materials: 0, textures: 0, lights: 0, cameras: 0, skipped: {} };
   const skip = (k, n = 1) => { report.skipped[k] = (report.skipped[k] || 0) + n; };
   const gltf = {
@@ -86,8 +91,8 @@ export function exportGltf(model, { lights = true, cameras = true } = {}) {
     return ti;
   };
   const matOf = new Map();
-  const material = (paint) => {
-    const k = paint || '';
+  const material = (paint, maps = null) => {
+    const k = (paint || '') + (maps ? '|' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + (maps.set || '') : '');
     if (matOf.has(k)) return matOf.get(k);
     const pbr = { metallicFactor: 0, roughnessFactor: 0.9 };
     let name = 'Default';   // i18n-ignore: written into the file
@@ -99,14 +104,23 @@ export function exportGltf(model, { lights = true, cameras = true } = {}) {
       pbr.baseColorFactor = [...hexToLinear(paintHex(paint)), 1];
       name = isMaterialPaint(paint) ? 'Material ' + paint.slice(4) : 'Colour ' + paint;   // i18n-ignore: written into the file
     }
-    gltf.materials.push({ name, pbrMetallicRoughness: pbr, doubleSided: true });
+    const mat = { name, pbrMetallicRoughness: pbr, doubleSided: true };
+    // 0.14 MW.596: baked maps (mesh/bake-maps.js); they are read through the set they were baked from
+    if (maps) {
+      const tc = maps.set === 'uv.1' && maps.both ? 1 : 0;
+      for (const [key, out] of [['normal', 'normalTexture'], ['occlusion', 'occlusionTexture']]) {
+        const ti = maps[key] ? texture(maps[key]) : null;
+        if (ti !== null) { mat[out] = { index: ti, ...(tc ? { texCoord: tc } : {}) }; report.maps = (report.maps || 0) + 1; }
+      }
+    }
+    gltf.materials.push(mat);
     matOf.set(k, gltf.materials.length - 1);
     report.materials++;
     return gltf.materials.length - 1;
   };
 
   // ---- one primitive from flat corner lists
-  const primitive = (b, paint) => {
+  const primitive = (b, paint, maps = null) => {
     const n = b.pos.length / 3;
     const attributes = { POSITION: accessor(Float32Array.from(b.pos), 'VEC3', 5126, 34962, true), NORMAL: accessor(Float32Array.from(b.nor), 'VEC3', 5126, 34962) };
     if (b.uv && b.uv.length === n * 2) attributes.TEXCOORD_0 = accessor(Float32Array.from(b.uv), 'VEC2', 5126, 34962);
@@ -114,7 +128,7 @@ export function exportGltf(model, { lights = true, cameras = true } = {}) {
     if (b.col && b.col.length === n * 4) attributes.COLOR_0 = accessor(Float32Array.from(b.col), 'VEC4', 5126, 34962);
     const idx = n > 65535 ? Uint32Array.from(b.idx) : Uint16Array.from(b.idx);
     report.triangles += b.idx.length / 3;
-    return { attributes, indices: accessor(idx, 'SCALAR', n > 65535 ? 5125 : 5123, 34963), material: material(paint), mode: 4 };
+    return { attributes, indices: accessor(idx, 'SCALAR', n > 65535 ? 5125 : 5123, 34963), material: material(paint, maps), mode: 4 };
   };
   /** Corner lists that share a vertex where every attribute is the same. */
   const bucket = () => ({ pos: [], nor: [], uv: null, uv1: null, col: null, idx: [], keys: new Map() });
@@ -156,8 +170,10 @@ export function exportGltf(model, { lights = true, cameras = true } = {}) {
           const h = tri[k + q];
           const v = hV[h];
           const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
-          const uv = UV ? [UV[h * 2], UV[h * 2 + 1]] : img ? imageUV(paint, p) : null;
-          corner(b, p, [N[h * 3], N[h * 3 + 1], N[h * 3 + 2]], uv, UV1 ? [UV1[h * 2], UV1[h * 2 + 1]] : null, COL ? [COL[h * 4], COL[h * 4 + 1], COL[h * 4 + 2], COL[h * 4 + 3]] : null);
+          const uv1 = UV1 ? [UV1[h * 2], UV1[h * 2 + 1]] : null;
+          // glTF numbers its sets from 0 without gaps: a mesh with only a second set writes it as TEXCOORD_0 too (0.14 MW.141)
+          const uv = UV ? [UV[h * 2], UV[h * 2 + 1]] : img ? imageUV(paint, p) : uv1;
+          corner(b, p, [N[h * 3], N[h * 3 + 1], N[h * 3 + 2]], uv, uv1, COL ? cornerColor(COL, h) : null);
         }
       }
     } else {
@@ -176,7 +192,8 @@ export function exportGltf(model, { lights = true, cameras = true } = {}) {
       }
     }
     const prims = [];
-    for (const { paint, b } of byPaint.values()) if (b.idx.length) prims.push(primitive(b, paint));
+    const maps = def.mesh && def.maps ? { ...def.maps, both: !!(def.mesh.attrArray('uv') && def.mesh.attrArray('uv.1')) } : null;
+    for (const { paint, b } of byPaint.values()) if (b.idx.length) prims.push(primitive(b, paint, maps));
     if (!prims.length) { meshOf.set(key, null); return null; }
     gltf.meshes.push({ name: def.name || 'Mesh', primitives: prims });   // i18n-ignore: written into the file
     report.meshes++;
@@ -192,10 +209,16 @@ export function exportGltf(model, { lights = true, cameras = true } = {}) {
     if (mesh !== null) node.mesh = mesh;
     if (depth < 64) {
       const kids = [];
-      for (const inst of def.insts.values()) {
-        if (inst.hidden) continue;
+      const members = setMembers(model, def), off = model.hiddenTags();
+      for (const [iid, inst] of def.insts) {
+        if (inst.hidden || (members.has(iid) && leaveOutMember(inst, gameSet, off))) continue;
         const d = model.defs.get(inst.def);
-        if (d) kids.push(nodeFor(d, inst.m, inst.name || d.name, depth + 1, inst.color || dflt));
+        if (d) {
+          const k = nodeFor(d, inst.m, inst.name || d.name, depth + 1, inst.color || dflt);
+          // 0.14 MW.415: user text (from a .3dm) goes to the node's extras: { userText: { key: value } }, the first of a repeated key wins
+          if (inst.userText && inst.userText.length) { const x = Object.create(null); for (const e of inst.userText) if (!(e.key in x)) x[e.key] = e.value; gltf.nodes[k].extras = { ...(gltf.nodes[k].extras || {}), userText: x }; }
+          kids.push(k);
+        }
       }
       if (kids.length) node.children = kids;
     }

@@ -46,7 +46,7 @@ The middle of the screen. The red, green and blue lines are the axes: red and gr
 - While a tool is working, the view shows **inference markers**: small colored shapes where the pointer snaps (a green circle at an endpoint, a cyan one at a midpoint, a red square on an edge, a blue diamond on a face). See [Inference and snapping](topic:inference).
 - Selected things turn blue. A face seen from behind is blue-gray.
 - When you open a group to edit it, everything outside it fades, and the axes move to the group's own axes.
-- When a model has scenes, a row of scene tabs appears across the top of the view.
+- When a model has scenes, a row of scene tabs appears across the top of the view (classic layout). In the lab build (0.14), resting the pointer on a tab shows a picture of the scene, and you can [hide the tabs](topic:scenes#hide-the-scene-tabs).
 - Drop a file anywhere on the view to open or import it.
 
 ## The left panels

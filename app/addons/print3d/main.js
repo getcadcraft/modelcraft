@@ -29,6 +29,7 @@ export function activate(api) {
       stage = mountPrintStage({
         anchor: document.querySelector('[data-guide]'), model: mc.model, view: mc.view, cam: mc.cam, host: mc.host, t, el: tag, print: mc.print, fileName: () => mc.fileName,
         load: (k) => api.storage.get(k), save: (k, v) => api.storage.set(k, v),
+        docData: window.ccDocData?.('print3d') || null, over: mc.ui?.over || null, tool: () => mc.tools?.name,   // several plates: kept in the model file
         moreLinks: () => {
           const reg = window.ccAddons?.loader;
           // i18n-ignore: printer model name, as the maker writes it
@@ -40,6 +41,7 @@ export function activate(api) {
         },
       });
     }
+    window.ccPrintStageBed = () => stage.stage.job().bed;   // 0.14 MW.474: the bed One piece per plate lays plates by
     stage.open();
     return stage;
   }

@@ -27,17 +27,22 @@
  *   touch2   'pan' (default: two fingers pan + pinch, three orbit) | 'orbit' (two fingers orbit + pinch, three pan)
  *   collide  tools.collide (also the Collide button): Move and Push/pull stop where solids touch (collide.js)
  *   corner   'cube' (default; the view cube top right, viewcube.js + viewcube-camera.js) | 'axes' (X/Y/Z triad bottom left) | 'none'
+ *   orbitSel false (default) | true: with a selection every orbit turns about the middle of its box (0.14 MW.467)
  *   orbitAt  'cursor' (default: orbit turns about the model point under the cursor, the view centre when there is none) | 'centre'
  *   orbitSpeed, panSpeed  0.25–3 (default 1): cam.orbitSpeed / cam.panSpeed for every orbit and pan (mouse, trackpad, touch, keys)
  * `window.modelcraft` = {model, cam, tools, view, host, ui, settings, clip()} for tests and the console.
  */
 import { createViewports } from './viewports-mc.js';
+import { mountFloatViews } from './float-view-mc.js';   // 0.14 MW.156
+import { mountVariables } from './variables-ui.js';   // 0.14 MW.274
+import { popout } from '/assets/js/app-workspace-popout.js';   // 0.14 MW.156: the shared pop-up window
 import { Model, connected, eraseSel, unhideAll, hiddenCount, isStacked } from './model.js';
 import { Camera, VIEWS } from './camera.js';
 import { sceneOf, warmScene, setDimTextSize } from './infer.js';
 import { Tools, TOOL_NAMES } from './tools.js';
 import { View3D } from './view3d.js';
 import './viewimage.js';
+import './section-box-tool.js';   // 0.14 MW.317: registers the Section box tool
 import { formatLength, formatVolume, localeUnits, UNIT_LABELS, setLengthPrecision } from './units.js';
 import { defaultUnit } from './unit-prefs.js';   // 0.7 UNITS: Settings › General › Units
 import './io.js';
@@ -68,6 +73,7 @@ import './render/three-mats.js';
 import './timeline.js';   // 0.6 LC.10: the animation timeline (render/anim.js)
 import './xr-mc.js';   // 0.6 LC.19: review in a headset (xr/), the Issues list
 import './input-mouse.js';
+import { wheelFactor, action3d } from './input-mouse.js';   // 0.14 MW.156: the floating views turn and zoom as the main view does
 import { mountMachineCard, benchParam, openBench } from './compute-mc.js';   // 0.7 CU.1: Settings › Rendering › Your machine; CU.8: ?bench=render
 import { guideFacts } from './firstmodel.js';   // 0.6 LC.21: the guided first model   // 0.5 IP.3: the menu style's buttons and wheel (input-modelcraft.js)
 import { getWorkspace, MODEL_GROUPS } from './workspaces.js';   // 0.7: Model · Mesh · …
@@ -78,6 +84,9 @@ import './mesh/curve-tool.js';   // 0.7 MD.6: the curve edit tool (registers its
 import './mesh/sculpt-tool.js';   // 0.7 MD.7: the sculpt tool (registers itself)
 import './ws-sculpt.js';   // 0.7 MD.7: the Sculpt workspace (registers itself)
 import './loopcut-tool.js';   // DC.118: the Loop cut tool of the push/pull modeler (registers itself)
+import './face-angle-tool.js';   // 0.14 MW.505: the Set face angle tool (registers itself)
+import './freehand-tool.js';   // 0.14 MW.347: the Freehand tool (registers itself)
+import './shapes-shelf-tool.js';   // 0.14 MW.445: the Shapes shelf panel and tool (registers itself)
 import { materials as fileMaterials, attachShading, makeMaterialFromPhoto } from './ws-shading.js';   // 0.7 MT.1: the Shading workspace (registers itself) and the file's node materials
 import { toMesh as curveToMesh } from './ws-curve.js';   // 0.7 MD.6: the Curve workspace (registers itself)
 import './ws-render.js';   // 0.7 RN.11: the Render workspace (registers itself)
@@ -89,7 +98,7 @@ import './site-context.js';   // 0.8 EG.63: the site kept in the file
 import { curvePanel } from './mesh/curve-panel.js';
 import { ModEval, cleanMods, cleanLattice, cleanCurve, VIEW_FACES } from './mesh/mod-eval.js';   // 0.7 MD.3: what a mesh with modifiers shows
 import { modPanel } from './mesh/mod-panel.js';
-import { cleanGroup } from './group-mods.js';   // 0.8 GH.2: the stack on a group or component
+import { cleanGroup, copyArray, canModify as canArray, modifierDef } from './group-mods.js';   // 0.8 GH.2: the stack on a group or component
 import { setMeshHooks, meshDef } from './model.js';
 import './mesh.js';
 import './textin.js';
@@ -102,17 +111,25 @@ import { mountExport } from './export-ui.js';
 import { mountFileSave } from './file-save-ui.js';
 import { mountTree } from './tree-ui.js';
 import { mountScenes } from './scenes-ui.js';
+import { mountScenePictures, SCENE_VIEWS } from './scene-pictures-mc.js';
 import { mountViewMenu } from './view-menu-ui.js';
 import { mountSpeedMeter } from './speed-meter-ui.js';   // 0.13 MW.117
 import { mountActions } from './actions-ui.js';
 import { mountContextMenu } from './context-menu-ui.js';
+import { mountGroupBool } from './group-bool-ui.js';   // 0.14 MW.514: Boolean on a group (group-bool.js)
 import { mountPointer } from './pointer-ui.js';
 import { createSelFilter, mountSelFilter } from './selection-filter.js';   // 0.13 MW.10: the selection filter (shared with PartCraft)
 import { mountCursor } from './cursor-mc.js';
 import { qualityControls, cleanChoice } from './acis/ui.js';   // MW.88: how finely curved faces of other programs' solids are drawn
 import { installTouchCrosshair } from './touch-crosshair-ui.js';
 import { mountPaintLights } from './paint-lights-ui.js';
+import { keeper as keepCopy } from './render/keep-copy.js';   // 0.14 MW.362: the kept copy for another rendering program
 import { mountRestore } from './restore-mc.js';   // 0.13 ORS4.35: restore points, revert to saved, repeat last command
+/** 0.14 CVT.3: a picker's file types plus the kinds of file add-ons open (api.files.importer): resin slice files and the like. */
+function withAddonTypes(base) {
+  const ext = [...new Set((window.ccAddons?.importers?.() || []).flatMap((i) => i.extensions || []))];
+  return ext.length ? [...base, { description: 'Add-on files', extensions: ext }] : base;   // i18n-ignore: a file type label the OS shows
+}
 const { t } = i18n;
 /** The display unit in words, lower case ("feet and inches", "millimeters"). */
 const unitWords = (u) => t('app.unit.' + String(u).replace('-', '_'));
@@ -225,8 +242,18 @@ function init(root) {
     model, cam, path: [], sel: [], overlayState: null, mouse: null,
     get units() { return model.units; },
     scene() { if (!ST.sc || ST.sc.version !== model.version) ST.sc = sceneOf(model); return ST.sc; },
-    setSel(s) { host.sel = s.filter(Boolean); scheduleInfo(); view.invalidate(); announcePick(); },
+    // 0.14 MW.470: an object in a locked Outliner folder is not picked in the view (click, window, Select all); only the list passes { list: true }
+    setSel(s, o) {
+      s = s.filter(Boolean);
+      if (!o?.list && model.folders.length && model.folders.some((f) => f.locked)) {
+        const def = model.context(host.path)?.def, names = new Set();
+        s = s.filter((x) => { const f = x.t === 'i' ? model.lockOf(def, x.id) : null; if (f) names.add(f.name); return !f; });
+        if (names.size) print(t('app.tree.folder.skipped', { folder: [...names].join(', ') }));
+      }
+      host.sel = s; scheduleInfo(); view.invalidate(); announcePick();
+    },
     toolSet(name) {
+      window.dispatchEvent(new CustomEvent('cc-mc-tool', { detail: name }));   // 0.14 MW.347: a tool's own panel closes when another tool takes over
       for (const b of tearAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === name));
       ui.over.classList.toggle('is-select', name === 'select' || name === 'erase');
       ui.over.classList.toggle('is-orbit', name === 'orbit' || name === 'pan');
@@ -239,6 +266,7 @@ function init(root) {
     changed() { scheduleInfo(); view.invalidate(); warmPicking(); stalePrint(); ST.shell?.changed(); },
     openContext(path) {
       if (!model.context(path)) return;
+      { let d = model.root; for (const iid of path) { const f = model.lockOf(d, iid); if (f) { print(t('m3d.folder.locked', { folder: f.name })); return; } d = model.def(d.insts.get(iid)?.def); if (!d) break; } }   // 0.14 MW.470: a group in a locked folder does not open for editing
       if (isStacked(model.context(path).def)) { print(t('m3d.model.mods_bake_first')); return; }   // 0.8 GH.2: Edit source or Bake first
       if (model.context(path).def.curve) { ST.wsHost.meshPath = path; setWorkspace('curve'); return; }   // 0.7 MD.6: a curve object opens in the Curve workspace
       if (model.context(path).def.mesh) { ST.wsHost.meshPath = path; setWorkspace('mesh'); return; }   // 0.7 MD.2: a mesh opens in the Mesh workspace
@@ -246,7 +274,23 @@ function init(root) {
       print(t('app.ctx.editing', { name: model.context(path).def.name }));
       scheduleInfo(); view.invalidate();
     },
+    // 0.14 MW.212: Settings › ModelCraft "Arrays made with Move and Rotate stay live"; false = the tool makes the plain copies
+    liveArrays: () => !!settings.liveArrays,
+    liveArray({ iid, n, divide, turn, move }) {
+      if (!settings.liveArrays) return false;
+      const inst = model.context(host.path)?.def.insts.get(iid), def = inst && model.def(inst.def);
+      if (!canArray(def)) { print(t('app.gmod.live.plain_def')); return false; }
+      const op = copyArray(inst.m, { turn, move, n, divide });
+      if (!op) { print(t('app.gmod.live.askew')); return false; }
+      try {
+        model.change(t('app.gmod.live.undo'), (m) => { m.context(host.path).def.insts.get(iid).def = modifierDef(m, m.def(def.id), [op]).id; });
+      } catch (e) { print(e.message); return false; }
+      view.builtFor = null;
+      print(t('app.gmod.live.made', { n: n + 1 }));
+      return true;
+    },
     meshEdit(state) { view.setMeshEdit(state); },   // 0.7 MD.2: what the mesh edit tool draws
+    get settings() { return settings; },   // 0.14 MW.469: the curve tool reads curveFreeNew
     curveEdit(state) { view.setCurveEdit(state); },   // 0.7 MD.6: what the curve edit tool draws
     settle() { view.settle(); },
     closeContext() {
@@ -262,7 +306,7 @@ function init(root) {
   let view;
   try { view = new View3D(ui.gl, ui.over, {
     model, cam,
-    ui: () => ({ path: host.path, sel: host.sel, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden, floorGrid: ST.floorGrid, hideAxes: ST.hideAxes }),
+    ui: () => ({ path: host.path, sel: host.sel, anchor: host.anchorId?.() ?? null, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden, floorGrid: ST.floorGrid, hideAxes: ST.hideAxes, softDashed: ST.softDashed, pinsOn: ST.pinsOn !== false }),
   }); } catch (e) {
     // 2026-11-29 (DOME.36, FX.536 for BimCraft): a browser with WebGL turned off or blocked made three.js throw its own raw line and left a dead page. Say what it means,
     // in the stage and on the status line, with the link to the help topic that explains it; any other error is thrown as before.
@@ -281,11 +325,12 @@ function init(root) {
   }
   if (/[?&]import=page(&|$)/.test(location.search)) view.slices = false;   // 0.11 PERF.7: ?import=page = the import as before it (tests' "before")
   const tools = new Tools(host);
+  model.lockNotice = (msg) => print(msg);   // 0.14 MW.470: a refused edit on an object in a locked folder says so on the status line
   // 0.8 round 3: things drawn over the view that follow the camera (Problems markers, the Surfaces panel's zebra) run after each draw
   const afterDraw = new Set();
   { const draw0 = view.draw.bind(view); view.draw = (...a) => { const r = draw0(...a); for (const fn of afterDraw) fn(); return r; }; }
   // ---- corner indicator (Settings › ModelCraft › Corner indicator): view cube | axis icon | none ----
-  const cubeOpts = cameraCubeOptions(cam, { invalidate: () => view.invalidate(), home: () => stdView('iso') });
+  const cubeOpts = cameraCubeOptions(cam, { invalidate: () => view.invalidate(), home: () => stdView('iso'), pivot: () => host.selTurn?.() || null });
   const viewCube = mountViewCube(ui.stage, { ...cubeOpts, i18n: { t: i18n.t, has: i18n.has } });
   const axisIcon = mountAxisIcon(ui.stage, { getView: cubeOpts.getView, i18n: { t: i18n.t, has: i18n.has } });
   { const draw0 = view.draw.bind(view); view.draw = () => { draw0(); viewCube.update(); axisIcon.update(); }; }
@@ -326,6 +371,8 @@ function init(root) {
   ST.layouts = null;   // 0.7 WS.9: the shell's workspace layouts, once mounted (bottom of init)   // Studio Live (0.5 LV.22, live.js): redraw after others' edits, its messages
   // ---- AI assistants and scripts (0.4 part 2 X.7, session agents; agents.js on host.js's control channel): off until Settings › Assistants ----
   installAgents({ model, changed: () => host.changed(),
+    // 0.14 MW.282: the four-views picture, for the assistant's view_four_views (the Export dialog uses the same drawing)
+    fourViews: async (opts) => { const { makeFourViews } = await import('./four-views-gl.js'); const r = await makeFourViews({ view, model, t, formatLength, opts }); return { blob: await r.blob(), width: r.width, height: r.height, software: r.software, seconds: r.seconds }; },
     // 0.8 EG.61 (session model_PART_2): say the scene — the model's sun, the Render dialog's settings and the scene's words
     look: { sun: () => ({ ...view.style.sun }), setSun: (sun) => { view.style = { ...view.style, shadows: true, sun: { ...view.style.sun, ...sun } }; styleToUi(); view.invalidate(); host.changed(); },
       settings: () => ST.renderSettings, saveSettings: (s) => { ST.renderSettings = s; host.changed(); }, state: () => ST.sayState, saveState: (s) => { ST.sayState = cleanSay(s); },
@@ -342,7 +389,7 @@ function init(root) {
     render: async () => { const { mcScene } = await import('./render-mc.js'); return { scene: (s) => mcScene(model, cam, view.style, s), viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft' }; } });
 
   // ---- settings (Settings › ModelCraft; per viewer conveniences only) ----
-  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false };
+  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000 };   // 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
   const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
   const settings = (() => {
@@ -359,9 +406,19 @@ function init(root) {
       if (['', '180', '220', '256', '300', 'custom'].includes(v.bed)) out.bed = v.bed;   // 0.6 LC.21: printprep.js BEDS; custom = bedOwn
       if (okBedOwn(v.bedOwn)) out.bedOwn = v.bedOwn;
       if (v.orbitAt === 'cursor' || v.orbitAt === 'centre') out.orbitAt = v.orbitAt;
+      if (typeof v.orbitSel === 'boolean') out.orbitSel = v.orbitSel;   // 0.14 MW.467
       if (SPEED(v.orbitSpeed)) out.orbitSpeed = v.orbitSpeed;
       if (SPEED(v.panSpeed)) out.panSpeed = v.panSpeed;
+      if (typeof v.curveFreeNew === 'boolean') out.curveFreeNew = v.curveFreeNew;   // 0.14 MW.469
+      if (typeof v.liveArrays === 'boolean') out.liveArrays = v.liveArrays;   // 0.14 MW.212
+      if (typeof v.viewsOnRow === 'boolean') out.viewsOnRow = v.viewsOnRow;   // 0.14 MW.480: the Modeler's view keys on the digit row
       if (typeof v.speedMeter === 'boolean') out.speedMeter = v.speedMeter;   // 0.13 MW.117: View › Speed meter, kept on this computer
+      if (SCENE_VIEWS.includes(v.sceneView)) out.sceneView = v.sceneView;   // 0.14 MW.267: the Scenes list as names or pictures
+      if (Number.isFinite(v.reduceLimit) && v.reduceLimit >= 0 && v.reduceLimit <= 1e9) out.reduceLimit = Math.floor(v.reduceLimit);   // 0.14 MW.512: Heavy files on import
+      if (['ask', 'keep', 'reduce'].includes(v.reduceMode)) out.reduceMode = v.reduceMode;
+      if (v.reduceBy === 'share' || v.reduceBy === 'count') out.reduceBy = v.reduceBy;
+      if (Number.isFinite(v.reduceShare) && v.reduceShare >= 1 && v.reduceShare <= 99) out.reduceShare = Math.round(v.reduceShare);
+      if (Number.isFinite(v.reduceCount) && v.reduceCount >= 8 && v.reduceCount <= 1e9) out.reduceCount = Math.floor(v.reduceCount);
       if (v.acisQuality) out.acisQuality = cleanChoice(v.acisQuality);   // MW.88: Coarse / Normal / Fine / Custom, kept here, never in the DWG
     } catch { /* private window: defaults */ }
     return out;
@@ -390,6 +447,10 @@ function init(root) {
       const sn = settingsDlg.querySelector('input[name="mcSnap"]'), co = settingsDlg.querySelector('input[name="mcCollide"]');
       if (sn) sn.checked = settings.snap;
       if (co) co.checked = settings.collide;
+      const la = settingsDlg.querySelector('input[name="mcLiveArrays"]');
+      if (la) la.checked = settings.liveArrays;
+      const vr = settingsDlg.querySelector('input[name="mcViewsRow"]');   // 0.14 MW.480: shown with the Modeler keys only
+      if (vr) { vr.checked = settings.viewsOnRow; const g = vr.closest('fieldset'); if (g) g.hidden = !blender(); }
       settingsDlg.querySelectorAll('input[name="mcCorner"]').forEach((r) => { r.checked = r.value === settings.corner; });
       settingsDlg.querySelectorAll('input[name="mcCursor"]').forEach((r) => { r.checked = r.value === settings.cursor; });
       settingsDlg.querySelectorAll('input[name="mcBed"]').forEach((r) => { r.checked = r.value === settings.bed; });
@@ -401,6 +462,8 @@ function init(root) {
       }
       const oa = settingsDlg.querySelector('input[name="mcOrbitAt"]');
       if (oa) oa.checked = settings.orbitAt === 'cursor';
+      const os = settingsDlg.querySelector('input[name="mcOrbitSel"]');
+      if (os) os.checked = !!settings.orbitSel;
       for (const [n, k] of [['mcOrbitSpeed', 'orbitSpeed'], ['mcPanSpeed', 'panSpeed']]) {
         const r = settingsDlg.querySelector(`input[name="${n}"]`), o = settingsDlg.querySelector(`[data-mc-out="${k}"]`);
         if (r) r.value = String(settings[k]);
@@ -411,11 +474,14 @@ function init(root) {
         ? t('app.keys.hint.blender')
         : t('app.keys.hint.sketchup');
     }
+    for (const [n, k] of [['mcReduceLimit', 'reduceLimit'], ['mcReduceShare', 'reduceShare']]) { const i = settingsDlg.querySelector(`input[name="${n}"]`); if (i && document.activeElement !== i) i.value = String(settings[k]); }
+    const rm = settingsDlg.querySelector('select[name="mcReduceMode"]'); if (rm) rm.value = settings.reduceMode;
     acisCtl?.set(settings.acisQuality);
     speedMeterCtl?.set(settings.speedMeter);
     keyTexts();
   }
   let acisCtl = null, speedMeterCtl = null;
+  const tr = (k, v) => t(k, v);   // the settings handler below names its event target t
   function setSetting(k, v, say) {
     settings[k] = v;
     persist();
@@ -436,6 +502,11 @@ function init(root) {
       else if (t.name === 'mcTouch2') setSetting('touch2', t.value);
       else if (t.name === 'mcSnap') setSetting('snap', t.checked);
       else if (t.name === 'mcCollide') setSetting('collide', t.checked);
+      else if (t.name === 'mcLiveArrays') setSetting('liveArrays', t.checked);
+      else if (t.name === 'mcReduceMode') setSetting('reduceMode', t.value);   // 0.14 MW.512
+      else if (t.name === 'mcReduceLimit') { const n = Math.floor(Number(t.value)); if (n >= 0 && n <= 1e9) setSetting('reduceLimit', n); else t.value = String(settings.reduceLimit); }
+      else if (t.name === 'mcReduceShare') { const n = Math.round(Number(t.value)); if (n >= 1 && n <= 99) setSetting('reduceShare', n); else t.value = String(settings.reduceShare); setSetting('reduceBy', 'share'); }
+      else if (t.name === 'mcViewsRow') setSetting('viewsOnRow', t.checked, t.checked ? tr('app.keys.row.on') : tr('app.keys.row.off'));
       else if (t.name === 'mcCorner') setSetting('corner', t.value);
       else if (t.name === 'mcCursor') { setSetting('cursor', t.value); ST.xhair?.refresh(); }
       else if (t.name === 'mcBed') {
@@ -452,6 +523,7 @@ function init(root) {
         }
       }
       else if (t.name === 'mcOrbitAt') setSetting('orbitAt', t.checked ? 'cursor' : 'centre');
+      else if (t.name === 'mcOrbitSel') setSetting('orbitSel', t.checked);
     });
     // 0.7.1: the orbit and pan speed sliders act while they move
     settingsDlg.addEventListener('input', (e) => {
@@ -505,7 +577,7 @@ function init(root) {
 
   // tooltips and hints follow the key style
   // tool titles in Blender style (app.btitle.<tool>); the SketchUp ones are ui.inc's
-  const BLENDER_TITLES = Object.fromEntries(['select', 'line', 'rect', 'circle', 'polygon', 'push', 'move', 'rotate', 'scale', 'erase', 'tape', 'dim', 'orbit', 'pan', 'zoom', 'extents', 'component', 'group', 'divide'].map((k) => [k, t('app.btitle.' + k)]));
+  const BLENDER_TITLES = Object.fromEntries(['select', 'line', 'rect', 'circle', 'polygon', 'push', 'move', 'rotate', 'scale', 'erase', 'tape', 'dim', 'leader', 'orbit', 'pan', 'zoom', 'extents', 'component', 'group', 'divide'].map((k) => [k, t('app.btitle.' + k)]));
 
   const kb = (t) => el('kbd', {}, t);
   const HINTS = {
@@ -573,6 +645,11 @@ function init(root) {
     if (name !== 'select') hideHint();
     ST.layouts?.refresh();
   };
+  // 0.14 MW.317: the Section box tool beside Section plane (a copy of its button, so it looks and acts the same)
+  { const sp = root.querySelector('[data-tool="section"]'); if (sp && !root.querySelector('[data-tool="sectionbox"]')) {
+    const nb = sp.cloneNode(true); nb.dataset.tool = 'sectionbox'; nb.removeAttribute('id'); nb.title = t('ui.tool.sectionbox.title'); nb.setAttribute('aria-label', t('ui.tool.sectionbox')); delete nb.dataset.titleSketchup;
+    for (const n of nb.querySelectorAll('[data-i18n], span')) if (n.children.length === 0 && n.textContent.trim()) n.textContent = t('ui.tool.sectionbox');
+    sp.after(nb); } }
   root.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => { setTool(b.dataset.tool); ui.over.focus({ preventScroll: true }); }));
   setTool('select');
 
@@ -605,6 +682,7 @@ function init(root) {
 
   // ---- the crosshair and pick box (cursor-mc.js), and the offset crosshair for fingers (touch-crosshair-ui.js) ----
   ST.xhair = mountCursor({ over: ui.over, tools, settings, cameraDragging: () => !!ST.camDrag });
+  host.softDashed = () => !!ST.softDashed && !ST.presentation;   // 0.14 MW.237
   host.pickRadius = () => ST.xhair.spec().pick;
   installTouchCrosshair({
     root, over: ui.over, el, t, status: print, settingsDlg, onTouch: markTouch,
@@ -624,7 +702,7 @@ function init(root) {
 
 
 
-  const { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, text3dDialog } = mountInfo({
+  const { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, text3dDialog } = mountInfo({
     ui, model, cam, host, view, tools, print, setTool, syncTool, curveObjectFrom, groupModCtx, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, meshInfo, convertToMesh, divideAsk, explodeSel, syncSectionMenu, closeMenus, scheduleInfo, tagSelection, focusView, root, setInfoTitle, download,
     get wsId() { return ST.wsId; },
     get wsHost() { return ST.wsHost; },
@@ -634,20 +712,27 @@ function init(root) {
     get unitWords() { return unitWords; },
     get colorLabel() { return colorLabel; },
   });
+  host.askText = askText;   // 0.14 MW.416: Leader text asks for its words
+  // 0.14 MW.274: the model's variables (value box and size fields, Model › Variables…)
+  const variables = mountVariables({ ui, model, host, tools, view, print, t, focusView, changed: () => host.changed() });
   const { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection } = mountActions({
-    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
+    docData, get colorLabel() { return colorLabel; },   // 0.14 MW.247: Cut list
+    openVariables: () => variables.open(),
+    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
     get newModel() { return newModel; },
     get fileHost() { return fileHost; },
-    get OPEN_TYPES() { return OPEN_TYPES; },
+    get OPEN_TYPES() { return withAddonTypes(OPEN_TYPES); },   // 0.14 CVT.3: plus the kinds of file add-ons open (api.files.importer)
     get openFromHost() { return openFromHost; },
     get saveModel() { return saveModel; },
     get saveAs() { return saveAs; },
     get importSketchPhoto() { return importSketchPhoto; },
     get furnishSelected() { return furnishSelected; },
-    get IMPORT_TYPES() { return IMPORT_TYPES; },
+    get IMPORT_TYPES() { return withAddonTypes(IMPORT_TYPES); },
     get importFile() { return importFile; },
     get t() { return t; },
   });
+  ST.groupBool = mountGroupBool({ model, host, solidsLib, print, t, afterHistory });   // 0.14 MW.514
+  setMeshHooks(ST.groupBool.hooks);
   /** Open workspace `id` (Model's own groups hide in the others; the workspace's show). → false when it refused. */
   function setWorkspace(id) {
     const to = getWorkspace(id);
@@ -687,14 +772,16 @@ function init(root) {
   function eraseSelection() {
     if (!host.sel.length) return;
     const sel = host.sel;
-    model.change(t('app.undo.erase'), (m) => {
-      const def = m.context(host.path).def;
-      eraseSel(def, sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's'));
-      for (const s of sel) if (s.t === 'g') m.guides.delete(s.id);
-      for (const s of sel) if (s.t === 'd') m.dims.delete(s.id);
-      for (const s of sel) if (s.t === 's') m.deleteSection(s.id);
-      m.purge();
-    }, [model.context(host.path).def.id]);
+    try {
+      model.change(t('app.undo.erase'), (m) => {
+        const def = m.context(host.path).def;
+        eraseSel(def, sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's'));
+        for (const s of sel) if (s.t === 'g') m.guides.delete(s.id);
+        for (const s of sel) if (s.t === 'd') m.dims.delete(s.id);
+        for (const s of sel) if (s.t === 's') m.deleteSection(s.id);
+        m.purge();
+      }, [model.context(host.path).def.id]);
+    } catch (e) { if (e?.locked) return; throw e; }   // 0.14 MW.470: an object in a locked folder: refused, said on the status line
     host.setSel([]);
     view.invalidate();
   }
@@ -775,6 +862,9 @@ function init(root) {
     view.invalidate();
   }
 
+  // 0.14 MW.267: scene pictures (hover card, list views, View > Scene tabs)
+  ST.scenePics = mountScenePictures({ ST, root, model, view, ui, tools, t: (k, v) => t(k, v), print, settings, persist, renderScenes, scheduleInfo: () => scheduleInfo(), closeMenus: () => closeMenus() });
+  window.modelcraft.scenePics = ST.scenePics;
   const { perspBtn, setPresentation, secPlanesBtn, secCutsBtn, startStyle, styleToUi } = mountViewMenu({
     ST, $, ui, model, cam, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root,
     get stepScene() { return stepScene; },
@@ -782,6 +872,11 @@ function init(root) {
   });
   // 0.13 MW.117: Speed meter (speed-meter-ui.js): off to start, the choice kept in the settings store on this computer
   speedMeterCtl = mountSpeedMeter({ view, stage: ui.stage, t: (k, v) => t(k, v), print, button: $('[data-speed-meter]'), on: settings.speedMeter, onChange: (on) => { settings.speedMeter = on; persist(); } });
+  // 0.14 MW.156: View > Float a view (float-view-mc.js). The views' cameras, names and styles are kept in the file's `view.floats`.
+  ST.floats = mountFloatViews({ view, cam, bbox: () => model.bbox(), t: (k, v) => t(k, v), popout, say: print, button: $('[data-float-view]'), list: $('[data-float-list]'), stage: ui.stage, closeMenus: () => closeMenus(),
+    hit: (r) => { if (settings.orbitAt !== 'cursor') return null; const d = host.scene().hit(r)?.t; return Number.isFinite(d) ? [r.o[0] + r.d[0] * d, r.o[1] + r.d[1] * d, r.o[2] + r.d[2] * d] : null; },
+    wheel: wheelFactor, action: action3d, scroll: () => settings.scroll });
+  window.modelcraft.floats = ST.floats;
   function syncSectionMenu() { secPlanesBtn.setAttribute('aria-checked', String(model.sectionView.planes)); secCutsBtn.setAttribute('aria-checked', String(model.sectionView.cuts)); }
   function closeMenus() { for (const d of root.querySelectorAll('details.mc-menu[open]')) d.open = false; }
 
@@ -808,18 +903,19 @@ function init(root) {
       const li = el('li', { className: i === ST.sceneIndex ? 'is-cur' : '' },
         el('button', { type: 'button', className: 'mc-scene-go', title: t('app.scene.go.title'), onclick: () => goScene(i) }, s.name),
         el('span', { className: 'mc-scene-acts' },
-          s.photo ? el('button', { type: 'button', className: 'mc-icon', 'data-scene-editmatch': '', title: t('app.pm.edit.title'), 'aria-label': t('app.pm.edit.aria', { name: s.name }), onclick: () => loadPhotoMatch().then((pm) => pm.edit(i)) }, el('i', { className: 'bi bi-crosshair', 'aria-hidden': 'true' })) : null,
-          el('button', { type: 'button', className: 'mc-icon', title: t('app.scene.update.title', { name: s.name }), 'aria-label': t('app.scene.update.aria', { name: s.name }), onclick: () => updateScene(i) }, el('i', { className: 'bi bi-arrow-repeat', 'aria-hidden': 'true' })),
-          el('button', { type: 'button', className: 'mc-icon', 'data-scene-lock': '', 'aria-pressed': String(!!s.lock), title: t(s.lock ? 'app.scene.unlock.title' : 'app.scene.lock.title'), 'aria-label': t('app.scene.lock.aria', { name: s.name }), onclick: () => lockScene(i, !s.lock) }, el('i', { className: s.lock ? 'bi bi-lock-fill' : 'bi bi-unlock', 'aria-hidden': 'true' })),
-          el('button', { type: 'button', className: 'mc-icon', title: t('app.scene.rename'), 'aria-label': t('app.scene.rename.aria', { name: s.name }), onclick: () => renameScene(i) }, el('i', { className: 'bi bi-pencil', 'aria-hidden': 'true' })),
-          el('button', { type: 'button', className: 'mc-icon', 'data-scene-duplicate': '', title: t('app.scene.duplicate'), 'aria-label': t('app.scene.duplicate.aria', { name: s.name }), onclick: () => duplicateScene(i) }, el('i', { className: 'bi bi-copy', 'aria-hidden': 'true' })),
-          el('button', { type: 'button', className: 'mc-icon', title: t('app.scene.delete'), 'aria-label': t('app.scene.delete.aria', { name: s.name }), onclick: () => deleteScene(i) }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }))));
+          s.photo ? el('button', { type: 'button', className: 'mc-icon btn-icon-cc', 'data-scene-editmatch': '', title: t('app.pm.edit.title'), 'aria-label': t('app.pm.edit.aria', { name: s.name }), onclick: () => loadPhotoMatch().then((pm) => pm.edit(i)) }, el('i', { className: 'bi bi-crosshair', 'aria-hidden': 'true' })) : null,
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.scene.update.title', { name: s.name }), 'aria-label': t('app.scene.update.aria', { name: s.name }), onclick: () => updateScene(i) }, el('i', { className: 'bi bi-arrow-repeat', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', 'data-scene-lock': '', 'aria-pressed': String(!!s.lock), title: t(s.lock ? 'app.scene.unlock.title' : 'app.scene.lock.title'), 'aria-label': t('app.scene.lock.aria', { name: s.name }), onclick: () => lockScene(i, !s.lock) }, el('i', { className: s.lock ? 'bi bi-lock-fill' : 'bi bi-unlock', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.scene.rename'), 'aria-label': t('app.scene.rename.aria', { name: s.name }), onclick: () => renameScene(i) }, el('i', { className: 'bi bi-pencil', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', 'data-scene-duplicate': '', title: t('app.scene.duplicate'), 'aria-label': t('app.scene.duplicate.aria', { name: s.name }), onclick: () => duplicateScene(i) }, el('i', { className: 'bi bi-copy', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.scene.delete'), 'aria-label': t('app.scene.delete.aria', { name: s.name }), onclick: () => deleteScene(i) }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }))));
       ui.scenes.append(li);
     });
     ui.scenesEmpty.hidden = model.scenes.length > 0;
     ui.sceneNav.hidden = model.scenes.length === 0;
-    ui.scenebar.hidden = model.scenes.length === 0;
-    ui.scenebar.replaceChildren(...model.scenes.map((s, i) => el('button', { type: 'button', 'aria-current': String(i === ST.sceneIndex), title: s.lock ? t('app.scene.locked.tab') : null, onclick: () => goScene(i) }, s.name, s.lock ? el('i', { className: 'bi bi-lock-fill mc-scene-lockmark', 'aria-hidden': 'true' }) : null)));
+    ui.scenebar.hidden = model.scenes.length === 0 || ST.sceneTabs === false;
+    ui.scenebar.replaceChildren(...model.scenes.map((s, i) => el('button', { type: 'button', 'aria-current': String(i === ST.sceneIndex), onclick: () => goScene(i) }, s.name, s.lock ? el('i', { className: 'bi bi-lock-fill mc-scene-lockmark', role: 'img', 'aria-label': t('app.scene.locked.tab') }) : null)));
+    ST.scenePics.drawn();   // 0.14 MW.267: pictures, marks and the hover card
   }
 
   const { renderToolbar, fireSel, renderScenesIfChanged, renderTree, renderComps, renderTags, showUnits } = mountTree({
@@ -828,7 +924,7 @@ function init(root) {
     get unitWords() { return unitWords; },
   });
   // the panels wait while a tool previews (a drag): they show the model once it is put down, not on every frame
-  function scheduleInfo() { if (!ST.infoTimer) ST.infoTimer = requestAnimationFrame(() => { ST.infoTimer = 0; if (model.previewing && !ST.wsHost?.inflate) return;   // 0.13 MW.84: Inflate is open: its panel draws while its preview runs
+  function scheduleInfo() { if (!ST.infoTimer) ST.infoTimer = requestAnimationFrame(() => { ST.infoTimer = 0; ST.groupBool?.sync(); if (model.previewing && !ST.wsHost?.inflate) return;   // 0.13 MW.84: Inflate is open: its panel draws while its preview runs
      renderToolbar(); renderInfo(); renderTree(); renderComps(); renderTags(); renderScenesIfChanged(); renderLights(); ST.layouts?.refresh(); fireSel(); }); }
 
 
@@ -912,14 +1008,14 @@ function init(root) {
   // spikes (0.5): menu items that show only with ?spike=<name> in the address (lab experiments, never on by default)
   { const sp = new URLSearchParams(location.search).get('spike'); root.querySelectorAll('[data-spike]').forEach((b) => { b.hidden = b.dataset.spike !== sp; }); }
   mountExport({
-    ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root,
+    ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root, ask,
     get print3d() { return print3d; },
     get t() { return t; },
     get unitWords() { return unitWords; },
   });
 
   const { openPrintTool, print3d } = mountPrintCheck({
-    ST, ui, model, cam, host, view, afterDraw, settings, print, setTool, problemList, act, afterHistory, download, base, focusView, ask, root,
+    ST, ui, model, cam, host, view, afterDraw, settings, print, setTool, problemList, act, afterHistory, download, base, focusView, ask, root, selListeners,
     get guideBox() { return guideBox; },
     get closeGuide() { return closeGuide; },
     get syncGuide() { return syncGuide; },
@@ -941,10 +1037,11 @@ function init(root) {
   });
 
   const { furnishSelected, importSketchPhoto, importFile } = mountImport({
-    model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask,
+    model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask, download,
     get tagsDrawn() { return ST.tagsDrawn; }, set tagsDrawn(v) { ST.tagsDrawn = v; },
     get skipped() { return skipped; },
     get t() { return t; },
+    get reduceSettings() { return settings; }, setReduceSettings: (o) => { for (const [k, v] of Object.entries(o)) settings[k] = v; persist(); applySettings(); },   // 0.14 MW.512
     get acisQuality() { return settings.acisQuality; }, setAcisQuality: (c) => setSetting('acisQuality', cleanChoice(c)),   // MW.88
   });
   // ---- 0.8 DC.117 (session `cabinetcraft_hosts`): the model host add-ons reach through api.model (assets/js/addons.js, API 1.4): read the model, put display bodies in it (one undo
@@ -1105,7 +1202,7 @@ function init(root) {
 
   async function confirmDiscard() {
     if (!model.dirty) return true;
-    const c = await ask({ title: t('app.unsaved.h'), text: t('app.unsaved.text'), buttons: [['cancel', t('app.btn.cancel'), 'btn-line'], ['discard', t('app.unsaved.discard'), 'btn-line'], ['save', t('app.unsaved.save'), 'btn-plot']] });
+    const c = await ask({ title: t('app.unsaved.h'), text: t('app.unsaved.text'), buttons: [['cancel', t('app.btn.cancel'), 'btn-line'], ['discard', t('app.unsaved.discard'), 'btn-line btn-danger'], ['save', t('app.unsaved.save'), 'btn-plot']] });
     if (c === 'save') return saveModel();
     return c === 'discard';
   }
@@ -1134,11 +1231,12 @@ function init(root) {
   // 0.13 ORS4.35: restore points, Revert to saved, Repeat the last command; the file is "as saved" whenever the document is made clean (save, open, new)
   ST.restore = mountRestore({ root, model, docData, t, print, askText, ST, afterHistory });
   window.modelcraft.restore = ST.restore; window.modelcraft.renderFrameShown = () => ST.renderFrameShown;   // tests read these
-  { const clean0 = adoc.clean.bind(adoc); adoc.clean = (...a) => { const r = clean0(...a); ST.restore.noteSaved(); return r; }; }
+  { const clean0 = adoc.clean.bind(adoc); adoc.clean = (...a) => { const r = clean0(...a); ST.restore.noteSaved(); if (keepCopy.forBase === base()) keepCopy.noteSaved(); return r; }; }   // 0.14 MW.362: a save writes the kept copy again
   ST.seenVersion = model.version; ST.copyPending = false;
   setInterval(() => {
     if (model.version === ST.seenVersion) return;
     ST.seenVersion = model.version;
+    if (model.dirty && keepCopy.forBase === base()) keepCopy.noteChanged();   // 0.14 MW.362: 'after a pause' restarts its pause
     if (model.dirty) { adoc.rename(base()); adoc.changed(); ST.copyPending = true; } else if (ST.copyPending) { adoc.clean(); ST.copyPending = false; }
   }, 500);
   // automated browsers (tests that leave pages with edits open) see the dialog only when they ask: ?autosave=offer

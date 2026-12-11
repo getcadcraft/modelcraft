@@ -14,36 +14,8 @@
  *   pointsBytes(list) -> number                stampText(at, locale) -> '2026-12-04 14:03 MST' (a time zone always shown)
  *   createRepeat({ skip }) -> { note(el), last(), run() -> bool }   the last toolbar or menu command, clicked again
  */
-export const MAX_POINTS = 20;
-export const MAX_TOTAL = 6 * 1024 * 1024;   // packed bytes of base64 text; the add-on data limit is 8 MB (doc-data.js)
-
-const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
-const unb64 = (s) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-async function pipe(u8, stream) {
-  const out = new Response(new Blob([u8]).stream().pipeThrough(stream));
-  return new Uint8Array(await out.arrayBuffer());
-}
-export async function packSnapshot(str) { return b64(await pipe(new TextEncoder().encode(str), new CompressionStream('gzip'))); }
-export async function unpackSnapshot(z) { return new TextDecoder().decode(await pipe(unb64(z), new DecompressionStream('gzip'))); }
-
-export const pointsBytes = (list) => list.reduce((n, p) => n + (p.z ? p.z.length : 0), 0);
-export function addPoint(list, p) {
-  if (list.length >= MAX_POINTS) return { ok: false, list, code: 'restore.err.count' };
-  if (pointsBytes(list) + p.z.length > MAX_TOTAL) return { ok: false, list, code: 'restore.err.size' };
-  return { ok: true, list: [...list, p] };
-}
-export const removePoint = (list, id) => list.filter((p) => p.id !== id);
-export const renamePoint = (list, id, name) => list.map((p) => (p.id === id ? { ...p, name } : p));
-/** Date and time with a time zone, always (a restore point is a moment). */
-export function stampText(at, locale = undefined, tz = undefined) {
-  try { return new Date(at).toLocaleString(locale, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: tz }); } catch { return new Date(at).toISOString(); }
-}
-/** Rows kept in the file are untrusted on open: only well-formed points stay. */
-export function cleanList(raw) {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((p) => p && typeof p.id === 'string' && p.id.length <= 40 && typeof p.name === 'string' && typeof p.z === 'string' && /^[A-Za-z0-9+/=]+$/.test(p.z) && Number.isFinite(p.at))
-    .slice(0, MAX_POINTS).map((p) => ({ id: p.id, name: p.name.slice(0, 80), at: p.at, bytes: Number.isFinite(p.bytes) ? p.bytes : 0, z: p.z }));
-}
+import { MAX_POINTS, MAX_TOTAL, packSnapshot, unpackSnapshot, pointsBytes, addPoint, removePoint, renamePoint, stampText, cleanList } from './restore-core.js';   // 0.14 MW.357: the host-free half is shared with PartCraft (cadcraft/dev/restore-core.js)
+export { MAX_POINTS, MAX_TOTAL, packSnapshot, unpackSnapshot, pointsBytes, addPoint, removePoint, renamePoint, stampText, cleanList };
 
 /** Repeat the last command: the app's commands are buttons (data-act, data-tool), so the last one is the element clicked again. */
 export function createRepeat({ skip = [] } = {}) {
@@ -137,7 +109,7 @@ export function mountRestore(ctx) {
         const when = document.createElement('span'); when.className = 'mc-note'; when.textContent = stampText(p.at) + ' · ' + fmtSize(p.bytes);
         const back = document.createElement('button'); back.type = 'button'; back.className = 'btn-line btn-sm-cc'; back.dataset.restoreBring = p.id; back.textContent = t('restore.bring');
         const ren = document.createElement('button'); ren.type = 'button'; ren.className = 'btn-line btn-sm-cc'; ren.dataset.restoreRename = p.id; ren.textContent = t('restore.rename');
-        const del = document.createElement('button'); del.type = 'button'; del.className = 'btn-line btn-sm-cc'; del.dataset.restoreDelete = p.id; del.textContent = t('restore.delete');
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'btn-line btn-danger btn-sm-cc'; del.dataset.restoreDelete = p.id; del.textContent = t('restore.delete');
         row.append(nm, when, back, ren, del); body.append(row);
       }
     };

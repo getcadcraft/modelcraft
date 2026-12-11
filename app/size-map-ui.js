@@ -157,7 +157,7 @@ export function buildSizePane(ctx) {
       const r = ctx.select(picked.ref.id);
       say(!r || !r.total ? t('mi.size.where.none') : r.selected === r.total ? t('mi.size.where.done', { n: r.total }) : t('mi.size.where.part', { n: r.total, m: r.selected }));
     });
-    const purge = el('button', { type: 'button', className: 'btn-line btn-sm-cc', title: t('mi.size.purge.hint'), dataset: { szPurge: '' } }, t('mi.size.purge'));
+    const purge = el('button', { type: 'button', className: 'btn-line btn-danger btn-sm-cc', title: t('mi.size.purge.hint'), dataset: { szPurge: '' } }, t('mi.size.purge'));
     purge.addEventListener('click', async () => {
       const n = ctx.purge();
       say(n ? t('mi.size.purge.done', { n }) : t('mi.size.purge.none'));

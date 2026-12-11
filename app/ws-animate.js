@@ -98,7 +98,7 @@ function vecInputs(el, v, id, step, onChange, labels) {
   return el('span', { className: 'mc-an-vec' }, ins);
 }
 function keyBtn(host, id, title, on, keyed) {
-  const b = host.el('button', { type: 'button', className: 'mc-icon', title, 'aria-label': title, 'aria-pressed': String(!!keyed), dataset: { anKey: id } }, host.el('i', { className: keyed ? 'bi bi-diamond-fill' : 'bi bi-diamond', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+  const b = host.el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title, 'aria-label': title, 'aria-pressed': String(!!keyed), dataset: { anKey: id } }, host.el('i', { className: keyed ? 'bi bi-diamond-fill' : 'bi bi-diamond', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
   b.addEventListener('click', on);
   return b;
 }
@@ -127,7 +127,7 @@ function panel(host, box) {
         keyBtn(host, prop, t('app.an.key.this', { what: t('app.an.prop.' + prop) }), () => keyIt(trs[prop]), keyedAt(target, prop)));
     }
     wrap.append(grid);
-    const all = el('button', { type: 'button', className: 'mc-btn', dataset: { anKeyTransform: '' } }, t('app.an.cmd.keytransform'));
+    const all = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anKeyTransform: '' } }, t('app.an.cmd.keytransform'));
     all.addEventListener('click', () => command('keytransform', host));
     wrap.append(all, el('p', { className: 'mc-an-note' }, t('app.an.panel.transform.note')));
   } else wrap.append(el('p', { className: 'mc-an-note' }, t(sel.length ? 'app.an.panel.one' : 'app.an.panel.pick')));

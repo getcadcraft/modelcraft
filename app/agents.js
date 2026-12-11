@@ -232,6 +232,21 @@ export function installAgents(app) {
       out.getContext('2d').drawImage(c, 0, 0, out.width, out.height);
       return toolResult([{ type: 'image', data: out.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''), mimeType: 'image/png' }], { width: out.width, height: out.height });
     } });
+  C.tool({ name: 'view_four_views', group: 'read', title: 'Four views in one picture', description: 'A PNG of the whole model seen from the front, the right, the top and a corner, on one picture: the three flat views are parallel and at one common scale, the corner view keeps the direction and perspective asked for. Soft shading in the corners and an outline round the shape and along its sharp edges. Drawn on the person\'s own computer (slower with no graphics card).',
+    inputSchema: obj({ size: { description: '0 = 1600 x 1200 pixels (default), 1 = 2400 x 1800, 2 = 3200 x 2400.', type: 'integer', minimum: 0, maximum: 2, default: 0 },
+      background: { description: 'white (default), view (the view color) or clear (see-through).', type: 'string', enum: ['white', 'view', 'clear'], default: 'white' },
+      look: { description: 'materials (default) or clay (all in one color).', type: 'string', enum: ['materials', 'clay'], default: 'materials' },
+      names: { description: 'Write the name of each view (default true).', type: 'boolean', default: true }, scaleBar: { description: 'A scale bar under each flat view (default true).', type: 'boolean', default: true },
+      corner: { description: 'Where the corner view looks from (default front-right).', type: 'string', enum: ['front-right', 'front-left', 'back-right', 'back-left'], default: 'front-right' },
+      persp: { description: 'Perspective in the corner view (default true).', type: 'boolean', default: true } }),
+    run: async (a) => {
+      if (!app.fourViews || typeof document === 'undefined') throw new Error('No view to take a picture of.');
+      const r = await app.fourViews({ size: a.size ?? 0, background: a.background || 'white', look: a.look || 'materials', names: a.names !== false, scaleBar: a.scaleBar !== false, corner: a.corner || 'front-right', persp: a.persp !== false });
+      const bytes = new Uint8Array(await r.blob.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return toolResult([{ type: 'image', data: btoa(bin), mimeType: 'image/png' }], { width: r.width, height: r.height, seconds: Math.round(r.seconds * 10) / 10, noGraphicsCard: r.software });
+    } });
   C.tool({ name: 'box_add', group: 'edit', rollbackPreview: true, title: 'Add a box', description: 'A box as a new group: its lowest corner at `at` [x, y] or [x, y, z] and its size [width (x), depth (y), height (z)]. Numbers are in the model\'s display unit; text such as "10\'", "3.2m" or "600mm" works too. One undo step.',
     inputSchema: obj({ at: { ...pt, description: 'The box\'s lowest corner [x, y] or [x, y, z], in the display unit (numbers or text such as \'3ft\').' }, size: { description: 'Size [width (x), depth (y), height (z)] in the display unit.', type: 'array', items: len, minItems: 3, maxItems: 3 }, name: { description: 'Name of the new group.', type: 'string', maxLength: 80 } }, ['size']),
     run: async (a) => {

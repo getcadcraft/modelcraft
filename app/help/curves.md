@@ -36,6 +36,10 @@ Double-click a curve object (or select it and pick {{ui:Curve}}) to edit it.
 
 Every change is one undo step.
 
+## Corners as you draw
+
+Hold Ctrl and drag on empty space to put a point where you pressed and pull its handle toward the pointer. Normally the point stays smooth. Switch on {{ui:Free handles on new points}} (the Spline group) and the new point gets free handles on both sides: the one you pull follows the pointer, the other keeps the direction and length the smooth point would have had, so the curve has a corner there. The switch is kept in this app's settings, off by default, and changes only points made after it. To turn many existing points into corners at once, select them and press {{ui:Free}} (Alt+V): all of them change in one undo step.
+
 ## Shape
 
 The settings are in the panel (and in Entity info in the Model workspace):

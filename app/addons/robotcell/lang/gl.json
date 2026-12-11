@@ -288,7 +288,7 @@
   "ccmotion.urdf.large": "O XML é demasiado grande",
   "ccmotion.urdf.doctype": "Non se aceptan declaracións DOCTYPE nin de entidades",
   "ccmotion.urdf.malformed": "XML malformado preto da posición {pos}",
-  "ccmotion.urdf.close": "A etiqueta de peche </{tag}> non coincide",
+  "ccmotion.urdf.close": "A etiqueta de peche «{tag}» non coincide.",
   "ccmotion.urdf.deep": "O XML está aniñado en demasiados niveis",
   "ccmotion.urdf.unclosed": "Etiqueta <{tag}> sen pechar",
   "ccmotion.urdf.count": "{what} necesita {n} números, atopáronse {found}",

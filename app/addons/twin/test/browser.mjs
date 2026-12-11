@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * browser.mjs — the Digital twin add-on in the real /lab/modelcraft page, headless Chromium (0.9 TW). Run as root (ModelCraft's test admin, as the flow add-on's browser test):
- *   node public_html/assets/apps/modelcraft/dev/addons/twin/test/browser.mjs [--out <dir>]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/twin/test/browser.mjs [--out <dir>]
  * Off by default; switched on, the panel; a cell; the equipment drawn in place of the flow marks; a run plays; the soft PLC drives the model through the panel, faults, tests; the ride; compare;
  * bill of materials; settings in the model file; USD download; the run put in the model and on the timeline, read back by Render's own scene; a video; off again removes all of it.
  * Uses SwiftShader: nothing here measures frame rate or a real GPU's picture.
@@ -107,7 +107,7 @@ try {
   const anim = await page.evaluate(() => { const a = window.modelcraft.timeline.anim, m = window.modelcraft.model; return { tracks: a.objects.length, len: a.length, ok: a.objects.every((o) => !!m.placementAt(o.path)) }; });
   ok(anim.tracks === baked.tracks && anim.ok, 'each track points at a real placement', JSON.stringify(anim));
   const moved = await page.evaluate(async () => {
-    const { mcScene } = await import(new URL('render-mc.js', document.querySelector('script[type=importmap]') ? window.location.origin + '/assets/apps/modelcraft/dev/' : '').href);
+    const { mcScene } = await import(new URL('render-mc.js', document.querySelector('script[type=importmap]') ? window.location.origin + '/assets/apps/modelcraft/0.14/' : '').href);
     const m = window.modelcraft, s = mcScene(m.model, m.cam, m.view.style, {}, { anim: m.timeline.anim });
     return { hasFrame: typeof s.frameAt === 'function' };
   }).catch((e) => ({ err: String(e) }));
@@ -200,7 +200,7 @@ try {
   // ---- compare with a measured line (TW.12): a made-up file from a known run, plus one with a bad row
   await openSection('measured');
   const made = await page.evaluate(async () => {
-    const T = await import('/assets/apps/modelcraft/dev/twin/index.js'), LY = await import('/assets/apps/modelcraft/dev/flow/layout.js'), S = await import('/assets/apps/modelcraft/dev/flow/sim.js');
+    const T = await import('/assets/apps/modelcraft/0.14/twin/index.js'), LY = await import('/assets/apps/modelcraft/0.14/flow/layout.js'), S = await import('/assets/apps/modelcraft/0.14/flow/sim.js');
     const L = window.ccFlow.layout(), b = LY.buildGraph(L), src = L.items.find((i) => i.kind === 'source').id, snk = L.items.find((i) => i.kind === 'sink').id;
     const r = S.simulate(b.graph, { seed: 1, until: 3600, traceUntil: 3600 });
     const pass = T.simPassages(r.trace, [src, snk], b.graph);

@@ -3,7 +3,7 @@ title: Supports, wall thickness, hollowing and repair
 summary: See where a print needs supports and about how much, find walls too thin to print, hollow a part to a wall thickness with drain holes, and repair a mesh with every fix listed.
 section: tasks
 order: 103
-keywords: 3d print, support rib, break-off support, tilted print, print on edge, supports, support preview, overhang, tree supports, column supports, wall thickness, thin walls, too thin, nozzle, hollow, hollowing, shell, drain hole, resin, repair, fix mesh, non-manifold, flipped faces, holes, small shells, self-intersection, overlap, join
+keywords: 3d print, flexi, flexi links, articulated, print in place, links, hinge, support rib, break-off support, tilted print, print on edge, supports, support preview, overhang, tree supports, column supports, wall thickness, thin walls, too thin, nozzle, hollow, hollowing, shell, drain hole, resin, repair, fix mesh, non-manifold, flipped faces, holes, small shells, self-intersection, overlap, join
 ---
 
 Four tools for getting a model ready for a 3D printer. Open {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; the dialog's **Print tools** line has {{ui:Supports preview}}, {{ui:Wall thickness}}, {{ui:Hollow}} and {{ui:Repair}}. Each opens as a card over the view; {{ui:Close}} (the cross) takes it and its marks away. One card shows at a time.
@@ -41,6 +41,38 @@ The rib is refused when the part already stands on the bed along the line, when 
 :::note
 The figures are starting values: tune them on your printer. The rib is a solid of its own, in a new group beside the part; print it with the part. It does not follow the part if you move or turn the part later: make it again. The part itself is not changed.
 :::
+
+## Flexi links
+
+A flat part, such as a snake or a fish drawn in outline and pushed up a few millimeters, can be cut into a chain of links that bends as soon as it is lifted off the bed. Every cut gets a joint that is printed in place: nothing is assembled.
+
+Select one solid and choose {{ui:Solids}} › {{ui:Flexi links…}} (or search for flexi, articulated, links, chain, print in place, hinge or snake). The window says how many links and joints you get and the thinnest wall, and works it out again after every change (a very detailed part has a {{ui:Work out}} button). {{ui:Make links}} changes the part into the links in one step. It stays one object with its name, color, tag and place. If the part is a component, only the copy you selected changes. No setting is changed.
+
+**The joint.** Seen from above, one link ends in a narrow **neck** carrying a round **head**. The next link holds that head in a pocket with a mouth narrower than the head, so the head can turn but cannot pull out. In height, the head sits in the middle of the part, and the next link closes over and under it.
+
+- **Direction**: the chain runs along the longest side, along X or along Y. The part's height is Z, as it lies on the bed. Every cut is straight across.
+- **Divide by**: a number of links of equal length (2 to 200), or a least length for each link. The window starts with about one link for every 20 mm, up to 20.
+- **Gap**: the open space between two links (0.6 mm to start).
+- **Head** and **Neck**: the diameter of the head (5 mm) and the width of the neck (2.4 mm).
+- **Clearance**: the space all round the head in its pocket (0.35 mm). Less makes a stiffer joint that may fuse; more makes a looser one.
+- **Cover**: the material left over and under the pocket (1.2 mm).
+- **Swing**: how far the mouth lets the neck turn to each side (10°). A bigger swing opens the mouth, so the head is held by less. The most is 45°.
+
+Lengths are typed and shown in the model's units.
+
+The cut faces are square, so on a wide part they touch before the joint reaches its swing. A wider gap lets each joint bend further.
+
+A joint needs a part at least head + 2 × clearance + 2.4 mm wide at the cut, and at least 2 × cover + 2 × clearance + 1.6 mm high. With the starting values that is 8.1 mm wide and 4.7 mm high. A cut where the part is narrower, lower, or has a hole or notch where the joint would go is listed in the window and **not made**: the part stays whole there. If no joint can be made, {{ui:Make links}} stays off.
+
+Each cut also has to be at least head + gap + 3 mm (8.6 mm with the starting values) from either end and from the next cut. When one is closer, the window says so: use fewer or longer links, or a smaller head. A part of more than 200,000 triangles is too fine for this tool.
+
+:::note
+Print it flat as it lies, without supports. The part of a link over each head is a short bridge. The clearances are starting values: print a short piece with two or three links on your printer first.
+:::
+
+The window refuses a selection that is not exactly one closed solid, a solid already in several loose pieces, and a joint that would not hold.
+
+There is no way back from links to the whole part except Undo. Colors painted on single faces are not kept. Not available: cuts that are not straight across, joints that swing up and down, a chain that follows a curve.
 
 ## Wall thickness
 

@@ -68,6 +68,8 @@ Choose your printer's bed size in {{ui:Settings}} › {{ui:ModelCraft}} › {{ui
 
 Under the dialog's findings, **Print tools** opens {{ui:Supports preview}} (where supports go and about how much), {{ui:Wall thickness}} (walls too thin to print), {{ui:Hollow}} and {{ui:Repair}}. See [Supports, wall thickness, hollowing and repair](topic:print-tools). {{ui:Split for printing}} cuts a model too big for the bed into pieces with connectors and numbered joints: see [Split a big model for printing](topic:print-split). {{ui:Picture to print…}} makes a photo into a thin plate for a printer: see [Picture to print](topic:picture-to-print). {{ui:Vase and pot…}} makes a printable vase or plant pot, with a saucer and a lid: see [Vase and pot](topic:vase-and-pot).
 
+For a grip, a honeycomb or a raised picture that prints as shape, add a [Relief modifier](topic:modifiers#relief-a-pattern-as-real-shape) to a mesh before you check.
+
 ## Not checked
 
 The check does not slice: tiny details your nozzle cannot draw and the real supports are your slicer's. See [Not built yet](topic:not-built-yet#3d-printing).

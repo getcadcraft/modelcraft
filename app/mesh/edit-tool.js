@@ -22,10 +22,13 @@ import { formatLength } from '../units.js';
 import { t } from '../i18n.js';
 import { resolveRef } from './mod-eval.js';
 import { surfaceNear, projectVerts } from './remesh.js';
+import { strokePick, applyPick } from './paint-select.js';   // 0.14: Paint select
+import { lassoPick, thin } from './lasso-select.js';   // 0.14: Lasso select
+import * as SETS from './sets.js';   // 0.14: named selection sets
 
 export const COMMANDS = [
   'mode-vert', 'mode-edge', 'mode-face', 'select-all', 'select-none', 'select-invert', 'select-linked', 'select-more', 'select-less',
-  'select-loop', 'select-ring', 'select-sharp', 'grab', 'rotate', 'scale', 'extrude', 'extrude-individual', 'inset', 'bevel',
+  'select-loop', 'select-ring', 'select-sharp', 'paint-select', 'lasso-select', 'take-set', 'grab', 'rotate', 'scale', 'extrude', 'extrude-individual', 'inset', 'bevel',
   'bevel-verts', 'loopcut', 'knife', 'bisect', 'edge-slide', 'vertex-slide', 'merge', 'merge-distance', 'dissolve', 'delete',
   'fill', 'grid-fill', 'bridge', 'subdivide', 'spin', 'flip', 'smooth', 'prop-toggle', 'crease', 'crease-clear',
 ];
@@ -155,6 +158,73 @@ export class MeshEditTool extends Tool {
     this.selChanged();
   }
 
+  // ---- paint select (0.14): one selection step per stroke, undone on its own ----
+  brush() { return this.T.meshBrush || (this.T.meshBrush = { r: 30, facing: true }); }
+  /** Remember the selection before a stroke; valid while the model has no newer undo step. */
+  pushSel() { (this.selHist || (this.selHist = [])).push({ step: this.h.model.lastStep(), snap: this.selSnapshot(), defId: this.defId }); if (this.selHist.length > 50) this.selHist.shift(); }
+  /** Undo the last paint stroke when it is the newest thing done. → true when it was. */
+  undoSelection() {
+    const e = this.selHist?.at(-1);
+    if (!e || e.step !== this.h.model.lastStep() || e.defId !== this.defId) { this.selHist = []; return false; }
+    this.selHist.pop();
+    this.selRestore(e.snap);
+    this.selChanged();
+    return true;
+  }
+
+  // ---- selection sets (0.14): each change is one undo step; the selection is what feeds them ----
+  sets() { const me = this.mesh; return me ? SETS.listSets(me) : []; }
+  selIds() { const S = this.sel; return S.mode === 'vert' ? S.verts() : S.mode === 'edge' ? S.edges() : S.faces(); }
+  /** op: 'new' | 'assign' | 'add' | 'take' | 'rename' | 'delete'. → true when done (a code is said otherwise). */
+  setOp(op, name, arg) {
+    const me = this.mesh;
+    if (!me) return false;
+    if (['new', 'assign', 'add', 'take'].includes(op) && !this.selIds().length) { this.h.print(t('app.mesh.sets.need_selection')); return false; }
+    const ids = this.selIds(), mode = this.sel.mode;
+    const label = t('app.mesh.undo.set_' + op);
+    try {
+      this.h.model.meshEdit(this.defId, label, (m) => {
+        if (op === 'new') SETS.createSet(m, name, mode, ids);
+        else if (op === 'assign') SETS.assignSet(m, name, ids);
+        else if (op === 'add') SETS.addToSet(m, name, ids);
+        else if (op === 'take') SETS.takeFromSet(m, name, ids);
+        else if (op === 'rename') SETS.renameSet(m, name, arg);
+        else SETS.deleteSet(m, name);
+      });
+    } catch (err) { this.h.print(err?.code ? t('app.mesh.sets.err.' + err.code, { name: SETS.cleanName(op === 'rename' ? arg : name) }) : err?.message || String(err)); return false; }
+    this.droppedSets = null;
+    this.h.settle?.();
+    this.h.changed?.();
+    return true;
+  }
+  /** Select, or add the set's elements to the selection (switching to the kind it holds). */
+  setSelect(name, how = 'set') {
+    const me = this.mesh, s = this.sets().find((x) => x.name === name);
+    if (!me || !s) return false;
+    if (this.sel.mode !== s.kind) this.setMode(s.kind);
+    this.pushSel();
+    applyPick(this.sel, SETS.members(me, name), how);
+    this.selChanged();
+    return true;
+  }
+
+  /** Take set (0.14): select every set of the mode's kind that holds a selected element. → true when one was found. */
+  takeSet() {
+    const me = this.mesh;
+    if (!me) return false;
+    const ids = this.selIds();
+    if (!ids.length) { this.h.print(t('app.mesh.sets.need_selection')); return false; }
+    const hit = new Set(ids), found = this.sets().filter((s) => s.kind === this.sel.mode && SETS.members(me, s.name).some((x) => hit.has(x)));
+    if (!found.length) { this.h.print(t('app.mesh.sets.takeset_none')); return false; }
+    this.pushSel();
+    const all = new Set();
+    for (const s of found) for (const x of SETS.members(me, s.name)) all.add(x);
+    applyPick(this.sel, [...all], 'set');
+    this.selChanged();
+    this.h.print(t('app.mesh.sets.takeset_done', { names: found.map((s) => s.name).join(', '), n: found.length }));
+    return true;
+  }
+
   // ---- keys and typed values ----
   key(k, ev) { return this.op?.key?.(k, ev) || false; }
   relock() { if (this.op && this.lastEv) this.op.move(this.lastEv); }
@@ -194,8 +264,10 @@ export class MeshEditTool extends Tool {
   /** One undo step: fn(mesh) between begin and end; the selection follows `after(result)`. */
   edit(label, fn, after) {
     let r;
-    try { r = this.h.model.meshEdit(this.defId, label, (me) => fn(me)); }
+    let gone = [];
+    try { r = this.h.model.meshEdit(this.defId, label, (me) => { const x = fn(me); gone = SETS.dropEmpty(me); return x; }); }   // 0.14: a set with no element left goes in the same step
     catch (err) { this.say(err); return null; }
+    if (gone.length) { this.droppedSets = gone; this.h.print(t('app.mesh.sets.dropped', { names: gone.join(', ') })); }
     this.sel.fit();
     if (after) after(r);
     this.hover = null; this.pk = null;
@@ -269,6 +341,9 @@ export class MeshEditTool extends Tool {
         this.selChanged(); return true;
       }
       case 'select-sharp': S.sharp(30); this.selChanged(); return true;
+      case 'paint-select': this.op = new PaintSelectOp(this); this.h.tip(this.hint); return true;
+      case 'lasso-select': this.op = new LassoOp(this); this.h.tip(this.op.hint()); return true;
+      case 'take-set': return this.takeSet();
       case 'grab': case 'rotate': case 'scale': return this.startTransform(name, ev);
       case 'extrude': return this.startExtrude(ev, false);
       case 'extrude-individual': return this.startExtrude(ev, true);
@@ -730,6 +805,112 @@ class SlideOp {
   confirm() { this.h.model.commit(t('app.mesh.undo.slide')); this.end(); }
   cancel() { this.h.model.abort(); this.end(); }
   end() { this.tool.op = null; this.tool.pk = null; this.tool.show(); this.h.settle?.(); this.h.vcb(this.tool.vcbLabel, ''); this.h.tip(this.tool.hint); }
+}
+
+/**
+ * Paint select (0.14): a circle follows the pointer; a drag adds what is under it (of the kind of the mode), Ctrl + drag takes
+ * it away, the wheel or [ ] sizes the circle, Esc or a right click ends. Each stroke is one selection step (Ctrl+Z).
+ */
+class PaintSelectOp {
+  constructor(tool) { this.tool = tool; this.h = tool.h; this.kind = 'paintselect'; this.label = ''; this.pressed = null; this.stroke = false; }
+  hint() { return t('app.mesh.hint.paintselect'); }
+  circle(ev) { const b = this.tool.brush(); this.h.overlay({ brush: { x: ev.x, y: ev.y, r: b.r, off: false, inner: 1, invert: !!ev.ctrl } }); }
+  take(from, to, ev) {
+    const tool = this.tool, b = tool.brush();
+    const ids = strokePick(tool.picker(), this.h.cam, from, to, b.r, tool.sel.mode, { facing: b.facing && !tool.T.xray });
+    applyPick(tool.sel, ids, ev.ctrl ? 'remove' : 'add');
+    tool.selChanged();
+  }
+  down(ev) {
+    if (ev.button === 2) { this.cancel(); return; }
+    this.tool.pushSel();
+    this.pressed = [ev.x, ev.y]; this.stroke = true;
+    this.take(this.pressed, this.pressed, ev);
+  }
+  move(ev) {
+    this.lastEv = ev;
+    this.circle(ev);
+    if (this.stroke && this.pressed) { this.take(this.pressed, [ev.x, ev.y], ev); this.pressed = [ev.x, ev.y]; }
+  }
+  up() { this.pressed = null; if (this.stroke) { this.stroke = false; this.tool.show(); } }
+  wheel(dir) { const b = this.tool.brush(); b.r = Math.round(Math.max(4, Math.min(400, b.r * (dir > 0 ? 1.15 : 1 / 1.15)))); if (this.lastEv) this.circle(this.lastEv); this.h.tip(t('app.mesh.paintselect.size', { px: b.r })); return true; }
+  key(k) { if (k === '[') return this.wheel(-1); if (k === ']') return this.wheel(1); return false; }
+  value() { return true; }
+  confirm() { this.cancel(); }
+  cancel() { this.h.overlay(null); this.tool.op = null; this.h.tip(this.tool.hint); }
+}
+
+/**
+ * Lasso select (0.14): press and drag draws a loop; on release it closes and what lies inside (of the kind of the mode) is
+ * selected: plain replaces, Shift adds, Ctrl takes away. Esc during a loop drops it; Esc between loops, or a right click, ends.
+ * Selection is not an undo step in mesh edit, but each lasso is remembered as one selection step like a paint stroke.
+ */
+class LassoOp {
+  constructor(tool) { this.tool = tool; this.h = tool.h; this.kind = 'lasso'; this.label = ''; this.pts = null; this.held = false; }
+  hint() { return t(this.poly() ? 'app.mesh.hint.lasso.poly' : 'app.mesh.hint.lasso'); }
+  /** The corner-by-corner form (0.14): the panel's choice; Alt held flips it for the moment. */
+  poly(ev) { return !!this.tool.brush().lassoPoly !== !!(ev ?? this.lastEv)?.alt; }
+  shape(ev) { return this.pts && this.poly(ev) && ev ? [...this.pts, [ev.x, ev.y]] : this.pts; }
+  down(ev) {
+    this.lastEv = ev;
+    if (ev.button === 2) { this.cancel(); return; }
+    this.held = true;
+    if (this.poly(ev)) {
+      if (!this.pts) this.pts = [[ev.x, ev.y]];
+      else if (ev.count >= 2) { this.finish(ev); return; }   // double click closes
+      else if (this.pts.length >= 3 && (ev.x - this.pts[0][0]) ** 2 + (ev.y - this.pts[0][1]) ** 2 <= 100) { this.finish(ev); return; }   // a click near the first corner
+      else this.pts.push([ev.x, ev.y]);
+      this.h.overlay({ lasso: this.shape(ev) });
+      return;
+    }
+    if (!this.pts) this.pts = [[ev.x, ev.y]];
+  }
+  move(ev) {
+    this.lastEv = ev;
+    if (!this.pts) return;
+    if (this.poly(ev)) { this.h.overlay({ lasso: this.shape(ev) }); return; }
+    if (!this.held) return;
+    const q = this.pts.at(-1);
+    if ((ev.x - q[0]) ** 2 + (ev.y - q[1]) ** 2 < 4) return;   // about 2 px steps
+    this.pts.push([ev.x, ev.y]);
+    this.h.overlay({ lasso: this.pts });
+  }
+  up(ev) {
+    this.lastEv = ev;
+    this.held = false;
+    if (!this.pts || this.poly(ev)) return;   // corners wait for the close; a freehand loop closes on release
+    this.finish(ev);
+  }
+  finish(ev) {
+    const pts = this.pts;
+    this.pts = null;
+    this.held = false;
+    this.h.overlay(null);
+    if (!pts) return;
+    const tool = this.tool, b = tool.brush(), loop = thin(pts, 2);
+    if (loop.length < 3) return;
+    const how = ev?.shift ? 'add' : ev?.ctrl ? 'remove' : 'set';
+    const ids = lassoPick(tool.picker(), this.h.cam, loop, tool.sel.mode, { facing: b.facing && !tool.T.xray });
+    tool.pushSel();
+    applyPick(tool.sel, ids, how);
+    tool.selChanged();
+  }
+  key(k, ev) {
+    if (k === 'Backspace') {   // the last corner goes
+      if (!this.pts) return false;
+      this.pts.pop();
+      if (!this.pts.length) { this.pts = null; this.h.overlay(null); } else this.h.overlay({ lasso: this.shape(this.lastEv) });
+      return true;
+    }
+    if ((k === 'p' || k === 'P') && !ev?.ctrl && !ev?.alt) { const b = this.tool.brush(); b.lassoPoly = !b.lassoPoly; this.h.tip(this.hint()); return true; }
+    return false;
+  }
+  value() { return true; }
+  confirm() { if (this.pts && this.pts.length >= 3) this.finish(this.lastEv); else this.cancel(); }
+  cancel() {
+    if (this.pts) { this.pts = null; this.held = false; this.h.overlay(null); return; }   // Esc in a loop: only the loop goes
+    this.h.overlay(null); this.tool.op = null; this.h.tip(this.tool.hint);
+  }
 }
 
 /** Loop cut: the ring under the pointer shows as a preview; the wheel or a typed number sets how many cuts; a click cuts. */

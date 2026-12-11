@@ -24,6 +24,7 @@ import { apply } from './vec.js';
 import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
 import { zipStored } from './print3d.js';
 import { placePieces } from './print-split-mc.js';
+import { pref as platePref, layout as plateLayout, keep as plateKeep } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
 import { cross3 as cr } from './geom-vec.js';   // shared helpers (0.11 PERF.74)
 
 const MM = 1000;
@@ -215,7 +216,7 @@ export function splitTool(h) {
       const res = await compute();
       if (!res) return;
       if (what === 'download') await download(res);
-      else if (what === 'apply') applyIt(res);
+      else if (what === 'apply') await applyIt(res);
       else ctx.print(t('sx.split.result', { n: res.pieces.length, j: res.joints.length, c: res.joints.reduce((a, j) => a + j.connectors.length, 0) }));
     } catch (err) {
       ctx.print(t('sx.split.failed', { error: err.code ? t('sx.split.err.' + err.code) : err.message }));
@@ -259,20 +260,46 @@ export function splitTool(h) {
     const c = model.context(ctx.host.path) || model.context([]);
     return ctx.host.sel.filter((x) => x.t === 'i' && c.def.insts.has(x.id)).map((x) => x.id);
   };
-  function applyIt(res) {
+  async function applyIt(res) {
     const iids = selected();
     if (!iids.length) { ctx.print(t('sx.split.apply.pick')); return; }
     const c = model.context(ctx.host.path) || model.context([]);
     const first = c.def.insts.get(iids[0]), d0 = first && model.def(first.def);
     const paint = first?.color || [...(d0?.faces?.values?.() || [])].find((f) => f.color)?.color || null;   // as print-ui.js putBack
-    const placed = placePieces(model, ctx.host.path, iids, res.pieces, {
+    let pieces = res.pieces, lay = null, words = [];
+    if (platePref.perPlate) {
+      // One piece per plate (MW.474): piece k in the middle of plate k; a loose pin beside the first piece it joins
+      const docData = window.ccDocData?.('print3d') || null;
+      const items = res.pieces.map((p) => ({ tris: p.tris }));
+      const pinAt = (pn) => { const j = res.joints.find((x) => x.id === pn.joint); return j ? Math.max(0, res.pieces.findIndex((p) => p.number === j.a)) : 0; };
+      (res.pins || []).forEach((pn) => items.push({ tris: pn.tris, near: pinAt(pn) }));
+      lay = plateLayout(model, items, { docData, fallback: bed(), skip: iids });
+      const mv = (p, d) => (d ? { ...p, tris: p.tris.map((tri) => tri.map((q) => [q[0] + d[0], q[1] + d[1], q[2] + d[2]])) } : p);
+      const all = [...res.pieces.map((p, i) => mv(p, lay.shift[i])), ...(res.pins || []).map((pn, k) => ({ ...mv(pn, lay.shift[res.pieces.length + k]), name: t('sx.split.pin.name', { n: pn.number }) }))];
+      const stay = (i) => lay.shift[i] === null;
+      // what has no plate stays where it was cut from (beside the plates is where the row of plates is not)
+      pieces = all.filter((p, i) => !(i >= res.pieces.length && stay(i)));
+      if (lay.oversize.length) words.push(t('ppp.oversize', { list: lay.oversize.map((i) => res.pieces[i].number).join(', ') }));
+      if (lay.over.some((i) => i < res.pieces.length)) words.push(t('ppp.over', { n: lay.over.filter((i) => i < res.pieces.length).length }));
+      if (lay.over.some((i) => i >= res.pieces.length)) words.push(t('ppp.pins', { n: lay.over.filter((i) => i >= res.pieces.length).length }));
+      plateKeep(docData, lay);
+    }
+    const placed = placePieces(model, ctx.host.path, iids, pieces, {
       label: t('sx.split.undo'), name: baseName(), color: paint, tag: first?.tag,
       toLocal: (p) => apply(c.inv, p.map((x) => x / MM)),
     });
     ctx.afterHistory();
     ctx.host.setSel(placed.map((p) => ({ t: 'i', id: p.iid })));
     s.result = null;
-    ctx.print(t('sx.split.done', { n: placed.length }));
+    const msg = [t('sx.split.done', { n: placed.length })];
+    if (lay) {
+      const on = lay.plan.plate.filter((x) => x !== null);
+      msg.push(t('ppp.done', { n: new Set(on).size, from: lay.first + 1, w: n1(lay.bed[0]), d: n1(lay.bed[1]), own: t('ppp.bed.' + lay.from) }));
+      if (lay.from === 'own') msg.push(t('ppp.nostage'));
+      else if (lay.from !== 'own' && s.mode === 'bed' && bed().slice(0, 2).some((v, k) => Math.abs(v - lay.bed[k]) > 0.01)) msg.push(t('ppp.bed.differs', { w: n1(lay.bed[0]), d: n1(lay.bed[1]), cw: n1(bed()[0]), cd: n1(bed()[1]) }));
+      msg.push(...words);
+    }
+    ctx.print(msg.join(' '));
   }
 
   function head() {
@@ -347,6 +374,8 @@ export function splitTool(h) {
         if (r.notes.includes('dovetail-directions')) notes.push(t('sx.split.note.dovetail'));
         for (const nt of notes.slice(0, 8)) body.push(el('p', { className: 'mc-note' }, nt));
       }
+      body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-perplate', dataset: { splitPerPlate: '' }, checked: platePref.perPlate, onchange: (e) => { platePref.perPlate = e.target.checked; } }), ' ', t('ppp.label')));
+      body.push(el('p', { className: 'mc-note' }, t('ppp.note')));
       body.push(el('div', { className: 'mc-actions' },
         el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { ptoolAct: 'split-preview' }, disabled: s.busy, onclick: () => act('preview') }, t(s.busy ? 'sx.split.working' : 'sx.split.preview')),
         el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { ptoolAct: 'split-download' }, disabled: s.busy, onclick: () => act('download') }, t('sx.split.download')),

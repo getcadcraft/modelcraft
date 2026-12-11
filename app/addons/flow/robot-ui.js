@@ -22,6 +22,7 @@ const el = (tag, attrs = {}, ...kids) => {
     if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : String(v));
   }
+  if (tag === 'button' && !/\bbtn-/.test(e.className) && e.textContent !== '\u00d7') e.className = (e.className ? e.className + ' ' : '') + (/\bprimary\b/.test(e.className) ? 'btn-plot' : 'btn-line') + ' btn-xs-cc';   // the site's buttons; the old class stays
   for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 };
@@ -64,7 +65,7 @@ export function mountRobotUi({ api, t, getLayout, docApi, download, useCycle }) 
   if (docApi) docApi.onOpen(() => { load(); render(); });
 
   const issueText = (i) => t((i.code === 'io-syntax' ? 'robotx.issue.' : 'robot.issue.') + i.code, { line: i.line, target: i.target || '', at: i.at ?? '', why: i.why ? t('robot.why.' + i.why) : '', word: i.word || '' });
-  const field = (label, value, onset, attrs = {}) => el('label', {}, el('span', { text: label }), el('input', { type: 'number', step: 'any', value, ...attrs, onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onset(v); } }));
+  const field = (label, value, onset, attrs = {}) => el('label', {}, el('span', { text: label }), el('input', { class: 'field-cc',  type: 'number', step: 'any', value, ...attrs, onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onset(v); } }));
 
   function targetMap() {
     const m = {};
@@ -99,7 +100,7 @@ export function mountRobotUi({ api, t, getLayout, docApi, download, useCycle }) 
       box.append(el('p', { class: 'msg', text: t('robotx.table.dh') }));
       box.append(el('table', {}, el('tr', {}, el('th', { text: '#' }), COLS.map(([k, u]) => el('th', { text: t('robotx.col.' + k) + ' (' + u + ')' })), el('th', {})),
         cell.joints.map((j, i) => el('tr', {}, el('td', { text: String(i + 1) }),
-          COLS.map(([k]) => el('td', {}, el('input', { type: 'number', step: 'any', value: r3(j[k]), 'aria-label': t('robotx.col.' + k) + ' ' + (i + 1), style: 'width:5.5em',
+          COLS.map(([k]) => el('td', {}, el('input', { class: 'field-cc',  type: 'number', step: 'any', value: r3(j[k]), 'aria-label': t('robotx.col.' + k) + ' ' + (i + 1), style: 'width:5.5em',
             onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) edit(i, k, v); } }))),
           el('td', {}, cell.joints.length > 3 ? el('button', { type: 'button', text: '×', 'aria-label': t('robotx.removeJoint', { n: i + 1 }), onclick: () => { const joints = cell.joints.filter((_, x) => x !== i); cell = makeRobot('arm', { ...raw, joints, home: undefined }); run = null; save(); render(); } }) : null)))));
       if (cell.joints.length < 8) box.append(el('button', { type: 'button', text: t('robotx.addJoint'), onclick: () => { const joints = [...cell.joints.map((j) => ({ ...j })), { a: 0.1, alpha: 0, d: 0 }]; cell = makeRobot('arm', { ...raw, joints, home: undefined }); run = null; save(); render(); } }));
@@ -160,14 +161,14 @@ export function mountRobotUi({ api, t, getLayout, docApi, download, useCycle }) 
     const p = el('div', { class: 'flow-robot' });
     // choose a model from the library and place it
     p.append(el('div', { class: 'row' },
-      el('label', {}, el('span', { text: t('robotx.model.pick') }), el('select', { 'aria-label': t('robotx.model.pick'), onchange: (e) => { libId = e.target.value; } },
+      el('label', {}, el('span', { text: t('robotx.model.pick') }), el('select', { class: 'field-cc',  'aria-label': t('robotx.model.pick'), onchange: (e) => { libId = e.target.value; } },
         LIBRARY.map((m) => el('option', { value: m.id, selected: m.id === libId, text: m.name })))),
       el('button', { type: 'button', class: 'primary', text: cell ? t('robotx.model.use') : t('robot.add'), onclick: () => {
         const old = cell;
         cell = robotFromLibrary(libId, old);
         const tg = layoutTargets(getLayout()); text = sampleProgram(cell, tg); run = null; parse = null; exportMsgs = []; save(); render();
       } }),
-      cell ? el('button', { type: 'button', text: t('robot.remove'), onclick: () => { cell = null; text = ''; run = null; parse = null; exportMsgs = []; save(); render(); } }) : null));
+      cell ? el('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('robot.remove'), onclick: () => { cell = null; text = ''; run = null; parse = null; exportMsgs = []; save(); render(); } }) : null));
     if (!cell) { p.append(el('p', { class: 'msg', text: t('robot.none') })); p.append(el('p', { class: 'msg', text: t('robot.note') })); root.append(p); return; }
     const lib = libraryById(libId);
     if (lib && lib.sources && cell.name === lib.spec.name) p.append(el('p', { class: 'msg', text: lib.note }), el('details', {}, el('summary', { text: t('robotx.src.model') }), el('ul', {}, lib.sources.map((u) => el('li', { text: u })))));
@@ -187,7 +188,7 @@ export function mountRobotUi({ api, t, getLayout, docApi, download, useCycle }) 
         : el('p', { class: 'msg', text: t('robot.reach.empty' ) })));
     // program
     p.append(el('fieldset', {}, el('legend', { text: t('robot.program') }),
-      el('textarea', { rows: 9, spellcheck: 'false', 'aria-label': t('robot.program'), style: 'width:100%;font-family:monospace', oninput: (e) => { text = e.target.value; run = null; parse = null; save(); } }, text),
+      el('textarea', { class: 'field-cc',  rows: 9, spellcheck: 'false', 'aria-label': t('robot.program'), style: 'width:100%;font-family:monospace', oninput: (e) => { text = e.target.value; run = null; parse = null; save(); } }, text),
       el('div', { class: 'row' },
         el('button', { type: 'button', class: 'primary', text: t('robot.run'), onclick: doRun }),
         el('button', { type: 'button', text: t('robot.sample'), onclick: () => { text = sampleProgram(cell, layoutTargets(getLayout())); run = null; parse = null; save(); render(); } }),
@@ -205,7 +206,7 @@ export function mountRobotUi({ api, t, getLayout, docApi, download, useCycle }) 
         el('table', {}, run.steps.map((s) => el('tr', {}, el('td', { text: String(s.line) }), el('td', { text: t((s.op === 'out' || s.op === 'waitin' ? 'robotx.op.' : 'robot.op.') + s.op) }), el('td', { text: s.target }), el('td', { text: r3(s.t) + ' s' }), el('td', { text: r3(s.tcum) + ' s' })))));
       if (run.ok) {
         const stations = (getLayout().items || []).filter((i) => i.kind === 'station');
-        const pick = el('select', { 'aria-label': t('robot.useCycle') }, stations.map((i) => el('option', { value: i.id, text: i.id })));
+        const pick = el('select', { class: 'field-cc',  'aria-label': t('robot.useCycle') }, stations.map((i) => el('option', { value: i.id, text: i.id })));
         res.append(el('div', { class: 'row' },
           el('button', { type: 'button', text: t('robot.exportCsv'), onclick: () => download('robot-path.csv', pathCsv(run), 'text/csv') }),
           stations.length ? [pick, el('button', { type: 'button', text: t('robot.useCycle'), onclick: () => { useCycle(pick.value, run.cycle); msg = t('robot.used', { id: pick.value, s: r3(run.cycle) }); render(); } })] : null));

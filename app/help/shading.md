@@ -3,7 +3,7 @@ title: Make materials with nodes
 summary: Build a material from textures, pictures and math in the Shading workspace, see it in the view as you go, and paint faces with it.
 section: tasks
 order: 62
-keywords: shading, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr
+keywords: shading, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr
 ---
 
 A material made in the **Shading** workspace belongs to the file. It is a small graph: **nodes** that make textures, pictures and numbers, linked into the **Material output**, whose inputs are the surface's look — base color, roughness, metalness, normal, opacity, emission and the rest of the OpenPBR model. You paint faces with it like any library material, and every change shows in the view at once.
@@ -53,7 +53,29 @@ A decal is a picture laid onto a surface — a logo, a sign, a label, a stain �
 - On a mesh it paints along the mesh's UVs (unwrap it in the UV workspace first); on other faces it paints across the face, so the painting repeats with the material's tile.
 - A material whose base color is a plain color gets a new 512 × 512 picture of that color the first time you paint it. A material whose base color comes from other nodes needs a Picture node linked to Base color.
 - Set the brush color, size (in picture pixels), strength and hardness in the panel. {{ui:Undo stroke}} or Ctrl+Z (while painting) takes back a stroke, up to the last 20.
+- **Pick a color:** hold Alt and click the painted picture, or choose {{ui:Pick a color}} under **Tool**. The brush takes the color of the painted texel under the pointer (not the lit color on screen).
+- **Erase:** choose {{ui:Erase (back to how it was)}}. The brush paints back toward the picture as it was when you began painting it in this session.
+- **Fill:** choose {{ui:Fill an island}} and click a face. The whole UV island that face belongs to fills with the brush color and strength, a few texels past its edge so no gap shows. Tick **Fill the whole picture** to fill all of it.
+- {{ui:Save picture as PNG}} downloads the painted picture, named after the material.
+- Pictures are 512 × 512. Painting across a seam in one stroke, larger pictures, and painting in the UV workspace are not built yet.
 - The painted picture is saved in the file. Library materials can't be painted: make an editable copy first.
+
+## Edit a picture in another program
+
+A label needs a logo, or a texture needs touching up: send the picture to the picture program you like and take it back, without importing it again.
+
+1. In the {{ui:Shading}} panel, the open material's pictures are listed under **Pictures**. Press {{ui:Edit outside}} beside one. (With a painted face selected in the model, **Selected face** offers the same for the picture behind its material's base color.)
+2. Save the PNG where you like. A bar at the top of the panel names the file.
+3. Open that file in your picture program, change it and save it there. The model shows the new picture about a second later, on every material that uses it. Save as often as you like. {{ui:Reload now}} reads the file again at once.
+4. Press {{ui:Finish}}. One {{ui:Undo}} brings the first picture back, and {{ui:Redo}} the edited one. {{ui:Cancel}} puts the first picture back and adds no undo step.
+
+- The bar says how it is working. Where the browser can watch a file (Chrome and Edge on a computer), it watches the file you saved. Elsewhere the PNG is downloaded, and you drop the edited file on the bar or press {{ui:Choose a file…}}. The same box helps if a program's save does not show.
+- A PNG, JPEG or WebP comes back. Another size is taken, and the bar says so. A file that is not a picture, is too large for the model file to keep, or has gone is named on the bar, and the model keeps the last good picture.
+- While a picture is out, the brush does not paint on it. Leaving the Shading workspace finishes the visit. Saving the model keeps the picture you see at that moment.
+- Once a changed picture comes back, {{ui:Undo stroke}} no longer takes back brush strokes painted on it before.
+- In a live session, {{ui:Finish}} keeps the new picture, but Undo cannot take it back.
+- {{ui:Save a guide}} saves a second PNG: the picture with the outline of the selected face (or of a selected mesh's UVs) drawn over it, to show where things will land. A face wider than one tile has its outline folded onto the picture. The outline follows the face, not any repeating or turning done by nodes. Edit the picture itself, not the guide.
+- One picture is out at a time. ModelCraft does not start the other program, and a layered file has to be saved as one of the three formats.
 
 ## Bake textures
 

@@ -28,6 +28,7 @@
  * displacement scale (MT.1); push/pull faces are not displaced. Decals (MT.6, decals-mc.js) are items of their own on their placement,
  * wearing their material.
  */
+import { boxFaces } from './section-box.js';   // 0.14 MW.317
 import * as THREE from 'three';
 import { faceTris, faceNormal, faceArea, smoothNormals, isMaterialPaint, isImagePaint, imageId, imageUV } from './model.js';
 import { Camera } from './camera.js';
@@ -250,13 +251,14 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
       for (const x of b.meshes) geos.push(x.geometry);
       if (b.edges) geos.push(b.edges);
     }
-    for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look }); visitOf.push(visit); defOf.push(def.id); }
+    for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look, ...(def.name ? { part: def.name } : {}) }); visitOf.push(visit); defOf.push(def.id); }   // `part`: the group's name (LiveFile: click a part)
     if (b.edges) { items.push({ geometry: b.edges, matrix: m, lines: true }); visitOf.push(visit); defOf.push(def.id); }
     for (const x of decalItems(model, def, path, m)) { geos.push(x.geometry); items.push(x); visitOf.push(visit); defOf.push(null); }
     visit++;
   });
   const bb = model.bbox();
   const cut = model.activeCut ? model.activeCut() : null;
+  const sbox = model.activeBox ? model.activeBox() : null;
   const state = cam.toJSON();
   // AN.4: meshes whose shape keys change over the animation, rebuilt per frame into their own geometry objects
   const deformed = anim ? new Set([...(anim.shapes || []).map((sh) => sh.def), ...(anim.rigs || []).filter((r) => r.bones.length).map((r) => r.def)]) : new Set();
@@ -308,7 +310,7 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
       return out;
     },
     sun: mcSun(style, settings),
-    clip: cut ? [{ n: cut.n, d: dot(cut.n, cut.p) }] : [],
+    clip: sbox ? boxFaces(sbox).map((fc) => ({ n: fc.n, d: fc.d })) : cut ? [{ n: cut.n, d: dot(cut.n, cut.p) }] : [],   // 0.14 MW.317: the section box's six faces (it wins over a plane)
     images: Object.fromEntries([...model.images].map(([id, im]) => [id, { mime: im.mime, data: im.data }])),
     lights: [...model.lights.values()].filter((L) => L.on).map((L) => ({ ...L, p: L.p.slice(), dir: L.dir.slice(), size: L.size.slice() })),   // RC.11 (d), world = Z up
     dispose() {

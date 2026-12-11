@@ -10,7 +10,7 @@
  *   buildSite(model, kept, { defaultHeight, names }) → { masses, parcel }      call inside model.change; DOM-free
  *   mountSiteContext({ model, t, print, afterHistory, keepSite?, host? }) → { receive(file) → Promise<boolean> }   true = a site file, handled here
  */
-import { readContext, proposals, pick, buildSite as buildSiteRecord } from './site-context.js';
+import { readContext, proposals, pick, buildSite as buildSiteRecord, roadStrip } from './site-context.js';
 import { addPolygon, addEdge, pushPull } from './model.js';
 import { ident } from './vec.js';
 import { ringArea as area } from './geom2d.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -22,7 +22,7 @@ const ccw = (P) => (area(P) < 0 ? P.slice().reverse() : P);
 /** Build the accepted proposals into the model. Returns the placed instances. Call inside model.change. */
 export function buildSite(model, kept, { defaultHeight = 6, names = {} } = {}) {
   const ctx = model.context([]).def;
-  const out = { masses: 0, parcel: 0, ids: [] };
+  const out = { masses: 0, parcel: 0, roads: 0, ids: [] };
   const buildings = kept.filter((p) => p.kind === 'building' && p.ring && p.ring.length >= 3);
   if (buildings.length) {
     const c = model.newDef('component', model.uniqueName(names.buildings || 'site'));
@@ -36,6 +36,19 @@ export function buildSite(model, kept, { defaultHeight = 6, names = {} } = {}) {
       out.masses++;
     }
     c.starter = 'site:buildings';
+    out.ids.push(model.place(ctx, c.id, ident()));
+  }
+  const roads = kept.filter((p) => p.kind === 'road' && p.line && p.line.length >= 2);   // 0.14 MW.585: flat road surfaces on the ground, one component the person can hide
+  if (roads.length) {
+    const c = model.newDef('component', model.uniqueName(names.roads || 'site'));
+    for (const p of roads) {
+      const ring = roadStrip(p.line, (p.width > 0 ? p.width : 4) / 2); if (!ring) continue;
+      const pts = ring.slice(0, -1).map((q) => [q[0], q[1], 0.02]);
+      const had = new Set(c.faces.keys());
+      addPolygon(c, area(pts) < 0 ? pts.slice().reverse() : pts);
+      if ([...c.faces.keys()].some((k) => !had.has(k))) out.roads++;
+    }
+    c.starter = 'site:roads';
     out.ids.push(model.place(ctx, c.id, ident()));
   }
   const parcel = kept.find((p) => p.kind === 'parcel' && p.ring && p.ring.length >= 3);
@@ -76,7 +89,15 @@ export function mountSiteContext({ model, t, print, afterHistory = () => {}, uni
       const h = parseFloat(String(hin.value).replace(',', '.'));
       props = proposals(ctx, { defaultHeight: Number.isFinite(h) && h > 0 ? h : 6 });
       list.replaceChildren(); boxes.length = 0;
+      const roadList = props.filter((p) => p.kind === 'road');
+      if (roadList.length) {
+        const lab = doc.createElement('label'); lab.style.display = 'block';
+        const cb = doc.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = '__roads'; cb.dataset.sitectxRoads = '';
+        const est = roadList.filter((p) => p.estimated).length;
+        lab.append(cb, ' ', t('model.sitectx.item.roads', { n: roadList.length, est })); list.append(lab); boxes.push(cb);
+      }
       for (const p of props) {
+        if (p.kind === 'road') continue;
         if (!p.adds) { const li = doc.createElement('p'); li.className = 'mc-note'; li.textContent = t('model.sitectx.info.' + p.kind, { label: p.label || p.name || p.id }); list.append(li); continue; }
         const lab = doc.createElement('label'); lab.style.display = 'block';
         const cb = doc.createElement('input'); cb.type = 'checkbox'; cb.checked = true; cb.value = p.id; cb.dataset.sitectxItem = p.id;
@@ -91,10 +112,10 @@ export function mountSiteContext({ model, t, print, afterHistory = () => {}, uni
     ok.type = no.type = 'button'; ok.className = 'btn-plot btn-sm-cc'; no.className = 'btn-line btn-sm-cc';
     ok.dataset.sitectxAdd = ''; ok.textContent = t('model.sitectx.add'); no.textContent = t('model.sitectx.cancel');
     ok.addEventListener('click', () => {
-      const kept = pick(props, boxes.filter((b) => b.checked).map((b) => b.value));
+      const ticked = boxes.filter((b) => b.checked).map((b) => b.value), kept = pick(props, ticked).concat(ticked.includes('__roads') ? props.filter((p) => p.kind === 'road') : []);
       if (!kept.length) { print(t('model.sitectx.none')); return; }
       let res = null;
-      model.change(t('model.sitectx.undo'), (m) => { res = buildSite(m, kept, { defaultHeight: props.find((p) => p.assumed === 'default')?.height || 6, names: { buildings: t('model.sitectx.name.buildings'), parcel: t('model.sitectx.name.parcel') } }); });
+      model.change(t('model.sitectx.undo'), (m) => { res = buildSite(m, kept, { defaultHeight: props.find((p) => p.assumed === 'default')?.height || 6, names: { buildings: t('model.sitectx.name.buildings'), parcel: t('model.sitectx.name.parcel'), roads: t('model.sitectx.name.roads') } }); });
       afterHistory();
       // 0.8 EG.63: the model remembers the site it was placed in (address, sources with day + licence, outlines), saved with the file
       keepSite(buildSiteRecord({ address: ctx.address || '', origin: ctx.origin, radius: ctx.radius, items: ctx.items, attribution: ctx.attribution, sources: ctx.sources || [], info: ctx.info || [], now: ctx.made ? new Date(ctx.made + 'T12:00:00Z') : new Date() }));

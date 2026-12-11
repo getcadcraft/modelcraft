@@ -3,7 +3,7 @@ title: Nodes: build a model by wiring
 summary: Wire numbers into points, points into curves, curves into surfaces. Change a number and everything downstream rebuilds. Every node is also a line of CraftScript, and the graph is saved in the file.
 section: tasks
 order: 107
-keywords: nodes, node editor, visual scripting, parametric, graph, wires, ports, free-form, freeform, nurbs, loft, extrude, revolve, circle, curve, surface, series, range, random, list, script, craftscript, grasshopper
+keywords: nodes, node editor, visual scripting, parametric, graph, wires, ports, free-form, freeform, nurbs, loft, extrude, revolve, circle, curve, surface, series, range, random, list, repeat zone, loop, iterate, iteration, feedback, passes, tolerance, relax, grow, script, craftscript, grasshopper
 ---
 
 The **Nodes** editor builds geometry by wiring boxes together. Each box (a node) does one small job: make a number, a point, a circle, a loft. You connect the result of one to the input of the next, and the model follows when you change a number at the start.
@@ -28,6 +28,33 @@ A square dot is a **list**. When a list reaches a single-value input the node ru
 ## Solids and Booleans as nodes
 
 The **Solids** group makes closed bodies from the same exact surfaces as the Surfaces panel: **Box solid**, **Cylinder solid** and **Sphere solid** (sizes in mm), **Union**, **Subtract** and **Intersect** (the second solid is taken from the first; the tolerance is how far the solid engine's triangles may be from the exact surfaces), **Fillet between faces** (the faces by their number in the solid, 1 for its first; a radius and, above 0, a radius at the end), **Solid volume** (mm³) and **Solid to mesh** (to see or bake it). A solid has its own port type: a point or a number cannot be wired into a solid input, and the dot stays red. The Boolean and Fillet nodes use the program's own solid engine, loaded the first time the editor opens.
+
+## Repeat a part of the graph
+
+A **Repeat zone** runs some of your nodes many times, and each pass starts from what the pass before made. Use it to stack treads into a stair, turn each floor of a tower a little more than the one below, grow a shape step by step, or nudge a set of points until they settle.
+
+1. Pick {{ui:Repeat zone}} from the list. Two nodes appear, **Repeat zone start** and **Repeat zone end**, inside a tinted frame.
+2. Wire what you want to begin with into the start's {{ui:Value 1}}, and type how many passes in {{ui:Count}} (0 to 1000).
+3. Wire the start's {{ui:Value 1}} output through your nodes, and the result into the end's {{ui:Value 1}}. The nodes in between are the zone. What reaches the end is fed back to the start for the next pass.
+4. Take the results from the end. {{ui:Value 1}} is the last pass; {{ui:All 1}} is a list with the result of every pass. Switch on the end's eye to see them.
+
+For example, a **Point** through **Move** by (0, 0, 200) with a count of 5 gives five points 200 mm apart in {{ui:All 1}}, the last at 1000 mm. Point at the end's read-out to see what each pass made.
+
+Up to four values can go round together ({{ui:Value 1}} to {{ui:Value 4}}), and the start's {{ui:Pass}} output is the number of the current pass, from 1. A value that does not change from pass to pass, such as a step length, can be wired straight into a node inside the zone.
+
+### Stop when it settles
+
+Type a number above 0 in the end's {{ui:Tolerance}} and the zone stops as soon as the largest change between two passes is below it. It measures numbers (the difference) and points (the distance); curves, surfaces and other shapes are not measured. 0 turns it off.
+
+The end says what ended the run: the count, the tolerance, or a size limit. The limits are 1000 passes, 20,000 node runs in one zone (passes times the nodes inside it), and 100,000 values kept in the lists of passes.
+
+### What a zone does not allow
+
+- A node inside the zone cannot feed a node outside it. Take the value out through the Repeat end. To put one more node between two steps, wire it into the end first, then feed it.
+- A zone cannot sit inside another zone. One zone can follow another.
+- A Repeat start and end work as a pair. If you delete one of them, delete the other and add a new zone.
+
+In {{ui:Script}} view the zone is a `for` loop. Keep its `% zone` and `% loop` comments: they are how the script is read back into the zone. A version of the program without Repeat zones opens the rest of the graph and says it left out two items; if it saves the file again, the zone is gone.
 
 ## Errors
 

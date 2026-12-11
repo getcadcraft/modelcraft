@@ -44,20 +44,20 @@ function h(tag, attrs = {}, ...kids) {
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else el.setAttribute(k, v === true ? '' : String(v));
   }
+  if (tag === 'button' && !/\bbtn-/.test(el.className) && el.textContent !== '\u00d7') el.className = (el.className ? el.className + ' ' : '') + (/\bprimary\b/.test(el.className) ? 'btn-plot' : 'btn-line') + ' btn-xs-cc';   // the site's buttons; the old class stays
   for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return el;
 }
 
 const CSS = `
 .flow-p{display:flex;flex-direction:column;gap:.5rem;font-size:.85rem}
-.flow-p fieldset{border:1px solid var(--line,#ccd);padding:.4rem .5rem;margin:0;display:flex;flex-direction:column;gap:.35rem}
+.flow-p fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:.35rem}
 .flow-p legend{font-weight:600;font-size:.8rem;padding:0 .2rem}
 .flow-p .row{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .flow-p label{display:flex;justify-content:space-between;gap:.4rem;align-items:center}
 .flow-p label>span{flex:1;color:var(--ink-2,#555)}
-.flow-p input[type=number],.flow-p input[type=text],.flow-p select{width:7.5rem;max-width:60%;font:inherit;padding:.1rem .25rem}
-.flow-p button{width:auto;flex:0 0 auto;font:inherit;padding:.15rem .5rem;border:1px solid var(--line,#99a);background:transparent;color:inherit;border-radius:2px;cursor:pointer}
-.flow-p button.primary{border-width:2px;font-weight:600}
+.flow-p input[type=number],.flow-p input[type=text],.flow-p select{width:7.5rem;max-width:60%}
+.flow-p button{width:auto;flex:0 0 auto}
 .flow-p select[size]{width:100%;max-width:100%}
 .flow-p table{width:100%;border-collapse:collapse}
 .flow-p td{padding:.1rem .2rem;border-bottom:1px solid var(--line,#dde)}
@@ -390,8 +390,8 @@ export function activate(api) {
   const clock = (s) => { const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = Math.floor(s % 60); return `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`; };
 
   // ---------------------------------------------------------------------------------------------------- the panel
-  const num = (label, value, onset, attrs = {}) => h('label', {}, h('span', { text: label }), h('input', { type: 'number', step: 'any', value, ...attrs, onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onset(v); } }));
-  const choice = (label, value, opts, onset) => h('label', {}, h('span', { text: label }), h('select', { onchange: (e) => onset(e.target.value) }, opts.map(([v, l]) => h('option', { value: v, selected: v === value, text: l }))));
+  const num = (label, value, onset, attrs = {}) => h('label', {}, h('span', { text: label }), h('input', { class: 'field-cc',  type: 'number', step: 'any', value, ...attrs, onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) onset(v); } }));
+  const choice = (label, value, opts, onset) => h('label', {}, h('span', { text: label }), h('select', { class: 'field-cc',  onchange: (e) => onset(e.target.value) }, opts.map(([v, l]) => h('option', { value: v, selected: v === value, text: l }))));
 
   function paramField(it, name, spec) {
     const p = it.params, set = (v) => { it.params = cleanParams(it.kind, { ...p, [name]: v }); changed(); };
@@ -399,7 +399,7 @@ export function activate(api) {
     switch (spec.kind) {
       case 'bool': return h('label', {}, h('span', { text: label }), h('input', { type: 'checkbox', checked: !!p[name], onchange: (e) => set(e.target.checked) }));
       case 'choice': return choice(label, p[name], spec.choices.map((c) => [c, t('choice.' + name + '.' + c)]), set);
-      case 'text': return h('label', { title: t('hint.' + name) }, h('span', { text: label }), h('input', { type: 'text', value: p[name], placeholder: t('hint.' + name), onchange: (e) => set(e.target.value) }));
+      case 'text': return h('label', { title: t('hint.' + name) }, h('span', { text: label }), h('input', { class: 'field-cc',  type: 'text', value: p[name], placeholder: t('hint.' + name), onchange: (e) => set(e.target.value) }));
       case 'ref': {
         if (name === 'calendar') return choice(label, p[name], [['', t('choice.none')], ...layout.calendars.map((c) => [c.id, c.name])], set);
         if (name === 'orders') return choice(label, p[name], [['', t('choice.none')], ...(layout.orders || []).map((c) => [c.id, c.name])], set);
@@ -425,18 +425,18 @@ export function activate(api) {
     const box = h('fieldset', {}, h('legend', { text: t('shifts.title') }), h('p', { class: 'msg', text: t('shifts.note') }));
     for (const c of layout.calendars) {
       const f = h('fieldset', {}, h('legend', { text: c.name }),
-        h('label', {}, h('span', { text: t('shifts.name') }), h('input', { type: 'text', value: c.name, onchange: (e) => setCal(c, (x) => { x.name = e.target.value; }) })),
+        h('label', {}, h('span', { text: t('shifts.name') }), h('input', { class: 'field-cc',  type: 'text', value: c.name, onchange: (e) => setCal(c, (x) => { x.name = e.target.value; }) })),
         choice(t('shifts.preset'), '', [['', t('shifts.pick')], ...Object.keys(PRESETS).map((k) => [k, t('shifts.p.' + k)])], (k) => { if (k) setCal(c, (x) => { x.windows = PRESETS[k].map((w) => ({ ...w, days: [...w.days] })); }); }));
       c.windows.forEach((w, wi) => {
         f.append(h('div', { class: 'row' },
           ...DAY_NAMES.map((d, di) => h('label', { title: t('shifts.day.' + d) }, h('input', { type: 'checkbox', checked: w.days.includes(di), onchange: (e) => setCal(c, () => { w.days = e.target.checked ? [...new Set([...w.days, di])].sort() : w.days.filter((x) => x !== di); }) }), h('span', { text: t('shifts.d.' + d) }))),
-          h('input', { type: 'text', value: w.from, size: 5, 'aria-label': t('shifts.from'), onchange: (e) => setCal(c, () => { w.from = e.target.value; }) }),
-          h('input', { type: 'text', value: w.to, size: 5, 'aria-label': t('shifts.to'), onchange: (e) => setCal(c, () => { w.to = e.target.value; }) }),
-          h('button', { type: 'button', text: t('btn.removeWindow'), onclick: () => setCal(c, (x) => { x.windows.splice(wi, 1); }) })));
+          h('input', { class: 'field-cc',  type: 'text', value: w.from, size: 5, 'aria-label': t('shifts.from'), onchange: (e) => setCal(c, () => { w.from = e.target.value; }) }),
+          h('input', { class: 'field-cc',  type: 'text', value: w.to, size: 5, 'aria-label': t('shifts.to'), onchange: (e) => setCal(c, () => { w.to = e.target.value; }) }),
+          h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('btn.removeWindow'), onclick: () => setCal(c, (x) => { x.windows.splice(wi, 1); }) })));
       });
       f.append(h('div', { class: 'row' },
         h('button', { type: 'button', text: t('shifts.addWindow'), disabled: c.windows.length >= 12, onclick: () => setCal(c, (x) => { x.windows.push({ days: [0, 1, 2, 3, 4], from: '06:00', to: '14:00' }); }) }),
-        h('button', { type: 'button', text: t('shifts.remove'), onclick: () => { layout.calendars = layout.calendars.filter((x) => x !== c); for (const o of layout.items) if (o.params.calendar === c.id) o.params.calendar = ''; say(t('shifts.removed', { name: c.name })); changed(); } })));
+        h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('shifts.remove'), onclick: () => { layout.calendars = layout.calendars.filter((x) => x !== c); for (const o of layout.items) if (o.params.calendar === c.id) o.params.calendar = ''; say(t('shifts.removed', { name: c.name })); changed(); } })));
       box.append(f);
     }
     box.append(h('div', { class: 'row' }, h('button', { type: 'button', text: t('shifts.add'), disabled: layout.calendars.length >= 20, onclick: () => {
@@ -453,9 +453,9 @@ export function activate(api) {
     layout.pools = layout.pools || [];
     for (const q of layout.pools) {
       box.append(h('div', { class: 'row' },
-        h('input', { type: 'text', value: q.name, 'aria-label': t('pools.name'), onchange: (e) => { q.name = e.target.value.slice(0, 60); changed(); } }),
+        h('input', { class: 'field-cc',  type: 'text', value: q.name, 'aria-label': t('pools.name'), onchange: (e) => { q.name = e.target.value.slice(0, 60); changed(); } }),
         num(t('pools.size'), q.size, (v) => { q.size = Math.max(1, Math.min(100, Math.round(v))); changed(); }, { min: 1, max: 100, step: 1 }),
-        h('button', { type: 'button', text: t('pools.remove'), onclick: () => { layout.pools = layout.pools.filter((x) => x !== q); for (const o of layout.items) if (o.params.pool === q.id) o.params.pool = ''; say(t('pools.removed')); changed(); } })));
+        h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('pools.remove'), onclick: () => { layout.pools = layout.pools.filter((x) => x !== q); for (const o of layout.items) if (o.params.pool === q.id) o.params.pool = ''; say(t('pools.removed')); changed(); } })));
     }
     box.append(h('div', { class: 'row' }, h('button', { type: 'button', text: t('pools.add'), disabled: layout.pools.length >= 20, onclick: () => {
       let n = 1; while (layout.pools.some((c) => c.id === 'crew-' + n)) n++;
@@ -500,10 +500,10 @@ export function activate(api) {
       const users = layout.items.filter((i) => i.kind === 'source' && i.params.mode === 'orders' && i.params.orders === o.id).map((i) => i.id);
       const loads = o.rows.reduce((a, r) => a + (r.qty || 1), 0);
       box.append(h('div', { class: 'row' },
-        h('input', { type: 'text', value: o.name, 'aria-label': t('orders.name'), onchange: (e) => { o.name = e.target.value.slice(0, 60); changed(); } }),
+        h('input', { class: 'field-cc',  type: 'text', value: o.name, 'aria-label': t('orders.name'), onchange: (e) => { o.name = e.target.value.slice(0, 60); changed(); } }),
         h('span', { class: 'msg', text: t('orders.summary', { rows: o.rows.length, count: loads, first: clock(o.rows[0] ? o.rows[0].t : 0), last: clock(o.rows.length ? o.rows[o.rows.length - 1].t : 0), file: o.file || '-' }) + ' ' + (users.length ? t('orders.usedBy', { ids: users.join(', ') }) : t('orders.unused')) }),
         h('button', { type: 'button', text: t('orders.save'), onclick: () => download((o.id || 'orders') + '.csv', ordersCsv(o.rows), 'text/csv') }),
-        h('button', { type: 'button', text: t('orders.remove'), onclick: () => { layout.orders = layout.orders.filter((x) => x !== o); for (const it of layout.items) if (it.params.orders === o.id) it.params.orders = ''; say(t('orders.removed')); changed(); } })));
+        h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('orders.remove'), onclick: () => { layout.orders = layout.orders.filter((x) => x !== o); for (const it of layout.items) if (it.params.orders === o.id) it.params.orders = ''; say(t('orders.removed')); changed(); } })));
     }
     if (ordersErr) box.append(h('p', { class: 'msg', role: 'alert', text: t('orders.first', { file: ordersErr.file }) + ' ' + ordersMessage(ordersErr.error) }));
     box.append(choice(t('orders.unit'), ordersUnit, [['s', t('orders.unit.s')], ['min', t('orders.unit.min')], ['h', t('orders.unit.h')]], (v) => { ordersUnit = v; }));
@@ -529,11 +529,11 @@ export function activate(api) {
       h('button', { type: 'button', text: t('btn.undo'), disabled: !hist.canUndo, onclick: undo }),
       h('button', { type: 'button', text: t('btn.redo'), disabled: !hist.canRedo, onclick: redo })));
     // add from the catalogue
-    const kindSel = h('select', { 'aria-label': t('add.kind') }, GROUPS.map((g) => h('optgroup', { label: t('group.' + g) }, KINDS.filter((k) => KIND[k].group === g).map((k) => h('option', { value: k, text: t('kind.' + k) })))));
+    const kindSel = h('select', { class: 'field-cc',  'aria-label': t('add.kind') }, GROUPS.map((g) => h('optgroup', { label: t('group.' + g) }, KINDS.filter((k) => KIND[k].group === g).map((k) => h('option', { value: k, text: t('kind.' + k) })))));
     const fp = freePorts(layout).filter((x) => x.dir === 'out');
     const agvEnds = layout.items.filter((i) => i.kind === 'agv-path' || i.kind === 'agv-pick').map((i) => [i.id + '|' + (i.kind === 'agv-path' ? 'b' : 'node'), t('add.afterAgv', { id: i.id })]);
     const prefer = it ? fp.find((x) => x.id === it.id) : fp[fp.length - 1];
-    const afterSel = h('select', { 'aria-label': t('add.after') }, h('option', { value: '', text: t('add.free') }),
+    const afterSel = h('select', { class: 'field-cc',  'aria-label': t('add.after') }, h('option', { value: '', text: t('add.free') }),
       fp.map((x) => h('option', { value: x.id + '|' + x.name, selected: prefer && x.id === prefer.id && x.name === prefer.name, text: t('add.afterPort', { id: x.id, port: x.name }) })),
       agvEnds.map(([v, l]) => h('option', { value: v, text: l })));
     p.append(h('fieldset', {}, h('legend', { text: t('add.title') }),
@@ -547,7 +547,7 @@ export function activate(api) {
     // items
     if (layout.items.length) {
       p.append(h('fieldset', {}, h('legend', { text: t('items.title', { n: layout.items.length }) }),
-        h('select', { size: Math.min(8, layout.items.length + 1), 'aria-label': t('items.title', { n: layout.items.length }), onchange: (e) => { sel = e.target.value; changed(true); } },
+        h('select', { class: 'field-cc',  size: Math.min(8, layout.items.length + 1), 'aria-label': t('items.title', { n: layout.items.length }), onchange: (e) => { sel = e.target.value; changed(true); } },
           layout.items.map((i) => h('option', { value: i.id, selected: i.id === sel, text: `${i.id} · ${t('kind.' + i.kind)}` })))));
     }
     // the selected item
@@ -559,7 +559,7 @@ export function activate(api) {
       f.append(h('div', { class: 'row' },
         h('button', { type: 'button', text: t('btn.rotate'), onclick: () => { it.rot = (it.rot + 90) % 360; changed(); } }),
         h('button', { type: 'button', text: t('btn.snap'), onclick: snap }),
-        h('button', { type: 'button', text: t('btn.remove'), onclick: remove })));
+        h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('btn.remove'), onclick: remove })));
       p.append(f);
     }
     // AGV fleet
@@ -570,7 +570,7 @@ export function activate(api) {
         num(t('fleet.load'), fl.load, setF('load'), { min: 0 }), num(t('fleet.unload'), fl.unload, setF('unload'), { min: 0 }),
         h('label', { title: t('fleet.nodesHint') }, h('span', { text: t('fleet.nodes') }), h('input', { type: 'checkbox', checked: !!fl.nodes, onchange: (e) => setF('nodes')(e.target.checked) })),
         num(t('fleet.mtbf') + ' (h)', fl.mtbf, setF('mtbf'), { min: 0 }), num(t('fleet.mttr') + ' (min)', fl.mttr, setF('mttr'), { min: 0.01 }),
-        h('label', { title: t('fleet.parkHint') }, h('span', { text: t('fleet.park') }), h('input', { type: 'text', value: (fl.park || []).join(', '), placeholder: t('fleet.parkPlaceholder'), onchange: (e) => setF('park')(e.target.value.split(/[\s,;]+/).filter(Boolean)) }))));
+        h('label', { title: t('fleet.parkHint') }, h('span', { text: t('fleet.park') }), h('input', { class: 'field-cc',  type: 'text', value: (fl.park || []).join(', '), placeholder: t('fleet.parkPlaceholder'), onchange: (e) => setF('park')(e.target.value.split(/[\s,;]+/).filter(Boolean)) }))));
     }
     // PLC emulation (Modbus TCP or Siemens S7): the addresses, and the link in Studio while the model runs live
     if (layout.items.some((i) => i.kind === 'gate' || i.kind === 'sensor')) {
@@ -578,14 +578,14 @@ export function activate(api) {
       const s7 = plcProto === 's7', s7rows = s7 ? s7Map(map) : null;
       const rows = s7 ? s7rows.map((x) => [x.area, { address: x.address, label: x.label }]) : [...map.di.map((x) => ['DI', x]), ...map.coils.map((x) => ['coil', x]), ...map.ir.map((x) => ['IR', x])];
       p.append(h('fieldset', {}, h('legend', { text: t('plc.title') }),
-        h('div', { class: 'row' }, h('label', {}, h('span', { text: t('plc.proto') }), h('select', { 'data-flow': 'plc-proto', disabled: !!plcLink, onchange: (e) => { plcProto = e.target.value; plcPort = DRIVERS[plcProto].port; plcMsg = ''; render(); } },
+        h('div', { class: 'row' }, h('label', {}, h('span', { text: t('plc.proto') }), h('select', { class: 'field-cc',  'data-flow': 'plc-proto', disabled: !!plcLink, onchange: (e) => { plcProto = e.target.value; plcPort = DRIVERS[plcProto].port; plcMsg = ''; render(); } },
           builtDrivers().map((d) => h('option', { value: d.id, text: d.name, selected: d.id === plcProto }))))),
         h('p', { class: 'msg', text: plcGates ? t(s7 ? 'plc.intro.s7' : 'plc.intro', { gates: plcGates }) : t('plc.nogate') }),
         s7 ? h('p', { class: 'msg', text: t('plc.s7.port', { port: plcPort }) }) : null,
         h('details', {}, h('summary', { text: t('plc.addresses', { n: rows.length }) }), h('table', {}, rows.map(([k, x]) => h('tr', {}, h('td', { text: k }), h('td', { class: 'num', text: String(x.address) }), h('td', { text: x.label }))))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: t('plc.csv'), onclick: () => download(s7 ? 'flow-plc-s7-addresses.csv' : 'flow-plc-addresses.csv', s7 ? s7Csv(s7rows) : ioCsv(map), 'text/csv') })),
         desk() ? h('div', { class: 'row' }, num(t('plc.port'), plcPort, (v) => { plcPort = Math.max(1024, Math.min(65535, Math.round(v))); }, { min: 1024, max: 65535, step: 1 }),
-          plcLink ? h('button', { type: 'button', text: t('plc.stop'), onclick: () => { unlink(); plcMsg = ''; render(); } })
+          plcLink ? h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('plc.stop'), onclick: () => { unlink(); plcMsg = ''; render(); } })
             : h('button', { type: 'button', text: t('plc.start'), title: t('plc.start.hint'), disabled: !live || !plcGates, onclick: link })) : h('p', { class: 'msg', text: t('plc.studio') }),
         plcMsg ? h('p', { class: 'msg', role: 'status', text: plcMsg }) : null));
     }
@@ -600,7 +600,7 @@ export function activate(api) {
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'primary', text: t('btn.run'), disabled: !layout.items.length || !!job || !!live, onclick: run }),
         job ? h('button', { type: 'button', text: t('btn.cancel'), onclick: cancelRun }) : null,
-        live ? h('button', { type: 'button', text: t('btn.liveStop'), onclick: stopLive }) : h('button', { type: 'button', text: t('btn.live'), title: t('live.hint'), disabled: !layout.items.length || !!job, onclick: goLive }),
+        live ? h('button', { type: 'button', class: 'btn-line btn-danger btn-xs-cc', text: t('btn.liveStop'), onclick: stopLive }) : h('button', { type: 'button', text: t('btn.live'), title: t('live.hint'), disabled: !layout.items.length || !!job, onclick: goLive }),
         live ? h('button', { type: 'button', text: live.rt.paused ? t('btn.liveResume') : t('btn.livePause'), onclick: () => { if (live.rt.paused) live.rt.resume(); else live.rt.pause(); render(); } }) : null),
       job ? h('div', { class: 'row' }, (progEl = h('progress', { max: progress ? progress.until : 1, value: progress ? progress.t : 0 })), h('span', { class: 'msg', text: progress ? t('run.progress', { done: clock(progress.t), total: clock(progress.until), events: progress.events }) : '' })) : null,
       live ? h('div', { class: 'row' }, choice(t('play.speed'), String(speed), SPEEDS.map((s) => [String(s), t('play.x', { n: s })]), (v) => { speed = Number(v); live.rt.setScale(speed); }), (timeEl = h('span', { class: 'msg', text: clock(live.sim.now) }))) : null));

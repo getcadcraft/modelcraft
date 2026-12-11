@@ -12,15 +12,25 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 
 | Not yet | Instead, today |
 |---|---|
-| Freehand drawing | Click the points with {{ui:Curve}} |
 | Changing an arc's or circle's number of segments after drawing it | Erase it and draw it again after typing `24s` |
 | Choosing a typeface for [3D text](topic:text3d), or editing its words after placing it | Delete it and add the text again |
 | Changing an angle by typing into an angle dimension, or a cylinder's size from its circle's dimension | Rotate the edges with {{ui:Rotate}}; scale the cylinder with {{ui:Scale}} |
+| Pinned angles, or a pinned size of one face or edge (only the three sizes of a group or component pin) | Place a [dimension](topic:dimensions) for the angle or edge; it can resize the model |
 | Dimensions in exported model files | Dimensions show in images, prints and PDFs of the view; model files carry geometry only |
-| Trim, Split and Outer shell | [Union, Subtract and Intersect](topic:solids) closed groups, or [intersect faces](topic:intersect) and erase what you do not need |
+| Turning the view in steps from the keyboard (the number keys give the standard views only) | Drag with the orbit button or the middle button; the view cube turns to a face |
 | Choosing the rotation axis with the arrow keys | Click the {{ui:Rotate}} center on a face that faces the way the axis should point |
 | Locks on more than one inference at a time | Lock one direction with an arrow key, then snap to a point |
 | Resizing along a slant, or from a dimension end that is not on a corner | Place the dimension on two corners, along an edge or along red, green or blue |
+
+## Painting colors
+
+| Not yet | Instead, today |
+|---|---|
+| Layers of paint | Paint in order: each stroke is one undo step ([Paint colors](topic:paint-colors)) |
+| Painting colors on push/pull geometry without making it a mesh | Convert it to a mesh first; the Mesh workspace offers to |
+| Baking light into a picture, or a third UV set | A [second UV set](topic:uv#a-second-uv-set-for-baked-light) with nothing overlapping goes out in glTF and FBX for a game engine to bake into |
+| Baking painted colors into a picture (texture) | Export glTF or FBX, which carry the colors themselves |
+| Painted colors in rendered pictures | Use a picture of the view ([Export](topic:export-model)) |
 
 ## Animation
 
@@ -42,20 +52,27 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 
 | Not yet | Instead, today |
 |---|---|
-| Sculpting by levels (multiresolution), and Detail taking away triangles that became tiny | [Sculpt](topic:sculpt) a subdivided mesh; {{ui:Remesh}} to even it out again |
+| Sculpting by levels (multiresolution) | [Sculpt](topic:sculpt) a subdivided mesh; {{ui:Remesh}} to even it out again |
 | A remesh into four-sided faces that follow the shape | {{ui:Remesh}} (even triangles), then rebuild it with [Retopology](topic:mesh-edit#retopology) |
 | Weights painted on vertices for modifiers (Displace, Smooth and Shrinkwrap work on the whole mesh) | Apply the modifier, then sculpt or edit the parts that need it |
+| Selection sets made for you by material or angle; sets written to other file formats | Paint select or {{ui:Select}} the part, then keep it with [Selection sets](topic:mesh-edit#selection-sets); the sets stay in the ModelCraft file |
 | Copy and paste of vertices, edges or faces, a knife cut that ends inside a face, wire edges with no face | Duplicate the mesh in Model; knife from edge to edge; [Extrude](topic:mesh-edit#change-the-shape) open edges into faces |
+- **Relief lays:** a Relief can be laid evenly on a ball, but there is no matching lay for router textures or for knurling in PartCraft yet.
 
 ## Organizing and viewing
 
 | Not yet | Instead, today |
 |---|---|
-| Layers of DWG and DXF site plans as tags | The site plan comes in as one group: explode it and group the parts you want to tag |
-| Several section cuts at once, a section box, or a section's outline exported as a drawing | One [section plane](topic:sections) cuts at a time; export the view as an image |
-| Showing soft edges dashed, or softening while you drag a slider | [Soften by angle](topic:soften) in Entity info, and undo to try another angle |
+| A frame from three points, and a new frame for a mesh object | Align frame to face works on groups, components and solids; for a mesh, make a group of it first |
+| Layers of DWG and DXF site plans as tags | Each block comes in as its own group with its layer shown in Entity info under From the drawing; loose lines are in the main group, which lists their layers. Explode it and group the parts you want to tag |
+| A turn point you place by hand, kept while you work | Select what you want to turn about and tick **Orbit about the selection** in Settings; or pick the point under the pointer |
+| Several section planes at once, or a section's outline exported as a drawing | One [section plane](topic:sections) cuts at a time (or one [section box](topic:sections#section-box) on six sides); export the view as an image |
+| Welding across a point where three or more edges meet | [Weld edges](topic:weld-edges) one way through at a time |
 | An online library of models to search, or components with options to pick (color, style) | The [starter library](topic:starter); import Collada, OBJ or glTF models; [stretch](topic:stretch) a copy to size |
 | Placing plants from the plant library | [Scatter](topic:live-view#scatter-plants-rocks-and-people) plants in the live view, or place a starter-library tree |
+| Laying the parts of a [cut list](topic:cut-list) out on boards and sheets, and measuring a part that is not box-shaped by its outline | The list counts sticks by length and sheets by area; add spare stock for saw cuts and odd shapes |
+| A lock on one object by itself | Put it in an Outliner [folder](topic:groups-components#folders) and lock the folder |
+| Folders in other file formats | Folders are kept in the ModelCraft file only; exports and imports list the objects without them |
 | Independent copies of a group | Make it a component, then {{ui:Make unique}} (see [Troubleshooting](topic:troubleshooting#editing-one-group-changed-another)) |
 
 ## Rendering
@@ -90,6 +107,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Surfaces, meshes, tables and multileaders from DWG and DXF; faces of 3D solids on swept, lofted or other freeform surfaces | They are counted and left out too (3D solids themselves come in). Export those parts from the CAD program as OBJ or Collada and import that |
 | IFC types, properties or materials | The IFC export has [storeys](topic:formats#ifc-ifc) and generic elements; add the rest in a BIM program |
 | Sending a model straight to BimCraft | Export {{ui:IFC for BimCraft (.ifc)}} and open it in BimCraft |
+| Textures written as pictures in the SVG of a view; soft shadows; transparency | The [SVG of the view](topic:export-model#the-view-as-an-svg-with-layers) writes each face in its mean color, with hard shadows on the ground only; add pictures in the drawing program, or [render a picture](topic:render) |
 | Loose edges in glTF and STL | Use OBJ or Collada for line work |
 | glTF and FBX materials beyond the base color (metal, roughness, normal maps, glass, clear coat, sheen…) | They are read and listed; ModelCraft keeps the base color or texture. Rebuild the look in the [Shading workspace](topic:shading) |
 | glTF bones, animations and morph targets | Skinned models come in standing as they rest; animate in the [timeline](topic:animation) |
@@ -110,8 +128,11 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 |---|---|
 | Real slicer supports (interfaces, raft, the exact support pattern) | The [supports preview](topic:print-tools#supports-preview) shows where and about how much; your slicer's preview shows the real ones |
 | Untangling a part that passes through itself, or edges where three or more faces meet | [Repair](topic:print-tools#repair) lists them with where they are; use [Intersect faces](topic:intersect) and erase what is inside |
+| Slots or holes in the wall of a vase or pot (drain holes are in the floor only) | [Vase and pot](topic:vase-and-pot) cuts round holes through the floor; cut the wall with a boolean afterwards |
 | Infill patterns and a lattice inside a hollow | [Hollow](topic:print-tools#hollow) leaves it empty; your slicer adds infill to a solid part |
 | Details too small for your nozzle (other than walls) | [Wall thickness](topic:print-tools#wall-thickness) finds thin walls; your slicer's layer preview shows the rest |
+| Your own moulding profiles, a mat as a second piece, and a stand for a [picture frame](topic:picture-frame) | Pick one of the nine profiles; make a mat as a flat plate with [Picture to print](topic:picture-to-print) or a rectangle; fold a stand from a card or print a small foot by hand |
+| A mold with a stepped or curved parting surface, slides and cores, stamp and die sets, or a fill simulation | [Mold from a solid](topic:mold-from-a-solid) makes a two-part mold with a flat parting plane; model the rest with [Solids](topic:solids) |
 
 ## Performance
 

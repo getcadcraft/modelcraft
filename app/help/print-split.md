@@ -57,6 +57,10 @@ Each change is checked again like the automatic ones: a spot too near the outlin
 
 A preview stays until the model, the selection or a setting changes; then the card asks you to preview again.
 
+Tick **One piece per plate** above the buttons before you press the split button, and each piece (and each loose pin, beside the piece it joins) goes on a print plate of its own, in the middle: see [the print stage](topic:print-stage).
+
 :::note
 Every piece is checked as the 3D-print check would check it before you download. Your slicer still decides how each piece prints: look at each one there, and print one joint first to see how your printer handles the clearance.
 :::
+
+To make a mold to cast copies of a part instead of printing it in pieces, see [Mold from a solid](topic:mold-from-a-solid).

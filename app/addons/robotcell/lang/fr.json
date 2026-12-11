@@ -288,7 +288,7 @@
   "ccmotion.urdf.large": "Le XML est trop volumineux",
   "ccmotion.urdf.doctype": "Les déclarations DOCTYPE et d'entités ne sont pas acceptées",
   "ccmotion.urdf.malformed": "XML mal formé près de la position {pos}",
-  "ccmotion.urdf.close": "La balise de fermeture </{tag}> ne correspond pas",
+  "ccmotion.urdf.close": "La balise de fermeture « {tag} » ne correspond pas",
   "ccmotion.urdf.deep": "Le XML est imbriqué trop profondément",
   "ccmotion.urdf.unclosed": "Balise <{tag}> non fermée",
   "ccmotion.urdf.count": "{what} a besoin de {n} nombres, {found} trouvé(s)",

@@ -1,9 +1,9 @@
 ---
 title: Your own objects in ModelCraft
-summary: Keep objects in a private list that only you can see, put one into the model as a 3D shape, or save it back out as an object file.
+summary: Keep objects in a private list that only you can see, sort them into folders, put one into the model or drag it onto the view, keep a folder on this computer for offline use, or save one out as an object file.
 section: tasks
 order: 150
-keywords: library, my objects, private objects, object file, item.json, put in the model, 3d shape, box, mesh
+keywords: library, my objects, folders, drag into the model, offline, keep on this computer, private objects, object file, item.json, put in the model, 3d shape, box, mesh
 ---
 
 ## What you'll do
@@ -18,6 +18,31 @@ My objects is your own list of Library objects. Only you (and staff, for takedow
 4. Search by name, maker or model, and read the object's drawing, maker, model and version on its card.
 5. Choose {{ui:Put it in the model}} or {{ui:Save the file}} on a card.
 6. To take an object out of the list, choose {{ui:Remove}} and confirm. The number above the list shows how many you keep.
+
+## Folders
+
+Sort your objects into folders, up to four levels deep.
+
+1. Choose {{ui:New folder}} and type a name (1 to 40 characters, no "/"). Choose the plus button on a folder to make one inside it.
+2. Drag an object, or a whole folder, onto a folder row to move it there. Drop on {{ui:All objects (top level)}} to take it out of its folder. If you would rather not drag, use {{ui:Move to}} on the card.
+3. {{ui:Rename}} changes a folder's name. {{ui:Remove folder}} removes the folder only: its objects move up one level and none are deleted.
+4. Search looks through every folder and shows where each match is.
+
+Folders are saved on your account, so the same folders show in every app that has My objects. An empty folder is only a name kept in this browser until it holds an object.
+
+## Drag an object into the view
+
+Drag a card out of the list and drop it on the 3D view. The panel steps aside while you drag. The object lands on the face under the pointer, standing on its base, or on the ground when nothing is under the pointer. It is one group, selected, and one {{ui:Undo}} takes it away. If you let go somewhere else, the panel comes back. {{ui:Put it in the model}} still works as before.
+
+## Keep a folder on this computer
+
+On a folder, choose {{ui:Keep on this computer}}. ModelCraft stores the object files of that folder, and the folders inside it, in this browser. A mark shows next to the folder with the room it takes. This changes nothing on your account.
+
+- With no connection, the list shows the folders you kept, and {{ui:Put it in the model}} and {{ui:Save the file}} work for them. Moving, renaming and removing wait until you are back online.
+- {{ui:Refresh}} (online) fetches the folder again and brings in changes.
+- {{ui:Stop keeping}} deletes the stored copy and frees the room.
+- If the browser has no room, or refuses to store files (a private window, or storage turned off), ModelCraft says so and stores nothing.
+- The copy is in this browser on this computer only. To use it you still sign in to the library in the tab first; clear the browser's site data, or choose {{ui:Stop keeping}}, to remove it.
 
 ## What {{ui:Put it in the model}} does
 
@@ -34,3 +59,4 @@ It downloads the object as `<name>.item.json`. Open that file in an app that pla
 - Objects stay on your account, not in the model file you are working on. A group you put in the model is an ordinary group, not a link back to the object.
 - {{ui:Sign out of the library}} forgets the sign-in in this browser tab.
 - Objects kept in one app are there in every app that has My objects.
+- To keep a selection of this model for use again, and to place ready shapes, letters and starter models, see [Shapes](topic:shapes).

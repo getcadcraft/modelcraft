@@ -27,12 +27,15 @@ import {
   EPS, add, sub, mul, dot, cross, len, norm, dist, apply, applyDir, translation, rotation, scaling, planeFrom, rayPlane, mmul,
   newell, frame, to2, rayTri,
 } from './vec.js';
-import { infer, pick, pickWindow, alongLine, pickDim, pickSection, angleLayout, formatDeg, TIPS } from './infer.js';
+import { infer, pick, pickWindow, pickSoftEdge, softEdgesIn, alongLine, pickDim, pickSection, leadPart, dimLayout, angleLayout, formatDeg, TIPS } from './infer.js';
 import {
   addEdge, addPolygon, rectPts, ngonPts, pushPull, transformSel, copySel, eraseEdges, faceWithEdges, connected,
   edgeFaces, removeLooseVerts, arcPts, tagCurve, offsetFacePts, offsetFace, offsetChainPts, faceNormal, paintFaces, paintInstance,
-  smoothPts, addSpline, editSpline, followMe, chainThrough, edgeBetween, dividePlan, divideEdges, DIVIDE_MAX,
+  cleanText, smoothPts, addSpline, editSpline, followMe, followMeMany, chainThrough, edgeBetween, dividePlan, divideEdges, DIVIDE_MAX, clipDefs, isStacked,
 } from './model.js';
+import { standsOf, faceOk, standMatrix, frameOn, fitSize } from './stands-on.js';   // 0.14 MW.518
+import { stretchDef } from './dynamic.js';
+import { previewOf } from './place-preview.js';   // 0.14 MW.211
 import { parseValue, formatLength } from './units.js';
 import { collider } from './collide.js';
 import { t } from "./i18n.js";
@@ -42,9 +45,9 @@ import * as ARCS from './arcs/arcs.js';
 const ARC_TOOL_IDS = Object.fromEntries(ARCS.METHOD_IDS.filter((id) => id !== 'CON').map((id) => ['arc' + id.toLowerCase(), id]));
 
 /** Tool names in the page's language (getters: the catalog is read when a name is asked for). */
-export const TOOL_NAMES = Object.defineProperties({}, Object.fromEntries(['select', 'line', 'rect', 'circle', 'polygon', 'arc', 'arcc', ...Object.keys(ARC_TOOL_IDS), 'curve', 'follow', 'offset', 'paint', 'push', 'move', 'rotate', 'scale', 'erase', 'tape', 'protractor', 'dim', 'section', 'orbit', 'pan', 'zoom', 'place', 'paste', 'pick', 'axes', 'sculpt', 'light', 'divide'].map((k) => [k, { get: () => t('m3d.toolname.' + k), enumerable: true }])));
+export const TOOL_NAMES = Object.defineProperties({}, Object.fromEntries(['select', 'line', 'rect', 'circle', 'polygon', 'arc', 'arcc', ...Object.keys(ARC_TOOL_IDS), 'curve', 'follow', 'offset', 'paint', 'push', 'move', 'rotate', 'scale', 'erase', 'tape', 'protractor', 'dim', 'leader', 'section', 'orbit', 'pan', 'zoom', 'place', 'paste', 'pick', 'axes', 'sculpt', 'light', 'divide'].map((k) => [k, { get: () => t('m3d.toolname.' + k), enumerable: true }])));
 /** Single-key shortcuts (lower case; ' ' = Space). */
-export const TOOL_KEYS = { ' ': 'select', l: 'line', r: 'rect', c: 'circle', n: 'polygon', a: 'arc', f: 'offset', b: 'paint', p: 'push', m: 'move', q: 'rotate', s: 'scale', e: 'erase', t: 'tape', d: 'dim', o: 'orbit', h: 'pan', z: 'zoom' };
+export const TOOL_KEYS = { ' ': 'select', l: 'line', r: 'rect', c: 'circle', n: 'polygon', a: 'arc', f: 'offset', b: 'paint', p: 'push', m: 'move', q: 'rotate', s: 'scale', e: 'erase', t: 'tape', d: 'dim', k: 'leader', o: 'orbit', h: 'pan', z: 'zoom' };
 
 const DRAG = 6;
 
@@ -68,7 +71,7 @@ export class Tools {
     if (this.tool) this.tool.cancel();
     this.name = name;
     this.lock = null;
-    const C = (ARC_TOOL_IDS[name] ? ArcMethodTool : null) || { select: SelectTool, line: LineTool, rect: RectTool, circle: CircleTool, polygon: CircleTool, arc: ArcTool, arcc: ArcCenterTool, curve: CurveTool, follow: FollowTool, offset: OffsetTool, paint: PaintTool, push: PushTool, move: MoveTool, rotate: RotateTool, scale: ScaleTool, erase: EraseTool, tape: TapeTool, protractor: ProtractorTool, dim: DimTool, section: SectionTool, orbit: CamTool, pan: CamTool, zoom: CamTool, place: PlaceTool, paste: PasteTool, pick: PickTool, axes: AxesTool, sculpt: SculptTool, light: LightTool, divide: DivideTool }[name] || EXTRA_TOOLS.get(name) || SelectTool;
+    const C = (ARC_TOOL_IDS[name] ? ArcMethodTool : null) || { select: SelectTool, line: LineTool, rect: RectTool, circle: CircleTool, polygon: CircleTool, arc: ArcTool, arcc: ArcCenterTool, curve: CurveTool, follow: FollowTool, offset: OffsetTool, paint: PaintTool, push: PushTool, move: MoveTool, rotate: RotateTool, scale: ScaleTool, erase: EraseTool, tape: TapeTool, protractor: ProtractorTool, dim: DimTool, leader: LeaderTool, section: SectionTool, orbit: CamTool, pan: CamTool, zoom: CamTool, place: PlaceTool, paste: PasteTool, pick: PickTool, axes: AxesTool, sculpt: SculptTool, light: LightTool, divide: DivideTool }[name] || EXTRA_TOOLS.get(name) || SelectTool;
     this.tool = new C(this, name, arg);
     this.host.toolSet?.(name);
     this.host.overlay(null);
@@ -83,18 +86,20 @@ export class Tools {
     else this.clicks = 1;
     this.lastDown = { x: ev.x, y: ev.y, time: now };
     this.downAt = { x: ev.x, y: ev.y };
-    this.tool.down({ ...ev, count: this.clicks });
+    this.safe(() => this.tool.down({ ...ev, count: this.clicks }));
   }
+  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder has already said so on the status line (model.lockNotice); the tool stops and the edit is not made. */
+  safe(fn) { try { return fn(); } catch (e) { if (e && e.locked) { this.tool.cancel?.(); this.downAt = null; return undefined; } throw e; } }
   move(ev) {
     const dragging = !!this.downAt && Math.hypot(ev.x - this.downAt.x, ev.y - this.downAt.y) >= DRAG;
-    this.tool.move({ ...ev, dragging, from: this.downAt });
+    this.safe(() => this.tool.move({ ...ev, dragging, from: this.downAt }));
   }
   up(ev) {
     if (this.host.clarifyHolding?.()) { this.downAt = null; if ('start' in this.tool) this.tool.start = null; return; }   // 0.13 MW.12: this press opened the clarify list; it is not a click
     const dragged = !!this.downAt && Math.hypot(ev.x - this.downAt.x, ev.y - this.downAt.y) >= DRAG;
     const from = this.downAt;
     this.downAt = null;
-    this.tool.up({ ...ev, dragged, from, count: this.clicks });
+    this.safe(() => this.tool.up({ ...ev, dragged, from, count: this.clicks }));
   }
   /** A click (down + up in place) — for tests and keyboard users. */
   click(x, y, mods = {}) { const ev = { x, y, ...mods }; this.move(ev); this.down(ev); this.up(ev); }
@@ -109,7 +114,7 @@ export class Tools {
       return true;
     }
     if (k === 'Shift' && this.tool.lockable && this.tool.lastDir && !this.lock) { this.lock = { kind: this.tool.lastKind, dir: this.tool.lastDir, shift: true }; return true; }
-    return this.tool.key(k, ev) || false;
+    return this.safe(() => this.tool.key(k, ev)) || false;
   }
   keyUp(k) { if (k === 'Shift' && this.lock?.shift) { this.lock = null; this.tool.relock?.(); } }
   value(text) {
@@ -117,7 +122,7 @@ export class Tools {
     const v = parseValue(text, this.host.units);
     if (!v) { this.host.print(t('m3d.tool.type_a_length')); return false; }
     if (v.kind === 'error') { this.host.print(v.message); return false; }   // 0.7 MC-CALC: a calculation that says where it went wrong
-    return this.tool.value(v, text) !== false;
+    return this.safe(() => this.tool.value(v, text)) !== false;
   }
   escape() {
     if (this.tool.escapeStep?.()) return true;   // a tool with steps of its own (a curve point being moved goes back first)
@@ -201,8 +206,14 @@ export class Tools {
     // 0.13 MW.10: the Select tool asks for the selection filter's kinds (host.selAllow(): null while the filter is off). Dimensions and
     // section planes are not faces, edges, vertices or objects, so they are passed over while it is on.
     const allow = filtered ? this.host.selAllow?.() || null : null;
-    if (allow) return pick(this.host.scene(), this.host.cam, ev.x, ev.y, { path: this.host.path, radius: r, allow });
-    return pickDim(this.host.model, this.host.cam, ev.x, ev.y, (m) => formatLength(m, this.host.units), this.touch ? 14 : r - 1) || pickSection(this.host.model, this.host.cam, ev.x, ev.y, this.touch ? 14 : r - 1) || pick(this.host.scene(), this.host.cam, ev.x, ev.y, { path: this.host.path, radius: r });
+    if (allow) return this.orSoft(pick(this.host.scene(), this.host.cam, ev.x, ev.y, { path: this.host.path, radius: r, allow }), ev, r, allow);
+    return pickDim(this.host.model, this.host.cam, ev.x, ev.y, (m) => formatLength(m, this.host.units), this.touch ? 14 : r - 1) || pickSection(this.host.model, this.host.cam, ev.x, ev.y, this.touch ? 14 : r - 1) || this.orSoft(pick(this.host.scene(), this.host.cam, ev.x, ev.y, { path: this.host.path, radius: r }), ev, r);
+  }
+  /** 0.14 MW.237: with Soft edges dashed on, a soft or hidden edge under the pointer is picked before the face it lies in. */
+  orSoft(found, ev, radius, allow = null) {
+    if (!this.host.softDashed?.() || (allow && !allow.has('e')) || (found && found.t !== 'f' && found.t !== 'g')) return found;
+    const c = this.ctx();
+    return pickSoftEdge(this.host.scene(), this.host.cam, ev.x, ev.y, { def: c.def, m: c.m, path: this.host.path, radius }) || found;
   }
   /** What the selection divides (0.7 MC-DIVIDE): one edge → {edge}, the edges of one curve → {curve, edge}, else null. */
   divideTarget() {
@@ -277,8 +288,44 @@ class ClickTool extends Tool {
 // ---- select ----
 class SelectTool extends Tool {
   get hint() { return t('m3d.tool.click_to_select_drag_left_to'); }
-  down(ev) { this.start = ev; this.busy = false; }
+  down(ev) {
+    this.start = ev; this.busy = false; this.ld = null;
+    // 0.14 MW.416: a press on a leader's words or its end can drag them
+    const m = this.h.model, hit = this.T.pickAt(ev), dm = hit?.t === 'd' ? m.dims.get(hit.id) : null;
+    if (dm?.kind === 'lead') {
+      const part = leadPart(dimLayout(m, dm, this.h.cam), ev.x, ev.y);
+      if (part) this.ld = { id: hit.id, part, off: dm.off.slice(), a: { ...dm.a }, q: null };
+    }
+  }
+  /** A leader drag (words: they follow the pointer, the point stays; end: it re-snaps, the words stay). */
+  dragLeader(ev) {
+    const m = this.h.model, ld = this.ld, dm = m.dims.get(ld.id);
+    if (!dm) { this.ld = null; return; }
+    if (ld.part === 'words') {
+      const pa = m.dimEnds(dm)[0], ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, planeFrom(ray.d, pa));
+      if (g) { dm.off = sub(g.p, pa); this.h.changed(); }
+    } else {
+      const r = this.T.snap(ev);
+      ld.q = r.p;
+      const T = add(m.dimEnds(dm)[0], dm.off);
+      this.h.overlay({ marker: this.marker(r), tip: r.tip, lines: [{ a: r.p, b: T, kind: r.kind, dash: true }] });
+    }
+  }
+  /** The drag ended: put the leader back as it was, then make the change as one undo step. */
+  endLeader() {
+    const m = this.h.model, ld = this.ld, dm = m.dims.get(ld.id);
+    this.ld = null;
+    if (!dm) return;
+    const now = dm.off.slice(), P = this.h.path;
+    dm.off = ld.off;
+    if (ld.part === 'words') { if (dist(now, ld.off) > 1e-9) m.change(t('m3d.undo.leader_move'), (mm) => { mm.dims.get(ld.id).off = now; }, []); }
+    else if (ld.q) m.change(t('m3d.undo.leader_end'), (mm) => mm.setLeaderPoint(ld.id, ld.q, P), []);
+    this.h.overlay(null);
+    this.h.setSel([{ t: 'd', id: ld.id }]);
+    this.h.changed();
+  }
   move(ev) {
+    if (this.ld && ev.dragging) { this.busy = true; this.dragLeader(ev); return; }
     if (this.start && ev.dragging) {
       this.busy = true;
       this.h.overlay({ rect: { x0: this.start.x, y0: this.start.y, x1: ev.x, y1: ev.y, crossing: ev.x < this.start.x } });
@@ -292,18 +339,22 @@ class SelectTool extends Tool {
     const start = this.start;
     this.start = null;
     if (!start) return;
+    if (this.ld) { const moved = ev.dragged; if (moved) { this.busy = false; this.endLeader(); return; } this.ld = null; }
     let found;
     if (ev.dragged) {
       found = pickWindow(this.h.scene(), this.h.cam, { x0: start.x, y0: start.y, x1: ev.x, y1: ev.y }, ev.x < start.x, { path: this.h.path, allow: this.h.selAllow?.() || null });
+      const allow = this.h.selAllow?.() || null;
+      if (this.h.softDashed?.() && (!allow || allow.has('e'))) found = found.concat(softEdgesIn(this.h.cam, { x0: start.x, y0: start.y, x1: ev.x, y1: ev.y }, ev.x < start.x, this.T.ctx()));
       this.busy = false;
       this.h.overlay(null);
       this.combine(found, ev);
       return;
     }
-    const s = this.T.pickAt(ev, true);
+    const s = this.T.pickAt(ev, true), m0 = this.h.model;
     const def = this.T.ctx().def;
     if (ev.count >= 3 && s && s.t !== 'i' && s.t !== 'g' && s.t !== 'd' && s.t !== 's' && s.t !== 'v') { this.h.setSel(connected(def, [s])); return; }
     if (ev.count === 2) {
+      if (s?.t === 'd' && m0.dims.get(s.id)?.kind === 'lead') { this.editLeader(s.id); return; }
       if (!s) { if (this.h.path.length) this.h.closeContext(); return; }
       if (s.t === 'i') { this.h.openContext([...this.h.path, s.id]); return; }
       if (s.t === 'f') { this.h.setSel(faceWithEdges(def, s.id)); return; }
@@ -315,6 +366,14 @@ class SelectTool extends Tool {
       }
     }
     this.combine(s ? [s] : [], ev);
+  }
+  /** Double click on a leader's words: type them again (one undo step). */
+  async editLeader(id) {
+    const m = this.h.model, dm = m.dims.get(id);
+    if (!dm) return;
+    this.h.setSel([{ t: 'd', id }]);
+    const txt = await this.h.askText(t('m3d.tool.leader_title'), t('m3d.tool.leader_label'), dm.text || '');
+    if (txt && txt !== dm.text && m.dims.get(id)) { m.change(t('m3d.undo.leader_text'), (mm) => { mm.dims.get(id).text = cleanText(txt, 200); }, []); this.h.changed(); }
   }
   value(v) {
     // 3x or /3 straight after a copy that ended back in Select (Ctrl+D, Shift+D) while the copy is still what is selected
@@ -332,6 +391,8 @@ class SelectTool extends Tool {
       const c = s.t === 'e' && def.edges.get(s.id)?.curve;
       return c ? [...def.edges].filter(([, e]) => e.curve === c).map(([id]) => ({ t: 'e', id })) : [s];
     });
+    // Line up (beginner-mc.js): a plain click on a selected shape picks it as the one that stays; the selection is kept
+    if (!ev.shift && !ev.ctrl && !ev.dragged && found.length === 1 && this.h.anchorPick?.(found[0])) return;
     const k = (s) => s.t + s.id;
     const cur = new Map(this.h.sel.map((s) => [k(s), s]));
     if (ev.shift && ev.ctrl) for (const s of found) cur.delete(k(s));
@@ -982,38 +1043,68 @@ class FollowTool extends Tool {
     const def = T.ctx().def;
     this.path = T.host.sel.filter((x) => x.t === 'e' && def.edges.has(x.id)).map((x) => x.id);
     this.face = null;
-    const faces = T.host.sel.filter((x) => x.t === 'f');
-    if (this.path.length && faces.length === 1) queueMicrotask(() => this.run(faces[0].id, this.path));
+    this.faces = [];   // 0.14 MW.312: the faces chosen so far (Ctrl-click adds, a click on the path ends)
+    const faces = T.host.sel.filter((x) => x.t === 'f' && def.faces.has(x.id));
+    if (this.path.length && faces.length >= 1) queueMicrotask(() => this.run(faces.map((x) => x.id), this.path));
+    else if (!this.path.length && faces.length > 1) { this.faces = faces.map((x) => x.id); this.busy = true; queueMicrotask(() => this.h.tip(this.hint)); }
   }
-  get hint() { return this.path.length ? t('m3d.tool.click_the_face_to_sweep_along') : this.face !== null ? t('m3d.tool.now_click_an_edge_of_the') : t('m3d.tool.click_the_face_to_sweep_then'); }
+  get hint() {
+    if (this.faces.length > 1) return t('fm.hint.faces', { n: this.faces.length });
+    return this.path.length ? t('m3d.tool.click_the_face_to_sweep_along') : this.face !== null ? t('m3d.tool.now_click_an_edge_of_the') : t('m3d.tool.click_the_face_to_sweep_then');
+  }
   move(ev) {
     const s = this.T.pickAt(ev);
-    const want = this.path.length || this.face === null ? 'f' : 'e';
+    const want = this.path.length || (this.face === null && !this.faces.length) ? 'f' : 'e';
     this.h.overlay(s && s.t === want ? { hover: s } : null);
+  }
+  /** Ctrl-click: this face joins (or leaves) the faces to sweep; they show as selected, with the path if one is chosen. */
+  toggle(fid) {
+    const i = this.faces.indexOf(fid);
+    if (i >= 0) this.faces.splice(i, 1); else this.faces.push(fid);
+    this.face = this.faces.length === 1 ? this.faces[0] : this.face;
+    this.busy = this.faces.length > 0;
+    const def = this.T.ctx().def;
+    this.h.setSel([...this.faces.map((id) => ({ t: 'f', id })), ...this.path.filter((id) => def.edges.has(id)).map((id) => ({ t: 'e', id }))]);
+    this.h.tip(this.hint);
+    this.h.print(t('fm.chosen', { n: this.faces.length }));
   }
   down(ev) {
     const s = this.T.pickAt(ev), def = this.T.ctx().def;
-    if (this.path.length || this.face === null) {
+    if (this.path.length || (this.face === null && !this.faces.length)) {
       if (!s || s.t !== 'f') { this.h.print(t('m3d.tool.click_a_face_inside_the_open')); return; }
-      if (this.path.length) { this.run(s.id, this.path); return; }
-      this.face = s.id; this.busy = true; this.h.tip(this.hint);
+      if (ev.ctrl) { this.toggle(s.id); return; }
+      if (this.path.length) { this.run(this.faces.includes(s.id) ? this.faces : [...this.faces, s.id], this.path); return; }
+      this.faces = [s.id]; this.face = s.id; this.busy = true; this.h.tip(this.hint);
       return;
     }
+    // the faces are chosen; a face with Ctrl adds one more, an edge is the path
+    if (s && s.t === 'f' && ev.ctrl) { this.toggle(s.id); return; }
     if (!s || s.t !== 'e') { this.h.print(t('m3d.tool.click_an_edge_of_the_path')); return; }
-    const own = new Set(def.faces.get(this.face)?.loops.flatMap((l) => l.map((v, i) => [v, l[(i + 1) % l.length]])).map(([a, b]) => (a < b ? a + '|' + b : b + '|' + a)));
+    const own = new Set(this.faces.flatMap((fid) => def.faces.get(fid)?.loops.flatMap((l) => l.map((v, i) => [v, l[(i + 1) % l.length]])).map(([a, b]) => (a < b ? a + '|' + b : b + '|' + a)) || []));
     const e = def.edges.get(s.id);
     if (own.has(e.a < e.b ? e.a + '|' + e.b : e.b + '|' + e.a)) { this.h.print(t('m3d.tool.that_edge_is_part_of_the')); return; }
-    this.run(this.face, chainThrough(def, s.id));
+    this.run(this.faces.slice(), chainThrough(def, s.id));
   }
-  run(fid, pathEids) {
-    const def = this.T.ctx().def;
+  key(k) {
+    if (k === 'Enter' && this.path.length && this.faces.length) { this.run(this.faces.slice(), this.path); return true; }
+    return false;
+  }
+  /** fids: one face id or several (0.14 MW.312). One face is followMe as it always was; more go together (followMeMany). */
+  run(fids, pathEids) {
+    const def = this.T.ctx().def, list = [].concat(fids);
     let r;
-    try { r = this.h.model.change(t('m3d.tool.follow_me'), () => followMe(def, fid, pathEids), [def.id]); } catch (err) { this.h.print(t('m3d.tool.follow_failed', { error: err.message })); this.face = null; this.busy = false; return; }
-    this.h.print(t(r.closed ? 'm3d.tool.follow_ring' : 'm3d.tool.follow_done', { n: pathEids.length, faces: r.faces.length }));
-    this.h.setSel([]); this.path = []; this.face = null; this.busy = false;
+    const fail = (err) => { this.h.print(t('m3d.tool.follow_failed', { error: err.message })); this.face = null; this.faces = []; this.busy = false; };
+    if (list.length === 1) {
+      try { r = this.h.model.change(t('m3d.tool.follow_me'), () => followMe(def, list[0], pathEids), [def.id]); } catch (err) { fail(err); return; }
+      this.h.print(t(r.closed ? 'm3d.tool.follow_ring' : 'm3d.tool.follow_done', { n: pathEids.length, faces: r.faces.length }));
+    } else {
+      try { r = this.h.model.change(t('m3d.tool.follow_me'), () => followMeMany(def, list, pathEids), [def.id]); } catch (err) { fail(err); return; }
+      this.h.print(t('fm.done', { n: r.swept.length, faces: r.faces.length }) + (r.skipped.length ? ' ' + t(r.skipped.length === 1 ? 'fm.skipped.one' : 'fm.skipped.many', { n: r.skipped.length, why: [...new Set(r.skipped.map((x) => x.why))].join(' ') }) : ''));
+    }
+    this.h.setSel([]); this.path = []; this.face = null; this.faces = []; this.busy = false;
     this.h.changed(); this.h.overlay(null); this.h.tip(this.hint);
   }
-  cancel() { this.face = null; this.busy = false; }
+  cancel() { this.face = null; this.faces = []; this.busy = false; }
 }
 
 // ---- offset (0.4 M4) ----
@@ -1377,7 +1468,7 @@ class MoveTool extends ClickTool {
   set lastCopy(v) { this.T.lastCopy = v; }
   get hint() { return this.p0 ? t(this.copy ? 'm3d.tool.move_where_copy' : 'm3d.tool.move_where') : t('m3d.tool.click_a_point_to_move_from'); }
   get vcbLabel() { return t('m3d.vcb.distance'); }
-  reset() { this.p0 = null; this.busy = false; this.copy = false; this.delta = [0, 0, 0]; }
+  reset() { this.p0 = null; this.busy = false; this.copy = false; this.delta = [0, 0, 0]; this.standM = null; this.standIid = null; }
   moving() {
     const sel = this.h.sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's');
     const def = this.T.ctx().def;
@@ -1408,19 +1499,25 @@ class MoveTool extends ClickTool {
     // a copy leaves the originals where they are, so their points snap like any other (D7: snap to the wall being copied)
     const r = this.T.snap(ev, { from: this.p0, scene: this.sc0, skip: this.copy ? null : this.skip });
     this.lastDir = r.dir || null; this.lastKind = r.kind;
+    // 0.14 MW.518: one placed component that stands on faces slides on the face under the pointer, turned to it
+    const one = !this.copy && this.h.sel.length === 1 && this.h.sel[0].t === 'i' ? this.h.sel[0].id : null;
+    const inst = one && this.T.ctx().def.insts.get(one);
+    const on = inst && standHere(this.T, this.h, this.h.model.def(inst.def), r);
+    this.standM = on ? on.M : null; this.standIid = on ? one : null;
     this.apply(sub(r.p, this.p0));
-    this.h.overlay({ lines: [{ a: this.p0, b: r.p, kind: r.kind }], marker: this.marker(r), tip: this.stopped ? stoppedWords(this.h, this.stoppedBy, 'm3d.tool.stopped_where_it_touches_2') : r.tip, ...(this.stopped && this.stoppedBy?.tris.length ? { faces: this.stoppedBy.tris } : {}) });
+    this.h.overlay({ lines: [{ a: this.p0, b: r.p, kind: r.kind }], marker: this.marker(r), tip: on ? t('m3d.tool.stands_on_face') : this.stopped ? stoppedWords(this.h, this.stoppedBy, 'm3d.tool.stopped_where_it_touches_2') : r.tip, ...(this.stopped && this.stoppedBy?.tris.length ? { faces: this.stoppedBy.tris } : {}) });
   }
   apply(delta) {
     this.stopped = false; this.stoppedBy = null;
-    if (this.coll) { const r = this.coll.clamp(delta); delta = r.delta; this.stopped = r.hit; this.stoppedBy = r.by || null; }
+    if (this.coll && !this.standM) { const r = this.coll.clamp(delta); delta = r.delta; this.stopped = r.hit; this.stoppedBy = r.by || null; }
     this.delta = delta;
     const T = this.T, sel = this.h.sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's'), copy = this.copy;
     const ld = T.localDir(delta);
     this.result = this.h.model.preview((m) => {
       const def = m.context(this.h.path).def;
       const s = copy ? copySel(def, sel) : sel;
-      transformSel(def, s, translation(ld));
+      if (this.standM && this.standIid && def.insts.has(this.standIid)) def.insts.get(this.standIid).m = this.standM.slice();   // MW.518
+      else transformSel(def, s, translation(ld));
       return s;
     }, this.scope());
     this.h.changed();
@@ -1464,7 +1561,7 @@ class MoveTool extends ClickTool {
     this.reset();
     this.h.overlay(null);
     this.h.changed();
-    this.h.tip(copy ? t('m3d.tool.copied_type_3x_for_more_copies') : this.hint);
+    this.h.tip(copy ? liveArrayTip(this.h, src, t('m3d.tool.copied_type_3x_for_more_copies')) : this.hint);
     this.done();
   }
   key(k) {
@@ -1489,6 +1586,13 @@ class MoveTool extends ClickTool {
       const step = (f) => (rot ? rotation(T.localDir(rot.n), rot.a * f, T.local(rot.c)) : translation(T.localDir(mul(delta, f))));
       if (n < 1 || n > 500) return false;
       this.h.model.undo();
+      // 0.14 MW.212: one group or component, and the page keeps arrays live: it makes the Array modifier instead of the copies
+      if (src.length === 1 && src[0].t === 'i' && this.h.liveArray?.({ iid: src[0].id, n, divide: v.kind === 'divide',
+        turn: rot ? { axis: T.localDir(rot.n), angle: rot.a, center: T.local(rot.c) } : null, move: rot ? null : T.localDir(delta) })) {
+        this.h.setSel(src);
+        this.h.changed();
+        return true;
+      }
       const made = this.h.model.change(v.kind === 'array' ? 'Copy ×' + n : 'Copy /' + n, (m) => {
         const def = m.context(this.h.path).def;
         const out = [];
@@ -1507,6 +1611,12 @@ class MoveTool extends ClickTool {
   }
   cancel() { if (this.p0) this.h.model.abort(); this.reset(); this.h.changed(); }
 }
+
+/** 0.14 MW.212: after a copy of ONE group or component, the tip says whether a typed count keeps a live array (the page's setting; a host without it says nothing). */
+const liveArrayTip = (h, src, text) => {
+  if (!h.liveArrays || src?.length !== 1 || src[0].t !== 'i') return text;
+  return h.liveArrays() ? t('m3d.tool.live_array_on') + ' ' + text : text + ' ' + t('m3d.tool.live_array_off');   // on: said first, the end of a long tip is cut off
+};
 
 // ---- rotate ----
 class RotateTool extends ClickTool {
@@ -1634,7 +1744,7 @@ class RotateTool extends ClickTool {
     this.reset();
     this.h.overlay(null);
     this.h.changed();
-    this.h.tip(copy && Math.abs(angle) >= 1e-9 ? t('m3d.tool.rotated_copy_type_3x') : this.hint);
+    this.h.tip(copy && Math.abs(angle) >= 1e-9 ? liveArrayTip(this.h, this.T.lastCopy?.src, t('m3d.tool.rotated_copy_type_3x')) : this.hint);
     this.done();
   }
   key(k) {
@@ -1831,7 +1941,7 @@ class ScaleTool extends ClickTool {
   value(v, text) {
     if (this.stage === 3) {
       // one factor for the grip's axes, or three (red, green, blue)
-      const nums = String(text || '').split(/[,;]/).map((x) => (x.trim() === '' ? NaN : Number(x)));
+      const nums = String(text || '').replace(/^\s*=/, '').split(/[,;]/).map((x) => (x.trim() === '' ? NaN : Number.isNaN(Number(x)) ? parseValue(x, this.h.units)?.num ?? NaN : Number(x)));   // 0.14 MW.274: or a variable holding a number
       const g = this.grips[this.grip];
       let fs;
       if (nums.length === 3 && nums.every((x) => x > 0)) fs = nums;
@@ -2318,6 +2428,45 @@ class DimTool extends ClickTool {
   cancel() { this.reset(); }
 }
 
+// ---- leader text (0.14 MW.416): click the point, click where the words go, type them and press Enter ----
+class LeaderTool extends ClickTool {
+  constructor(...a) { super(...a); this.reset(); }
+  get hint() { return t(this.stage ? 'm3d.tool.leader_place' : 'm3d.tool.leader_start'); }
+  reset() { this.stage = 0; this.busy = false; this.pa = null; this.asking = false; }
+  /** Where the words go for the pointer: on the plane through the point, square to the view ray. */
+  wordsAt(ev) {
+    const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, planeFrom(ray.d, this.pa));
+    return g ? sub(g.p, this.pa) : null;
+  }
+  hover(ev) {
+    this.lastEv = ev;
+    if (this.asking) return;
+    if (!this.stage) { const r = this.T.snap(ev); this.cur = r; this.h.overlay({ marker: this.marker(r), tip: r.tip }); return; }
+    const off = this.wordsAt(ev);
+    if (off) this.h.overlay({ dims: [{ kind: 'lead', a: this.pa, off, text: '…', end: 'arrow' }] });
+  }
+  async pickPoint(ev) {
+    if (this.asking) return;
+    if (!this.stage) { const r = this.cur || this.T.snap(ev); this.pa = r.p; this.stage = 1; this.busy = true; this.h.tip(this.hint); return; }
+    const off = this.wordsAt(ev);
+    if (!off || len(off) <= EPS) return;
+    this.asking = true;
+    const pa = this.pa, P = this.h.path;
+    this.h.overlay({ dims: [{ kind: 'lead', a: pa, off, text: '…', end: 'arrow' }] });
+    let txt = null;
+    try { txt = await this.h.askText(t('m3d.tool.leader_title'), t('m3d.tool.leader_label'), ''); } catch { txt = null; }
+    this.reset(); this.h.overlay(null);
+    if (txt) {
+      const id = this.h.model.change(t('m3d.undo.leader'), (m) => m.addLeader(pa, off, txt, 'arrow', P), []);
+      this.h.setSel([{ t: 'd', id }]);
+      this.h.print(t('m3d.tool.leader_made', { text: txt }));
+    }
+    this.h.changed();
+    this.h.tip(this.hint);
+  }
+  cancel() { this.reset(); }
+}
+
 // ---- sculpt terrain (0.4 M24, SketchUp Smoove): inside a terrain group, drag up or down to raise or lower the ground
 // under a round brush (full at its centre, easing to nothing at its rim); or click, then type a height. Typed before
 // a click, a length is the brush's radius. Only triangle faces are moved, so every face stays flat.
@@ -2491,7 +2640,7 @@ class CamTool extends Tool {
     const dx = ev.x - this.last.x, dy = ev.y - this.last.y;
     this.last = ev;
     const cam = this.h.cam;
-    if (this.name === 'orbit' && !ev.shift) cam.orbit(dx, dy, this.pivot);
+    if (this.name === 'orbit' && !ev.shift) cam.orbit(dx, dy, this.h.selTurn?.() || this.pivot);
     else if (this.name === 'pan' || this.name === 'orbit') cam.pan(dx, dy, this.pivot);
     else cam.zoomAt(Math.exp(dy * 0.01), ev.from?.x, ev.from?.y);
     this.h.changed(true);
@@ -2509,8 +2658,12 @@ class PickTool extends Tool {
   constructor(T, name, arg) { super(T, name); this.arg = arg || {}; }
   get hint() { return this.arg.hint ? this.arg.hint() : ''; }
   at(ev) { const s = this.T.pickAt(ev); return s && s.t === 'i' ? s : null; }
-  move(ev) { const s = this.at(ev); this.h.overlay({ hover: s, many: this.arg.picked ? this.arg.picked() : [] }); }
+  move(ev) {
+    if (this.arg.point) { const r = this.T.snap(ev); this.h.overlay({ marker: this.marker(r), tip: r.tip }); return; }   // MW.212: a point, not a thing
+    const s = this.at(ev); this.h.overlay({ hover: s, many: this.arg.picked ? this.arg.picked() : [] });
+  }
   down(ev) {
+    if (this.arg.point) { const r = this.T.snap(ev); this.T.set('select'); this.arg.point(r.p); return; }
     const s = this.at(ev);
     if (!s) { this.h.print(t('m3d.tool.pick_a_group')); return; }
     if (this.arg.pick && this.arg.pick(s)) { this.T.set('select'); return; }
@@ -2519,11 +2672,57 @@ class PickTool extends Tool {
   }
 }
 
+/** 0.14 MW.211: the tip of a tool that carries a preview, saying first (the end of a long tip is cut off) when it shows less than the whole thing. */
+const previewHint = (text, pv) => (pv && pv.mode !== 'full' && (pv.mode === 'edges' || pv.triCount || pv.segCount) ? t(pv.mode === 'edges' ? 'm3d.tool.preview_edges_only' : 'm3d.tool.preview_box_only') + ' ' + text : text);
+/** The twelve dashed edges of box bb under matrix m: what is shown when the thing is too big to preview. */
+function boxLines(bb, m) {
+  if (!bb) return [];
+  const corner = (i) => apply(m, [i & 1 ? bb.max[0] : bb.min[0], i & 2 ? bb.max[1] : bb.min[1], i & 4 ? bb.max[2] : bb.min[2]]);
+  return [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]].map(([a, b]) => ({ a: corner(a), b: corner(b), kind: 'axis', dash: true }));
+}
+
+/**
+ * 0.14 MW.518: where component definition d stands at snap r (stands-on.js), or null (no setting, no face under the pointer, a face of the wrong
+ * kind). → {st, M: placement in the open context's coordinates, N: the face's normal toward the eye (world), f: the frame (world), box, hit}.
+ * The face may belong to a group or component that is not open: the scene holds every shown placement in world coordinates.
+ */
+function standHere(T, h, d, r) {
+  const st = d && standsOf(h.model, d);
+  if (!st || !r?.face?.n || !r.face.tris) return null;
+  const A = T.axes(), box = h.model.bbox(d);
+  if (!box) return null;
+  let N = norm(r.face.n);
+  if (dot(N, sub(h.cam.eye, r.p)) < 0) N = mul(N, -1);
+  if (!faceOk(st.on, N, A.z)) return null;
+  const M = standMatrix(box, st, norm(T.localDir(N)), norm(T.localDir(A.z)), norm(T.localDir(A.x)), T.local(r.p));
+  return { st, M, N, A, box, hit: r.p, face: r.face, f: frameOn(N, A.z, st.back, A.x) };
+}
+
 class PlaceTool extends ClickTool {
   // arg: a definition id, or {defId, align: true} to lay the copy on the face under the pointer (0.4 M11: 3D text) —
   // its blue along the face's normal, its red level (or along red on a level face)
-  constructor(T, name, arg) { super(T, name); this.defId = arg && typeof arg === 'object' ? arg.defId : arg; this.align = !!(arg && arg.align); this.hintText = arg && arg.hint; }
-  get hint() { return this.hintText ? this.hintText() : t('m3d.tool.click_where_the_component_goes_its'); }
+  constructor(T, name, arg) { super(T, name); this.defId = arg && typeof arg === 'object' ? arg.defId : arg; this.align = !!(arg && arg.align); this.hintText = arg && arg.hint; this.preview(); }
+  get hint() { return previewHint(this.hintText ? this.hintText() : t('m3d.tool.click_where_the_component_goes_its'), this.pv); }
+  /** The component as it is carried (made again only when the model has changed). */
+  preview() {
+    const m = this.h.model;
+    if (this.pvAt !== m.version) {
+      const d = m.def(this.defId);
+      this.pvAt = m.version;
+      this.pv = d ? previewOf(d, (id) => m.def(id), { off: m.hiddenTags() }) : null;
+      this.pvBox = d && this.pv.mode === 'box' ? m.defBBox(d) : null;
+    }
+    return this.pv;
+  }
+  /** The matrix the copy gets at snap r, in the open context's own coordinates. */
+  matrixAt(r) {
+    const T = this.T, p = T.local(r.p);
+    const on = standHere(T, this.h, this.h.model.def(this.defId), r);   // 0.14 MW.518
+    if (on) return on.M;
+    if (!this.align) return translation(p);
+    const [fx, fy, fz] = this.frameAt(r).map((v) => norm(T.localDir(v)));
+    return [fx[0], fx[1], fx[2], 0, fy[0], fy[1], fy[2], 0, fz[0], fz[1], fz[2], 0, p[0], p[1], p[2], 1];
+  }
   /** The world frame the copy gets at snap r: [x, y, z] directions. */
   frameAt(r) {
     const A = this.T.axes();
@@ -2538,27 +2737,32 @@ class PlaceTool extends ClickTool {
   hover(ev) {
     const r = this.T.snap(ev);
     this.cur = r;
-    const d = this.h.model.def(this.defId);
-    const bb = d ? this.h.model.defBBox(d) : null;
-    const lines = [];
-    if (bb) {
-      const c = this.T.ctx(), o = r.p, [fx, fy, fz] = this.frameAt(r);
-      const corner = (i) => [i & 1 ? bb.max[0] : bb.min[0], i & 2 ? bb.max[1] : bb.min[1], i & 4 ? bb.max[2] : bb.min[2]];
-      const w = (i) => (this.align ? add(o, add(add(mul(fx, corner(i)[0]), mul(fy, corner(i)[1])), mul(fz, corner(i)[2]))) : add(o, applyDir(c.m, corner(i))));
-      for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) lines.push({ a: w(a), b: w(b), kind: 'axis', dash: true });
-    }
-    this.h.overlay({ lines, marker: this.marker(r), tip: r.tip });
+    const pv = this.preview(), m = mmul(this.T.ctx().m, this.matrixAt(r));
+    const on = standHere(this.T, this.h, this.h.model.def(this.defId), r);
+    this.h.overlay({ ghost: pv && pv.mode !== 'box' ? { pv, m } : null, lines: boxLines(this.pvBox, m), marker: this.marker(r), tip: on ? t('m3d.tool.stands_on_face') : r.tip });
   }
   pickPoint(ev) {
-    const r = this.cur || this.T.snap(ev);
-    const T = this.T, p = T.local(r.p);
-    let M = translation(p);
-    if (this.align) {
-      // the frame in the open context's own coordinates
-      const [fx, fy, fz] = this.frameAt(r).map((v) => norm(T.localDir(v)));
-      M = [fx[0], fx[1], fx[2], 0, fy[0], fy[1], fy[2], 0, fz[0], fz[1], fz[2], 0, p[0], p[1], p[2], 1];
+    const r = this.cur || this.T.snap(ev), T = this.T, model = this.h.model;
+    let M = this.matrixAt(r), fit = null;
+    // 0.14 MW.518 Fit to the face: a component made to stretch takes the flat face's size less its margin
+    const on = standHere(T, this.h, model.def(this.defId), r);
+    if (on && on.st.fit) {
+      const d0 = model.def(this.defId), src = d0.dyn ? model.def(d0.dyn.src) || d0 : d0;
+      if (src.insts.size && !isStacked(src)) {
+        const own = model.bbox(src);
+        const z = own && fitSize(own, on.st, on.f, on.face.tris, on.hit);
+        if (z) fit = { ...z, on, src };
+        else this.h.print(t('m3d.tool.stands_fit_small'));
+      } else this.h.print(t('m3d.tool.stands_fit_no'));
     }
-    const iid = this.h.model.change(t('m3d.tool.place_component'), (m) => m.place(m.context(this.h.path).def, this.defId, M), this.scope());
+    const iid = model.change(t('m3d.tool.place_component'), (m) => {
+      if (!fit) return m.place(m.context(this.h.path).def, this.defId, M);
+      const nd = stretchDef(m, fit.src, fit.size, m.uniqueName(fit.src.name.replace(/#\d+$/, '')));
+      const A = fit.on.A;
+      M = standMatrix(m.bbox(nd), fit.on.st, norm(T.localDir(fit.on.N)), norm(T.localDir(A.z)), norm(T.localDir(A.x)), T.local(fit.centre));
+      return m.place(m.context(this.h.path).def, nd.id, M);
+    }, this.scope());
+    if (fit) this.h.print(t(fit.rect.exact ? 'm3d.tool.stands_fitted' : 'm3d.tool.stands_fitted_part', { size: fit.size.map((v) => formatLength(v, this.h.units)).join(' × ') }));
     this.h.setSel([{ t: 'i', id: iid }]);
     this.h.changed();
     this.T.set('select');
@@ -2609,21 +2813,31 @@ class LightTool extends ClickTool {
 }
 // ---- paste (the clipboard follows the cursor; a click puts it down) ----
 class PasteTool extends ClickTool {
-  constructor(T, name, clip) { super(T, name); this.clip = clip; }
+  constructor(T, name, clip) { super(T, name); this.clip = clip; this.pv = this.preview(); }
   get lockable() { return false; }
-  get hint() { return t('m3d.tool.click_where_the_pasted_copy_goes'); }
+  get hint() { return previewHint(t('m3d.tool.click_where_the_pasted_copy_goes'), this.pv); }
+  /**
+   * What the click will put down, made once: the clipboard's own definitions, except that in the model it came from a
+   * component (which pasteClip keeps as the same component) and a mesh (with its modifiers worked out) are the model's.
+   * Null (the outline box) when the clipboard cannot be read; the click then says why.
+   */
+  preview() {
+    try {
+      const model = this.h.model, { top, defs } = clipDefs(this.clip), same = this.clip.source === model.uid;
+      const lookup = (id) => {
+        const copied = defs.get(id), live = same ? model.def(id) : null;
+        return live && (!copied || live.kind === 'component' || (live.mesh && copied.mesh)) ? live : copied;
+      };
+      return previewOf(top, lookup, { off: model.hiddenTags() });
+    } catch { return null; }
+  }
   placement(p) { const m = this.clip.m.slice(); m[12] = p[0]; m[13] = p[1]; m[14] = p[2]; return m; }
   hover(ev) {
     this.lastEv = ev;
     const r = this.T.snap(ev);
     this.cur = r;
-    const bb = this.clip.box, lines = [];
-    if (bb) {
-      const m = this.placement(r.p);
-      const corner = (i) => apply(m, [i & 1 ? bb.max[0] : bb.min[0], i & 2 ? bb.max[1] : bb.min[1], i & 4 ? bb.max[2] : bb.min[2]]);
-      for (const [a, b] of [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]) lines.push({ a: corner(a), b: corner(b), kind: 'axis', dash: true });
-    }
-    this.h.overlay({ lines, marker: this.marker(r), tip: r.tip });
+    const m = this.placement(r.p), pv = this.pv, full = !!pv && pv.mode !== 'box';
+    this.h.overlay({ ghost: full ? { pv, m } : null, lines: full ? [] : boxLines(this.clip.box, m), marker: this.marker(r), tip: r.tip });
   }
   pickPoint(ev) {
     const r = this.cur || this.T.snap(ev);

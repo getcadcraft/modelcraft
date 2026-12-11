@@ -27,3 +27,5 @@ Your last percents are remembered in this browser.
 :::note
 The percent is yours to give: ModelCraft knows nothing about your metal, mold or process.
 :::
+
+[Mold from a solid](topic:mold-from-a-solid) uses the same idea for its shrink percent, with a short list of materials that is marked *not checked*; a typed percent always wins.

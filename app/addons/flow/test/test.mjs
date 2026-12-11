@@ -3,7 +3,7 @@
 /**
  * test.mjs — the Material flow add-on's Node tests (0.8 SU.858, session sx-flow): the simulation core against known answers
  * (t-sim.mjs), the catalogue, ports and layout (t-layout.mjs), playback and CSV (t-play.mjs), the add-on files (t-addon.mjs).
- *   node public_html/assets/apps/modelcraft/dev/addons/flow/test/test.mjs [--verbose] [--only sim,layout,play,flow8,addon]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/flow/test/test.mjs [--verbose] [--only sim,layout,play,flow8,addon]
  */
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

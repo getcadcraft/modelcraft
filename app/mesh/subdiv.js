@@ -7,7 +7,7 @@
  * limit positions after J. Stam's eigen-analysis summary of the same scheme (the standard "limit mask"). No code from any
  * subdivision library was read (the reference library's licence is a modified Apache: not read, 0.7 rule 20).
  *
- *   subdivide(mesh, levels = 1) → Mesh        every n-gon → n quads per level; corner layers (UVs …) and vertex layers
+ *   subdivide(mesh, levels = 1, {flat}) → Mesh   every n-gon → n quads per level; corner layers (UVs …) and vertex layers
  *                                             interpolated linearly, paint and hidden flags kept, sharp (shading) edges kept
  *   limitPositions(mesh) → Float64Array      where each vertex of an all-quad mesh would lie on the limit surface
  *   creaseOf(mesh, h)                        the edge's sharpness: 1 for an open edge; the 'crease' layer (0…1) × 4
@@ -28,7 +28,7 @@ export function creaseOf(m, h, crease = m.attrArray('crease')) {
 }
 
 /** One level: → {mesh, sharp: Float32Array of the new edges' sharpness by half-edge}. `sharp` in: by half-edge of `m` (or from its layers). */
-function step(m, sharpIn) {
+function step(m, sharpIn, flat = false) {
   const P = m.P, hV = m.hV, nx = m.hNx, tw = m.hTw, hF = m.hF;
   const nv = m.nv, nf = m.nf, nh = m.nh;
   const S = sharpIn || (() => { const a = new Float32Array(nh), c = m.attrArray('crease'); for (let h = 0; h < nh; h++) a[h] = creaseOf(m, h, c); return a; })();
@@ -57,7 +57,7 @@ function step(m, sharpIn) {
     const a = hV[h] * 3, b = m.head(h) * 3, t = tw[h], o = (nv + eIdx[h]) * 3;
     const mx = (P[a] + P[b]) / 2, my = (P[a + 1] + P[b + 1]) / 2, mz = (P[a + 2] + P[b + 2]) / 2;
     const s = S[h];
-    if (t < 0 || s >= 1) { out[o] = mx; out[o + 1] = my; out[o + 2] = mz; continue; }
+    if (flat || t < 0 || s >= 1) { out[o] = mx; out[o + 1] = my; out[o + 2] = mz; continue; }
     const f1 = hF[h] * 3, f2 = hF[t] * 3;
     const sx = (P[a] + P[b] + FP[f1] + FP[f2]) / 4, sy = (P[a + 1] + P[b + 1] + FP[f1 + 1] + FP[f2 + 1]) / 4, sz = (P[a + 2] + P[b + 2] + FP[f1 + 2] + FP[f2 + 2]) / 4;
     out[o] = sx + (mx - sx) * s; out[o + 1] = sy + (my - sy) * s; out[o + 2] = sz + (mz - sz) * s;
@@ -67,6 +67,7 @@ function step(m, sharpIn) {
     const o = v * 3;
     if (m.vertDead(v)) continue;
     out[o] = P[o]; out[o + 1] = P[o + 1]; out[o + 2] = P[o + 2];
+    if (flat) continue;
     const ring = m.outgoing(v);
     if (!ring.length) continue;
     const border = tw[ring[ring.length - 1]] < 0;
@@ -162,12 +163,12 @@ function step(m, sharpIn) {
   return { mesh: r, sharp: sharpOut };
 }
 
-/** Catmull-Clark `levels` times (0 = a copy). */
-export function subdivide(m, levels = 1) {
+/** Catmull-Clark `levels` times (0 = a copy). `flat` (MW.130): the same cuts with nothing moved, so the shape is kept. */
+export function subdivide(m, levels = 1, { flat = false } = {}) {
   let cur = m, sharp = null;
   const n = Math.max(0, Math.min(8, Math.round(levels)));
   if (!n) return m.clone();
-  for (let i = 0; i < n; i++) { const r = step(cur, sharp); cur = r.mesh; sharp = r.sharp; }
+  for (let i = 0; i < n; i++) { const r = step(cur, sharp, flat); cur = r.mesh; sharp = r.sharp; }
   return cur;
 }
 /**

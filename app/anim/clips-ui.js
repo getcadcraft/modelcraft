@@ -10,6 +10,7 @@
  */
 import { stashAction, addClip, setClip, removeClip, BLENDS, EXTENDS } from '../render/anim.js';
 import { el } from '../ui-util.js';
+import { openRetarget } from './retarget-ui.js';
 
 export function mountClips(o) {
   const { t } = o;
@@ -18,7 +19,8 @@ export function mountClips(o) {
   const stashBtn = el('button', { type: 'button', className: 'mc-tool mc-tl-btn', dataset: { anStash: '' }, title: t('app.an.clip.stash.title') }, el('i', { className: 'bi bi-collection', 'aria-hidden': 'true' }), el('span', {}, t('app.an.clip.stash')));   // i18n-ignore: an icon class
   const actSel = el('select', { className: 'mc-select', dataset: { anAction: '' }, 'aria-label': t('app.an.clip.action') });
   const addBtn = el('button', { type: 'button', className: 'mc-tool mc-tl-btn', dataset: { anClipAdd: '' }, title: t('app.an.clip.add.title') }, el('i', { className: 'bi bi-plus-square', 'aria-hidden': 'true' }), el('span', {}, t('app.an.clip.add')));   // i18n-ignore: an icon class
-  const bar = el('div', { className: 'mc-an-clipbar' }, stashBtn, el('span', { className: 'mc-tl-sep' }), actSel, addBtn);
+  const rtBtn = el('button', { type: 'button', className: 'mc-tool mc-tl-btn', dataset: { anRetarget: '' }, title: t('app.an.clip.retarget.title') }, el('i', { className: 'bi bi-arrow-left-right', 'aria-hidden': 'true' }), el('span', {}, t('app.an.clip.retarget')));   // i18n-ignore: an icon class
+  const bar = el('div', { className: 'mc-an-clipbar' }, stashBtn, el('span', { className: 'mc-tl-sep' }), actSel, addBtn, el('span', { className: 'mc-tl-sep' }), rtBtn);
   const rows = el('div', { className: 'mc-an-clips', dataset: { anClips: '' } });
   const form = el('div', { className: 'mc-an-clipform', dataset: { anClipForm: '' }, hidden: true });
   const empty = el('p', { className: 'mc-an-empty' }, t('app.an.clips.empty'));
@@ -94,14 +96,14 @@ export function mountClips(o) {
     const ext = el('select', { className: 'mc-select', dataset: { anClipField: 'extend' } }, EXTENDS.map((b) => el('option', { value: b }, t('app.an.clip.extend.' + b))));
     ext.value = c.extend;
     ext.addEventListener('change', () => o.commit(setClip(o.anim(), c.id, { extend: ext.value })));
-    const mute = el('button', { type: 'button', className: 'mc-toggle', 'aria-pressed': String(c.mute), dataset: { anClipMute: '' } }, t('app.an.clip.mute'));
+    const mute = el('button', { type: 'button', className: 'mc-toggle btn-line btn-xs-cc', 'aria-pressed': String(c.mute), dataset: { anClipMute: '' } }, t('app.an.clip.mute'));
     mute.addEventListener('click', () => o.commit(setClip(o.anim(), c.id, { mute: !c.mute })));
     const idx = o.anim().clips.findIndex((x) => x.id === c.id);
-    const upB = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.clip.up'), 'aria-label': t('app.an.clip.up'), disabled: idx === 0 }, el('i', { className: 'bi bi-arrow-up', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const upB = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.clip.up'), 'aria-label': t('app.an.clip.up'), disabled: idx === 0 }, el('i', { className: 'bi bi-arrow-up', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     upB.addEventListener('click', () => o.commit(setClip(o.anim(), c.id, { order: idx - 1 })));
-    const downB = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.clip.down'), 'aria-label': t('app.an.clip.down'), disabled: idx === o.anim().clips.length - 1 }, el('i', { className: 'bi bi-arrow-down', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const downB = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.clip.down'), 'aria-label': t('app.an.clip.down'), disabled: idx === o.anim().clips.length - 1 }, el('i', { className: 'bi bi-arrow-down', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     downB.addEventListener('click', () => o.commit(setClip(o.anim(), c.id, { order: idx + 1 })));
-    const rm = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.clip.remove'), 'aria-label': t('app.an.clip.remove'), dataset: { anClipRemove: '' } }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const rm = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.clip.remove'), 'aria-label': t('app.an.clip.remove'), dataset: { anClipRemove: '' } }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     rm.addEventListener('click', () => o.commit(removeClip(o.anim(), c.id), t('app.an.clip.removed', { name: c.name })));
     form.replaceChildren(field('app.an.clip.name', name), field('app.an.clip.start', n('start', c.start, 0, 3600, 1 / o.anim().fps)),
       field('app.an.clip.speed', speed), field('app.an.clip.repeat', n('repeat', c.repeat, 0.01, 1000, 1)),
@@ -117,6 +119,7 @@ export function mountClips(o) {
     selId = next.clips[next.clips.length - 1].id;
     o.commit(next, t('app.an.clip.stashed', { name: next.actions[next.actions.length - 1].name }));
   });
+  rtBtn.addEventListener('click', () => { openRetarget({ root: document.querySelector('.mc-stage') || document.body, t, anim: o.anim, commit: o.commit, say: o.say, action: actSel.value }); });
   addBtn.addEventListener('click', () => {
     const next = addClip(o.anim(), actSel.value, o.time());
     if (next === o.anim()) return;

@@ -91,11 +91,11 @@ If your hands know Blender's keys rather than SketchUp's, pick the {{ui:Modeler}
 
 ### Solids pushed into each other do not cut
 
-Push/pull cuts through the face behind it in the same object, but two separate solids pushed into each other don't intersect. There is no Intersect Faces and no Solid Tools.
+Push/pull cuts through the face behind it in the same object, but two separate solids pushed into each other don't cut each other by themselves. Cut them with the [solid tools](topic:solids) (union, subtract, intersect, trim, split, outer shell), or use [Intersect faces](topic:intersect) and erase what you do not want.
 
 ### What is missing
 
-Freehand, Trim, Split and Outer Shell, your own image materials, extensions, and a layout tool for sheets are not in this build. [Not built yet](topic:not-built-yet) lists what to do instead.
+Your own image materials, extensions, and a layout tool for sheets are not in this build. [Not built yet](topic:not-built-yet) lists what to do instead.
 
 ## Shortcuts the browser keeps
 

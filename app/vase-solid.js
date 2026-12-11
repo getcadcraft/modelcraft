@@ -328,30 +328,74 @@ export function vaseSolid(o = {}) {
   const lean = (p, q) => { const dz = q[2] - p[2]; if (dz <= 1e-9) return; const rad = Math.hypot(p[0], p[1]) || 1, d = ((q[0] - p[0]) * p[0] + (q[1] - p[1]) * p[1]) / rad; if (d > 0) over = Math.max(over, (Math.atan2(d, dz) * 180) / Math.PI); };
   for (let k = 0; k < outer.length - 1; k++) for (let j = 0; j < n; j++) lean(sk[outer[k][j]], sk[outer[k + 1][j]]);
   if (foot) for (let j = 0; j < n; j++) lean([foot.bottom[j][0], foot.bottom[j][1], 0], sk[outer[0][j]]);
-  // drain holes: cut through the floor
-  const holes = hollow && o.holes && o.holes.count > 0 ? o.holes : null;
-  if (holes) {
-    const dia = holes.dia, cntH = Math.round(holes.count);
-    let minR = Infinity; for (const [x, y] of floorPlan) minR = Math.min(minR, Math.hypot(x, y));
-    const rc = cntH === 1 ? 0 : (minR - dia / 2 - 1) * 0.55;
-    const fits = dia > 0 && (cntH === 1 ? dia / 2 + 1 <= minR : rc + dia / 2 + 1 <= minR && 2 * rc * Math.sin(Math.PI / cntH) >= dia + 1);
-    if (!(dia >= 1) || !fits) throw refuse('holes', 'the holes do not fit the floor: use fewer or smaller ones', { max: minR });
-    if (typeof o.cut !== 'function') throw refuse('cut', 'the holes need the solid library');
-    const cut = [], seg = 24, z0 = -1, z1 = footH + floor + 0.5 * floor;
-    for (let h = 0; h < cntH; h++) {
-      const a0 = cntH === 1 ? 0 : (TAU * h) / cntH, cx = rc * Math.cos(a0), cy = rc * Math.sin(a0);
-      const b = builder(), ring = [...Array(seg)].map((_, j) => [cx + (dia / 2) * Math.cos((TAU * j) / seg), cy + (dia / 2) * Math.sin((TAU * j) / seg)]);
-      const lo = b.add(ring, z0), hi = b.add(ring, z1);
-      b.strip(lo, hi); b.fan(b.centre(lo, z0), lo, false); b.fan(b.centre(hi, z1), hi, true);
-      cut.push(...b.out());
+  // drain holes: planned on the floor outline, then cut through the floor (preview: planned only, o.holesPlanOnly)
+  const hp = hollow ? planHoles(o.holes, floorPlan) : null;
+  let holeInfo = null;
+  if (hp) {
+    if (!hp.made.length) throw refuse('holes', 'the holes do not fit the floor: use fewer or smaller ones', { max: hp.minR });
+    holeInfo = { asked: hp.asked, made: hp.made, left: hp.left, circle: hp.circle };
+    if (!o.holesPlanOnly) {
+      if (typeof o.cut !== 'function') throw refuse('cut', 'the holes need the solid library');
+      const cut = [], seg = 24, z0 = -1, z1 = footH + floor + 0.5 * floor;
+      for (const { x: cx, y: cy, dia } of hp.made) {
+        const b = builder(), ring = [...Array(seg)].map((_, j) => [cx + (dia / 2) * Math.cos((TAU * j) / seg), cy + (dia / 2) * Math.sin((TAU * j) / seg)]);
+        const lo = b.add(ring, z0), hi = b.add(ring, z1);
+        b.strip(lo, hi); b.fan(b.centre(lo, z0), lo, false); b.fan(b.centre(hi, z1), hi, true);
+        cut.push(...b.out());
+      }
+      tris = o.cut(tris, cut);
     }
-    tris = o.cut(tris, cut);
   }
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes ' + tris.length + ' triangles, more than ' + MAX_TRIS + ' allowed', { triangles: tris.length });
   const ex = extent(tris);
   const stats = { width: ex.width, depth: ex.depth, height: ex.height, triangles: tris.length, thinnest, overhang: over, volume: volume(tris) / 1000, held: pf.held || mk.held, skin: skinTris, rows, n, mesh: tris.length > GROUP_MAX_TRIS };
-  const rings = { top: topPlan, innerTop: innerTopPlan, footWide: plan[0], foot, floor: floorPlan, topZ: H, hollow, footH, floorZ: footH + floor, maxR: pf.r(0), mouthInnerR: hollow ? Math.min(...innerTopPlan.map(([x, y]) => Math.hypot(x, y))) : 0 };
+  const rings = { holes: holeInfo, top: topPlan, innerTop: innerTopPlan, footWide: plan[0], foot, floor: floorPlan, topZ: H, hollow, footH, floorZ: footH + floor, maxR: pf.r(0), mouthInnerR: hollow ? Math.min(...innerTopPlan.map(([x, y]) => Math.hypot(x, y))) : 0 };
   return { tris, stats, rings };
+}
+
+/* ---------- drain hole layout ---------- */
+/** The hole settings in the current form { mid, midDia, count, dia, circle, start }; the old form { count, dia } is read as before:
+ *  count 1 = the middle hole only, count n > 1 = n on the automatic circle and no middle hole. null when nothing is asked. */
+export function normalizeHoles(h) {
+  if (!h || typeof h !== 'object') return null;
+  let r;
+  if (h.mid !== undefined || h.circle !== undefined || h.start !== undefined || h.midDia !== undefined) {
+    r = { mid: !!h.mid, midDia: Number(h.midDia ?? h.dia), count: Math.round(Number(h.count) || 0), dia: Number(h.dia), circle: Number(h.circle) || 0, start: Number(h.start) || 0 };
+  } else {
+    const n = Math.round(Number(h.count) || 0);
+    r = n === 1 ? { mid: true, midDia: Number(h.dia), count: 0, dia: Number(h.dia), circle: 0, start: 0 } : { mid: false, midDia: Number(h.dia), count: n, dia: Number(h.dia), circle: 0, start: 0 };
+  }
+  if (r.count > 25) throw refuse('holes', 'at most 25 holes on the circle', { max: 25 });
+  if (r.count < 0 || !(r.mid || r.count > 0)) return null;
+  if (r.mid && !(r.midDia >= 1)) throw refuse('holes', 'the middle hole must be at least 1 mm', { max: 1 });
+  if (r.count > 0 && !(r.dia >= 1)) throw refuse('holes', 'the holes must be at least 1 mm', { max: 1 });
+  return r;
+}
+/** Fit the holes on a floor outline (plan points about the origin). Middle hole first, then the ring in order from the start angle.
+ *  A ring hole is left out when under 1 mm would stay to the floor edge ('edge'), the middle hole ('middle') or a hole made before it
+ *  ('neighbour'). Returns { made: [{x, y, dia}], left: [{ n, why }], asked, minR, circle }. */
+export function planHoles(holes, floorPlan) {
+  const h = normalizeHoles(holes);
+  if (!h) return null;
+  let minR = Infinity; for (const [x, y] of floorPlan) minR = Math.min(minR, Math.hypot(x, y));
+  const m = floorPlan.length;
+  const inside = (x, y) => { let c = false; for (let i = 0, j = m - 1; i < m; j = i++) { const [xi, yi] = floorPlan[i], [xj, yj] = floorPlan[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const room = (x, y) => { if (!inside(x, y)) return -1; let d = Infinity; for (let i = 0; i < m; i++) d = Math.min(d, segDist([x, y, 0], [...floorPlan[i], 0], [...floorPlan[(i + 1) % m], 0])); return d; };
+  const made = [], left = [], MIN = 1;
+  let asked = 0;
+  if (h.mid) { asked++; if (room(0, 0) >= h.midDia / 2 + MIN) made.push({ x: 0, y: 0, dia: h.midDia }); else left.push({ n: 0, why: 'edge' }); }
+  const rc = h.circle > 0 ? h.circle / 2 : Math.max(0, (minR - h.dia / 2 - 1) * 0.55);
+  const ring = [];
+  for (let i = 0; i < h.count; i++) {
+    asked++;
+    const a = ((h.start + (360 * i) / h.count) * Math.PI) / 180, x = rc * Math.cos(a), y = rc * Math.sin(a), n = i + 1;
+    let why = null;
+    if (room(x, y) < h.dia / 2 + MIN) why = 'edge';
+    else if (h.mid && made.length && made[0].x === 0 && Math.hypot(x, y) - h.dia / 2 - h.midDia / 2 < MIN) why = 'middle';
+    else if (ring.some((q) => Math.hypot(x - q.x, y - q.y) - h.dia < MIN)) why = 'neighbour';
+    if (why) left.push({ n, why }); else { const q = { x, y, dia: h.dia }; ring.push(q); made.push(q); }
+  }
+  return { made, left, asked, minR, circle: 2 * rc };
 }
 
 /* ---------- the saucer ---------- */

@@ -3,7 +3,7 @@ title: Orbit, pan and zoom
 summary: Move around the model with a mouse, a trackpad, a touch screen or the keyboard, and jump to standard views.
 section: tasks
 order: 10
-keywords: orbit, pan, zoom, long press, three fingers, two fingers, tap, navigate, camera, view, rotate view, trackpad, touch, pinch, middle button, zoom extents, perspective, parallel, top view, iso
+keywords: float a view, floating view, second view, second monitor, another screen, new window, orbit, pan, zoom, long press, three fingers, two fingers, tap, navigate, camera, view, rotate view, trackpad, touch, pinch, middle button, zoom extents, perspective, parallel, top view, iso
 ---
 
 You can move the camera at any time, even in the middle of drawing a line or pushing a face: the tool waits where it was.
@@ -82,6 +82,12 @@ With Mouse wheel, two-finger scrolling zooms; it does not pan. That is the oppos
 On a touch screen, one finger uses the current tool (tap to click, hold still to finish, or hold still and drag to orbit), two fingers pan and pinch to zoom, three fingers orbit, and a small bar offers Done, Cancel and Undo.
 :::
 
+## Turn the view about the selection
+
+When you work on one small part of a large model, select it and turn the view round it. Open {{ui:Settings}} ({{key:Mod+,}}), {{ui:ModelCraft}} tab, **Orbit and pan**, and tick **Orbit about the selection** (off at the start; it is kept for next time).
+
+With it on and something selected, every orbit turns about the middle of the selection's box, wherever the pointer is: mouse, trackpad, two or three fingers, the arrow keys, dragging the view cube and a 3D mouse. The marker shows the point. With nothing selected, orbit turns as before, about the point under the pointer. Pan and zoom do not change.
+
 ## Standard views
 
 1. Click {{ui:Views}} in the toolbar's {{ui:Camera}} group.
@@ -96,6 +102,24 @@ The view cube at the top right of the view does the same in one click, plus edge
 Choose {{ui:Views}}, then {{ui:Perspective}}. A check mark means perspective is on. With it off, the view is a parallel (orthographic) projection: lines that are parallel in the model stay parallel on screen, which is what you want for elevations from {{ui:Front}} or {{ui:Right}}. The status bar says "Perspective." or "Parallel projection."
 
 Each scene remembers whether it was in perspective. See [Save views as scenes](topic:scenes).
+
+## A view in its own window
+
+In the lab only: choose {{ui:Views}}, then {{ui:Float a view}}, to open another view of the model in a window of its own: drag it to a second screen and keep working in the main window. It starts as a copy of what you are looking at, and it follows every edit. In the PRO-cad1 Ribbon layout, {{ui:Float a view}} is on the {{ui:More tools}} tab, in the {{ui:Camera}} panel (scroll the ribbon to the right if it is out of sight).
+
+In that window:
+
+- Drag to orbit, drag with the right button to pan, and turn the wheel to zoom. Hold {{key:Shift}} while you drag with the left button to pan.
+- {{ui:Top}}, {{ui:Front}}, {{ui:Right}} and {{ui:Perspective}} look from there and fit the model; {{ui:Zoom to fit}} frames the model from where you are.
+- The display style list gives this view its own style (for example {{ui:Wireframe}} while the main view stays {{ui:Shaded}}). {{ui:As the main view}} follows the main window again.
+- Type in the name box to rename the view.
+- {{ui:Put back}}, or the window's close button, closes it. The {{ui:Views}} menu also lists the open views with {{ui:Put back}}.
+
+A floating view is for looking: you cannot pick or draw in it, and it shows no dimensions or selection marks. Keys you press there, such as {{key:Mod+Z}}, act on the model as in the main window. Up to three can be open at once.
+
+The names, cameras and styles of the open views are saved when you save the model; a view you have put back is not. Opening another model closes the floating views. When you open a model that was saved with them, a line at the bottom of the view offers to open them, because a browser opens windows only when you click. If it opens only one, click again for the rest, or allow pop-up windows for this site. {{ui:Not now}} hides the line.
+
+Floating a view changes none of your settings.
 
 ## Floor grid, axes and the turntable
 

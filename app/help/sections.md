@@ -26,7 +26,45 @@ Click the plane's outline to select it. In {{ui:Entity info}}:
 - {{ui:Active (cuts the model)}}: one plane cuts at a time. Tick another plane's box, or place a new one, and that one cuts instead.
 - Rename it in {{ui:Name}}; delete it with {{key:Delete}} or the {{ui:Eraser}}.
 
-Where the plane passes through a closed solid, the cut is filled in a dark color. Geometry that is not closed (a single face, an open box) is cut but not filled.
+Where the plane passes through a closed solid, the cut is filled in a dark color. Geometry that is not closed (a single face, an open box) is cut but not filled. To give the cut of some objects a look of their own, see Section styles below.
+
+## Section styles
+
+A section style is a named look for the cut face: a fill color (or no fill) and an outline with a color and a weight. Make them once, give them to many objects or to a tag, and change a style once to change every cut that uses it.
+
+1. Select a section plane. In {{ui:Entity info}}, under **Section styles**, click {{ui:New style}}. Name it, then set the fill, the outline and its weight.
+2. Give it to objects: select groups or components and choose it in **Section style** in {{ui:Entity info}}, or select them and click {{ui:Give to selection}} on the style. To give it to a tag, choose it in the tag's row in the Tags panel (the choice shows once there is a style).
+3. Place the plane through them: each cut shows its style.
+
+Which look a cut gets, first one that applies:
+
+1. the style of the object itself (the innermost group or component that has one);
+2. the style of its tag;
+3. the look of the section plane, as before.
+
+Notes:
+
+- Deleting a style puts the objects and tags that had it back to the plane's look. One {{key:Ctrl+Z}} brings the style and every assignment back.
+- {{ui:Fill}} off draws the outline alone.
+- The outline weight is a thousandth of the model's size for each step, so it grows as you zoom in, and it is hidden in the [presentation view](topic:styles-shadows#presentation-view).
+- Styles are saved in the ModelCraft file. A file made before styles open unchanged.
+- Only closed solids are filled; a hatch pattern is not part of a style yet.
+
+## Section box
+
+A section box cuts the model on six sides at once, so you can look at one room, one joint or one storey. It keeps what is **inside** the box, and nothing is deleted.
+
+1. Choose {{ui:Section box}}. The first time, the box closes round what you have selected (groups and components), or round the whole model when nothing is selected.
+2. Drag the square handle in the middle of a face to move that face along its own direction. Type a distance while you point at a handle to place the face exactly. A face stops a small distance before the opposite one, so the box cannot turn inside out.
+3. Drag the round handle on the top edge to turn the box about the vertical. Double-click a square handle to put that face back to the model's extent.
+
+In the Entity info panel, with nothing selected, **Section box** has an on/off tick, {{ui:Fit to selection}}, {{ui:Fit to model}}, six typed distances and the turn in degrees. Each section plane has a tick "on in this scene".
+
+- Cut solids are filled, and what lies outside the box cannot be clicked, snapped to or measured.
+- The box is saved in the ModelCraft file, and each scene keeps it (on or off) and the active section plane; click a scene and the cut comes back or goes away. A file made before the box opens unchanged.
+- While the box is on it wins over a section plane: the plane is drawn as off and the status line says so. Several section planes at once are not built.
+- Images, PDF and the print view show the cut. Exported model files (glTF, STL and the rest) always contain the whole model.
+- Every change of the box is one undo step.
 
 ## Show and hide
 

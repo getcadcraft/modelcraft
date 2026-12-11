@@ -27,6 +27,7 @@ Select the mesh and click {{ui:Convert to geometry}}. Flat faces come back as th
 
 - Double-click a mesh to [edit its vertices, edges and faces](topic:mesh-edit) in the Mesh workspace. Convert it to geometry to edit it with push/pull; move, rotate, scale, copy, paint, hide and tag it like any group.
 - Exports, 3D printing, renders and VR see a mesh as its faces.
+- You can brush colors straight onto a mesh: [Paint colors onto a mesh](topic:paint-colors).
 - A file that holds a mesh is saved as a newer version of the `.modelcraft` file, so ModelCraft 0.6 and older can't open it; files without a mesh open in them as before. Convert meshes to geometry first to share a file with someone on an older version.
 - Undo on a mesh keeps only what each step changed, so even a very large mesh undoes quickly.
 

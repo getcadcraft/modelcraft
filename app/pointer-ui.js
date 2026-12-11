@@ -8,6 +8,7 @@ import { add, mul } from './vec.js';
 import { action3d, wheelFactor } from './input-mouse.js';
 import { getWorkspace } from './workspaces.js';
 import { TOOL_KEYS } from './tools.js';
+import { viewKey } from './view-keys.js';   // 0.14 MW.480
 import { mountClarifyMC } from './clarify-mc.js';   // 0.13 MW.12
 
 export function mountPointer(ctx) {
@@ -30,6 +31,10 @@ export function mountPointer(ctx) {
     const r = cam.ray(x, y), t0 = host.scene().hit(r)?.t;
     return Number.isFinite(t0) ? add(r.o, mul(r.d, t0)) : null;
   };
+  /** 0.14 MW.467: Settings › Orbit about the selection: with something selected, every orbit turns about the middle of its box (pan and zoom keep their points). */
+  const selTurn = () => (settings.orbitSel && host.sel.length ? tools.selCenter() : null);
+  const orbitPivot = (p) => selTurn() || p || null;
+  host.selTurn = selTurn;
   host.camPivot = camPivot;   // the Orbit and Pan tools (tools.js CamTool) ask for it too
   /** 0.7.1 FIX-071-ORBIT-SHIFT-PAN: a camera drag pans when its button pans, or Shift is down now on a button where Shift swaps. */
   const dragPans = (d, e) => (d.base === 'pan') !== (d.flip && e.shiftKey);
@@ -155,6 +160,11 @@ export function mountPointer(ctx) {
       }
       if (ST.penBack && e.button === 0) { const back = ST.penBack; ST.penBack = null; if (tools.name === 'erase') setTool(back); }
     }
+    // 0.14 MW.466: a click on a pinned size's number selects its object (the Select tool only; nothing else treats a pin as geometry)
+    if (e.button === 0 && e.pointerType !== 'touch' && tools.name === 'select' && !tools.tool.busy && ST.pinsOn !== false) {
+      const hit = view.pinHit?.(p.x, p.y);
+      if (hit) { host.path = hit.path.slice(); host.setSel([{ t: 'i', id: hit.id }]); e.preventDefault(); return; }
+    }
     // Blender style: right-click cancels what a tool is doing; Alt + left-drag orbits (Alt+Shift pans) for
     // trackpads and mice without a middle button; Ctrl + middle-drag zooms
     if (blender() && e.button === 2 && tools.tool.busy) { tools.escape(); e.preventDefault(); return; }
@@ -196,7 +206,7 @@ export function mountPointer(ctx) {
           if (pts.length !== ST.pinch.n) { ST.pinch.n = pts.length; ST.pinch.c = c; ST.pinch.d = d; return; }
           // two fingers pan (or orbit, settings.touch2) and pinch; three do the other
           const move = (pts.length >= 3) === (settings.touch2 === 'orbit') ? 'pan' : 'orbit';
-          if (c.x !== ST.pinch.c.x || c.y !== ST.pinch.c.y) cam[move](c.x - ST.pinch.c.x, c.y - ST.pinch.c.y, ST.pinch.pivot);
+          if (c.x !== ST.pinch.c.x || c.y !== ST.pinch.c.y) cam[move](c.x - ST.pinch.c.x, c.y - ST.pinch.c.y, move === 'orbit' ? orbitPivot(ST.pinch.pivot) : ST.pinch.pivot);
           if (pts.length === 2 && d > 10 && ST.pinch.d > 10 && Math.abs(d - ST.pinch.d) > 0.5) cam.zoomAt(ST.pinch.d / d, c.x, c.y);
           ST.pinch.c = c; ST.pinch.d = d;
           view.invalidate();
@@ -206,7 +216,7 @@ export function mountPointer(ctx) {
       if (ST.pinch) return;
       if (ST.tap && e.pointerId === ST.tap.id && ST.tap.orbit) {
         // held still on nothing, then moved: one-finger orbit
-        cam.orbit(p.x - ST.tap.orbit.x, p.y - ST.tap.orbit.y);
+        cam.orbit(p.x - ST.tap.orbit.x, p.y - ST.tap.orbit.y, selTurn());
         ST.tap.orbit = { x: p.x, y: p.y };
         view.invalidate();
         return;
@@ -232,7 +242,7 @@ export function mountPointer(ctx) {
       const dx = p.x - ST.camDrag.x, dy = p.y - ST.camDrag.y;
       ST.camDrag.x = p.x; ST.camDrag.y = p.y;
       if (ST.camDrag.zoom) cam.zoomAt(Math.exp(dy * 0.01), ST.camDrag.x0, ST.camDrag.y0);
-      else if (dragPans(ST.camDrag, e)) { ST.camDrag.orbiting = false; cam.pan(dx, dy, ST.camDrag.pivot); } else { ST.camDrag.orbiting = true; cam.orbit(dx, dy, ST.camDrag.pivot); }   // Shift can change it mid-drag
+      else if (dragPans(ST.camDrag, e)) { ST.camDrag.orbiting = false; cam.pan(dx, dy, ST.camDrag.pivot); } else { ST.camDrag.orbiting = true; cam.orbit(dx, dy, orbitPivot(ST.camDrag.pivot)); }   // Shift can change it mid-drag
       view.invalidate();
       return;
     }
@@ -296,7 +306,7 @@ export function mountPointer(ctx) {
       if (!ST.padPivot || e.timeStamp - ST.padPivot.at > 300) { const q = pos(e); ST.padPivot = { p: camPivot(q.x, q.y) }; }
       ST.padPivot.at = e.timeStamp;
       if (e.shiftKey) cam.pan(-e.deltaX * k, -e.deltaY * k, ST.padPivot.p);
-      else cam.orbit(-e.deltaX * k * 0.6, -e.deltaY * k * 0.6, ST.padPivot.p);
+      else cam.orbit(-e.deltaX * k * 0.6, -e.deltaY * k * 0.6, orbitPivot(ST.padPivot.p));
       view.invalidate();
       return;
     }
@@ -325,7 +335,7 @@ export function mountPointer(ctx) {
   (window.ccViews ||= []).push({
     el: ui.over, kind: '3d',
     pan(dx, dy) { cam.pan(dx, dy, devTurnAt()); view.invalidate(); },
-    orbit(dx, dy) { cam.orbit(dx, dy, devTurnAt()); view.invalidate(); },
+    orbit(dx, dy) { cam.orbit(dx, dy, orbitPivot(devTurnAt())); view.invalidate(); },
     zoom(f, x = view.w / 2, y = view.h / 2) {
       if (!(f > 0)) return;
       const r = cam.ray(x, y), t0 = host.scene().hit(r)?.t;
@@ -336,13 +346,21 @@ export function mountPointer(ctx) {
   });
 
   // ---- keyboard ----
-  const VCB_START = /^[0-9.,\-'"[<*/(]$/;   // ( starts a calculation too (0.7 MC-CALC)
+  const VCB_START = /^[0-9.,\-'"[<*/(=]$/;   // ( starts a calculation too (0.7 MC-CALC), = one with variables (0.14 MW.274)
   const typing = (t) => t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   const busyTransform = () => tools.tool.busy && ['move', 'rotate', 'scale', 'push'].includes(tools.name);
+  // 0.14 MW.480: the standard-view keys of the Modeler key set: the number pad, and the digits above the letters when Settings has
+  // "Views on the number row" on (a key the style's own binding took was handled before this and never gets here)
+  function doViewKey(e) {
+    const r = viewKey({ code: e.code, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, shift: e.shiftKey }, { rowOn: !!settings.viewsOnRow, busy: !!tools.tool.busy });
+    if (!r) return false;
+    if (r.frame) ctx.frameSelection(); else if (r.persp) ctx.perspBtn.click(); else ctx.stdView(r.view);
+    return true;
+  }
   function cursorEv() { return { ...(host.mouse || { x: view.w / 2, y: view.h / 2 }), shift: false, ctrl: false, alt: false }; }
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented) return;
-    if (document.querySelector('dialog[open]')) return;   // the app's dialogs and the shell's (Settings: Esc must reach it, IP.3)
+    if (document.querySelector('dialog[open]:not([data-keys-through])')) return;   // the app's dialogs and the shell's (Settings: Esc must reach it, IP.3); the Variables panel lets keys through
     if (e.key === 'Escape' && ST.recording) { ST.recording.stop = true; e.preventDefault(); return; }   // stop an animation being recorded (M23)
     const tgt = e.target;
     if (tgt === ui.vcb) {
@@ -371,7 +389,7 @@ export function mountPointer(ctx) {
       if (l === 'v') { e.preventDefault(); ctx.act(e.shiftKey ? 'paste-in-place' : 'paste'); return; }
       if (l === 'd') { e.preventDefault(); ctx.act('duplicate'); return; }
       if (B && l === 'g') { e.preventDefault(); ctx.act(e.shiftKey ? 'component' : 'group'); return; }
-      if (B && e.code && e.code.startsWith('Numpad') && /^Numpad[137]$/.test(e.code)) { e.preventDefault(); ctx.stdView({ Numpad1: 'back', Numpad3: 'left', Numpad7: 'bottom' }[e.code]); return; }
+      if (B && doViewKey(e)) { e.preventDefault(); return; }
       if (k === 'Control' || k === 'Meta') { if (tools.key('Control', e)) e.preventDefault(); }
       return;
     }
@@ -392,13 +410,8 @@ export function mountPointer(ctx) {
         return;
       }
       if (k === 'Enter' && busyTransform()) { e.preventDefault(); ctx.finishTransform(); return; }
-      if (e.code && /^Numpad[0-9]$|^NumpadDecimal$/.test(e.code) && !tools.tool.busy) {
-        e.preventDefault();
-        if (e.code === 'NumpadDecimal') ctx.frameSelection();
-        else if (e.code === 'Numpad5') ctx.perspBtn.click();
-        else if ({ Numpad1: 1, Numpad3: 1, Numpad7: 1 }[e.code]) ctx.stdView({ Numpad1: 'front', Numpad3: 'right', Numpad7: 'top' }[e.code]);
-        return;
-      }
+      if (doViewKey(e)) { e.preventDefault(); return; }
+      if (e.code && /^Numpad[0-9]$|^NumpadDecimal$/.test(e.code) && !tools.tool.busy) { e.preventDefault(); return; }   // the other pad keys do nothing here
       if (k === 'Tab') {
         e.preventDefault();
         if (e.shiftKey) { toggle('snap'); return; }
@@ -432,7 +445,7 @@ export function mountPointer(ctx) {
       if (l === 's') { e.preventDefault(); hideHint(); tools.resize(cursorEv()); ctx.syncTool(); return; }
       if (l === 'x') { e.preventDefault(); eraseSelection(); return; }
       if (l === 'a') { e.preventDefault(); ctx.selectAll(); return; }
-      const BK = { ' ': 'select', w: 'select', l: 'line', b: 'rect', c: 'circle', n: 'polygon', e: 'push', t: 'tape', d: 'dim' };
+      const BK = { ' ': 'select', w: 'select', l: 'line', b: 'rect', c: 'circle', n: 'polygon', e: 'push', t: 'tape', d: 'dim', k: 'leader' };
       if (BK[l]) { e.preventDefault(); setTool(BK[l]); }
       return;
     }
@@ -457,7 +470,7 @@ export function mountPointer(ctx) {
     if (!orbitOnly && (!pan || ev.key) && tools.tool.lockable && tools.tool.busy && tools.key(k, ev)) { ctx.sayLock(); return; }
     const s = 18;
     if (pan) cam.pan(k === 'ArrowLeft' ? s : k === 'ArrowRight' ? -s : 0, k === 'ArrowUp' ? s : k === 'ArrowDown' ? -s : 0);
-    else cam.orbit(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0);
+    else cam.orbit(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0, selTurn());
     view.invalidate();
   }
 

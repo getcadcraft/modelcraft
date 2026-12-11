@@ -52,8 +52,20 @@ The status bar's "Notes:" part names everything that did not come in, with how m
 - blocks linked from other files (only the file you import is read);
 - extrusions with slanted (mitered) ends come in with square ends.
 
-Material textures, render settings, named views, groups and user text are not read; a material gives its base color only.
+Material textures, render settings, named views and groups are not read; a material gives its base color only.
+
+## User text of objects (0.14, in the lab)
+
+Part numbers, suppliers, finishes and other text written on the objects in the file (the "user text", pairs of a key and a value) come in with each object, from the object's attributes and from its geometry, in the order the file keeps them. The import line says how many objects carry user text.
+
+Select one object and look at **User text** in Entity info: change a key or a value, press **Add** to add a key, or **Remove** to take one away. Each change is one step for Undo. The text is saved in the ModelCraft file, and **Export › glTF/GLB** writes it to the node's `extras` as `userText` (a key that repeats keeps its first value there).
+
+ModelCraft does not write .3dm files, so the text does not go back out as .3dm. Values are kept as one line: line breaks become spaces.
 
 ## Limits
 
 Files up to 300 MB. A damaged file says what is wrong and adds nothing; one object that cannot be read is left out and counted, and the rest comes in.
+
+## Heavy files
+
+A file with more triangles than the limit in Settings asks whether to reduce it as it comes in. See [Reduce a heavy file as it comes in](topic:import-heavy-files).

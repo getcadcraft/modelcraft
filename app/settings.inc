@@ -49,6 +49,7 @@
 <fieldset data-sec-group="pointer" class="shell-set">
   <legend><?= Lang::e('set.nav') ?></legend>
   <label class="shell-check"><input type="checkbox" name="mcOrbitAt"> <?= Lang::e('set.nav.cursor') ?></label>
+  <label class="shell-check"><input type="checkbox" name="mcOrbitSel"> <?= Lang::e('set.nav.selection') ?></label>
   <div class="shell-row">
     <label for="mc-set-orbit-speed"><?= Lang::e('set.nav.orbit_speed') ?></label>
     <span class="shell-range"><input type="range" id="mc-set-orbit-speed" name="mcOrbitSpeed" min="0.25" max="3" step="0.25"><output for="mc-set-orbit-speed" class="tabular" data-mc-out="orbitSpeed"></output></span>
@@ -90,6 +91,31 @@
   <label class="shell-check"><input type="checkbox" name="mcSnap"> <?= Lang::e('set.snap.snap') ?></label>
   <label class="shell-check"><input type="checkbox" name="mcCollide"> <?= Lang::e('set.snap.collide') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.snap.hint') ?></p>
+</fieldset>
+<?php /* 0.14 MW.212: a typed 3x or /3 after copying one group or component keeps an Array modifier instead of separate copies (off at the start) */ ?>
+<fieldset data-sec-group="pointer" class="shell-set">
+  <legend><?= Lang::e('set.arrays') ?></legend>
+  <label class="shell-check"><input type="checkbox" name="mcLiveArrays"> <?= Lang::e('set.arrays.live') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.arrays.hint') ?></p>
+</fieldset>
+<?php /* 0.14 MW.512: a file with more triangles than the limit asks whether to reduce it (or always does, or never) */ ?>
+<fieldset data-sec-group="keys" class="shell-set" data-mc-reduce>
+  <legend><?= Lang::e('set.reduce') ?></legend>
+  <label><?= Lang::e('set.reduce.limit') ?> <input type="number" class="field-cc" name="mcReduceLimit" min="0" max="1000000000" step="1000"></label>
+  <label><?= Lang::e('set.reduce.mode') ?>
+    <select class="select-cc" name="mcReduceMode">
+      <option value="ask"><?= Lang::e('set.reduce.mode.ask') ?></option>
+      <option value="keep"><?= Lang::e('set.reduce.mode.keep') ?></option>
+      <option value="reduce"><?= Lang::e('set.reduce.mode.reduce') ?></option>
+    </select></label>
+  <label><?= Lang::e('set.reduce.share') ?> <input type="number" class="field-cc" name="mcReduceShare" min="1" max="99" step="1"></label>
+  <p class="shell-hint-text"><?= Lang::e('set.reduce.hint') ?></p>
+</fieldset>
+<?php /* 0.14 MW.480: the Modeler's view keys on the digits above the letters (shown with the Modeler keys; off at the start) */ ?>
+<fieldset data-sec-group="keys" class="shell-set" hidden>
+  <legend><?= Lang::e('set.viewsrow') ?></legend>
+  <label class="shell-check"><input type="checkbox" name="mcViewsRow"> <?= Lang::e('set.viewsrow.on') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.viewsrow.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="screen" data-sec-group-label="<?= Lang::e('set.group.screen') ?>" class="shell-set">
   <legend><?= Lang::e('set.corner') ?></legend>
@@ -137,7 +163,7 @@
   </div>
   <div class="mc-set-bed" role="group" aria-label="<?= Lang::e('set.printbed.custom') ?>" data-mc-bed-own hidden>
     <?php foreach (['width', 'depth', 'height'] as $__k): ?>
-      <label><?= Lang::e('set.printbed.' . $__k) ?> <input type="number" name="mcBedOwn" min="10" max="5000" step="any" inputmode="decimal"></label>
+      <label><?= Lang::e('set.printbed.' . $__k) ?> <input type="number" class="field-cc" name="mcBedOwn" min="10" max="5000" step="any" inputmode="decimal"></label>
     <?php endforeach; ?>
   </div>
   <p class="shell-hint-text" role="alert" data-mc-bed-bad hidden><?= Lang::e('set.printbed.bad') ?></p>

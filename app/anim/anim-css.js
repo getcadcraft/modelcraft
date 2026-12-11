@@ -5,11 +5,7 @@
  * page once by injectAnimCss(). Sizes in rem, colours from the page's tokens.
  */
 const CSS = `
-.mc-tl-views { display: inline-flex; gap: 0; }
-.mc-tl-mode { min-height: 1.9rem; padding: .15rem .6rem; border: var(--pen-1) solid var(--line); background: var(--sheet); color: var(--ink); font: inherit; cursor: pointer; }
-.mc-tl-mode + .mc-tl-mode { margin-left: calc(-1 * var(--pen-1)); }
-.mc-tl-mode[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); position: relative; }
-.mc-tl-mode:focus-visible { outline: var(--pen-2) solid var(--action); outline-offset: 2px; position: relative; }
+.mc-tl-views { display: inline-flex; gap: .25rem; }
 .mc-timeline[data-tl-mode="curves"] .mc-tl-rows, .mc-timeline[data-tl-mode="clips"] .mc-tl-rows,
 .mc-timeline[data-tl-mode="curves"] .mc-tl-playhead, .mc-timeline[data-tl-mode="clips"] .mc-tl-playhead { display: none; }
 .mc-tl-key.is-picked { background: var(--action); border-color: var(--action); }

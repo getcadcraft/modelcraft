@@ -42,4 +42,4 @@ Print the plate standing up, so the layers run across the picture and the thin p
 
 ## What it does not do
 
-Color prints, a sphere or a free curved surface, a holder for a lamp, and opening the settings again after the solid is made are not built. A printed sample has not been checked here. See [Get a model ready for 3D printing](topic:print-3d). A vase or plant pot is made with [Vase and pot](topic:vase-and-pot).
+Color prints, a sphere or a free curved surface, a holder for a lamp, and opening the settings again after the solid is made are not built. A printed sample has not been checked here. See [Get a model ready for 3D printing](topic:print-3d). A vase or plant pot is made with [Vase and pot](topic:vase-and-pot). A frame for the picture is made with [Picture frame](topic:picture-frame).

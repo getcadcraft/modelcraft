@@ -3,7 +3,7 @@
 // TrussCraft in ModelCraft through ModelCraft's own loader (addons.js AddonLoader + the shared API, add-on API 1.0) over a REAL model (model.js): bundled and off,
 // switched on, the set laid out from a typed outline and placed as one mesh object per truss in a group "TrussCraft" (one undo step), painted in the species colour,
 // the roof outline taken from a selected face, Remove, Undo, switched off. The tab's DOM is a small stand-in; the real page is tools/addons-test/browser-trusscraft-modelcraft.mjs.
-//   node public_html/assets/apps/modelcraft/dev/addons/trusscraft/test/host-modelcraft.mjs
+//   node public_html/assets/apps/modelcraft/0.14/addons/trusscraft/test/host-modelcraft.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

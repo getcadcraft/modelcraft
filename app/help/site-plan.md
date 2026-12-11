@@ -17,6 +17,8 @@ ModelCraft can bring in the lines of a 2D CAD drawing, a site plan or a floor pl
 
 3. If the drawing does not say what its units are, a dialog titled "Drawing units" asks: "What is one drawing unit?" Choose {{ui:Inches}}, {{ui:Feet}}, {{ui:Millimeters}} or {{ui:Meters}}. Most US site plans are drawn in feet, architectural plans in inches, and metric plans in millimeters.
 
+4. A dialog titled "How the drawing comes in" asks what text, dimensions and hatches become (see **Choose how text, dimensions and hatches come in** below). Your choices are remembered; the first choice in each list is how a drawing came in before the choices existed.
+
    The drawing arrives as a group of edges on the ground, selected, and the view zooms to it. The status bar says how many edges came in, for example "Imported site.dwg: 1697 edges on the ground, in a group. Explode it to draw on it directly."
 
 ## What comes in
@@ -25,8 +27,19 @@ ModelCraft can bring in the lines of a 2D CAD drawing, a site plan or a floor pl
 - Lines, polylines, arcs, circles, ellipses and splines land flat on the ground, as edges.
 - **Hatches** become faces on the ground, with their islands as holes, so you can push/pull a hatched area straight away.
 - **3D faces** and solid fills become faces; 3D faces keep their heights.
-- **Text** (single-line text, multiline text and attribute values) is drawn as edges in a simple single-stroke lettering, at the text's own height, angle and alignment. Its font is not the drawing's, so the words may run a little longer or shorter. Characters the lettering has no shape for are drawn as small boxes and counted.
-- **Dimensions** are drawn as the drawing shows them (their lines, arrowheads and text, as edges and faces).
+- **Text** (by default; see below for the other choices) (single-line text, multiline text and attribute values) is drawn as edges in a simple single-stroke lettering, at the text's own height, angle and alignment. Its font is not the drawing's, so the words may run a little longer or shorter. Characters the lettering has no shape for are drawn as small boxes and counted.
+- **Dimensions** (by default) are drawn as the drawing shows them (their lines, arrowheads and text, as edges and faces).
+
+## Choose how text, dimensions and hatches come in
+
+Before a DWG or DXF is read into the model, {{ui:How the drawing comes in}} asks:
+
+- **Text:** {{ui:Letters drawn as lines}} (the single-stroke lettering above), {{ui:Text labels}} (each text becomes a leader text label of the model, with the same words, at the text's insertion point), {{ui:Flat plates}} (each line of text becomes one flat face the size of its words; the letters themselves are not drawn) or {{ui:Leave out}}.
+- **Dimensions:** {{ui:Lines}} (as drawn), {{ui:Dimensions}} (each linear or aligned dimension becomes a dimension of the model between the same two points, so it shows its length; radius, diameter, angle and ordinate dimensions have no such form and come in as lines, and the status bar counts them) or {{ui:Leave out}}.
+- **Hatches:** {{ui:One filled face}} (the face with its holes), {{ui:Lines}} (only the outline, as edges) or {{ui:Leave out}}.
+- **Keep each block as its own group** (on by default): every block placed in model space comes in as its own group, named after the block, so you can select it. Its layer, block name, attribute tags and values and its handle are kept and shown, read only, in Entity info under {{ui:From the drawing}}; they are saved in the model file. Loose lines are in the main group, whose box lists the layers they were on. Layers do not become tags.
+
+The status bar ends with a note of what the choices changed: labels and dimensions made, plates, dimensions drawn as lines, blocks kept as groups, and what was left out. Not kept: extended data that other programs' add-ons write into a drawing. A drawing font we do not carry is not used for the letters in any case: lettering is always the single-stroke font.
 - **Dynamic blocks** come in as the drawing shows them: each placed block in the visibility state it was saved with, and only that state's lines. The status bar lists them with the states shown and the other states each one has, for example "Receptacle shown as Duplex ×38, GFI ×7 (states: Duplex, GFI)". ModelCraft does not switch states.
 - **3D solids, regions and bodies** (the drawing's ACIS data) come in as their own groups: a closed solid as a solid, a region or open body as faces. Flat faces come in whole; curved faces (cylinders, cones, spheres, tori, simple spline surfaces) as small triangles with soft edges between them, so only the solid's own edges show. A face on another kind of surface is left out and listed: "Not drawn yet (3D solids): …".
 - Not imported: points, tables, multileaders, images and other object types. The status bar lists them by type, such as "Not imported: 12 POINT." Anything on a layout (paper space) is left out too, without being listed.

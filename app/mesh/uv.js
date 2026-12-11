@@ -19,6 +19,14 @@
  *   pack(m, faces?, {margin, rotate}) → {islands, side}
  *   uvIslands(m, faces?) → [[face…]]            faces joined where their UVs are continuous (and no seam between)
  *   stretch(m, mode = 'angle' | 'area') → Float32Array per face, 0 = none … 1 = a lot (flipped faces 1)
+ *
+ * 0.14 MW.141: every function takes `layer` in its options (default 'uv'). A second set, 'uv.1', for baked light:
+ *   makeSecondSet(m, {size = 1024, marginPx = 4, from: 'first' | 'unwrap'}) → {islands, used, overlaps, from}
+ *     throws {code: 'uv_margin'} when that many islands cannot keep that margin
+ *   checkSet(m, layer) → {overlaps, outside, empty, used, islands} · overlaps(m, layer) → [[islandA, islandB]]
+ *   copyFirstToSecond(m) · removeSecondSet(m)
+ * Overlap is tested exactly (triangle against triangle in 64-bit, a grid only to find the neighbours): touching is not
+ * overlapping. An island that lies over itself is cut into charts that do not, so a made set is free of overlaps.
  *   markSeams(m, edges, on) · seamsFromSharp(m, deg) · seamsFromIslands(m) · clearSeams(m)
  * `faces` = an array of face indices; missing or empty = every face that shows.
  */
@@ -27,14 +35,15 @@ import { cross3 as crs, dot3 as dt3, len3 as ln3, sub3 as sub, unit3 as norm3 } 
 
 const TAU = Math.PI * 2;
 const live = (m, f) => !m.faceDead(f) && !(m.fFl[f] & FL_HIDE);
-function faceList(m, faces) {
-  if (faces && faces.length) return faces.filter((f) => live(m, f));
+function faceList(m, faces, hidden = false) {
+  const use = hidden ? (f) => !m.faceDead(f) : (f) => live(m, f);
+  if (faces && faces.length) return faces.filter(use);
   const out = [];
-  for (let f = 0; f < m.nf; f++) if (live(m, f)) out.push(f);
+  for (let f = 0; f < m.nf; f++) if (use(f)) out.push(f);
   return out;
 }
-function ensureUV(m) { if (!m.hasAttr('uv')) m.addAttr('uv', 'corner', 2); return m.attrArray('uv'); }
-const putUV = (m, h, u, v) => m.setAttr('uv', h, [u, v]);
+function ensureUV(m, layer = 'uv') { if (!m.hasAttr(layer)) m.addAttr(layer, 'corner', 2); return m.attrArray(layer); }
+const putUV = (m, h, u, v, layer = 'uv') => m.setAttr(layer, h, [u, v]);
 
 // ---- seams ----
 export function markSeams(m, edges, on = true) { for (const h of edges) m.setEdgeFlag(h, FL_SEAM, on); return edges.length; }
@@ -52,8 +61,8 @@ export function seamsFromSharp(m, deg = 60) {
   return n;
 }
 /** Seams where the UVs already break (the borders of the UV islands). */
-export function seamsFromIslands(m) {
-  const uv = m.attrArray('uv');
+export function seamsFromIslands(m, { layer = 'uv' } = {}) {
+  const uv = m.attrArray(layer);
   if (!uv) return 0;
   let n = 0;
   for (let h = 0; h < m.nh; h++) {
@@ -73,8 +82,8 @@ const uvJoined = (m, uv, h, t) => same(uv, h, m.hNx[t]) && same(uv, m.hNx[h], t)
  * Islands of `faces` cut at seams, open edges and the edge of the set. Within an island, the corners round one vertex that
  * are not split by a seam are one "wedge" (one UV point to solve for).
  */
-export function islands(m, faces) {
-  const list = faceList(m, faces), inSet = new Int32Array(m.nf).fill(-1);
+export function islands(m, faces, { hidden = false } = {}) {
+  const list = faceList(m, faces, hidden), inSet = new Int32Array(m.nf).fill(-1);
   for (const f of list) inSet[f] = 0;
   const island = new Int32Array(m.nf).fill(-1), out = [];
   const crosses = (h) => { const t = m.hTw[h]; return t >= 0 && !(m.hFl[h] & FL_SEAM) && inSet[m.hF[t]] >= 0; };
@@ -305,9 +314,9 @@ function fromAngles(a0, a1, a2) {
 }
 
 /** Unwrap islands of the faces flat; then pack them into the unit square (unless pack false). */
-export function unwrap(m, faces, { method = 'angle', pack: doPack = true, margin = 0.01 } = {}) {
-  ensureUV(m);
-  const I = islands(m, faces), notes = [], T = m.triangulate();
+export function unwrap(m, faces, { method = 'angle', pack: doPack = true, margin = 0.01, layer = 'uv', hidden = false } = {}) {
+  ensureUV(m, layer);
+  const I = islands(m, faces, { hidden }), notes = [], T = m.triangulate({ hidden });
   const triOf = new Map();   // face → its triangles' corner triples
   for (let i = 0; i < T.n; i++) { const f = T.face[i]; let l = triOf.get(f); if (!l) triOf.set(f, (l = [])); l.push(T.tri[i * 3], T.tri[i * 3 + 1], T.tri[i * 3 + 2]); }
   let angleFell = 0;
@@ -341,10 +350,10 @@ export function unwrap(m, faces, { method = 'angle', pack: doPack = true, margin
       signed += (uv[b * 2] - uv[a * 2]) * (uv[c * 2 + 1] - uv[a * 2 + 1]) - (uv[c * 2] - uv[a * 2]) * (uv[b * 2 + 1] - uv[a * 2 + 1]);
     }
     const flip = signed < 0;
-    for (const f of isl.faces) for (const h of m.faceCorners(f, [])) { const w = isl.wedges[h]; putUV(m, h, flip ? -uv[w * 2] : uv[w * 2], uv[w * 2 + 1]); }
+    for (const f of isl.faces) for (const h of m.faceCorners(f, [])) { const w = isl.wedges[h]; putUV(m, h, flip ? -uv[w * 2] : uv[w * 2], uv[w * 2 + 1], layer); }
   }
   if (angleFell) notes.push('angle_fell');
-  if (doPack) pack(m, faceList(m, faces), { margin });
+  if (doPack) pack(m, faceList(m, faces, hidden), { margin, layer });
   return { islands: I.length, notes: [...new Set(notes)] };
 }
 function pinsAndGuess(nW, wp) {
@@ -378,8 +387,8 @@ function bounds(m, list) {
 }
 const AX = { x: 0, y: 1, z: 2 };
 /** Each face onto the side of a box its normal faces most; `size` the box (default: the faces' largest extent). */
-export function projectBox(m, faces, { size } = {}) {
-  ensureUV(m);
+export function projectBox(m, faces, { size, layer = 'uv' } = {}) {
+  ensureUV(m, layer);
   const list = faceList(m, faces), B = bounds(m, list), s = size || B.size, n = [0, 0, 0];
   for (const f of list) {
     m.faceNormal(f, n);
@@ -390,49 +399,49 @@ export function projectBox(m, faces, { size } = {}) {
       const p = pos(m, h);
       let u = (p[i] - B.lo[i]) / s, v = (p[j] - B.lo[j]) / s;
       if ((k === 1 && sg > 0) || (k !== 1 && sg < 0)) u = 1 - u;
-      putUV(m, h, u, v);
+      putUV(m, h, u, v, layer);
     }
   }
   return list.length;
 }
 /** Round an axis (through the faces' centre): u the angle round it, v the height along it. */
-export function projectCylinder(m, faces, { axis = 'z' } = {}) {
-  ensureUV(m);
+export function projectCylinder(m, faces, { axis = 'z', layer = 'uv' } = {}) {
+  ensureUV(m, layer);
   const list = faceList(m, faces), B = bounds(m, list), k = AX[axis], i = (k + 1) % 3, j = (k + 2) % 3, hgt = Math.max(1e-12, B.hi[k] - B.lo[k]);
-  for (const f of list) wrapFace(m, f, (p) => [(Math.atan2(p[j] - B.c[j], p[i] - B.c[i]) / TAU + 1) % 1, (p[k] - B.lo[k]) / hgt]);
+  for (const f of list) wrapFace(m, f, (p) => [(Math.atan2(p[j] - B.c[j], p[i] - B.c[i]) / TAU + 1) % 1, (p[k] - B.lo[k]) / hgt], layer);
   return list.length;
 }
 /** From the faces' centre: u the angle round the axis, v the latitude. */
-export function projectSphere(m, faces, { axis = 'z' } = {}) {
-  ensureUV(m);
+export function projectSphere(m, faces, { axis = 'z', layer = 'uv' } = {}) {
+  ensureUV(m, layer);
   const list = faceList(m, faces), B = bounds(m, list), k = AX[axis], i = (k + 1) % 3, j = (k + 2) % 3;
   for (const f of list) wrapFace(m, f, (p) => {
     const d = sub(p, B.c), r = ln3(d) || 1;
     return [(Math.atan2(d[j], d[i]) / TAU + 1) % 1, 1 - Math.acos(Math.max(-1, Math.min(1, d[k] / r))) / Math.PI];
-  });
+  }, layer);
   return list.length;
 }
 /** A face's corners mapped by fn; a face across the wrap (u jumping over 0.5) gets its small u's moved up by one. */
-function wrapFace(m, f, fn) {
+function wrapFace(m, f, fn, layer) {
   const cs = m.faceCorners(f, []), uv = cs.map((h) => fn(pos(m, h)));
   const us = uv.map((x) => x[0]);
   if (Math.max(...us) - Math.min(...us) > 0.5) for (const x of uv) if (x[0] < 0.5) x[0] += 1;
-  cs.forEach((h, q) => putUV(m, h, uv[q][0], uv[q][1]));
+  cs.forEach((h, q) => putUV(m, h, uv[q][0], uv[q][1], layer));
 }
 /** As seen: toScreen(p) → [x, y] (the camera, the placement's matrix applied by the caller); fitted to the unit square. */
-export function projectView(m, faces, toScreen) {
-  ensureUV(m);
+export function projectView(m, faces, toScreen, { layer = 'uv' } = {}) {
+  ensureUV(m, layer);
   const list = faceList(m, faces), pts = new Map();
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const f of list) for (const h of m.faceCorners(f, [])) { const s = toScreen(pos(m, h)); if (!s) continue; pts.set(h, s); x0 = Math.min(x0, s[0]); y0 = Math.min(y0, s[1]); x1 = Math.max(x1, s[0]); y1 = Math.max(y1, s[1]); }
   const s = Math.max(1e-12, x1 - x0, y1 - y0);
-  for (const [h, p] of pts) putUV(m, h, (p[0] - x0) / s, 1 - (p[1] - y0) / s);   // screen y runs down
+  for (const [h, p] of pts) putUV(m, h, (p[0] - x0) / s, 1 - (p[1] - y0) / s, layer);   // screen y runs down
   return list.length;
 }
 
 // ---- UV islands, packing ----
-export function uvIslands(m, faces) {
-  const uv = m.attrArray('uv'), list = faceList(m, faces), inSet = new Uint8Array(m.nf);
+export function uvIslands(m, faces, { layer = 'uv', hidden = false } = {}) {
+  const uv = m.attrArray(layer), list = faceList(m, faces, hidden), inSet = new Uint8Array(m.nf);
   for (const f of list) inSet[f] = 1;
   const seen = new Int32Array(m.nf).fill(-1), out = [];
   for (const f0 of list) {
@@ -486,11 +495,13 @@ function shelves(rects, width) {
 /**
  * Pack the UV islands of the faces into the unit square: each scaled to the same texel density (its UV area to its 3-D
  * area), turned to its smallest rectangle (`rotate`), `margin` (of the square) round each.
+ * `gap` (MW.141) is exact instead: at least that share of the square between any two islands and to the square's edge
+ * (returns {failed: true} and writes nothing when so many islands cannot keep it). `groups`: the islands as face lists.
  */
-export function pack(m, faces, { margin = 0.01, rotate = true } = {}) {
-  const uv = ensureUV(m), groups = uvIslands(m, faces);
+export function pack(m, faces, { margin = 0.01, rotate = true, layer = 'uv', gap, groups: given } = {}) {
+  const uv = ensureUV(m, layer), groups = given || uvIslands(m, faces, { layer });
   if (!groups.length) return { islands: 0, side: 0 };
-  const T = m.triangulate(), triOf = new Map();
+  const T = m.triangulate({ hidden: !!given }), triOf = new Map();
   for (let i = 0; i < T.n; i++) { const f = T.face[i]; let l = triOf.get(f); if (!l) triOf.set(f, (l = [])); l.push(T.tri[i * 3], T.tri[i * 3 + 1], T.tri[i * 3 + 2]); }
   const isl = groups.map((fs) => {
     let a3 = 0, a2 = 0;
@@ -511,6 +522,15 @@ export function pack(m, faces, { margin = 0.01, rotate = true } = {}) {
     void turn;
     return { corners, pts: pts.map(([x, y]) => [x - x0, y - y0]), w: x1 - x0, h: y1 - y0, a3 };
   });
+  if (gap !== undefined) {
+    const fit = packExact(isl, gap);
+    if (!fit) return { islands: isl.length, side: 0, failed: true };
+    isl.forEach((I, i) => {
+      const [ox, oy] = fit.at[i];
+      I.corners.forEach((h, q) => putUV(m, h, (ox + fit.pad + I.pts[q][0]) / fit.side, (oy + fit.pad + I.pts[q][1]) / fit.side, layer));
+    });
+    return { islands: isl.length, side: fit.side };
+  }
   // margins in the units of the packed result: a share of the square root of the total area, then a few widths tried
   const total = isl.reduce((s, I) => s + I.w * I.h, 0), pad = margin * Math.sqrt(Math.max(total, 1e-30)) * 1.1;
   const rects = isl.map((I) => [I.w + 2 * pad, I.h + 2 * pad]);
@@ -524,9 +544,28 @@ export function pack(m, faces, { margin = 0.01, rotate = true } = {}) {
   const S = best.side || 1;
   isl.forEach((I, i) => {
     const [ox, oy] = best.at[i];
-    I.corners.forEach((h, q) => putUV(m, h, (ox + pad + I.pts[q][0]) / S, (oy + pad + I.pts[q][1]) / S));
+    I.corners.forEach((h, q) => putUV(m, h, (ox + pad + I.pts[q][0]) / S, (oy + pad + I.pts[q][1]) / S, layer));
   });
   return { islands: isl.length, side: S };
+}
+/**
+ * The smallest square side S (island units) for shelves in which every island keeps g·S from the others and from the
+ * square's edge (half of it its own rectangle's, half the border's). S found by halving; null when there is none.
+ */
+function packExact(isl, g) {
+  const G = g > 0 ? g + 4e-7 : 0;   // UVs are stored in 32 bits: a hair more, so the stored gap is never short
+  const attempt = (S) => {
+    const pad = (G * S) / 2, room = S * (1 - G), rects = isl.map((I) => [I.w + 2 * pad, I.h + 2 * pad]);
+    if (rects.some((r) => r[0] > room || r[1] > room)) return null;
+    const r = shelves(rects, room);
+    return r.height <= room && r.width <= room ? { at: r.at.map(([x, y]) => [x + pad, y + pad]), pad, side: S } : null;
+  };
+  const start = Math.max(1e-30, ...isl.map((I) => Math.max(I.w, I.h)), Math.sqrt(isl.reduce((s, I) => s + I.w * I.h, 0)));
+  let lo = 0, hi = start, best = null;
+  for (let k = 0; k < 40 && !(best = attempt(hi)); k++) { lo = hi; hi *= 1.5; }
+  if (!best) return null;
+  for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2, r = attempt(mid); if (r) { best = r; hi = mid; } else lo = mid; }
+  return best;
 }
 
 // ---- stretch ----
@@ -535,8 +574,8 @@ export function pack(m, faces, { margin = 0.01, rotate = true } = {}) {
  * (made bigger or smaller than the mesh's average), σ the singular values of the 3-D → UV map; a flipped face is 1, a face
  * with no UV area is 1.
  */
-export function stretch(m, mode = 'angle') {
-  const uv = m.attrArray('uv'), out = new Float32Array(m.nf);
+export function stretch(m, mode = 'angle', { layer = 'uv' } = {}) {
+  const uv = m.attrArray(layer), out = new Float32Array(m.nf);
   if (!uv) return out.fill(1);
   const T = m.triangulate(), per = [];
   let A3 = 0, A2 = 0;
@@ -568,4 +607,211 @@ export function stretch(m, mode = 'angle') {
   }
   for (let f = 0; f < m.nf; f++) out[f] = wsum[f] > 0 ? sum[f] / wsum[f] : 0;
   return out;
+}
+
+// ---- the second set, 'uv.1', for baked light (0.14 MW.141) ----
+export const SECOND = 'uv.1';
+const OV_EPS = 1e-6;   // in the square's units: less than this deep is touching, not overlapping (32-bit UVs)
+
+/** The triangles of each face as UV points (hidden faces too). */
+function uvTris(m, uv) {
+  const T = m.triangulate({ hidden: true }), of = new Map();
+  for (let i = 0; i < T.n; i++) {
+    const a = T.tri[i * 3], b = T.tri[i * 3 + 1], c = T.tri[i * 3 + 2];
+    const p = [uv[a * 2], uv[a * 2 + 1], uv[b * 2], uv[b * 2 + 1], uv[c * 2], uv[c * 2 + 1]];
+    const t = { f: T.face[i], c: [a, b, c], p, area: Math.abs((p[2] - p[0]) * (p[5] - p[1]) - (p[4] - p[0]) * (p[3] - p[1])) / 2,
+      x0: Math.min(p[0], p[2], p[4]), y0: Math.min(p[1], p[3], p[5]), x1: Math.max(p[0], p[2], p[4]), y1: Math.max(p[1], p[3], p[5]) };
+    let l = of.get(t.f); if (!l) of.set(t.f, (l = [])); l.push(t);
+  }
+  return of;
+}
+/** Do two triangles share area? Separating axes: apart (or only touching) along any edge's normal means no. */
+export function trisOverlap(a, b) {
+  for (const t of [a, b]) for (let i = 0; i < 3; i++) {
+    const j = (i + 1) % 3, ex = t[j * 2] - t[i * 2], ey = t[j * 2 + 1] - t[i * 2 + 1], l = Math.hypot(ex, ey);
+    if (!(l > 0)) return false;
+    const nx = -ey / l, ny = ex / l;
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (let k = 0; k < 6; k += 2) {
+      const p = (a[k] - t[i * 2]) * nx + (a[k + 1] - t[i * 2 + 1]) * ny, q = (b[k] - t[i * 2]) * nx + (b[k + 1] - t[i * 2 + 1]) * ny;
+      a0 = Math.min(a0, p); a1 = Math.max(a1, p); b0 = Math.min(b0, q); b1 = Math.max(b1, q);
+    }
+    if (a1 <= b0 + OV_EPS || b1 <= a0 + OV_EPS) return false;
+  }
+  return true;
+}
+const solid = (t) => t.area > 1e-12 && Number.isFinite(t.area);
+const near = (s, t) => s.x0 < t.x1 && t.x0 < s.x1 && s.y0 < t.y1 && t.y0 < s.y1;
+/** A cell size that suits the triangles (their mean extent), never finer than 1/1024 of what they cover. */
+function cellFor(tris) {
+  let sum = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const t of tris) { sum += Math.max(t.x1 - t.x0, t.y1 - t.y0); x0 = Math.min(x0, t.x0); y0 = Math.min(y0, t.y0); x1 = Math.max(x1, t.x1); y1 = Math.max(y1, t.y1); }
+  return Math.max(sum / Math.max(1, tris.length), Math.max(x1 - x0, y1 - y0) / 1024, 1e-9);
+}
+/** A grid of triangles: add(t) · any(t, hit) → true when hit(other) is true for a neighbour of t (each asked once). */
+function triGrid(cell) {
+  const map = new Map(), at = (x) => Math.floor(x / cell), key = (i, j) => i + ',' + j;
+  return {
+    add(t) { for (let i = at(t.x0); i <= at(t.x1); i++) for (let j = at(t.y0); j <= at(t.y1); j++) { const k = key(i, j); let l = map.get(k); if (!l) map.set(k, (l = [])); l.push(t); } },
+    any(t, hit) {
+      for (let i = at(t.x0); i <= at(t.x1); i++) for (let j = at(t.y0); j <= at(t.y1); j++) {
+        for (const o of map.get(key(i, j)) || []) {
+          if (!near(t, o) || at(Math.max(t.x0, o.x0)) !== i || at(Math.max(t.y0, o.y0)) !== j) continue;   // asked in one shared cell only
+          if (hit(o)) return true;
+        }
+      }
+      return false;
+    },
+  };
+}
+/** The island pairs whose triangles share area in UV; [i, i] = island i lies over itself. i, j index uvIslands(…). */
+export function overlaps(m, layer = 'uv', { groups } = {}) {
+  const uv = m.attrArray(layer);
+  if (!uv) return [];
+  const G = groups || uvIslands(m, null, { layer, hidden: true }), of = uvTris(m, uv), all = [];
+  G.forEach((fs, i) => { for (const f of fs) for (const t of of.get(f) || []) if (solid(t)) { t.isl = i; all.push(t); } });
+  const grid = triGrid(cellFor(all)), found = new Map();
+  for (const t of all) {
+    grid.any(t, (o) => {
+      const a = Math.min(o.isl, t.isl), b = Math.max(o.isl, t.isl), k = a * G.length + b;
+      if (!found.has(k) && trisOverlap(t.p, o.p)) found.set(k, [a, b]);
+      return false;
+    });
+    grid.add(t);
+  }
+  return [...found.values()].sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+}
+/** → {overlaps (pairs), outside (faces past the square), empty (faces with no area in UV), used (share), islands}. */
+export function checkSet(m, layer = SECOND) {
+  const uv = m.attrArray(layer);
+  if (!uv) return { overlaps: 0, outside: 0, empty: 0, used: 0, islands: 0 };
+  const G = uvIslands(m, null, { layer, hidden: true }), of = uvTris(m, uv);
+  let outside = 0, empty = 0, used = 0;
+  for (const [f, ts] of of) {
+    let a = 0;
+    for (const t of ts) { a += t.area; }
+    used += a;
+    if (!(a > 1e-12) && m.faceArea(f) > 0) empty++;
+    if (!ts.every((t) => t.x0 >= -OV_EPS && t.y0 >= -OV_EPS && t.x1 <= 1 + OV_EPS && t.y1 <= 1 + OV_EPS)) outside++;
+  }
+  return { overlaps: overlaps(m, layer, { groups: G }).length, outside, empty, used, islands: G.length };
+}
+export function copyFirstToSecond(m) {
+  const a = m.attrArray('uv');
+  if (!a) return 0;
+  ensureUV(m, SECOND);
+  let n = 0;
+  for (const f of faceList(m, null, true)) for (const h of m.faceCorners(f, [])) { putUV(m, h, a[h * 2], a[h * 2 + 1], SECOND); n++; }
+  return n;
+}
+export function removeSecondSet(m) {
+  if (!m.hasAttr(SECOND)) return false;
+  m.removeAttr(SECOND);
+  return true;
+}
+/** A face that cannot be used as it lies: squashed to a line or a point, or folded over itself. */
+function unusable(m, f, ts) {
+  let a2 = 0, l2 = 0;
+  const cs = m.faceCorners(f, []), uv = m.attrArray(SECOND);
+  for (const t of ts) a2 += t.area;
+  for (const h of cs) { const n = m.hNx[h]; l2 += Math.hypot(uv[n * 2] - uv[h * 2], uv[n * 2 + 1] - uv[h * 2 + 1]); }
+  if (!(m.faceArea(f) > 0)) return false;
+  if (!(a2 > 1e-12) || !(a2 > 1e-5 * l2 * l2)) {
+    // a sliver on the mesh too is allowed to be a sliver here
+    let L = 0; for (const h of cs) L += ln3(sub(pos(m, m.hNx[h]), pos(m, h)));
+    if (m.faceArea(f) > 1e-4 * L * L) return true;
+  }
+  for (let i = 0; i < ts.length; i++) for (let j = i + 1; j < ts.length; j++) if (solid(ts[i]) && solid(ts[j]) && trisOverlap(ts[i].p, ts[j].p)) return true;
+  return false;
+}
+/** The side of a box a face looks at most: 0 … 5. */
+function boxSide(m, f) {
+  const n = [0, 0, 0];
+  m.faceNormal(f, n);
+  const k = [0, 1, 2].reduce((b, i) => (Math.abs(n[i]) > Math.abs(n[b]) ? i : b), 0);
+  return k * 2 + (n[k] < 0 ? 1 : 0);
+}
+/**
+ * Unwrap `faces` into the second set, cut at sharp edges and, where a piece still is not one sheet (a ball, a tube), by
+ * the side of a box each face looks at. The cuts are for this only: the mesh's own seams are left as they were.
+ * → the pieces as face lists.
+ */
+function unwrapSecond(m, faces) {
+  const had = new Uint8Array(m.nh);
+  for (let h = 0; h < m.nh; h++) had[h] = m.hFl[h] & FL_SEAM ? 1 : 0;
+  seamsFromSharp(m);
+  for (const I of islands(m, faces, { hidden: true })) {
+    const edges = new Set();
+    for (const f of I.faces) for (const h of m.faceCorners(f, [])) { const a = I.wedges[h], b = I.wedges[m.hNx[h]]; edges.add(a < b ? a * I.nW + b : b * I.nW + a); }
+    if (I.nW - edges.size + I.faces.length === 1) continue;   // a disk lies flat as it is
+    const mine = new Set(I.faces);
+    for (const f of I.faces) for (const h of m.faceCorners(f, [])) { const t = m.hTw[h]; if (t >= 0 && mine.has(m.hF[t]) && boxSide(m, f) !== boxSide(m, m.hF[t])) m.setEdgeFlag(h, FL_SEAM, true); }
+  }
+  unwrap(m, faces, { method: 'angle', pack: false, layer: SECOND, hidden: true });
+  const out = islands(m, faces, { hidden: true }).map((I) => I.faces);
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h) && m.hFl[h] & FL_SEAM && !had[h]) m.setEdgeFlag(h, FL_SEAM, false);
+  return out;
+}
+/** A face laid flat on its own plane (the last resort: it always has its true shape). */
+function flatFace(m, f) {
+  const cs = m.faceCorners(f, []), n = [0, 0, 0];
+  m.faceNormal(f, n);
+  const e1 = norm3(sub(pos(m, cs[1]), pos(m, cs[0]))), e2 = norm3(crs(n, e1));
+  for (const h of cs) { const p = sub(pos(m, h), pos(m, cs[0])); putUV(m, h, dt3(p, e1), dt3(p, e2), SECOND); }
+}
+/** An island cut into charts that do not lie over themselves: grown face by face from a start, a face taken when it fits. */
+function charts(m, fs, of) {
+  const uv = m.attrArray(SECOND), inIsl = new Set(fs), done = new Set(), out = [];
+  const cell = cellFor(fs.flatMap((f) => (of.get(f) || []).filter(solid)));
+  for (const f0 of fs) {
+    if (done.has(f0)) continue;
+    const chart = [], grid = triGrid(cell), asked = new Set([f0]), queue = [f0];
+    for (let i = 0; i < queue.length; i++) {
+      const f = queue[i], ts = (of.get(f) || []).filter(solid);
+      if (ts.some((t) => grid.any(t, (o) => trisOverlap(t.p, o.p)))) continue;   // left for a later chart
+      for (const t of ts) grid.add(t);
+      chart.push(f); done.add(f);
+      for (const h of m.faceCorners(f, [])) {
+        const tw = m.hTw[h];
+        if (tw < 0 || m.hFl[h] & FL_SEAM) continue;
+        const g = m.hF[tw];
+        if (inIsl.has(g) && !done.has(g) && !asked.has(g) && uvJoined(m, uv, h, tw)) { asked.add(g); queue.push(g); }
+      }
+    }
+    out.push(chart);
+  }
+  return out;
+}
+/**
+ * Make the second set: the first set copied (`from: 'first'`, when the mesh has one) or an unwrap of its own; islands that
+ * lie over each other or over themselves taken apart; every island at one texel size; packed into the square with
+ * `marginPx` pixels of a `size` picture between islands and to the edge. The first set is never made or changed.
+ */
+export function makeSecondSet(m, { size = 1024, marginPx = 4, from = 'first' } = {}) {
+  if (!(size >= 16 && size <= 16384) || !(marginPx >= 0 && marginPx / size <= 0.1)) throw Object.assign(new Error('bad size or margin'), { code: 'uv_range' });
+  const all = faceList(m, null, true);
+  if (!all.length) throw Object.assign(new Error('no faces'), { code: 'uv_nofaces' });
+  const first = from !== 'unwrap' && m.hasAttr('uv');
+  ensureUV(m, SECOND);
+  let groups;
+  if (first) {
+    copyFirstToSecond(m);
+    const of = uvTris(m, m.attrArray(SECOND));
+    const bad = all.filter((f) => unusable(m, f, of.get(f) || [])), badSet = new Set(bad);
+    const good = all.filter((f) => !badSet.has(f));
+    groups = good.length ? uvIslands(m, good, { layer: SECOND, hidden: true }) : [];
+    if (bad.length) groups = groups.concat(unwrapSecond(m, bad));
+  } else groups = unwrapSecond(m, all);
+  let of = uvTris(m, m.attrArray(SECOND));
+  const flat = new Set(all.filter((f) => unusable(m, f, of.get(f) || [])));
+  if (flat.size) {
+    for (const f of flat) flatFace(m, f);
+    groups = groups.map((g) => g.filter((f) => !flat.has(f))).filter((g) => g.length).concat([...flat].map((f) => [f]));
+    of = uvTris(m, m.attrArray(SECOND));
+  }
+  const parts = groups.flatMap((g) => charts(m, g, of));
+  const r = pack(m, all, { layer: SECOND, gap: marginPx / size, groups: parts });
+  if (r.failed) throw Object.assign(new Error('the margin does not fit'), { code: 'uv_margin' });
+  const c = checkSet(m, SECOND);
+  return { islands: parts.length, used: c.used, overlaps: c.overlaps, from: first ? 'first' : 'unwrap' };
 }

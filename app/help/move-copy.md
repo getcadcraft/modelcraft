@@ -43,11 +43,11 @@ To move a whole object without stretching it, select all of it first (triple-cli
 ## Copy, cut, paste and duplicate
 
 - {{key:Mod+C}} copies the selection, {{key:Mod+X}} cuts it (copies, then erases), {{ui:Copy}} and {{ui:Paste}} are also buttons in the toolbar's {{ui:Edit}} group, and {{ui:More}} beside them has cut, paste in place and duplicate.
-- {{key:Mod+V}} pastes: an outline of the copy follows the pointer, snapping like any tool, and a click puts it down with its lowest corner there. {{key:Esc}} cancels.
+- {{key:Mod+V}} pastes: the copy itself follows the pointer, see-through with its edges drawn, snapping to the model like any tool, and a click puts it down where you see it, with its lowest corner at the point. {{key:Esc}} cancels. A copy of more than 20,000 triangles shows its edges only, and one of more than 60,000 edges a dashed box around it; the tip at the bottom of the window says which. This preview is in the lab.
 - {{key:Mod+Shift+V}} pastes in place, exactly where the copy came from — useful for moving something into a group you have opened.
 - {{key:Mod+D}} ({{key:Shift+D}} in the Modeler style) duplicates: a copy is made and moves with the pointer at once; click to put it down, type a distance, or press {{key:Esc}} to drop it. Right after, type `3x` for more copies in a row.
 
-A pasted group becomes a new group. A pasted component is another placement of the same component, so editing one still changes them all. Copies also paste into another ModelCraft tab in this browser (they come in as new definitions there).
+A pasted group becomes a new group. A pasted component is another placement of the same component, so editing one still changes them all. Copies also paste into another ModelCraft tab in this browser (they come in as new definitions there). Pasted into another model, an object with modifiers previews as its plain mesh, without them. You cannot turn the copy before the click: put it down, then rotate it (see [Rotate and scale](topic:rotate-scale)).
 
 ## A row of copies
 
@@ -57,6 +57,8 @@ Right after a copy, while {{ui:Move}} is still the tool:
 - Type `/3` and press {{key:Enter}} to divide instead: three copies spread evenly from the original to where you put the first copy, the last one at that spot. Use this to fill a span: place one copy at the far end, then divide.
 
 You can type a different number right after: `5x` replaces the `3x` row. The tip reminds you: "Copied. Type 3x for more copies in a row, or /3 to divide the distance."
+
+To keep a row editable, turn on {{ui:Arrays made with Rotate and Move stay live}} in {{ui:Settings}} › ModelCraft (off at the start). Then, after copying **one group or component**, `3x` or `/3` gives that group an [Array modifier](topic:modifiers#on-a-group-or-a-component) instead of making separate copies: change the count or the spacing later in {{ui:Entity info}}, or {{ui:Bake modifiers}} for plain geometry. Anything else (loose geometry, several things at once, a group that already has modifiers) is copied as before.
 
 ### Example: columns every 6 meters
 
@@ -95,3 +97,5 @@ Not built: branching forms such as trees and corals, tufts, scattering along a d
 - Move works inside the group you are editing. To move a whole group, close it first and select it from outside.
 - With **Collide** on (bottom right, and in [ModelCraft settings](topic:settings#solids-stop-where-they-touch)), a move stops where the selection touches another solid instead of passing through it. Click {{ui:Collide}} to turn it off for a move that should go through.
 - To put a copy inside another group: copy it, open the other group, and paste ({{key:Mod+Shift+V}} keeps it in the same place).
+
+- To lean or tilt a face without stretching and folding the faces next to it, use [Set a face's angle](topic:set-face-angle): the neighbors keep their planes and stay joined.

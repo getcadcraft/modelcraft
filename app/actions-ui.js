@@ -9,15 +9,25 @@ import { modPanel } from './mesh/mod-panel.js';
 import { curvePanel } from './mesh/curve-panel.js';
 import { inflateSelected } from './ws-curve.js';
 import { formatLength, parseLength, unitScale } from './units.js';
-import { paintFaces, paintInstance, faceNormal, intersectFaces, hideSel, isolateSel } from './model.js';
-import { dist, sub, cross } from './vec.js';
+import { connected, paintFaces, paintInstance, faceNormal, intersectFaces, hideSel, isolateSel } from './model.js';
+import { dist, sub, cross, dot, norm } from './vec.js';
+import { alignFrameToFace, alignFrameToAxes, faceAxes, resetFrame } from './frame-face.js';   // 0.14 MW.473
 import { formatVolume } from './units.js';
 import { mountMyObjectsMc } from './my-objects-mc.js';   // 0.13 PO.3: My objects
 
 export function mountActions(ctx) {
-  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, wrapDialog, woodJointDialog, punchDialog, supportRibDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
+  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
 
-  const myObjects = mountMyObjectsMc({ model, host, t: ctx.t, print, afterHistory, download });   // mounted when first opened
+  // 0.14 MW.503: where a My objects row dropped on the view lands: the face under the pointer (standing on it, up along its outward normal) or the ground
+  const dropLanding = (cx, cy) => {
+    const r = ui.over.getBoundingClientRect(), z = tools.axes();
+    const s = tools.snap({ x: cx - r.left, y: cy - r.top, shift: false, ctrl: false, alt: false });
+    if (!s || !s.p || !s.p.every(Number.isFinite)) return null;
+    let n = s.face ? norm(s.face.n) : z.z;
+    if (s.face && dot(n, sub(cam.eye, s.p)) < 0) n = [-n[0], -n[1], -n[2]];
+    return { p: s.p, n, hintX: z.x, inv: (model.context(host.path) || model.context([])).inv, path: host.path.slice() };
+  };
+  const myObjects = mountMyObjectsMc({ model, host, t: ctx.t, print, afterHistory, download, viewEl: ui.over, dropLanding });   // mounted when first opened
   ST.wsHost = {
     model, cam, view, el, t: ctx.t, print, settings, ask, askText, placeMesh, formatLength, parseLength, meshPath: null, parentPath: null, modPanel: (id) => modPanel(modCtx(id)),
     curvePanel: (id, selPoints) => curvePanel(curveCtx(id, selPoints)),
@@ -55,7 +65,8 @@ export function mountActions(ctx) {
     'import-sketch': async () => { await ctx.importSketchPhoto(); },   // 0.8 EG.36
     'furnish': async () => { await ctx.furnishSelected(); },   // 0.8 EG.60
     'import': async () => { const [f] = await ctx.fileHost.openFile({ types: ctx.IMPORT_TYPES }).catch((err) => { print(ctx.t('app.open.failed', { error: err.message })); return []; }); if (f) await ctx.importFile(f); },
-    'undo': () => { tools.escape(); { const l = model.undo(); print(l ? ctx.t('app.undid', { what: l }) : ctx.t('app.undo.nothing')); } afterHistory(); },
+    'undo': () => { if (tools.name === 'meshedit' && tools.tool.undoSelection?.()) { print(ctx.t('app.undid', { what: ctx.t('app.mesh.undo.paintselect') })); return; }   // 0.14: a paint-select stroke first
+      tools.escape(); { const l = model.undo(); print(l ? ctx.t('app.undid', { what: l }) : ctx.t('app.undo.nothing')); } afterHistory(); },
     'redo': () => { tools.escape(); { const l = model.redo(); print(l ? ctx.t('app.redid', { what: l }) : ctx.t('app.redo.nothing')); } afterHistory(); },
     'group': () => { makeGroup('group'); },
     'text3d': () => { text3dDialog(); },
@@ -63,14 +74,20 @@ export function mountActions(ctx) {
     'scale-by': () => { scaleByDialog(); },   // 0.8 SU.934
     'picture-solid': () => { pictureSolidDialog(); },   // 0.13 MW.95
     'vase': () => { vaseDialog(); },   // 0.13 MW.101
+    'picture-frame': () => { pictureFrameDialog(); },   // 0.14 MW.463
     'grid-bin': () => { gridBinDialog(); },   // 0.13 MW.102
     'scale-each': () => { scaleEachDialog(); },   // 0.13 MW.66
     'scatter-copies': () => { scatterCopiesDialog(); },   // 0.13 MW.116
     'wrap': () => { wrapDialog(); },   // 0.13 MW.105
     'block-build': () => { blockBuildDialog(); },   // 0.13 MW.112
     'woodjoint': () => { woodJointDialog(); },   // 0.13 MW.106
+    'mold': () => { moldDialog(); },   // 0.14 MW.457
     'punch': () => { punchDialog(); },   // 0.13 MW.107
+    'channel': () => { channelDialog(); },   // 0.14 MW.151
+    'game-set': () => { gameSetDialog(); },   // 0.14 MW.149
+    'swept-solid': () => { sweptSolidDialog(); },   // 0.14 MW.122
     'support-rib': () => { supportRibDialog(); },   // 0.13 MW.111
+    'flexi-links': () => { flexiLinksDialog(); },   // 0.14 MW.150
     'storeys': () => { closeMenus(); storeysDialog(); },
     'massing': () => { closeMenus(); tools.escape(); import('./massing-mc-ui.js').then((m) => m.openMassing({ root, t: ctx.t, model, sel: () => (host.path.length ? [] : host.sel.filter((s) => s.t === 'i').map((s) => s.id)), units: () => model.units, base, download, print, bimUrl: root.dataset.bimUrl || '', bimApp: root.dataset.bimApp || 'BimCraft', focusView })); },   // 0.10 BK.44
     'link-save-back': () => { ST.bimLink?.saveBack(); },   // 0.11 SU.1814: File › Export › Save back to BimCraft
@@ -87,6 +104,12 @@ export function mountActions(ctx) {
     'hide': () => { hideSelection(); },
     'isolate': () => { isolateSelection(); },
     'unhide-all': () => { unhideEverything(); },
+    'soften-edges': () => { softenWeld((m, c) => m.openSoftenPanel(c)); },   // 0.14 MW.237 (soften-panel.js)
+    'weld-edges': () => { softenWeld((m, c) => m.weld(c)); },
+    'explode-curve': () => { softenWeld((m, c) => m.explode(c)); },
+    'cut-list': () => { cutList(); },   // 0.14 MW.247 (cut-list-panel.js)
+    'model-report': () => { modelReport(); },   // 0.14 MW.283 (model-report-panel.js)
+    variables: () => { closeMenus(); ctx.openVariables(); },   // 0.14 MW.274 (variables-ui.js)
     ...Object.fromEntries(['flip-x', 'flip-y', 'flip-z', 'flipcopy-x', 'flipcopy-y', 'flipcopy-z'].map((k) => [k, (name) => { flip(name.slice(-1), name.startsWith('flipcopy')); }])),
     'delete': () => { eraseSelection(); },
     'select-all': () => { selectAll(); },
@@ -111,12 +134,17 @@ export function mountActions(ctx) {
     'terrain-grid': () => { closeMenus(); terrainGridDialog(); },
     'sculpt': () => { closeMenus(); setTool('sculpt'); },
     'axes-face': () => { axesToFace(); },
+    'frame-face': () => { frameToFace(false); },   // 0.14 MW.473
+    'frame-reset': () => { frameToFace(true); },
     'axes-reset': () => { closeMenus(); if (!model.axesM) { print(ctx.t('app.axes.already')); return; } model.change(ctx.t('m3d.undo.axes'), (m) => m.resetAxes(), []); print(ctx.t('app.axes.reset')); afterHistory(); },
     'intersect-model': () => { intersectSel('model'); },
     'intersect-sel': () => { intersectSel('selection'); },
     'solid-union': () => { solidTool('union'); },
     'solid-subtract': () => { solidTool('subtract'); },
     'solid-intersect': () => { solidTool('intersect'); },
+    'solid-trim': () => { solidTool('trim'); },   // 0.14 MW.229
+    'solid-split': () => { solidTool('split'); },
+    'solid-shell': () => { solidTool('shell'); },
     'select-none': () => { host.setSel([]); },
     // 0.7.1 MC-KEYS-META / MC-KEYS-COMMANDS: Esc and the arrow keys as commands, and Delete guides
     'cancel': () => { cancelStep(); },
@@ -140,7 +168,7 @@ export function mountActions(ctx) {
   async function act(name) {
     closeMenus();
     const fn = Object.hasOwn(ACTIONS, name) ? ACTIONS[name] : null;
-    if (fn) { const r = fn(name); if (r) await r; }   // only the commands that awaited in the switch wait here, so the rest end in the same tick as before
+    if (fn) { try { const r = fn(name); if (r) await r; } catch (e) { if (!e?.locked) throw e; } }   // 0.14 MW.470: a refusal by a locked folder is already on the status line   // only the commands that awaited in the switch wait here, so the rest end in the same tick as before
     scheduleInfo();
   }
   /** 0.8 P.6: a print check of an older model is no longer true: take it out of Problems. */
@@ -161,6 +189,46 @@ export function mountActions(ctx) {
     print(ctx.t('app.axes.face'));
     afterHistory();
   }
+  // ---- An object's own frame (0.14 MW.473): align it to a flat face, or level it with the model; nothing moves ----
+  function frameToFace(reset) {
+    closeMenus();
+    const sel = host.sel, inCtx = host.path.length > 0;
+    const ctxM = model.context(host.path);
+    let defId = null, inst = null, fid = null;
+    if (inCtx) {
+      defId = ctxM.def.id;
+      const up = model.context(host.path.slice(0, -1));
+      inst = up.def.insts.get(host.path[host.path.length - 1]);
+    } else if (sel.length === 1 && sel[0].t === 'i') {
+      inst = model.root.insts.get(sel[0].id); defId = inst && inst.def;
+    }
+    if (reset) {
+      if (!inst) { print(ctx.t('app.frame.need_object')); return; }
+    } else {
+      const s = sel.find((x) => x.t === 'f');
+      if (!s || sel.length !== 1) { print(ctx.t(inst ? 'app.frame.need_face_in' : 'app.frame.need_face')); return; }
+      fid = s.id;
+    }
+    try {
+      model.change(ctx.t('m3d.undo.frame'), (m) => {
+        if (reset) { resetFrame(m, defId, inst); return; }
+        if (inCtx || inst) { alignFrameToFace(m, defId, fid); return; }
+        // a plain solid at the top level: wrap it the way Make group does, then give the group the frame
+        const def = ctxDef(), ax = faceAxes(def, fid);
+        const iid = m.makeGroup(def, connected(def, [{ t: 'f', id: fid }]), 'group');
+        if (iid === null) throw Object.assign(new Error('frame.no_object'), { code: 'frame.no_object' });
+        const gd = m.defs.get(def.insts.get(iid).def);
+        alignFrameToAxes(m, gd.id, ax);
+        host.sel = [{ t: 'i', id: iid }];
+      });
+    } catch (err) {
+      if (err?.locked) throw err;
+      print(ctx.t(err?.code ? 'app.' + err.code : 'app.frame.failed', { error: String(err && err.message) }));
+      return;
+    }
+    print(ctx.t(reset ? 'app.frame.reset' : 'app.frame.done'));
+    afterHistory();
+  }
   // ---- Intersect faces (0.4 M19): the lines where the selection cuts through faces, drawn in the open context ----
   function intersectSel(others) {
     closeMenus();
@@ -172,25 +240,41 @@ export function mountActions(ctx) {
     print(ctx.t('app.intersect.done', { n }));
     afterHistory();
   }
-  // ---- Solid tools (0.4 M9): Union, Subtract, Intersect on closed groups and components (manifold-3d, loaded on first use) ----
+  // ---- Solid tools (0.4 M9; Trim, Split, Outer shell 0.14 MW.229): on closed groups and components (manifold-3d, loaded on first use) ----
   function solidTool(op) {
     closeMenus();
     const picked = host.sel.filter((s) => s.t === 'i').map((s) => s.id);
+    if (op === 'shell') {
+      if (!picked.length) { print(ctx.t('app.solid.need.shell')); return; }
+      runSolid(op, picked, []);
+      return;
+    }
+    if (op === 'trim' || op === 'split') {
+      // two selected: in the order they were clicked (Trim: the first one cuts); fewer: click them in turn
+      if (picked.length > 2) { print(ctx.t('app.solid.pick_two', { op: ctx.t('ui.solids.' + op) })); return; }
+      if (picked.length === 2) runSolid(op, op === 'trim' ? [picked[1]] : picked, op === 'trim' ? [picked[0]] : []);
+      else pickTwo('app.solid.' + op + '.hint1', 'app.solid.' + op + '.hint2', (a, b) => runSolid(op, op === 'trim' ? [b] : [a, b], op === 'trim' ? [a] : []));
+      return;
+    }
     if (op !== 'subtract') {
       if (picked.length < 2) { print(ctx.t('app.solid.need.two.sel', { op: ctx.t('ui.solids.' + op) })); return; }
       runSolid(op, picked, []);
       return;
     }
     // Subtract: the piece to take away, then the piece to cut (SketchUp's order)
-    let cutter = null;
+    pickTwo('app.solid.sub.hint1', 'app.solid.sub.hint2', (cutter, target) => runSolid('subtract', [target], [cutter]));
+  }
+  /** Click one group or component, then another; the status line says which is which. */
+  function pickTwo(hint1, hint2, run) {
+    let first = null;
     host.setSel([]);
     setTool('pick', {
-      hint: () => ctx.t(cutter === null ? 'app.solid.sub.hint1' : 'app.solid.sub.hint2'),
-      picked: () => (cutter === null ? [] : [{ t: 'i', id: cutter }]),
+      hint: () => ctx.t(first === null ? hint1 : hint2),
+      picked: () => (first === null ? [] : [{ t: 'i', id: first }]),
       pick: (s) => {
-        if (cutter === null) { cutter = s.id; return false; }
-        if (s.id === cutter) return false;
-        runSolid('subtract', [s.id], [cutter]);
+        if (first === null) { first = s.id; return false; }
+        if (s.id === first) return false;
+        run(first, s.id);
         return true;
       },
     });
@@ -201,10 +285,29 @@ export function mountActions(ctx) {
     catch { print(ctx.t('app.solid.noload')); return; }
     try {
       const r = M.L.solidOp(M.m, model, host.path, op, keep, cut);
-      host.setSel([{ t: 'i', id: r.iid }]);
-      print(ctx.t('app.solid.done.' + op, { volume: formatVolume(r.volume, model.units) }));
+      host.setSel(r.iids.map((id) => ({ t: 'i', id })));
+      print(ctx.t('app.solid.done.' + op + (op === 'shell' && r.pieces > 1 ? '.apart' : ''), { volume: formatVolume(r.volume, model.units), n: op === 'split' ? r.iids.length : r.pieces }));
     } catch (err) { print(err.message); }
     afterHistory();
+  }
+  /** 0.14 MW.247: the groups and components as boards (cut-list-panel.js, loaded when first asked for). */
+  async function cutList() {
+    closeMenus(); tools.escape();
+    const { openCutList } = await import('./cut-list-panel.js');
+    openCutList({ ui, model, host, view, print, t: ctx.t, docData: ctx.docData, colorLabel: ctx.colorLabel, download, base, focusView, setTool, solidsLib, afterHistory,
+      selectParts: (path, ids) => { tools.escape(); if (path.join('/') !== host.path.join('/')) ST.wsHost.setPath(path); setTool('select'); host.setSel(ids.map((id) => ({ t: 'i', id }))); view.invalidate(); } });
+  }
+  /** 0.14 MW.283: area, volume and counts by tag, material and component (model-report-panel.js, loaded when first asked for). */
+  async function modelReport() {
+    closeMenus(); tools.escape();
+    const { openModelReport } = await import('./model-report-panel.js');
+    openModelReport({ ui, model, host, view, print, t: ctx.t, colorLabel: ctx.colorLabel, download, base, focusView,
+      selectParts: (path, items) => { tools.escape(); if (path.join('/') !== host.path.join('/')) ST.wsHost.setPath(path); setTool('select'); host.setSel(items.map((s) => ({ t: s.t, id: s.id }))); view.invalidate(); } });
+  }
+  /** 0.14 MW.237: the Soften panel, Weld edges and Explode curve are loaded when first asked for. */
+  function softenWeld(run) {
+    closeMenus(); tools.escape();
+    import('./soften-panel.js').then((m) => run(m, { ui, model, host, view, print, t: ctx.t, afterHistory, focusView }));
   }
   ST.solidsMod = null;
   const solidsLib = () => (ST.solidsMod ??= import('./solids.js'));

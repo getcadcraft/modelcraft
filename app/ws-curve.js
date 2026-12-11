@@ -6,7 +6,7 @@
  *
  * Keys — both styles: A all (push-pull: Ctrl+A), Esc none (twice: back to Model), Delete / X delete, E extrude (a point
  * at the pointer; Ctrl+click too), W subdivide, C cyclic, Shift+R reverse, V / Shift+V / Alt+V auto / vector / free
- * handles; modeler G / R / S, push-pull M / Q / S move, turn, scale. Tab (modeler) back to Model.
+ * handles (a switch gives points made by Ctrl+drag free handles); modeler G / R / S, push-pull M / Q / S move, turn, scale. Tab (modeler) back to Model.
  */
 import { registerWorkspace } from './workspaces.js';
 import { CURVE_COMMANDS } from './mesh/curve-tool.js';
@@ -23,7 +23,7 @@ export const CURVE_WS = registerWorkspace({
   id: 'curve', labelKey: 'app.ws.curve', icon: 'bezier2',
   groups: [
     { labelKey: 'app.curve.group.points', items: [G('select-all', 'check2-all'), G('extrude', 'plus-circle'), G('subdivide', 'three-dots'), G('delete', 'trash'), G('grab', 'arrows-move'), G('rotate', 'arrow-clockwise'), G('scale', 'arrows-angle-expand')] },
-    { labelKey: 'app.curve.group.spline', items: [G('cyclic', 'arrow-repeat'), G('reverse', 'arrow-left-right'), G('handles-auto', 'bezier'), G('handles-vector', 'slash-lg'), G('handles-free', 'vector-pen')] },
+    { labelKey: 'app.curve.group.spline', items: [G('cyclic', 'arrow-repeat'), G('reverse', 'arrow-left-right'), G('handles-auto', 'bezier'), G('handles-vector', 'slash-lg'), G('handles-free', 'vector-pen'), G('free-new', 'pencil-square')] },
     { labelKey: 'app.curve.group.type', items: [G('type-bezier', 'bezier2'), G('type-nurbs', 'activity'), G('type-poly', 'graph-up')] },
     { labelKey: 'app.curve.group.curve', items: [G('add', 'plus-square'), G('inflate', 'balloon'), G('to-mesh', 'box'), G('done', 'box-arrow-left')] },
   ],
@@ -35,6 +35,7 @@ export const CURVE_WS = registerWorkspace({
   toolState(cmd, host) {
     const name = cmd.slice(6);
     if (name === 'add' || name === 'done') return { ok: true };
+    if (name === 'free-new') return { ok: true, pressed: !!host.settings.curveFreeNew };
     if (host.inflate && name !== 'inflate') return { ok: false, why: host.t('app.inflate.why.open') };
     return editing(host) ? { ok: true } : { ok: false, why: host.t('app.curve.why.no_curve') };
   },
@@ -83,6 +84,13 @@ function command(name, host) {
   if (host.inflate) { host.print(t('app.inflate.why.open')); return false; }
   if (name === 'done') { host.setWorkspace('model'); return true; }
   if (name === 'add') { addDialog(host); return true; }
+  if (name === 'free-new') {   // 0.14 MW.469: new points made by a drag get free handles; kept in the app's settings
+    host.settings.curveFreeNew = !host.settings.curveFreeNew;
+    try { const o = JSON.parse(localStorage.getItem('modelcraft.settings') || '{}'); o.curveFreeNew = host.settings.curveFreeNew; localStorage.setItem('modelcraft.settings', JSON.stringify(o)); } catch { /* private window */ }
+    host.print(t(host.settings.curveFreeNew ? 'app.curve.free_new.on' : 'app.curve.free_new.off'));
+    host.renderPanel();
+    return true;
+  }
   const tool = editing(host);
   if (!tool) { host.print(t('app.curve.why.no_curve')); return false; }
   if (name === 'to-mesh') { const ok = toMesh(host, tool.defId); if (ok) host.setWorkspace('model'); return ok; }
@@ -139,7 +147,7 @@ function keydown(e, host) {
 /** Add a curve: a list; the one picked is placed at the view's centre on the ground, open for editing. */
 async function addDialog(host) {
   const { t } = host;
-  const key = await host.ask({ title: t('app.curve.add.h'), text: t('app.curve.add.text'), buttons: [...KINDS.map((k) => [k, t('app.curve.kind.' + k), 'btn-line btn-sm-cc']), ['cancel', t('app.btn.cancel'), 'btn-line btn-sm-cc']] });
+  const key = await host.ask({ title: t('app.curve.add.h'), text: t('app.curve.add.text'), buttons: [...KINDS.map((k) => [k, t('app.curve.kind.' + k), 'btn-line btn-sm-cc btn-xs-cc']), ['cancel', t('app.btn.cancel'), 'btn-line btn-sm-cc btn-xs-cc']] });
   if (!key || !KINDS.includes(key)) return;
   const size = niceSize(host.cam.height ? host.cam.height / 5 : host.cam.pixelSize() * host.view.h / 5);
   let curve;
@@ -174,7 +182,7 @@ function panel(host, box) {
   const tool = editing(host);
   if (!tool || !tool.curve) {
     box.append(el('p', { className: 'mc-note' }, t('app.curve.panel.none')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { curveAdd: '' }, onclick: () => addDialog(host) }, t('app.curve.cmd.add')));
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { curveAdd: '' }, onclick: () => addDialog(host) }, t('app.curve.cmd.add')));
     return t('app.ws.curve');
   }
   if (host.inflate) { box.append(inflateSessionPanel(host)); return t('app.ws.curve'); }
@@ -241,8 +249,8 @@ function endInflate(host, keep) {
 function inflateSessionPanel(host) {
   const { t, el } = host, S = host.inflate;
   const buttons = el('div', { className: 'mc-row' },
-    el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { inflateOk: '' }, onclick: () => { endInflate(host, true); host.renderPanel(); } }, t('app.inflate.ok')),
-    el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { inflateCancel: '' }, onclick: () => { endInflate(host, false); host.renderPanel(); } }, t('app.btn.cancel')));
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { inflateOk: '' }, onclick: () => { endInflate(host, true); host.renderPanel(); } }, t('app.inflate.ok')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { inflateCancel: '' }, onclick: () => { endInflate(host, false); host.renderPanel(); } }, t('app.btn.cancel')));
   return inflatePanel({
     settings: S.settings, el, t, units: host.units, formatLength: host.formatLength, parseLength: host.parseLength, print: host.print, buttons,
     put: (k, v) => {

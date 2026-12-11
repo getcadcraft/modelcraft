@@ -7,11 +7,15 @@
 import * as i18n from "./i18n.js";
 import { pngName } from './viewimage.js';
 import { exportGltf } from './io/gltf-write.js';
-import { exportDAE, exportIFC, exportDXF, toDwgModel } from './io.js';
+import { exportDAE, exportIFC, exportIFCReport, exportDXF, toDwgModel, cadExportInfo } from './io.js';
+import { el } from './ui-util.js';   // 0.14 MW.389
+import { cleanExportChoice, FACES_AS, SUBDIV_AS } from './drawing-data.js';
 import { exportObj } from './io/obj.js';
 import { exportStl } from './io/stl.js';
 import { exportPly } from './io/ply.js';
 import { exportFbx } from './io/fbx-export.js';   // 0.13 ORS5.2
+import { hasGameSet } from './game-set-names.js';   // 0.14 MW.149
+import { formatLength } from './units.js';   // 0.14 MW.282: the scale bars
 
 export function mountExport(ctx) {
   const { ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root } = ctx;
@@ -48,6 +52,7 @@ export function mountExport(ctx) {
           save: (s) => { ST.renderSettings = s; },
           download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'),   // 0.7 RN.9: PNG, 16-bit PNG, JPEG, WebP, EXR, .ccrender
           appName: 'ModelCraft',
+          say: print,   // 0.14 MW.362: the kept copy's status line
           fileBase: base,
           // 0.8 RE.2/RE.6 (engines' hand-over, mounted by model_PART_3): the package another engine renders (USD, + glTF for "Open in …")
           handoff: async (s, z) => { const { mcHandoff } = await import('./handoff-mc.js'); return mcHandoff({ model, cam, style: view.style, file: JSON.parse(modelText()), name: base() })(s, z); },
@@ -71,6 +76,20 @@ export function mountExport(ctx) {
         } else printView(blob, caption, paper);
         return;
       }
+      if (kind === 'four-views') {
+        // 0.14 MW.282: the front, right, top and a corner view of the model on one picture (four-views-dialog.js, loaded when first asked for)
+        if (!model.bbox()) { print(ctx.t('app.export.empty')); return; }
+        const { openFourViews } = await import('./four-views-dialog.js');
+        await openFourViews({ root, t: ctx.t, view, model, formatLength, base, download, say: print, isOpenGroup: () => host.path.length > 0, focusView: () => ui.over.focus({ preventScroll: true }) });
+        return;
+      }
+      if (kind === 'view-svg') {
+        // 0.14 MW.443: the view as an SVG with layers (view-svg-dialog.js, loaded when first asked for)
+        if (!model.bbox()) { print(ctx.t('app.export.empty')); return; }
+        const { openViewSvg } = await import('./view-svg-dialog.js');
+        await openViewSvg({ root, t: ctx.t, view, cam, model, base, download, say: print, isOpenGroup: () => host.path.length > 0, focusView: () => ui.over.focus({ preventScroll: true }) });
+        return;
+      }
       if (kind === 'png' || kind === 'png2') {
         // the view as an image (0.4 1.7): what is on screen; presentation view (Shift+P) for a clean one
         const scale = kind === 'png2' ? 2 : 1, blob = await view.png(scale), name = pngName(base(), scale);
@@ -78,10 +97,21 @@ export function mountExport(ctx) {
         print(ctx.t(ST.presentation ? 'app.export.png' : 'app.export.png.tip', { file: name, w: Math.round(ui.gl.clientWidth * view.renderer.getPixelRatio() * scale), h: Math.round(ui.gl.clientHeight * view.renderer.getPixelRatio() * scale) }));
         return;
       }
+      if (kind === 'original') { await (await import('./convert/original.js')).saveOriginal({ t: ctx.t, app: 'ModelCraft', download, say: print }); return; }   // 0.14 CVT.1: the opened file, byte for byte
+      if (kind === 'ifc-engine') { await (await import('./engine-import.js')).exportEngineIfc({ model, t: ctx.t, print, ask: ctx.ask, download }); return; }   // 0.14 CVT.1
       if (!model.root.faces.size && !model.root.insts.size && !model.root.edges.size) { print(ctx.t('app.export.empty')); return; }
+      // 0.14 CVT.1: FreeCAD, SolidWorks, Fusion, Rhino, USD from the model's faces (engine-export.js)
+      if (['step', 'iges', 'fcstd', 'sldprt', 'f3d', '3dm', 'usd-exact'].includes(kind)) { await (await import('./engine-export.js')).writeCadFile(kind, { model, t: ctx.t, print, download, base: base() }); return; }
+      // 0.14 MW.149: a model with a game engine set asks whether FBX and glTF write it (game-set-dialog.js)
+      let gameSet;
+      if ((kind === 'glb' || kind === 'fbx') && hasGameSet(model)) {
+        const { askWriteSet } = await import('./game-set-dialog.js');
+        gameSet = await askWriteSet({ root, t: ctx.t });
+        if (gameSet === null) return;
+      }
       // 0.10 PERF.38: glTF, DAE and OBJ are written in the worker pool (file-text.js exportFile); without one, here
-      const w = kind === 'glb' || kind === 'dae' || kind === 'obj' ? await exportInWorker(kind) : null;
-      if (kind === 'glb') download(w ? w.bytes : exportGltf(model).bytes, base() + '.glb', 'model/gltf-binary');
+      const w = kind === 'glb' || kind === 'dae' || kind === 'obj' ? await exportInWorker(kind, { gameSet }) : null;
+      if (kind === 'glb') download(w ? w.bytes : exportGltf(model, { gameSet }).bytes, base() + '.glb', 'model/gltf-binary');
       else if (kind === 'dae') download(w ? w.text : exportDAE(model, { name: base() }), base() + '.dae', 'model/vnd.collada+xml');
       else if (kind === 'obj') {
         // 0.7 XF.3 (io/obj.js): meshes with their UVs and normals; colours as a .mtl beside it (M8); with imported textures,
@@ -101,12 +131,21 @@ export function mountExport(ctx) {
       else if (kind === 'ply') { const r = exportPly(model); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
       else if (kind === 'fbx') {
         // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up
-        const r = exportFbx(model, { name: base() });
+        const r = exportFbx(model, { name: base(), gameSet });
         download(r.bytes, base() + '.fbx', 'application/octet-stream');
         print(ctx.t('io.export.fbx', { file: base() + '.fbx', meshes: r.report.objects, triangles: r.report.triangles.toLocaleString(), nodes: r.report.nodes, materials: r.report.materials, unit: ctx.unitWords(r.report.units === 'in' ? 'in' : r.report.units) }) + (r.report.textures ? ' ' + ctx.t('io.export.fbx.tex', { n: r.report.textures }) : ''));
         return;
       }
-      else if (kind === 'ifc') download(exportIFC(model, { name: base() }), base() + '.ifc', 'application/x-step');
+      else if (kind === 'ifc') {
+        const r = exportIFCReport(model, { name: base() });
+        download(r.text, base() + '.ifc', 'application/x-step');
+        if (r.report.elements) {   // 0.14 MW.313: with building classes, say what was written
+          const parts = Object.entries(r.report.byClass).map(([c, n]) => ctx.t('bc.count.' + c, { n }));
+          if (r.report.plain) parts.push(ctx.t('bc.count.plain', { n: r.report.plain }));
+          print(ctx.t('bc.export', { file: base() + '.ifc', list: parts.join(', ') }));
+          return;
+        }
+      }
       else if (kind === 'ifc43') {
         // 0.11 IFC43.2: the same IFC4 file, moved to IFC 4.3 (ifc/export-schema.js → convert.js, loaded now); never saved as 4.3 unless it is
         const { exportInSchema, noteLines } = await import('./ifc/export-schema.js');
@@ -118,8 +157,25 @@ export function mountExport(ctx) {
       }
       else if (kind === 'dxf' || kind === 'dwg') {
         // CAD programs: 3D faces, lines, groups and components as blocks, in the model's unit (0.4 M2)
+        // 0.14 MW.389: how faces are written (3D faces, one mesh per group, edges only) and, for subdivided objects, smooth result or control cage; remembered
+        let fc = cleanExportChoice((() => { try { return JSON.parse(localStorage.getItem('modelcraft.cadFaces') || 'null'); } catch { return null; } })());
+        {
+          const sub = cadExportInfo(model).subdivided;
+          const mk = (id, key, list) => { const sel = el('select', { id, className: 'mc-select', dataset: { cadChoice: key } }, ...list.map((k) => el('option', { value: k }, ctx.t('app.export.cadf.' + (key === 'faces' ? 'faces.' : 'sub.') + k)))); sel.value = fc[key]; return sel; };
+          const faces = mk('mcCadFaces', 'faces', FACES_AS), subd = mk('mcCadSub', 'subdiv', SUBDIV_AS);
+          const note = el('p', { className: 'mc-note', dataset: { cadNote: '' } });
+          const say = () => { note.textContent = ctx.t('app.export.cadf.note.' + faces.value); };
+          faces.addEventListener('change', say); say();
+          const body = el('div', { dataset: { cadFaces: '' } }, el('p', {}, ctx.t('app.export.cadf.text', { kind: kind.toUpperCase() })),
+            el('label', { for: 'mcCadFaces' }, ctx.t('app.export.cadf.faces.h')), faces, note,
+            ...(sub ? [el('p', {}, ctx.t('app.export.cadf.sub.note', { n: sub })), el('label', { for: 'mcCadSub' }, ctx.t('app.export.cadf.sub.h')), subd] : []));
+          const go = await ctx.ask({ title: ctx.t('app.export.cadf.h'), body, buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['go', ctx.t('app.export.cadf.go'), 'btn-plot']] });
+          if (go !== 'go') return;
+          fc = cleanExportChoice({ faces: faces.value, subdiv: sub ? subd.value : fc.subdiv });
+          try { localStorage.setItem('modelcraft.cadFaces', JSON.stringify(fc)); } catch { /* private window */ }
+        }
         let r, data;
-        if (kind === 'dxf') { r = exportDXF(model); data = r.text; } else {
+        if (kind === 'dxf') { r = exportDXF(model, fc); data = r.text; } else {
           let W = null;
           // the page's import map lists every file of this build: no DWG writer there = not in this build (no 404 fetch)
           const map = (() => { try { return JSON.parse(document.querySelector('script[type="importmap"]')?.textContent || 'null')?.imports || null; } catch { return null; } })();
@@ -127,14 +183,15 @@ export function mountExport(ctx) {
           const listed = !map || Object.keys(map).some((k) => { try { return new URL(k, location.href).pathname === wurl.pathname; } catch { return false; } });
           if (listed) W = await import('./dwg/write.js').catch(() => null);
           if (!W) { print(ctx.t('app.export.dwg.none')); return; }
-          r = toDwgModel(model, { created: new Date() });
+          r = toDwgModel(model, { created: new Date(), faces: fc.faces, subdiv: fc.subdiv });
           data = W.writeDwg(r.dwg, { version: 'AC1018' }).bytes;
         }
         download(data, base() + '.' + kind, kind === 'dxf' ? 'image/vnd.dxf' : 'image/vnd.dwg');
         const R = r.report;
-        print(ctx.t('app.export.cad', { file: base() + '.' + kind, unit: ctx.unitWords(model.units === 'ft-in' ? 'in' : model.units), faces: R.triangles, lines: R.lines, blocks: R.blocks, inserts: R.inserts }) + (R.flattened ? ' ' + ctx.t('app.export.cad.flat', { n: R.flattened }) : ''));
+        print(ctx.t('app.export.cad', { file: base() + '.' + kind, unit: ctx.unitWords(model.units === 'ft-in' ? 'in' : model.units), faces: R.triangles, lines: R.lines, blocks: R.blocks, inserts: R.inserts }) + (R.flattened ? ' ' + ctx.t('app.export.cad.flat', { n: R.flattened }) : '') + (R.meshes ? ' ' + ctx.t('app.export.cad.mesh', { n: R.meshes }) : '') + (R.cages ? ' ' + ctx.t('app.export.cad.cage', { n: R.cages }) : ''));
         return;
       }
+      if (kind === 'stl') window.ccLessons?.emit('print.export');   // MW.223
       print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }));
     } catch (err) { print(ctx.t('app.export.failed', { error: err.message })); }
   }));

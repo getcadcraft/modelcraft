@@ -63,7 +63,7 @@ export function import3dm(model, scene, name) {
   const k = scene.units.metres > 0 && Number.isFinite(scene.units.metres) ? scene.units.metres : 0.001;
   const R = scene.report;
   const report = {
-    meshes: 0, faces: 0, curves: 0, components: 0, placements: 0, tags: 0, hidden: 0,
+    meshes: 0, faces: 0, curves: 0, components: 0, placements: 0, tags: 0, hidden: 0, userText: 0,
     cached: R.surfaces.cached, ours: Object.values(R.surfaces.ours).reduce((a, n) => a + n, 0),
     notes: scene.notes.map((n) => msg(n.key, n.vars)), skipped: {},
   };
@@ -92,6 +92,7 @@ export function import3dm(model, scene, name) {
     const tg = tag(it.layer);
     if (tg) inst.tag = tg;
     if (it.hidden) { inst.hidden = true; report.hidden++; }
+    if (it.userText && it.userText.length) { inst.userText = it.userText.map((x) => ({ key: x.key, value: x.value, on: x.on })); report.userText++; }
   };
 
   // blocks → components, built the first time a placement needs them (a block inside itself is cut off)
@@ -150,6 +151,7 @@ export function import3dm(model, scene, name) {
 /** The status line after an import (the app prints it). */
 export function importMessage(file, r) {
   const parts = [t('ccdm.app.done', { file, meshes: r.meshes, faces: r.faces, curves: r.curves, placements: r.placements, tags: r.tags })];
+  if (r.userText) parts.push(t('ccdm.app.user_text', { n: r.userText }));
   if (r.cached || r.ours) parts.push(t('ccdm.app.sources', { cached: r.cached, ours: r.ours }));
   if (r.notes.length) parts.push(t('ccdm.app.notes', { notes: r.notes.join(' ') }));
   return parts.join(' ');

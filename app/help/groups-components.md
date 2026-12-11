@@ -3,12 +3,13 @@ title: Groups and components
 summary: Keep objects from sticking together, edit one copy to change them all, and use the Outliner and Components panels.
 section: tasks
 order: 70
-keywords: group, component, make group, make component, explode, make unique, outliner, instances, copies, block, nested, edit group, place
+keywords: stands on a face, fit to the face, group, component, make group, make component, explode, make unique, outliner, instances, copies, block, nested, edit group, place
 ---
 
 Loose geometry in ModelCraft sticks together: lines that touch split each other, and faces that share an edge move together. That is what makes drawing on faces work, but it also means a box drawn against another box merges with it. **Groups** and **components** keep things apart.
 
 - A **group** wraps some geometry so it acts as one object. Nothing outside it can stick to it.
+- A **folder** is only a heading in the {{ui:Outliner}}: it orders the list and lets you select, hide or lock what is in it, but it does not move or edit anything as one object. See [Folders](topic:groups-components#folders).
 - A **component** is a group that can be placed many times. Every copy shares the same contents: edit one and they all change. Use components for anything repeated: windows, columns, desks, trees.
 
 ## Make a group or a component
@@ -42,13 +43,17 @@ While a component is open, every copy of it changes as you work.
 ## Place more copies of a component
 
 - Copy it with {{ui:Move}} and {{key:Ctrl}} (see [Move and copy](topic:move-copy)). Each copy is another placement of the same component.
-- Or click {{ui:Place}} next to it in the {{ui:Components}} panel, then click where it goes. Its origin, the lowest corner of the box around what you selected when you made it, lands where you click. The tool then returns to {{ui:Select}}.
+- Or click {{ui:Place}} next to it in the {{ui:Components}} panel, then click where it goes. Its origin, the lowest corner of the box around what you selected when you made it, lands where you click. Until then the component itself follows the pointer, see-through (a very big one shows its edges or a dashed box, as when you paste). The tool then returns to {{ui:Select}}.
 
 {{ui:Components}} shows how many copies are placed ("4×"), and the {{ui:Outliner}} shows the count after the name.
 
 ## Find every copy
 
 To see how many times a component is placed, and select every copy, open **Model info**, then **Size**, pick the component's box and press **Where used**. The copies are selected in the model and the status line gives the count.
+
+## List the parts to buy
+
+For a model built from boards, [Cut list](topic:cut-list) lists the groups and components with their sizes, lumber names, board feet and totals.
 
 ## Rearrange in the Outliner
 
@@ -62,9 +67,32 @@ Each drop is one step: {{key:Mod+Z}} puts it back. {{key:Esc}} during a drag dro
 
 The sort choice above the list can group a level by tag, with a heading per tag; see [Tags](topic:tags).
 
+## Folders
+
+Sixty loose objects are hard to find. A **folder** files them in the {{ui:Outliner}} so you can find, hide and protect them together, without grouping them.
+
+1. Click {{ui:New folder}} above the list (or right-click the list and choose it). The new folder's name is open for typing: type it and press {{key:Enter}}.
+2. Drag rows onto the folder's row to file them. Drag a folder onto another folder to nest it, or onto the {{ui:Outliner}} heading to bring it to the top level. Drop a row between two rows outside the folder to take it out.
+3. Click the folder to select everything in it, including the folders inside. Its eye hides all of them; if only some are hidden it shows a mixed mark, and a click shows them all.
+4. Its lock keeps what is inside from being picked in the view: a click, a window drag and {{ui:Select all}} skip those objects, and the status bar says which folder holds them. Selecting from the list still works so you can look at them. Moving, deleting or changing a locked object is refused with the folder's name; unlock the folder first.
+5. {{key:F2}} renames a folder, the arrow opens and closes it, and the trash can deletes it. Deleting a folder moves what is in it up one level; no object is deleted.
+
+Folders are not groups: a folder holds no position, does not change how objects are edited or moved, and does not stick them together. The sort choice keeps folders first, with the rows sorted inside them, and {{ui:Find by name}} finds a folder by its name. Each action is one undo step. Folders are saved in the ModelCraft file, with their order, which are open and which are locked; they are not kept in other file formats.
+
 :::touch
 Hold a finger on a row for a moment, then drag it. A quick swipe scrolls the list instead.
 :::
+
+## A component that stands on a face
+
+Select a component and set {{ui:Stands on}} in {{ui:Entity info}}: {{ui:Any face}}, {{ui:Upright faces}} (within 0.5 degrees of vertical) or {{ui:Level faces}} (within 0.5 degrees of level). {{ui:Back side}} says which side of the component lies on the face (its bottom by default). Every copy shares the setting; {{ui:Make unique}} separates it.
+
+- **Placing and pasting:** the component lies flat on the face under the pointer, turned to it, before you click. This works on a face inside a group or component that is not open. Over empty space or a face of the wrong kind it is placed as usual.
+- **Moving:** with {{ui:Move}} the placed copy slides on its face and turns with the next face you reach. The tip says "On a face".
+- **Fit to the face:** for a component made of parts that can stretch (see {{ui:Stretch this copy}}, no modifier stack), tick {{ui:Fit to the face}} and type a {{ui:Margin}}. A copy placed on a face takes the face's width and height less the margin on each side; its fixed parts keep their size, and its thickness is unchanged. A face that is not a rectangle uses the largest rectangle about your click, and says so.
+- **Fit again** (in {{ui:Entity info}} of the fitted copy) measures the face again after you changed it. It is not automatic.
+
+Curved surfaces are made of triangles here: the component stands on the flat triangle under the pointer. Cutting an opening in the face is not part of this.
 
 ## Make one copy different
 
@@ -89,5 +117,5 @@ Erasing the last copy of a component also removes it from the {{ui:Components}} 
 ## Things to know
 
 - Copies of a **group** made with Move share their contents in this build, like component copies do: editing one changes the others. To make one independent, click {{ui:Make component}}, then {{ui:Make unique}}. See [Troubleshooting](topic:troubleshooting#editing-one-group-changed-another).
-- Components do not cut openings in walls or glue to faces, and there is no library of ready-made components. You make your own, or import them.
+- Components do not cut openings in walls, but the {{ui:Shapes}} shelf (see [Shapes](topic:shapes)) has ready shapes, letters, starter models and your own kept shapes. Other components you make yourself, or import them.
 - Imported files arrive as a group. Collada files keep their own groups and components inside it.

@@ -5,7 +5,8 @@
  * picks it there and back. Words through the host's `t`, nothing typed into the DOM as HTML.
  *
  *   new UVEditor(host, box)    box = the element it fills (a canvas is made in it)
- *   attach(tool) · detach() · draw() (asked for on the next frame) · fit()
+ *   attach(tool) · detach() · draw() (asked for on the next frame) · fit() · setLayer('uv' | 'uv.1') (0.14 MW.141: which
+ *   set is shown; every pick and move works on that one)
  * Mouse: click a face (Shift adds or removes), drag a box, double-click (or L) its island; drag a selected face to move
  * the selection's UVs; R and S then a drag turn and scale them about their centre (Esc cancels, a click keeps); wheel
  * zooms at the pointer, middle or right drag pans. Each move is one undo step (the mesh's).
@@ -26,6 +27,7 @@ export class UVEditor {
     Object.defineProperty(this.cv, 'uvView', { configurable: true, get: () => ({ ox: this.ox, oy: this.oy, z: this.z }) });   // for tests: the pan and zoom, read-only (uv → screen below)
     this.z = 300; this.ox = 20; this.oy = 320;   // uv → screen: x = ox + u·z, y = oy − v·z
     this.drag = null; this.op = null; this.hover = false; this.stretch = null; this._raf = 0;
+    this.layer = 'uv';
     const on = (n, f, o) => this.cv.addEventListener(n, f, o);
     on('pointerdown', (e) => this.down(e));
     on('pointermove', (e) => this.move(e));
@@ -49,6 +51,7 @@ export class UVEditor {
   attach(tool) { this.tool = tool; this.fit(); this.draw(); }
   detach() { this.tool = null; this.op = null; this.draw(); }
   destroy() { this.ro.disconnect(); this.cv.remove(); }
+  setLayer(layer) { if (layer === this.layer) return; if (this.op) this.finish(false); this.layer = layer; this.drag = null; this.draw(); }
   /** The unit square to fill the editor. */
   fit() { const s = Math.min(this.w, this.hgt) * 0.86; this.z = s; this.ox = (this.w - s) / 2; this.oy = (this.hgt + s) / 2; }
   local(e) { const r = this.cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
@@ -71,7 +74,8 @@ export class UVEditor {
     g.strokeStyle = token('--ink-2', '#34404e'); g.lineWidth = 1.5; g.strokeRect(x0, y0, s, s);
     const m = this.mesh;
     if (!m) { g.fillStyle = token('--ink-2', '#34404e'); g.font = '13px sans-serif'; g.fillText(this.h.t('app.uv.no_mesh'), 12, 22); return; }
-    const uv = m.attrArray('uv');
+    const uv = m.attrArray(this.layer);
+    if (this.layer !== 'uv') { g.fillStyle = token('--ink-2', '#34404e'); g.font = '13px sans-serif'; g.fillText(this.h.t('app.uv2.showing'), 12, 40); }
     if (!uv) { g.fillStyle = token('--ink-2', '#34404e'); g.font = '13px sans-serif'; g.fillText(this.h.t('app.uv.no_uvs'), 12, 22); return; }
     const sel = this.tool.sel, selC = token('--layer-blue', '#1e48c8'), ink = token('--ink', '#17202b'), red = token('--layer-red', '#b3122e');
     const st = this.stretch;
@@ -118,7 +122,7 @@ export class UVEditor {
 
   /** The face whose UV polygon holds screen point p (the last drawn wins), or −1. */
   faceAt(p) {
-    const m = this.mesh, uv = m?.attrArray('uv');
+    const m = this.mesh, uv = m?.attrArray(this.layer);
     if (!uv) return -1;
     const [u, v] = this.toUV(p), cs = [];
     let hit = -1;
@@ -135,7 +139,7 @@ export class UVEditor {
     return hit;
   }
   selectIsland(f, add) {
-    const isl = uvIslands(this.mesh).find((fs) => fs.includes(f));
+    const isl = uvIslands(this.mesh, null, { layer: this.layer }).find((fs) => fs.includes(f));
     if (!isl) return;
     const S = this.tool.sel;
     if (S.mode !== 'face') this.tool.setMode('face');
@@ -173,7 +177,7 @@ export class UVEditor {
     this.drag = null;
     if (this.op && this.op.kind === 'move' && this.op.byDrag) { this.finish(true); return; }
     if (!d || d.kind !== 'box') { this.draw(); return; }
-    const S = this.tool.sel, m = this.mesh, uv = m.attrArray('uv');
+    const S = this.tool.sel, m = this.mesh, uv = m.attrArray(this.layer);
     if (S.mode !== 'face') this.tool.setMode('face');
     const small = Math.hypot(d.p1[0] - d.p0[0], d.p1[1] - d.p0[1]) < 4;
     if (small) {
@@ -210,8 +214,8 @@ export class UVEditor {
   // ---- move / rotate / scale of the selected faces' UVs, previewed live, one undo step ----
   startOp(kind, p, byDrag = false) {
     const corners = this.selectedCorners();
-    if (!corners.length) return;
-    const uv = this.mesh.attrArray('uv');
+    const uv = this.mesh.attrArray(this.layer);
+    if (!corners.length || !uv) return;
     const base = corners.map((h) => [uv[h * 2], uv[h * 2 + 1]]);
     let cx = 0, cy = 0;
     for (const [u, v] of base) { cx += u; cy += v; }
@@ -227,7 +231,7 @@ export class UVEditor {
     if (o.kind === 'move') fn = ([u, v]) => [u + u1 - u0, v + v1 - v0];
     else if (o.kind === 'rotate') { const a = Math.atan2(v1 - cy, u1 - cx) - Math.atan2(v0 - cy, u0 - cx), c = Math.cos(a), s = Math.sin(a); fn = ([u, v]) => [cx + (u - cx) * c - (v - cy) * s, cy + (u - cx) * s + (v - cy) * c]; }
     else { const k = Math.hypot(u1 - cx, v1 - cy) / Math.max(1e-9, Math.hypot(u0 - cx, v0 - cy)); fn = ([u, v]) => [cx + (u - cx) * k, cy + (v - cy) * k]; }
-    this.h.model.meshPreview(this.tool.defId, (me) => { o.corners.forEach((h, i) => { const q = fn(o.base[i]); me.setAttr('uv', h, q); }); });
+    this.h.model.meshPreview(this.tool.defId, (me) => { o.corners.forEach((h, i) => { const q = fn(o.base[i]); me.setAttr(this.layer, h, q); }); });
     this.h.changed?.(); this.h.view?.invalidate?.(); this.draw();
   }
   finish(keep) {

@@ -8,20 +8,22 @@
  * input (cc-step's caps, errors with `code` step.err.*).
  *
  *   readStepFile(bytes) → cc-step's read { schema, solids[{ name, positions (mm), indices }], notes[{key, vars}], counts, tol }
- *   importStep(model, read, name) → { def, report { solids, faces, vertices, schema, notes[], skipped } }
+ *   importStep(model, read, name) → { def, report { solids, faces, vertices, curves, schema, notes[], skipped } }
  */
 import { readStep } from './step/read.js';
 import { Mesh } from '../mesh.js';
+import { addEdge, tagCurve } from '../model.js';
 import { markSharp } from './obj.js';
 import { t } from '../i18n.js';
 
 const MM = 0.001;   // the model is in metres
+const MAX_WIRE_SEGMENTS = 20000;
 const cleanName = (s, d) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120) || d;
 
-export function readStepFile(bytes) { return readStep(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)); }
+export function readStepFile(bytes, opts) { return readStep(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), opts); }
 
 export function importStep(model, read, name) {
-  const report = { solids: 0, faces: 0, vertices: 0, schema: read.schema === 'other' ? 'STEP' : read.schema, notes: read.notes.map((n) => t(n.key, n.vars)), skipped: {} };
+  const report = { solids: 0, faces: 0, vertices: 0, curves: 0, schema: read.schema === 'other' ? 'STEP' : read.schema, notes: read.notes.map((n) => t(n.key, n.vars)), skipped: {} };
   const top = model.newDef('group', cleanName(name, 'STEP import'));   // i18n-ignore: a fallback for a file with no name
   const q = Math.max(read.tol * 0.05, 1e-9);   // corners closer than this are one (a face's edge points meet its neighbour's)
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -55,5 +57,17 @@ export function importStep(model, read, name) {
     report.faces += mesh.faceCount;
     report.vertices += mesh.vertexCount;
   });
+  // 0.14 (cvt-solidedge): the file's wire edges (readStepFile(bytes, { wires: true }), a curve-only part) as edges in the group, one curve
+  // each; they bound no face. At most MAX_WIRE_SEGMENTS straight pieces in all: the rest is counted and said.
+  let segs = 0;
+  for (const w of read.wires || []) {
+    const P = [];
+    for (let i = 0; i + 2 < w.points.length; i += 3) P.push([w.points[i] * MM, w.points[i + 1] * MM, w.points[i + 2] * MM]);
+    if (P.length < 2 || segs + P.length - 1 > MAX_WIRE_SEGMENTS) { report.skipped[t('convert.skip.curves')] = (report.skipped[t('convert.skip.curves')] || 0) + 1; continue; }
+    for (let i = 0; i + 1 < P.length; i++) addEdge(top, P[i], P[i + 1], { faces: false });
+    tagCurve(top, P, 'curve', false);
+    segs += P.length - 1;
+    report.curves++;
+  }
   return { def: top, report };
 }

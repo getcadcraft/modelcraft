@@ -70,3 +70,13 @@
 .mc-libmat img, .mc-libmat-none { width: 4rem; height: 4rem; border-radius: 50%; background: var(--sheet-2); object-fit: cover; }
 .mc-libmat > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-shading-acts { display: flex; flex-wrap: wrap; gap: .375rem; margin: .375rem 0; }
+
+/* Edit outside: the bar at the top of the panel, and the picture rows */
+.mc-outside { border: var(--pen-2) solid var(--action); border-radius: var(--radius); background: color-mix(in srgb, var(--action) 8%, transparent); padding: .5rem; margin-bottom: .75rem; }
+.mc-outside .mc-h { margin-top: 0; overflow-wrap: anywhere; }
+.mc-outside .mc-note { overflow-wrap: anywhere; }
+.mc-outside-msg { font-size: .875rem; margin: .375rem 0; color: var(--ink); }
+.mc-outside-msg.is-bad { font-weight: 600; border-left: 3px solid var(--action); padding-left: .5rem; }
+.mc-outside-drop { display: flex; flex-direction: column; align-items: flex-start; gap: .375rem; border: var(--pen-1) dashed var(--line); border-radius: var(--radius); padding: .5rem; font-size: .8125rem; }
+.mc-outside-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: .25rem 0; font-size: .875rem; }
+.mc-outside-row span { min-width: 0; overflow-wrap: anywhere; }

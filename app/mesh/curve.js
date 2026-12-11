@@ -359,6 +359,21 @@ export function insertAfter(sp, i) {
   s.points.splice(i + 1, 0, np);
   return s;
 }
+/**
+ * A point put into a spline at index `at` (0.14 MW.469). With `free` (Bézier only) it gets handle type free on both sides: the
+ * handles start where the smooth point's would be at this moment, then the one at `drag` (local point; outgoing, or the incoming
+ * one when `inFront`) follows it and the other keeps the direction and length it had. Without `free`, or without `drag`, the
+ * point stays smooth (auto). Returns a new spline; `sp` is not changed.
+ */
+export function addPoint(sp, at, np, { free = false, drag = null, inFront = false } = {}) {
+  const s = structuredClone(sp);
+  s.points.splice(at, 0, np);
+  if (!free || s.type !== 'bezier') return s;
+  const placed = handles(s).points[at], q = s.points[at];
+  q.hl = placed.hl; q.hr = placed.hr; q.h = 'free';
+  if (drag) q[inFront ? 'hl' : 'hr'] = drag.slice();
+  return s;
+}
 /** A Bézier spline through points (auto handles). */
 export function fromPoints(pts, closed = false) { return { type: 'bezier', cyclic: closed, resolution: 12, order: 4, points: pts.map((p) => pt(p.slice())) }; }
 /** The points the other way round (handles swapped). */

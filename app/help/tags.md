@@ -32,7 +32,7 @@ If you are editing inside a group whose tag you hide, the group closes.
 
 ## Sort the tree by tag
 
-The {{ui:Outliner}} has a sort choice above its list: {{ui:As built}}, {{ui:Name}} or {{ui:Tag}}. With {{ui:Tag}} the list reads as headings, one per tag in the order of the {{ui:Tags}} panel, each with its count and the objects under it by name (Chair 2 before Chair 10). {{ui:Untagged}} comes last. A tag with no objects at that level has no heading.
+The {{ui:Outliner}} has a sort choice above its list: {{ui:As built}}, {{ui:Name}}, {{ui:Tag}} or {{ui:Building class}} (see [Building class and status](topic:building-class)). With {{ui:Tag}} the list reads as headings, one per tag in the order of the {{ui:Tags}} panel, each with its count and the objects under it by name (Chair 2 before Chair 10). {{ui:Untagged}} comes last. A tag with no objects at that level has no heading.
 
 - A hidden tag's heading is grayed, its objects still listed. Its eye shows it again.
 - Click a heading, or press {{key:Enter}} on it, to select all its objects at that level. The arrow keys step through headings and rows.

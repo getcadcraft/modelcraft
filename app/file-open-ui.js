@@ -73,6 +73,8 @@ export function mountFileOpen(mnt) {
       ST.modelFormat = cleanFormat(j.numberFormat); applyFormat();   // 0.8 D8.6 (untrusted: checked)
       ST.scatterSets = j.view && Array.isArray(j.view.scatter) ? j.view.scatter.slice(0, 64) : [];   // 0.7 RT.5: cleaned on use
       ST.videoSettings = j.view && j.view.video && typeof j.view.video === 'object' ? j.view.video : null;   // 0.6 LC.10, cleaned when the dialog opens
+      ST.floats?.fromJSON(j.view && j.view.floats);   // 0.14 MW.156 (untrusted: checked); windows open only from the offer's click
+      ST.sceneTabs = !(j.view && j.view.sceneTabs === false);   // 0.14 MW.267
       ST.timeline.load(j.anim);   // 0.6 LC.10 (untrusted: checked)
       ST.xrmc.load(j.issues);   // 0.6 LC.19 (untrusted: checked)
       ST.xrmc.loadAr(j.arAlignment);   // 0.8 EG.21 (untrusted: checked)

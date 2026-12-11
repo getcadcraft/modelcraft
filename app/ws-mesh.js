@@ -20,17 +20,18 @@ import { COMMANDS } from './mesh/edit-tool.js';
 import { PRIMITIVES, makePrimitive } from './mesh/primitives.js';
 import { FALLOFFS, creaseOfEdges } from './mesh/ops.js';
 import { formatLength, parseLength } from './units.js';
+import { paintKeydown, paintPanel } from './mesh/paint-tool.js';   // 0.14 MW.140: Paint colors
 
 const G = (cmd, icon) => ({ cmd: 'mesh-' + cmd, icon, labelKey: 'app.mesh.cmd.' + cmd, titleKey: 'app.mesh.cmd.' + cmd + '.title' });
 
 export const MESH_WS = registerWorkspace({
   id: 'mesh', labelKey: 'app.ws.mesh', icon: 'triangle',
   groups: [
-    { labelKey: 'app.mesh.group.select', items: [G('mode-vert', 'dot'), G('mode-edge', 'slash-lg'), G('mode-face', 'square-fill'), G('select-all', 'check2-all'), G('select-linked', 'diagram-2'), G('select-loop', 'arrow-repeat'), G('select-ring', 'circle'), G('select-more', 'plus-circle'), G('select-less', 'dash-circle')] },
+    { labelKey: 'app.mesh.group.select', items: [G('mode-vert', 'dot'), G('mode-edge', 'slash-lg'), G('mode-face', 'square-fill'), G('select-all', 'check2-all'), G('select-linked', 'diagram-2'), G('select-loop', 'arrow-repeat'), G('select-ring', 'circle'), G('paint-select', 'brush'), G('lasso-select', 'bounding-box-circles'), G('take-set', 'collection'), G('select-more', 'plus-circle'), G('select-less', 'dash-circle')] },
     { labelKey: 'app.mesh.group.transform', items: [G('grab', 'arrows-move'), G('rotate', 'arrow-clockwise'), G('scale', 'arrows-angle-expand'), G('edge-slide', 'arrow-left-right'), G('prop-toggle', 'bullseye')] },
     { labelKey: 'app.mesh.group.shape', items: [G('extrude', 'box-arrow-up'), G('inset', 'bounding-box-circles'), G('bevel', 'bezier'), G('loopcut', 'distribute-vertical'), G('knife', 'scissors'), G('bisect', 'slash-square'), G('spin', 'arrow-counterclockwise'), G('subdivide', 'grid-3x3'), G('crease', 'vector-pen')] },
     { labelKey: 'app.mesh.group.join', items: [G('merge', 'intersect'), G('dissolve', 'eraser'), G('fill', 'square'), G('grid-fill', 'grid'), G('bridge', 'bezier2'), G('flip', 'arrow-down-up'), G('smooth', 'droplet'), G('delete', 'trash')] },
-    { labelKey: 'app.mesh.group.mesh', items: [G('add', 'plus-square'), G('remesh', 'grid-3x3-gap'), G('done', 'box-arrow-left')] },
+    { labelKey: 'app.mesh.group.mesh', items: [G('add', 'plus-square'), G('remesh', 'grid-3x3-gap'), G('paintcolors', 'palette'), G('done', 'box-arrow-left')] },
   ],
   enter(host) { return enter(host); },
   exit(host) { leave(host); },
@@ -40,10 +41,12 @@ export const MESH_WS = registerWorkspace({
   toolState(cmd, host) {
     const name = cmd.slice(5);
     if (name === 'add' || name === 'done') return { ok: true };
+    if (painting(host)) return { ok: true, pressed: name === 'paintcolors' };   // any other command goes back to editing first
     if (name === 'remesh') return editing(host) ? { ok: true } : { ok: false, why: host.t('app.mesh.why.no_mesh') };
     return editing(host) ? { ok: true } : { ok: false, why: host.t('app.mesh.why.no_mesh') };
   },
   changed(host) {
+    if (host.tools.name === 'meshcolors' && !painting(host)?.mesh) { host.setWorkspace('model'); return; }
     const tool = editing(host);
     if (host.tools.name === 'meshedit' && (!tool || !tool.mesh)) { host.setWorkspace('model'); return; }
     tool?.show();
@@ -51,11 +54,34 @@ export const MESH_WS = registerWorkspace({
 });
 
 const editing = (host) => (host.tools.name === 'meshedit' ? host.tools.tool : null);
+const painting = (host) => (host.tools.name === 'meshcolors' ? host.tools.tool : null);
+
+/** 0.14 MW.140: the brush instead of the mesh's vertices, on the same mesh; the same command (or Esc) goes back. */
+function paintColors(host) {
+  const tool = editing(host);
+  if (!tool) { host.print(host.t('app.mesh.why.no_mesh')); return false; }
+  const path = tool.path, faces = [...tool.sel.faces()];   // faces picked now are what Fill colors
+  host.tools.set('meshcolors', { path, faces });
+  host.view.setMeshEdit(null);
+  host.tip(host.tools.tool.hint);
+  host.renderPanel();
+  host.print(host.t('app.colors.editing', { name: host.model.context(path)?.def.name || '' }));
+  return true;
+}
+function stopPainting(host) {
+  const tool = painting(host);
+  if (!tool) return;
+  const path = tool.path;
+  host.tools.set('meshedit', { path });
+  host.tools.tool.show();
+  host.tools.host.overlay?.(null);
+  host.renderPanel();
+}
 
 /** 0.13 MW.84: editing an inflated shape as a mesh ends its link to the curve: asked once; yes turns it into a mesh and opens it. */
 async function askEndLink(host, path, ws) {
   const { t } = host;
-  const k = await host.ask({ title: t('app.inflate.unlink.h'), text: t('app.inflate.unlink.text'), buttons: [['yes', t('app.inflate.unlink.yes'), 'btn-line btn-sm-cc'], ['no', t('app.btn.cancel'), 'btn-line btn-sm-cc']] });
+  const k = await host.ask({ title: t('app.inflate.unlink.h'), text: t('app.inflate.unlink.text'), buttons: [['yes', t('app.inflate.unlink.yes'), 'btn-line btn-sm-cc btn-xs-cc'], ['no', t('app.btn.cancel'), 'btn-line btn-sm-cc btn-xs-cc']] });
   if (k !== 'yes') return;
   const { toMesh } = await import('./ws-curve.js');
   const id = host.model.context(path)?.def.id;
@@ -94,7 +120,7 @@ function start(host, path) {
   host.print(host.t('app.mesh.editing', { name: host.model.context(path)?.def.name || '' }));
 }
 function leave(host) {
-  const tool = editing(host);
+  const tool = editing(host) || painting(host);
   const path = tool?.path;
   host.tools.set('select');
   host.view.setMeshEdit(null);
@@ -104,6 +130,8 @@ function leave(host) {
 function command(name, host) {
   const { t } = host;
   if (name === 'done') { host.setWorkspace('model'); return true; }
+  if (name === 'paintcolors') { if (painting(host)) { stopPainting(host); return true; } return paintColors(host); }
+  if (name !== 'add') stopPainting(host);
   if (name === 'add') { addDialog(host); return true; }
   if (name === 'remesh') { remesh(host); return true; }
   const tool = editing(host);
@@ -120,6 +148,7 @@ function keydown(e, host) {
   const k = e.key, l = k.length === 1 ? k.toLowerCase() : k, ctrl = e.ctrlKey || e.metaKey, alt = e.altKey, shift = e.shiftKey;
   const B = host.settings.keys === 'blender';
   const run = (c) => { command(c, host); return true; };
+  if (painting(host)) return paintKeydown(e, host, painting(host), () => stopPainting(host));
   if (!tool) {
     if ((B && k === 'Tab') || (!B && k === 'Escape')) { host.setWorkspace('model'); return true; }
     return false;
@@ -130,7 +159,7 @@ function keydown(e, host) {
     if (k === 'Enter' || (!B && k === ' ')) { tool.op.confirm?.(); return true; }
     if (B && l === 'g' && tool.op.kind === 'grab' && !ctrl) { tool.op.cancel(); tool.command('edge-slide', host.cursor()); return true; }
     if (B && (l === 'x' || l === 'y' || l === 'z') && !ctrl && tool.op.kind) return false;   // axis locks: the app's (as for any tool)
-    if (ctrl && l === 'z') { tool.op.cancel(); return true; }
+    if (ctrl && l === 'z') { if ((tool.op.kind === 'paintselect' || tool.op.kind === 'lasso') && tool.undoSelection()) { host.print(host.t('app.undid', { what: host.t('app.mesh.undo.paintselect') })); return true; } tool.op.cancel(); return true; }
     return tool.op.key?.(k, e) || false;
   }
   if (!ctrl && !alt && (k === '1' || k === '2' || k === '3')) return run({ 1: 'mode-vert', 2: 'mode-edge', 3: 'mode-face' }[k]);
@@ -138,6 +167,8 @@ function keydown(e, host) {
   if (ctrl && l === 'r') return run('loopcut');
   if (!ctrl && l === 'k') return run('knife');
   if (k === 'Delete') return run('delete');
+  if (!ctrl && !alt && !shift && l === 'c') return run('paint-select');   // 0.14: Paint select
+  if (!ctrl && !alt && !shift && l === 'w') return run('lasso-select');   // 0.14: Lasso select
   if (B) {
     if (k === 'Tab') { host.setWorkspace('model'); return true; }
     if (ctrl) {
@@ -210,14 +241,14 @@ async function remesh(host) {
 /** Add a mesh: a list of shapes; the one picked is placed at the view's centre on the ground, and edited. */
 async function addDialog(host) {
   const { t, el } = host;
-  const key = await host.ask({ title: t('app.mesh.add.h'), text: t('app.mesh.add.text'), buttons: [...PRIMITIVES.map((p) => [p, t('app.mesh.prim.' + p), 'btn-line btn-sm-cc']), ['cancel', t('app.btn.cancel'), 'btn-line btn-sm-cc']] });
+  const key = await host.ask({ title: t('app.mesh.add.h'), text: t('app.mesh.add.text'), buttons: [...PRIMITIVES.map((p) => [p, t('app.mesh.prim.' + p), 'btn-line btn-sm-cc btn-xs-cc']), ['cancel', t('app.btn.cancel'), 'btn-line btn-sm-cc btn-xs-cc']] });
   if (!key || key === 'cancel' || !PRIMITIVES.includes(key)) return;
   // a size in the model's own terms: about a fifth of what the view shows, rounded
   const s = niceSize(host.cam.height ? host.cam.height / 5 : host.cam.pixelSize() * host.view.h / 5);
   const opts = { plane: { size: s }, grid: { size: s, x: 10 }, cube: { size: s }, circle: { r: s / 2 }, cylinder: { r: s / 2, h: s }, cone: { r: s / 2, h: s }, uvsphere: { r: s / 2 }, icosphere: { r: s / 2 }, torus: { R: s / 2, r: s / 8 } }[key];
   const mesh = makePrimitive(key, opts);
   const path = host.placeMesh(mesh, t('app.mesh.prim.' + key));
-  if (path) { if (editing(host)) host.tools.set('select'); start(host, path); }
+  if (path) { if (editing(host) || painting(host)) host.tools.set('select'); start(host, path); }
   void el;
 }
 function niceSize(x) {
@@ -229,10 +260,12 @@ function niceSize(x) {
 /** The right panel: what is selected, how it edits, the last operation's settings, or meshes to add. */
 function panel(host, box) {
   const { t, el } = host;
+  const brush = painting(host);
+  if (brush?.mesh) { paintPanel(host, box, brush, () => stopPainting(host)); return t('app.colors.title'); }
   const tool = editing(host);
   if (!tool || !tool.mesh) {
     box.append(el('p', { className: 'mc-note' }, t('app.mesh.panel.none')),
-      el('div', { className: 'mc-mesh-add' }, ...PRIMITIVES.map((p) => el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { meshAdd: p }, onclick: () => addPrimitive(host, p) }, t('app.mesh.prim.' + p)))));
+      el('div', { className: 'mc-mesh-add' }, ...PRIMITIVES.map((p) => el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { meshAdd: p }, onclick: () => addPrimitive(host, p) }, t('app.mesh.prim.' + p)))));
     return t('app.ws.mesh');
   }
   const me = tool.mesh, c = tool.sel.counts(), I = { verts: me.vertexCount, faces: me.faceCount, edges: me.edgeCount };
@@ -240,11 +273,12 @@ function panel(host, box) {
   const row = (label, value) => props.append(el('span', { className: 'k' }, label), el('span', { className: 'v', dataset: { meshInfo: label } }, value));
   // the mode
   const modes = el('div', { className: 'mc-seg', role: 'group', 'aria-label': t('app.mesh.panel.mode') }, ...['vert', 'edge', 'face'].map((m) =>
-    el('button', { type: 'button', className: 'btn-line btn-sm-cc', 'aria-pressed': String(tool.mode === m), dataset: { meshMode: m }, onclick: () => { tool.setMode(m); host.renderPanel(); } }, t('app.mesh.mode.' + m))));
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', 'aria-pressed': String(tool.mode === m), dataset: { meshMode: m }, onclick: () => { tool.setMode(m); host.renderPanel(); } }, t('app.mesh.mode.' + m))));
   box.append(modes);
   row(t('app.mesh.panel.selected'), t('app.mesh.panel.counts', { v: c.verts, e: c.edges, f: c.faces }));
   row(t('app.mesh.panel.total'), t('app.mesh.panel.counts', { v: I.verts, e: I.edges, f: I.faces }));
   box.append(props);
+  box.append(paintSection(host, tool), setsSection(host, tool));   // 0.14
   // the selected edges' crease for subdivision (MD.4)
   if (c.edges) {
     const cur = creaseOfEdges(me, tool.sel.edges());
@@ -323,7 +357,7 @@ function retopoSection(host, tool) {
   sec.append(el('label', { for: 'mc-retopo-target' }, t('app.mesh.retopo.target')), sel,
     chk('mc-retopo-snap', t('app.mesh.retopo.snap'), rt.snap, (v) => { rt.snap = v; }),
     chk('mc-retopo-front', t('app.mesh.retopo.front'), rt.front, (v) => { rt.front = v; }),
-    el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { retopoProject: '' }, disabled: !rt.target, onclick: () => {
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { retopoProject: '' }, disabled: !rt.target, onclick: () => {
       const n = tool.projectSelected();
       host.print(n < 0 ? t('app.mesh.retopo.no_target') : t('app.mesh.retopo.projected', { n }));
       host.renderPanel();
@@ -331,3 +365,47 @@ function retopoSection(host, tool) {
   return sec;
 }
 
+
+/** 0.14: the Paint select options: the circle's size and "only what faces the view" (a side effect said in the note). */
+function paintSection(host, tool) {
+  const { t, el } = host, b = tool.brush();
+  const sec = el('section', { className: 'mc-mods', dataset: { paintSelect: '' } }, el('h3', { className: 'mc-h' }, t('app.mesh.paintselect.h')));
+  const size = el('input', { type: 'number', id: 'mc-ps-size', className: 'mc-input', min: '4', max: '400', step: '1', value: String(b.r) });
+  size.addEventListener('change', () => { const v = Number(size.value); if (v >= 4 && v <= 400) b.r = Math.round(v); size.value = String(b.r); });
+  const face = el('input', { type: 'checkbox', id: 'mc-ps-facing', checked: !!b.facing, onchange: () => { b.facing = face.checked; } });
+  sec.append(el('div', { className: 'mc-check' }, face, el('label', { for: 'mc-ps-facing' }, t('app.mesh.paintselect.facing'))),
+    el('label', { for: 'mc-ps-size' }, t('app.mesh.paintselect.px')), size,
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { paintSelectStart: '' }, onclick: () => { command('paint-select', host); } }, t('app.mesh.cmd.paint-select')),
+    el('div', { className: 'mc-check' }, el('input', { type: 'checkbox', id: 'mc-ls-poly', dataset: { lassoPoly: '' }, checked: !!b.lassoPoly, onchange: (e) => { b.lassoPoly = e.target.checked; } }), el('label', { for: 'mc-ls-poly' }, t('app.mesh.lasso.poly'))),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { lassoStart: '' }, onclick: () => { command('lasso-select', host); } }, t('app.mesh.cmd.lasso-select')),
+    el('p', { className: 'mc-note' }, t('app.mesh.paintselect.note')));
+  return sec;
+}
+
+/** 0.14: Selection sets: names kept with the mesh; New from selection, Select, Add, Take, Assign, Rename, Delete. */
+function setsSection(host, tool) {
+  const { t, el } = host, list = tool.sets();
+  const sec = el('section', { className: 'mc-mods', dataset: { selSets: '' } }, el('h3', { className: 'mc-h' }, t('app.mesh.sets.h')));
+  const btn = (act, label, fn, dis) => el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { setAct: act }, disabled: !!dis, onclick: fn }, label);
+  const done = (ok) => { if (ok) host.renderPanel(); return ok; };
+  const nameIn = el('input', { type: 'text', id: 'mc-set-name', className: 'mc-input', placeholder: t('app.mesh.sets.name'), spellcheck: false, maxlength: '48' });
+  sec.append(el('label', { for: 'mc-set-name' }, t('app.mesh.sets.name')), nameIn,
+    btn('new', t('app.mesh.sets.new'), () => done(tool.setOp('new', nameIn.value))));
+  if (tool.droppedSets?.length) { sec.append(el('p', { className: 'mc-note', dataset: { setsDropped: '' } }, t('app.mesh.sets.dropped', { names: tool.droppedSets.join(', ') }))); }
+  if (!list.length) { sec.append(el('p', { className: 'mc-note' }, t('app.mesh.sets.none'))); return sec; }
+  const sel = el('select', { id: 'mc-set-pick', className: 'mc-select', size: String(Math.min(6, Math.max(2, list.length))) }, ...list.map((s) => el('option', { value: s.name }, t('app.mesh.sets.item', { name: s.name, n: s.count, kind: t('app.mesh.mode.' + s.kind) }))));
+  const cur = tool.setCur && list.some((s) => s.name === tool.setCur) ? tool.setCur : list[0].name;
+  sel.value = cur; tool.setCur = cur;
+  sel.addEventListener('change', () => { tool.setCur = sel.value; });
+  const name = () => sel.value || tool.setCur;
+  sec.append(sel, el('div', { className: 'd-flex flex-wrap gap-1 my-1' },
+    btn('takeset', t('app.mesh.cmd.take-set'), () => done(tool.takeSet())),
+    btn('select', t('app.mesh.sets.select'), () => done(tool.setSelect(name(), 'set'))),
+    btn('add', t('app.mesh.sets.add'), () => done(tool.setSelect(name(), 'add'))),
+    btn('take', t('app.mesh.sets.take'), () => done(tool.setSelect(name(), 'remove'))),
+    btn('assign', t('app.mesh.sets.assign'), () => done(tool.setOp('assign', name()))),
+    btn('rename', t('app.mesh.sets.rename'), () => done(tool.setOp('rename', name(), nameIn.value))),
+    btn('delete', t('app.mesh.sets.delete'), () => done(tool.setOp('delete', name())))),
+    el('p', { className: 'mc-note' }, t('app.mesh.sets.note')));
+  return sec;
+}

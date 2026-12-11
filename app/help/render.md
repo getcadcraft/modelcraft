@@ -3,7 +3,7 @@ title: Render a picture of the model
 summary: Make a picture that looks like daylight: sky, sun from your model's place and date, soft shadows, glass and metal looks, then save it as a PNG.
 section: tasks
 order: 112
-keywords: render, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
+keywords: render, dispersion, abbe number, gem, diamond, crystal, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
 ---
 
 {{ui:Render a picture…}} makes a picture of the view that looks like daylight rather than a drawing: a sky, the sun where your model's place and date put it, soft shadows, light from the whole sky that darkens corners and gaps, and colors that can look like glass, metal or gloss paint. The model is not changed.
@@ -67,6 +67,15 @@ To make windows glass, [paint](topic:paint) the window panes one color, then set
 :::note
 In the {{ui:Fast}} mode, glass and metal reflect the sky, not the rest of the model, and light does not bend through glass. The {{ui:High quality (path traced)}} mode below does both.
 :::
+
+### Dispersion: colors in glass and gems
+
+Under a {{ui:Glass}} or {{ui:Frosted glass}} color, {{ui:Dispersion}} makes the glass split light into colors, so a gem sparkles or a glass edge shows a faint rainbow. Choose {{ui:None}} (the default: the picture is the same as before and takes the same time), {{ui:Glass}} (Abbe number 59), {{ui:Crystal}} (36), {{ui:Diamond}} (55, and the material also gets the index 2.42) or {{ui:Own number}} (an Abbe number from 10 to 100; a lower number gives stronger color). The Abbe number is the usual measure of how much a glass spreads colors. The values are from published optical data: window glass n 1.52, V 59; lead crystal n 1.55, V 36; diamond n 2.417, V 55. For a ready gem, pick {{ui:Diamond}} in the material library.
+
+- A dispersive color is treated as a solid, so the shape should be closed (a stone, a bottle, a block of glass). A flat pane shows no color.
+- Dispersion shows only in {{ui:High quality (path traced)}} on the graphics card. The picture is grainier at the same number of passes: use a higher {{ui:Quality}} or let it run longer. The default is not raised for you.
+- {{ui:Caustics}} do not split colors yet: the light patches they trace stay white.
+- The setting is kept with the other material settings of the picture. Exporting to glTF writes it as the dispersion extension.
 
 ## High quality
 
@@ -145,7 +154,7 @@ Both keep extra layers on the graphics card. At large sizes a graphics card may 
 
 ## The render queue
 
-After a high-quality setup, {{ui:Add this picture to the queue}} under {{ui:Render queue}} keeps the picture as it is set now; the video dialog's {{ui:Add this animation to the queue}} does the same for a whole animation, path traced frame by frame. {{ui:Start the queue}} renders them one after another on this computer, and {{ui:Save}} beside each finished one downloads it. Closing the page keeps the queue: open the same model and it goes on where it stopped. The queue needs WebGPU.
+After a high-quality setup, {{ui:Add this picture to the queue}} under {{ui:Render queue}} keeps the picture as it is set now; the video dialog's {{ui:Add this animation to the queue}} does the same for a whole animation, path traced frame by frame. {{ui:Start the queue}} renders them one after another on this computer, and {{ui:Save}} beside each finished one downloads it. Closing the page keeps the queue: open the same model and it goes on where it stopped. While a picture renders, the list shows the passes made and, after the second pass, about how long is left. {{ui:Finish now}} beside a running picture keeps it as it is: it ends after the pass in work (with a long pass that can take a moment), the picture so far is cleaned up and saved the same way as a full one, it reads {{ui:Done, 3 of 10 passes}} (grainier than a full render), and the queue goes on to the next job. For an animation, {{ui:Finish now}} ends after the frame in work and closes the video with the frames made so far. {{ui:Stop the queue}} is different: it pauses and nothing is kept as done. The queue needs WebGPU.
 
 ## Fog, smoke, noise and caustics
 

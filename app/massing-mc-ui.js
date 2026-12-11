@@ -22,7 +22,7 @@ export function openMassing(ctx) {
   const list = el('div', { className: 'mc-massing-list', 'data-ms-list': '' }), err = el('p', { className: 'mc-note', role: 'alert', 'data-ms-err': '' });
   let made = null;
   // 0.11 IFC43.2: the IFC version of the file (saved, or sent to BimCraft)
-  const schemaSel = el('select', { 'data-ms-schema': '' }, ...IFC_CHOICES.map((k) => el('option', { value: k }, t(k === 'IFC4' ? 'ifc.schema.4' : 'ifc.schema.43'))));
+  const schemaSel = el('select', { className: 'mc-select', 'data-ms-schema': '' }, ...IFC_CHOICES.map((k) => el('option', { value: k }, t(k === 'IFC4' ? 'ifc.schema.4' : 'ifc.schema.43'))));
   schemaSel.value = lastChoice();
   /** The file's text in the version picked: { text, said } (text null: refused, `said` says why). */
   const inVersion = async (m) => {

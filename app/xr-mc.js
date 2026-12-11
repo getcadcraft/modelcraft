@@ -79,8 +79,8 @@ export function mountXrMc(o) {
         urls.get(x.guid) ? el('img', { src: urls.get(x.guid), alt: '' }) : el('span', { className: 'mc-issue-noimg', 'aria-hidden': 'true' }),
         el('span', { className: 'mc-issue-text' }, el('strong', {}, x.title), el('small', {}, x.description)),
         el('span', { className: 'mc-scene-acts' },
-          el('button', { type: 'button', className: 'mc-icon', title: t('xr.issue.show'), 'aria-label': t('xr.issue.show.aria', { title: x.title }), dataset: { issueShow: x.guid }, onclick: () => show(x) }, el('i', { className: 'bi bi-eye', 'aria-hidden': 'true' })),
-          el('button', { type: 'button', className: 'mc-icon', title: t('xr.issue.delete'), 'aria-label': t('xr.issue.delete.aria', { title: x.title }), dataset: { issueDelete: x.guid }, onclick: () => { issues.splice(i, 1); model.dirty = true; model.bumpSafe(); render(); print(t('xr.issue.deleted', { title: x.title })); } }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }))));
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('xr.issue.show'), 'aria-label': t('xr.issue.show.aria', { title: x.title }), dataset: { issueShow: x.guid }, onclick: () => show(x) }, el('i', { className: 'bi bi-eye', 'aria-hidden': 'true' })),
+          el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('xr.issue.delete'), 'aria-label': t('xr.issue.delete.aria', { title: x.title }), dataset: { issueDelete: x.guid }, onclick: () => { issues.splice(i, 1); model.dirty = true; model.bumpSafe(); render(); print(t('xr.issue.deleted', { title: x.title })); } }, el('i', { className: 'bi bi-trash', 'aria-hidden': 'true' }))));
     });
     box.querySelector('[data-issues-list]').replaceChildren(...list);
     box.querySelector('[data-issues-empty]').hidden = issues.length > 0;

@@ -9,8 +9,12 @@ import { formatLength, formatArea, formatVolume, parseLength } from './units.js'
 import { el } from './ui-util.js';
 import { dist, dot, add, mul } from './vec.js';
 import { canModify } from './group-mods.js';
+import { standsPanel } from './stands-on-ui.js';   // 0.14 MW.518
+import { drawingPanel } from './drawing-data-ui.js';   // 0.14 MW.389
 import { modPanel } from './mesh/mod-panel.js';
 import { angleLayout, formatDeg } from './infer.js';
+import { placementStyleRow, sectionStylesBox } from './section-styles-ui.js';   // 0.14 MW.487
+import { PIN_AXES, pinsOf, togglePin } from './pinned-sizes.js';   // 0.14 MW.466
 
 export function mountInfoSections(ctx) {
   const { setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, mnt } = ctx;
@@ -41,13 +45,14 @@ export function mountInfoSections(ctx) {
   function infoCurve(P, cid, ci) {
     const { u, def, row, btn, lenBox, notes } = P;
     setInfoTitle(mnt.t('app.info.curve.' + (['arc', 'circle', 'polygon'].includes(ci.kind) ? ci.kind : 'curve')));
-    if (ci.round && ci.flat) lenBox(mnt.t('app.info.radius'), 'mc-radius', ci.radius, (L) => model.change(mnt.t('app.info.radius'), (m) => setCurveRadius(m.context(host.path).def, cid, L), [model.context(host.path).def.id]));
-    else if (ci.round) row(mnt.t('app.info.radius'), formatLength(ci.radius, u));
+    const round = ci.round && ci.kind !== 'curve';   // 0.14 MW.237: four welded corners lie on a circle too; a curve has no radius to set
+    if (round && ci.flat) lenBox(mnt.t('app.info.radius'), 'mc-radius', ci.radius, (L) => model.change(mnt.t('app.info.radius'), (m) => setCurveRadius(m.context(host.path).def, cid, L), [model.context(host.path).def.id]));
+    else if (round) row(mnt.t('app.info.radius'), formatLength(ci.radius, u));
     row(ci.kind === 'polygon' ? mnt.t('app.info.sides') : mnt.t('app.info.segments'), String(ci.segs));
     if (ci.kind === 'arc' && ci.round) row(mnt.t('app.info.angle'), (Math.round((ci.sweep * 180) / Math.PI * 100) / 100) + '°');
     row(mnt.t('app.info.length'), formatLength(ci.length, u));
     if (ci.kind === 'curve' && def.splines.has(cid)) { row(mnt.t('app.info.points'), String(def.splines.get(cid).pts.length)); btn(mnt.t('app.info.edit_points'), () => { tools.set('curve', { edit: cid }); syncTool(); ui.over.focus({ preventScroll: true }); }); }
-    if (ci.round && !ci.flat) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.radius.fixed')));
+    if (round && !ci.flat) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.radius.fixed')));
     btn(mnt.t('app.info.divide'), divideAsk);   // 0.7 MC-DIVIDE
     btn(mnt.t('app.info.curve.object'), () => curveObjectFrom(cid, ci));   // 0.7 MD.6
   }
@@ -68,6 +73,52 @@ export function mountInfoSections(ctx) {
     if (e) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.edge.note')));
     if (e) btn(mnt.t('app.info.divide'), divideAsk);   // 0.7 MC-DIVIDE
   }
+  /** 0.14 MW.415: the user text of one placement (kept from a .3dm file): edit a value or key, add, remove; one undo step each. */
+  function userTextBox(notes, iid, inst) {
+    const list = inst.userText || [];
+    const box = el('div', { className: 'mc-usertext', dataset: { userText: '' } }, el('h4', {}, mnt.t('ccdm.app.ut.title')));
+    const commit = (label, next) => { model.change(mnt.t(label), (m) => m.setUserText(m.context(host.path).def, iid, next), [model.context(host.path).def.id]); scheduleInfo(); };
+    const clash = (key, except) => list.some((x, n) => n !== except && x.key === key);
+    list.forEach((e, n) => {
+      const k = el('input', { type: 'text', className: 'mc-input', value: e.key, maxLength: 200, dataset: { utKey: String(n) }, 'aria-label': mnt.t('ccdm.app.ut.key') });
+      const v = el('input', { type: 'text', className: 'mc-input', value: e.value, maxLength: 4000, dataset: { utValue: String(n) }, 'aria-label': mnt.t('ccdm.app.ut.value') });
+      const edit = () => {
+        const key = k.value.trim(), value = v.value.trim();
+        if (!key) { print(mnt.t('ccdm.app.ut.empty')); k.value = e.key; return; }
+        if (clash(key, n)) { print(mnt.t('ccdm.app.ut.dup')); k.value = e.key; return; }
+        if (key === e.key && value === e.value) return;
+        commit('ccdm.app.ut.undo_edit', list.map((x, q) => (q === n ? { ...x, key, value } : x)));
+      };
+      k.addEventListener('change', edit); v.addEventListener('change', edit);
+      const rm = el('button', { type: 'button', className: 'mc-linkbtn', dataset: { utRemove: String(n) }, onclick: () => commit('ccdm.app.ut.undo_remove', list.filter((_, q) => q !== n)) }, mnt.t('ccdm.app.ut.remove'));
+      box.append(el('div', { className: 'mc-inline' }, k, ' ', v, ' ', rm));
+    });
+    if (!list.length) box.append(el('p', { className: 'mc-note' }, mnt.t('ccdm.app.ut.none')));
+    const nk = el('input', { type: 'text', className: 'mc-input', maxLength: 200, placeholder: mnt.t('ccdm.app.ut.new_key'), dataset: { utNewKey: '' }, 'aria-label': mnt.t('ccdm.app.ut.new_key') });
+    const nv = el('input', { type: 'text', className: 'mc-input', maxLength: 4000, placeholder: mnt.t('ccdm.app.ut.value'), dataset: { utNewValue: '' }, 'aria-label': mnt.t('ccdm.app.ut.value') });
+    const add = el('button', { type: 'button', className: 'mc-linkbtn', dataset: { utAdd: '' }, onclick: () => {
+      const key = nk.value.trim();
+      if (!key) { print(mnt.t('ccdm.app.ut.empty')); return; }
+      if (clash(key, -1)) { print(mnt.t('ccdm.app.ut.dup')); return; }
+      commit('ccdm.app.ut.undo_add', [...list, { key, value: nv.value.trim() }]);
+    } }, mnt.t('ccdm.app.ut.add'));
+    box.append(el('div', { className: 'mc-inline' }, nk, ' ', nv, ' ', add), el('p', { className: 'mc-note' }, mnt.t('ccdm.app.ut.note')));
+    notes.push(box);
+  }
+  /** 0.14 MW.466: the pin beside a size (pressed = this size stays drawn in the view); it joins the value cell just added to the rows. */
+  function pinButton(props, iid, q) {
+    const axis = PIN_AXES[q], inst = model.context(host.path)?.def.insts.get(iid);
+    if (!inst) return;
+    const on = pinsOf(inst).includes(axis), v = props.lastElementChild;
+    const btn = el('button', { type: 'button', className: 'mc-icon btn-icon-cc mc-pin', dataset: { pin: axis }, title: mnt.t(on ? 'app.pin.unpin' : 'app.pin.pin'), 'aria-label': mnt.t(on ? 'app.pin.unpin' : 'app.pin.pin'), onclick: () => {
+      const defId = model.context(host.path).def.id;
+      model.change(mnt.t(on ? 'app.undo.unpin_size' : 'app.undo.pin_size'), (m) => { const i = m.context(host.path).def.insts.get(iid); if (i) togglePin(i, axis); }, [defId]);
+      afterHistory();
+    } }, el('i', { className: 'bi ' + (on ? 'bi-pin-angle-fill' : 'bi-pin-angle'), 'aria-hidden': 'true' }));
+    btn.setAttribute('aria-pressed', String(on));
+    const wrap = el('span', { className: 'mc-pinwrap' });
+    v.replaceWith(wrap); wrap.append(v, btn);
+  }
   /** One group, component or mesh placement. */
   function infoPlacement(P) {
     const { u, def, sel, props, row, btn, lenBox, notes } = P;
@@ -79,6 +130,8 @@ export function mountInfoSections(ctx) {
       if (host.path.length && def.kind === 'component') partRules(props, def, sel[0].id);
       row(mnt.t('app.info.color'), mnt.colorLabel(inst.color));
       tagPicker(props, [inst]);
+      placementStyleRow(props, { model, host, mnt, afterHistory, scheduleInfo }, def, [sel[0].id]);   // 0.14 MW.487
+      userTextBox(notes, sel[0].id, inst);
       props.append(el('label', { for: 'mc-defname' }, mnt.t('app.info.name')));
       const inp = el('input', { type: 'text', id: 'mc-defname', className: 'mc-input', value: d.name, maxLength: 120 });
       inp.addEventListener('change', () => { const v = inp.value.trim().slice(0, 120); if (v && v !== d.name) model.change(mnt.t('app.scene.rename'), (m) => { m.def(d.id).name = v; }, [d.id]); scheduleInfo(); });
@@ -100,8 +153,21 @@ export function mountInfoSections(ctx) {
         if (isStacked(d)) row(lb, formatLength(placed, u));   // 0.8 GH.2: the stack decides the size (change a factor)
         else if (placed > 1e-6) lenBox(lb, 'mc-size' + q, placed, (L) => model.change(mnt.t(d.kind === 'component' ? 'app.undo.resize_component' : 'app.undo.resize_group'), (m) => m.setDefSize(d.id, q, L / sc[q]), [d.id]));
         else row(lb, formatLength(0, u));
+        pinButton(props, sel[0].id, q);
       });
       const stacked = isStacked(d);   // 0.8 GH.2
+      // 0.14 MW.212: what each array makes, with a link to its box under Modifiers (the one place it is changed)
+      if (stacked) d.mods.ops.forEach((op, i) => {
+        if (op.type !== 'array' || !op.on) return;
+        const p = op.params;
+        const words = p.mode === 'radial'
+          ? mnt.t(p.fill === false ? 'app.gmod.sum.step' : 'app.gmod.sum.fill', { n: p.count, angle: +p.angle.toPrecision(10), axis: mnt.t('app.mod.o.' + p.axis) })
+          : mnt.t('app.gmod.sum.row', { n: p.count });
+        props.append(el('span', { className: 'k' }, mnt.t('app.mod.type.array')), el('span', { className: 'v' }, el('button', { type: 'button', className: 'mc-linkbtn', dataset: { arraySum: String(i) }, onclick: (e) => {
+          const box = e.currentTarget.closest('[data-panel], aside, body').querySelector('#mc-mod-' + i + '-count');
+          box?.scrollIntoView({ block: 'center' }); box?.focus();
+        } }, words)));
+      });
       if (!stacked && !(s.closed && !d.insts.size)) solidCheck(d, sel[0].id, notes);
       if (!stacked) softenRow(props, () => ({ defId: d.id, eids: [...d.edges.keys()] }));
       // 0.4 M26: a component made of parts stretches its parts by their rules, for this copy only
@@ -109,6 +175,8 @@ export function mountInfoSections(ctx) {
       if (d.dyn) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.dyn.is', { name: model.def(d.dyn.src)?.name || '' })));
       if (!stacked) { btn(mnt.t('app.info.edit'), () => host.openContext([...host.path, sel[0].id])); btn(mnt.t('app.info.explode'), explodeSel); }
       if (stacked || canModify(d)) notes.push(modPanel(groupModCtx(d.id, sel[0].id)));   // 0.8 GH.2
+      { const dp = drawingPanel({ mnt }, d); if (dp) notes.push(dp); }   // 0.14 MW.389: layer, block, attributes, handle of an imported drawing
+      if (d.kind === 'component' && !d.mesh) notes.push(standsPanel({ model, host, mnt, scheduleInfo, print, afterHistory }, d, sel[0].id));   // 0.14 MW.518
       if (d.kind === 'component' && (counts.get(d.id) || 0) > 1) btn(mnt.t('app.info.make_unique'), () => { model.change(mnt.t('app.info.make_unique'), (m) => m.makeUnique(m.context(host.path).def, sel[0].id), [model.context(host.path).def.id]); scheduleInfo(); });
       if (d.kind === 'group' && !stacked) btn(mnt.t('app.undo.make_component'), () => { model.change(mnt.t('app.undo.make_component'), (m) => { const dd = m.def(d.id); dd.kind = 'component'; dd.name = m.uniqueName(mnt.t('app.info.component')); }, [d.id]); scheduleInfo(); });
       if (!stacked) btn(mnt.t('app.info.mesh.convert'), () => convertToMesh(sel[0].id));
@@ -120,7 +188,20 @@ export function mountInfoSections(ctx) {
     const { u, sel, props, row, btn, lenBox, notes } = P;
     const dm = model.dims.get(sel[0].id), id = sel[0].id;
     setInfoTitle(mnt.t({ rad: 'app.info.dim.rad', dia: 'app.info.dim.dia', ang: 'app.info.dim.ang' }[dm?.kind] || 'app.info.dim'));
-    if (dm && (dm.kind === 'rad' || dm.kind === 'dia')) {
+    if (dm?.kind === 'lead') {
+      // 0.14 MW.416: Leader text: its words and the end mark; each change is one undo step
+      setInfoTitle(mnt.t('app.info.leader'));
+      props.append(el('label', { for: 'mc-leadtext' }, mnt.t('app.info.leader.text')));
+      const ti = el('input', { type: 'text', id: 'mc-leadtext', className: 'mc-input', value: dm.text || '', maxLength: 200, spellcheck: false, autocomplete: 'off' });
+      ti.addEventListener('change', () => { const v = ti.value.trim(); if (!v) { ti.value = dm.text || ''; return; } model.change(mnt.t('app.undo.leader_text'), (m) => { m.dims.get(id).text = v; }, []); scheduleInfo(); });
+      props.append(ti);
+      props.append(el('label', { for: 'mc-leadend' }, mnt.t('app.info.leader.end')));
+      const es = el('select', { id: 'mc-leadend', className: 'mc-select' }, ...['arrow', 'dot', 'none'].map((k) => el('option', { value: k }, mnt.t('app.info.leader.end.' + k))));
+      es.value = dm.end;
+      es.addEventListener('change', () => { model.change(mnt.t('app.undo.leader_end_mark'), (m) => { m.dims.get(id).end = es.value; }, []); scheduleInfo(); });
+      props.append(es);
+      notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.leader.note')));
+    } else if (dm && (dm.kind === 'rad' || dm.kind === 'dia')) {
       // 0.4 M5: a radius or diameter; retyping it gives the curve a new size about its centre
       const g = model.radialAt(dm.c), dia = dm.kind === 'dia';
       if (g?.live && g.flat) lenBox(mnt.t(dia ? 'app.info.diameter' : 'app.info.radius'), 'mc-dimlen', dia ? 2 * g.r : g.r, (L) => model.change(mnt.t('app.undo.dim_length'), (m) => m.setDimLength(id, L), model.dimScope(id)));
@@ -179,6 +260,7 @@ export function mountInfoSections(ctx) {
       });
       props.append(inp);
       notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.section.note')));
+      notes.push(sectionStylesBox({ model, host, mnt, afterHistory, scheduleInfo, print }));   // 0.14 MW.487
       btn(mnt.t('app.info.section.reverse'), () => { model.change(mnt.t('app.undo.sec_reverse'), (m) => { const s = m.sections.get(id); s.n = mul(s.n, -1); }, []); afterHistory(); });
     }
     btn(mnt.t('app.info.delete'), eraseSelection);
@@ -198,6 +280,7 @@ export function mountInfoSections(ctx) {
     if (nE) row(mnt.t('app.info.edges'), String(nE));
     if (nI) row(mnt.t('app.info.groups_components'), String(nI));
     if (nI) tagPicker(props, sel.filter((x) => x.t === 'i').map((x) => def.insts.get(x.id)).filter(Boolean));
+    if (nI) placementStyleRow(props, { model, host, mnt, afterHistory, scheduleInfo }, def, sel.filter((x) => x.t === 'i').map((x) => x.id));   // 0.14 MW.487
     if (nG) row(mnt.t('app.info.guides'), String(nG));
     if (nD) row(mnt.t('app.info.dims'), String(nD));
     if (nF) { let a = 0; for (const s of sel) if (s.t === 'f') { const f = def.faces.get(s.id); if (f) a += faceArea(def, f); } row(mnt.t('app.info.total_area'), formatArea(a, u)); }

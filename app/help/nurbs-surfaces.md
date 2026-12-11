@@ -3,7 +3,7 @@ title: Freeform surfaces (NURBS)
 summary: Smooth curves and surfaces for product shells, car bodies and boat hulls — loft, sweep, curve networks, four-edge patches, blends, trims — with G0, G1 and G2 continuity measured on the exact surfaces, solids with union, subtract and intersect, zebra and curvature views, faces fitted to a scan with the error measured, and STEP or IGES files.
 section: tasks
 order: 106
-keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a, isocurve, isoparametric curve, curve on surface, extract curve, u, v
+keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a, isocurve, isoparametric curve, curve on surface, extract curve, u, v, curve from edges, border, boundary curve, rebuild curve, tolerance, simplify curve, fewer control points, project curve, projection, pull curve, curve onto surface, wrap curve
 ---
 
 The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same math other surface modelers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimeters**, whatever unit the model shows.
@@ -21,9 +21,10 @@ Curves from points take the points typed one per line (`x, y, z` in mm), or **Pi
 ## Curves
 
 - **Curve through points** passes through every point. **Curve by control points** follows a cage of points instead.
-- **Insert knot**, **Raise degree** and **Lower degree** change how a curve is described without moving it (lowering refuses when the curve would move more than the tolerance). **Rebuild curve** gives it a new number of control points and says how far it moved.
-- **Match curve** makes one curve's end meet another's with G0 (touching), G1 (same direction) or G2 (same curvature too). **Blend curve** adds a new curve between two ends.
+- **Insert knot**, **Raise degree** and **Lower degree** change how a curve is described without moving it (lowering refuses when the curve would move more than the tolerance). **Rebuild curve** works **By count** (the number of control points you type) or **To a tolerance** (0.14, in the lab: the fewest control points that stay within that distance, with the ends, their directions and sharp corners kept); the result line says the control points kept and the greatest distance.
+- **Match curve** makes one curve's end meet another's with G0 (touching), G1 (same direction) or G2 (same curvature too). **Blend curve** adds a new curve between two ends, G0 to G4, each end with its own choice; with G3 or G4 the bulge is held between 0.4 and 1.6.
 - **Join curves** and **Split curve**.
+- **Curve from edges** (0.14, in the lab) copies the border of the surfaces you pick as curves: a curve on each of the four edges, or the outline a surface is trimmed to (tick **Holes too** for its holes). Press **Make**; one Undo takes them all back. The curves do not follow the surface later.
 - **Tween curves** (0.12) makes a number of curves in between two curves you pick: type **how many** (1 to 500) and how points are matched. **Parameter** (the default) makes both curves compatible without changing their shape and blends them exactly, so two circles give circles of the sizes in between. **Arc length** pairs the points at the same share of each curve's length and fits the result within the tolerance. **Refit** fits each new curve again with fewer control points within the tolerance. If the two curves run opposite ways the second is turned round, so there is no twist. The new curves are added as curves and both picked curves stay; the result line says how many were made and the largest fitting error.
 
 ## Surfaces
@@ -34,13 +35,24 @@ Curves from points take the points typed one per line (`x, y, z` in mm), or **Pi
 - **Match surface** makes a surface edge meet a neighbor with G0, G1 or G2; **Blend surface** adds a surface between two edges.
 - **Offset surface**, **Extend surface** (the surface carries on as it was going), **Rebuild surface**, and knots and degree for surfaces.
 
+## How a loft leaves its ends
+
+In the lab (0.14): a loft through curves can leave its first and last curve in these ways. In the **Loft** card, **Start** and **End** each offer:
+
+- **Free** (the default): no condition, the surface is the one you had before.
+- **Square to the section**: the surface leaves straight out of the curve's plane, so a loft from a big circle to a small one becomes a bell instead of a cone. The curve must be flat; if it is not, the card says so.
+- **Along a direction**: type the direction (x, y, z); the surface leaves the curve that way.
+- **Tangent to a surface** or **Curvature with a surface**: the first curve must be an edge curve of a surface (use **Curve from edges** or **Isocurve** to get one). Pick that surface's edge when the card asks, and the loft runs on from the surface; with Curvature the bend matches as well. The card shows the largest angle, the gap and, for Curvature, the curvature difference, measured on the finished surfaces, and the join is listed in the continuity table.
+
+**Strength** says how far the surface keeps its leaving direction: 1 is as far as the next curve is away, 2 twice that, 0 means Free. Not built: end conditions on the Loft feature of the PartCraft history, a loft that closes to a rounded point, conditions along the sides. Untested: closed lofts and lofts through more than 50 curves.
+
 ## Checking the quality
 
 The **Shared edges** table lists every edge two surfaces share, with the gap (mm), the angle between them (°) and the curvature jump (1/mm), and whether that makes it G0, G1 or G2. An edge worse than you asked for is also in **Problems** (the ⚠ button in the app bar) with a **Match** fix.
 
 **Show as** › **Zebra stripes** and **Curvature (Gaussian)** come from the exact surface: stripes that run on unbroken across an edge mean G1; stripes that also keep their width mean G2. Curvature is blue where the surface is a saddle, red where it is a dome and white where it is flat. **Control points** draws the control nets.
 
-G0–G2 are measured at 33 points per edge. **G3 and "class A" quality are not measured** and are not claimed.
+G0–G2 are measured at 33 points per edge. G3 and G4 are measured for **Blend curve** only (the first and second change of curvature along the arc, at both ends). Surface G3 and "class A" quality are not measured and are not claimed.
 
 ### Curvature comb and isocurves
 
@@ -73,6 +85,14 @@ The **Trim** group cuts a surface without changing its shape: the surface keeps 
 
 STEP carries the trim as the face's bounds and IGES as a trimmed surface (entity 144); both read it back.
 
+## Put a curve onto a surface
+
+**Project curve onto surface** throws a curve onto a surface along a direction (X, Y, Z or their opposites, the way the view looks, or three typed numbers) and keeps what lands as a new curve named "Curve on Surface". **Pull curve onto surface** moves every point of the curve to the nearest point of the surface instead, so it does not need a direction. Both leave the curve and the surface as they were.
+
+Pick a curve, then a surface; more curves or surfaces may follow, and every curve is put onto every surface. A curve that only partly lands on the surface gives an open piece that ends on the surface's border; a curve that lands in several places (or on the near and far side of a closed surface) gives one piece for each. Without **Both senses** only the nearest hit in the chosen direction counts; with it every hit along the line counts, in both senses. A part of the surface that was cut away by a trim takes no curve. Where the direction runs along the surface the place is ill-conditioned: the piece stops there and the card says so. The card shows how many pieces were made and the greatest measured distance of the new curves from the surface; a curve that does not reach the surface adds nothing and says so. The new curves can be used like any other: **Trim by a curve**, **Loft**, **Sweep**.
+
+Not built: projecting onto faces of a solid outside the Surfaces workspace, a projected curve that follows later changes, curves in space as sketches. Untested: surfaces with a pole, more than 100 surfaces at once, a curve that runs along the direction.
+
 ## Solids and Booleans
 
 The **Solids** group turns surfaces into closed bodies and combines them. A solid here is a set of the panel's own surfaces that together close a volume; its faces stay exact NURBS surfaces with their trims.
@@ -89,7 +109,13 @@ In the **Solids** list, **Ungroup** keeps the faces as plain surfaces; the bin r
 
 ## Fillets and thickening
 
-**Fillet between faces** rounds the edge where two faces of one solid meet: pick the two faces (in the view, or with **Pick** in the list), type the **radius** and, for a radius that changes along the edge, the **radius at the end** (0 keeps one radius). A ball of that radius is rolled along the edge touching both faces; the fillet is the exact circular arc it leaves at each point, joined into one surface, and the two faces are trimmed where the ball touches them. An outside edge loses material, an inside corner gains it. The result line gives what was measured: how far the fillet surface is from the rolling ball between the points it was built from (points are added until it is within a quarter of the tolerance), the largest angle between the fillet and each face along the touch lines, and the same numbers as a Union. A radius that does not fit (the ball would leave a face, or a face curves tighter than the radius) is refused, naming the face, and nothing changes.
+**Fillet between faces** rounds the edge where two faces of one solid meet: pick the two faces (in the view, or with **Pick** in the list), type the **radius** and, for a radius that changes along the edge, the **radius at the end** (0 keeps one radius). A ball of that radius is rolled along the edge touching both faces; with **Section** on **Circular** (the default) the fillet is the exact circular arc it leaves at each point, joined into one surface, and the two faces are trimmed where the ball touches them. An outside edge loses material, an inside corner gains it. The result line gives what was measured: how far the fillet surface is from the rolling ball between the points it was built from (points are added until it is within a quarter of the tolerance), the largest angle between the fillet and each face along the touch lines, and the same numbers as a Union. A radius that does not fit (the ball would leave a face, or a face curves tighter than the radius) is refused, naming the face, and nothing changes.
+
+**Section and second distance** (0.14, in the lab). **Section** chooses the shape of the round between the touch lines, which stay where the ball puts them: **Circular** is the plain arc; **Conic** is a flatter or sharper round set by **Rho** (0.05 to 0.95: 0.5 is a parabola, lower is flatter and takes more away, higher is sharper and takes less); **Curvature** is a round whose curvature at each touch line equals that of the face, so the stripes of a zebra check cross the line without a kink (a circular round has a jump of about 1 / radius there on a flat face). Type a **second distance** above 0 to let the round reach that far onto the second face while the radius box is the reach on the first face: no ball is used, the touch point on each flat face is that far from the edge in the plane square to it, and Circular is greyed (use Conic or Curvature). Two distances are refused on a curved face, and where several rounded edges meet at a corner. Other sections than Circular meet at a corner as a crease, never as a sphere patch. The result line names the section and gives the **curvature difference** across the touch lines, measured on the exact surfaces (1 / mm), next to the angle. Not checked: new sections where edges meet in a corner, inside edges with two distances, radii under 0.1 mm.
+
+**Swap sides** (0.14, in the lab). When the long side of a round with two distances lands on the wrong face, click **Swap sides** beside the second distance (it works while the second distance is above 0). The radius box and the second distance trade numbers, and the preview follows; the picked faces keep their order. Click into the radius box to see the first face tinted with its number on it, and into the second distance to see the second face. With several edges picked, each edge is swapped on its own first and second face. Two distances on a curved face and at a rounded corner are still refused.
+
+**Radius at points and constant width** (0.14, in the lab). Under the radius box, **Size** chooses how the round is sized: **Radius** (as before), **Radius at points** or **Constant width**. For points, a list gives rows of a place along the edge in percent (from the edge's first end) and the radius there; **Add a point** puts a new one in the widest gap and the cross removes one. The ends use the **Radius** and **Radius at the end** boxes; the round passes through every typed radius, and the points are drawn on the edge in the view. **Smooth** joins the radii with a curve that never swells past the larger of two neighbours or shrinks below the smaller, **Straight** joins them with straight runs. A radius of 0 is allowed only at 0 % or 100 %: the round then tapers out, and its stations stop a small distance short of that end (8 % of the edge) rather than build a section of no size. A radius of 0 anywhere else, points out of order and two at one place are refused. **Constant width** keeps the chord between the two touch lines at the typed width: at each station the ball radius is solved from that station's own touch points and normals (flat or curved faces), starting from the previous station; if no radius fits, the faces are named and nothing changes. The result line gives the radius measured on the built round at each point, or the smallest and largest chord for a width. Points and width exclude each other and the second distance, and are built for the circular section only. On several rounded edges they apply to every picked edge, and are refused on an edge that ends in a rounded corner. A closed edge (all the way round) is refused. The typed points are not kept with the file, only the round they made. Not checked: very short edges with a taper (the stations may then be too small to cut), faces that curve sharply across the edge, a width close to the most the faces allow.
 
 **Fillet several edges** rounds many edges in one step: pick the two faces of the first edge, then the two faces of the next, and so on (a face may be in several pairs, for example the top face of a box in four of them); all edges get the radius you type. Each rounding is worked out on the solid as it was, then they are cut one after the other, so the order does not matter. Where two rounded edges meet at a corner whose other edges stay sharp, the two fillets run into each other along their intersection curve (a crease). Where three rounded outside edges of three flat faces square to each other meet with one radius, the corner is one **sphere patch** tangent to all three fillets (untick **Corners** to get the creased corner instead); an edge must be at least twice the radius long where both its ends are such corners. The result line says how many edges were rounded and how the corners came out. Inside edges can be rounded together as well, but a result that does not close again is only reported (the line says it), so check it.
 
@@ -114,6 +140,22 @@ What it does not do: a **rim fillet** (a torus) is looked for only around the ax
 ## Surfaces from a SubD cage
 
 Select a mesh object made of quads (for example **Add › Grid** in the Mesh workspace, shaped as you like), open **Surfaces**, and in the **SubD cage** group choose **SubD cage to exact surfaces**. The mesh is read as a subdivision cage: every quad whose four corners each have four edges, with its neighbors all round, becomes one bicubic B-spline surface that is exactly the smooth (Catmull–Clark) surface of the cage there, not an approximation, and neighboring surfaces meet smoothly. The result line says how many quads became surfaces and why the others did not: quads on the border of the mesh, quads that touch a corner with three, five or more edges, and quads whose neighbors do not close up. The base mesh is used, not the result of its modifiers. The surfaces are ordinary surfaces of the panel: check them, trim them, and **Export › STEP** or **IGES** writes them exactly.
+
+## Unroll a surface flat
+
+**Unroll flat** lays a cylinder, a cone or any ruled surface flat at true size: the flat piece to cut, with its outline and fold lines.
+
+1. Choose **Unroll flat**, pick the surface and, if you like, curves lying on it (they are carried to the flat piece).
+2. Set **Fold line spacing** (0 draws none) and press **Make**. The flat piece appears beside the surface, on the ground plane, as curves: the outline, the fold lines and the carried curves.
+3. The card says the size of the piece, the area on the flat piece and on the surface, and the largest **stretch**: how far any edge had to change length. A cylinder or cone gives 0 %.
+
+A surface curved both ways (a sphere patch) cannot lie flat without stretching: Unroll refuses and says by how much. Tick **Flatten a doubly curved surface approximately** to flatten it anyway; the stretch is reported and the piece is marked as an approximation. A surface that closes on itself (a whole cylinder) is cut along its seam, and the card says so. A trimmed surface unrolls to its trim outline, holes included.
+
+**Save the flat piece** writes the outline, fold lines and carried curves at 1:1 in the document unit: **DXF** (layers CUT, FOLD and MARK), **SVG** (the unit is stated in the file) or **PDF, tiled**: pages of the chosen sheet with an overlap, a cross at each corner and the page label, to print and join; the page size is chosen beside the button.
+
+**Wrap back onto the surface** carries curves drawn on the flat piece back onto the surface: pick the surface, then the curves. The card of the result gives the largest distance of the new curve from the surface. A closed curve made this way can be used with **Trim by a curve** to cut a hole.
+
+Not built: seam allowances and tabs, and a closed body unfolded into joined pieces. For a sheet metal part use the sheet metal tools instead.
 
 ## Not built yet
 

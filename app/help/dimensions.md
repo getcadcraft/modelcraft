@@ -88,6 +88,42 @@ A dimension is attached to the two corners it was placed on (an angle: to its co
 
 If an end was placed somewhere that isn't a corner (on a face, or in empty space), or its corner is erased, that end stays where it was. The dimension still measures, but it can only resize from its other end.
 
+## Leader text (0.14, in the lab)
+
+A leader text is a note with an arrow pinned to a point, for saying what a thing is.
+
+1. Choose {{ui:Leader text}} beside {{ui:Dimension}}, or press {{key:K}}.
+2. Click the point the note is about. It snaps like a dimension does.
+3. Click where the words should go, type them and press {{key:Enter}}. {{key:Esc}} cancels.
+
+The line, the arrow and the words show in the view, with the words facing you at the same size as dimension text. The arrow end is attached to the corner you clicked, like a dimension end: move, push/pull or resize the model and it stays on that corner, and the words keep their distance from it.
+
+- **Change the words:** double click them, or retype them in {{ui:Entity info}}.
+- **Move the words:** drag them. The arrow end stays where it is.
+- **Move the arrow end:** drag it. It snaps to a new point and the words stay put.
+- **Arrow, dot or none:** choose the end mark in {{ui:Entity info}}.
+- **Remove:** select it and press {{key:Delete}}.
+
+Every change is one undo step. Leader texts are drawn on {{ui:Export}}, {{ui:PDF of the view}} and {{ui:Print the view}}, and they are saved in the `.modelcraft` file; an older ModelCraft opens the file without them.
+
+Not built yet: several lines of words with formats, several arrows from one note, text styles, and leaders or dimensions brought in from other modelers' files.
+
+## Keep a size on screen
+
+A pinned size is a note, not a dimension: it never changes the model. To keep a group's or component's size in view while you work on something else:
+
+1. Select the group or component. {{ui:Entity info}} shows {{ui:Width (red)}}, {{ui:Depth (green)}} and {{ui:Height (blue)}}, each with a pin button beside it.
+2. Click the pin beside a size. The button stays pressed, and a thin line with end ticks and the size in your units is drawn along that side of the object.
+3. Click empty space. The size stays. Move, turn, scale or edit the object, or undo: the size follows and reads the new value. A turned object reads its true size along its own side.
+
+- Click the pin again to take the size off. Pinning and unpinning are undo steps.
+- Click the number to select the object.
+- {{ui:Pinned sizes}} in the {{ui:View}} menu turns every pinned size off and on (on by default; this is how you look at the model, kept for this session).
+- Nothing snaps to a pinned size, and it is not exported to other formats.
+- Pins are saved in the `.modelcraft` file only for objects that have them; an older ModelCraft opens the file without them. A copy of a pinned object starts unpinned. Objects that are hidden, or on a hidden tag, show no pinned size.
+
+Not built yet: pinned angles, and a pinned size of one face or edge.
+
 ## Remove dimensions
 
 - One dimension: select it and press {{key:Delete}}, or click it with the {{ui:Eraser}}.

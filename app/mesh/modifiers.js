@@ -12,12 +12,14 @@
  *
  * Modifiers (params): scale {factors [x, y, z], each 0.0001…10000, about the origin} · mirror {x, y, z, merge, dist} · array {count, mode linear|radial|curve, rel [x,y,z], abs [x,y,z],
  * axis, angle (degrees), merge, dist, curve (ref)} · subsurf {levels, renderLevels, adaptive (the view level comes down past `budget` faces),
- * limit (renders on the limit surface)} · bevel {width, segments, profile,
+ * limit (renders on the limit surface), flat (cut finer without rounding)} · bevel {width, segments, profile,
  * angle} · solidify {thickness, offset −1…1, rim} · boolean {op union|difference|intersect, target (ref)} · displace
  * {strength, scale, seed, dir normal|x|y|z} · weld {dist} · decimate {ratio} · smooth {factor, repeat} · lattice {cage
  * (ref)} · curve {curve (ref), axis x|y|z} · shrinkwrap {target (ref), offset} · deform {kind twist|bend|taper|stretch, axis x|y|z, angle (degrees,
  * twist and bend), factor (taper: end scale 0…100; stretch: −0.95…100, 0 = none), lo, hi (0…1 along the axis; the rest is carried rigidly), lockA, lockB
- * (leave the first / second other axis alone)}.
+ * (leave the first / second other axis alone)} · relief {pattern grooves|knurl|honeycomb|bumps|cells|bricks|picture, size, depth
+ * (signed), sharp 0…1, angle (degrees), lay box|uv|ball (an older reader takes ball as box), seed, image (a picture of the file, Model.images)} (relief.js).
+ * pattern {kind wireframe|perforated|honeycomb|balls, thickness, section round|square, detail 6…12, join, outline, coplanar (degrees), wall, hole, dual, ball, struts, allow (run past the face limit)} (pattern-skin.js).
  * References are to other definitions in the model ('d12'; a curve: 'd12/curve:7'); the page resolves them into this
  * mesh's own space (resolveRef in mod-eval.js) and passes plain arrays in `refs`.
  */
@@ -25,6 +27,8 @@ import { Mesh, FL_SHARP } from '../mesh.js';
 import * as O from './ops.js';
 import { subdivide, limitPositions } from './subdiv.js';
 import { BoxTree } from '../bvh.js';
+import { PATTERNS, relief, coarseLimit } from './relief.js';
+import { PATTERN_KINDS, pattern as patternSkin } from './pattern-skin.js';
 import { add3 as add, cross3 as cross, dot3 as dot, len3 as len, scale3 as mul, sub3 as sub } from '../geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 const num = (x, lo, hi, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d);
@@ -44,7 +48,7 @@ export const MODS = {
   mirror: { defaults: { x: true, y: false, z: false, merge: true, dist: 0.001 }, clean: (p) => ({ x: bool(p.x, true), y: bool(p.y, false), z: bool(p.z, false), merge: bool(p.merge, true), dist: num(p.dist, 0, 10, 0.001) }) },
   array: { defaults: { count: 3, mode: 'linear', rel: [1, 0, 0], abs: [0, 0, 0], axis: 'z', angle: 360, merge: false, dist: 0.001, curve: '' },
     clean: (p) => ({ count: int(p.count, 1, 1000, 3), mode: one(p.mode, ['linear', 'radial', 'curve'], 'linear'), rel: vec3(p.rel, [1, 0, 0]), abs: vec3(p.abs, [0, 0, 0]), axis: one(p.axis, ['x', 'y', 'z'], 'z'), angle: num(p.angle, -3600, 3600, 360), merge: bool(p.merge, false), dist: num(p.dist, 0, 10, 0.001), curve: ref(p.curve) }) },
-  subsurf: { defaults: { levels: 1, renderLevels: 2, adaptive: true, limit: true }, clean: (p) => ({ levels: int(p.levels, 0, 6, 1), renderLevels: int(p.renderLevels, 0, 6, 2), adaptive: bool(p.adaptive, true), limit: bool(p.limit, true) }) },
+  subsurf: { defaults: { levels: 1, renderLevels: 2, adaptive: true, limit: true, flat: false }, clean: (p) => ({ levels: int(p.levels, 0, 6, 1), renderLevels: int(p.renderLevels, 0, 6, 2), adaptive: bool(p.adaptive, true), limit: bool(p.limit, true), flat: bool(p.flat, false) }) },
   bevel: { defaults: { width: 0.02, segments: 2, profile: 0.5, angle: 30 }, clean: (p) => ({ width: num(p.width, 0, 1e4, 0.02), segments: int(p.segments, 1, 32, 2), profile: num(p.profile, 0, 1, 0.5), angle: num(p.angle, 0, 180, 30) }) },
   solidify: { defaults: { thickness: 0.05, offset: -1, rim: true }, clean: (p) => ({ thickness: num(p.thickness, -1e4, 1e4, 0.05), offset: num(p.offset, -1, 1, -1), rim: bool(p.rim, true) }) },
   boolean: { defaults: { op: 'difference', target: '' }, clean: (p) => ({ op: one(p.op, ['union', 'difference', 'intersect'], 'difference'), target: ref(p.target) }) },
@@ -63,6 +67,12 @@ export const MODS = {
       return { kind, axis: one(p.axis, ['x', 'y', 'z'], 'z'), angle: num(p.angle, -3600, 3600, 90), factor: kind === 'stretch' ? num(p.factor, -0.95, 100, 0) : num(p.factor, 0, 100, 1), lo, hi, lockA: bool(p.lockA, false), lockB: bool(p.lockB, false) };
     } },
   shrinkwrap: { defaults: { target: '', offset: 0 }, clean: (p) => ({ target: ref(p.target), offset: num(p.offset, -1e4, 1e4, 0) }) },
+  // MW.130: a pattern or a picture raised from (or sunk into) the surface, as shape
+  relief: { defaults: { pattern: 'knurl', size: 0.005, depth: 0.0005, sharp: 0, angle: 0, lay: 'box', seed: 1, image: '' },
+    clean: (p) => ({ pattern: one(p.pattern, PATTERNS, 'knurl'), size: num(p.size, 1e-6, 1e4, 0.005), depth: num(p.depth, -1e3, 1e3, 0.0005), sharp: num(p.sharp, 0, 1, 0), angle: num(p.angle, -3600, 3600, 0), lay: one(p.lay, ['box', 'uv', 'ball'], 'box'), seed: int(p.seed, 0, 1e6, 1), image: typeof p.image === 'string' && /^[a-z0-9]{1,24}$/.test(p.image) ? p.image : '' }) },
+  // MW.300: the surface as struts, a perforated or honeycomb skin, or balls at its points (pattern-skin.js)
+  pattern: { defaults: { kind: 'wireframe', thickness: 0.01, section: 'round', detail: 8, join: true, outline: false, coplanar: 10, wall: 0.01, hole: 0.02, dual: false, ball: 0.03, struts: false, allow: false },
+    clean: (p) => ({ kind: one(p.kind, PATTERN_KINDS, 'wireframe'), thickness: num(p.thickness, 1e-9, 1e4, 0.01), section: one(p.section, ['round', 'square'], 'round'), detail: int(p.detail, 6, 12, 8), join: bool(p.join, true), outline: bool(p.outline, false), coplanar: num(p.coplanar, 0, 90, 10), wall: num(p.wall, 1e-9, 1e4, 0.01), hole: num(p.hole, 1e-9, 1e4, 0.02), dual: bool(p.dual, false), ball: num(p.ball, 1e-9, 1e4, 0.03), struts: bool(p.struts, false), allow: bool(p.allow, false) }) },
 };
 export const MOD_TYPES = Object.keys(MODS);
 
@@ -86,6 +96,7 @@ export function refsOf(mods) {
     if (m.type === 'boolean' && p.target) out.push({ index: i, kind: 'object', ref: p.target });
     if (m.type === 'shrinkwrap' && p.target) out.push({ index: i, kind: 'object', ref: p.target });
     if (m.type === 'lattice' && p.cage) out.push({ index: i, kind: 'lattice', ref: p.cage });
+    if (m.type === 'relief' && p.pattern === 'picture' && p.image) out.push({ index: i, kind: 'picture', ref: p.image });
     if ((m.type === 'curve' || (m.type === 'array' && p.mode === 'curve')) && p.curve) out.push({ index: i, kind: 'curve', ref: p.curve });
   });
   return out;
@@ -169,7 +180,14 @@ export function noise3(x, y, z, seed = 1) {
 }
 
 // ---- decimate: quadric edge collapse (Garland and Heckbert, "Surface Simplification Using Quadric Error Metrics", 1997) ----
-export function decimateTris(pos, tri, target) {
+/**
+ * opts (MW.512, the import's Reduce; the Decimate modifier passes none): `lock` (Uint8Array per vertex: a locked vertex never moves and is
+ * never merged into an unlocked one, two locked ones are never joined: borders, material edges, creases and UV seams stay where they are),
+ * `manifold` (a collapse that would pinch a closed surface, the link condition, is skipped). Returns {pos, tri, keep (the input triangle
+ * each output triangle came from), vsrc (the input vertex each output vertex stands for)}.
+ */
+export function decimateTris(pos, tri, target, opts = {}) {
+  const lock = opts.lock || null;
   const nv = pos.length / 3, nt = tri.length / 3;
   const Q = new Float64Array(nv * 10);
   const alive = new Uint8Array(nt).fill(1), parent = new Int32Array(nv);
@@ -197,7 +215,8 @@ export function decimateTris(pos, tri, target) {
   const cost = (a, b) => {
     const o = new Float64Array(10);
     for (let i = 0; i < 10; i++) o[i] = Q[a * 10 + i] + Q[b * 10 + i];
-    const x = (P[a * 3] + P[b * 3]) / 2, y = (P[a * 3 + 1] + P[b * 3 + 1]) / 2, z = (P[a * 3 + 2] + P[b * 3 + 2]) / 2;
+    const s = lock && lock[a] ? a : lock && lock[b] ? b : -1;   // a locked end keeps its place
+    const x = s >= 0 ? P[s * 3] : (P[a * 3] + P[b * 3]) / 2, y = s >= 0 ? P[s * 3 + 1] : (P[a * 3 + 1] + P[b * 3 + 1]) / 2, z = s >= 0 ? P[s * 3 + 2] : (P[a * 3 + 2] + P[b * 3 + 2]) / 2;
     const e = o[0] * x * x + 2 * o[1] * x * y + 2 * o[2] * x * z + 2 * o[3] * x + o[4] * y * y + 2 * o[5] * y * z + 2 * o[6] * y + o[7] * z * z + 2 * o[8] * z + o[9];
     return { e: Math.max(0, e), p: [x, y, z] };
   };
@@ -205,16 +224,27 @@ export function decimateTris(pos, tri, target) {
   const heap = [];
   const push = (e, a, b) => { heap.push([e, a, b]); let i = heap.length - 1; while (i > 0) { const j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
-  for (const key of ek.keys()) { const [a, b] = key.split(',').map(Number); push(cost(a, b).e, a, b); }
+  for (const key of ek.keys()) { const [a, b] = key.split(',').map(Number); if (lock && lock[a] && lock[b]) continue; push(cost(a, b).e, a, b); }
   let live = nt;
   const adjacent = (a, b) => vt[a].some((t) => { if (!alive[t]) return false; let ha = false, hb = false; for (let k = 0; k < 3; k++) { const x = find(tri[t * 3 + k]); if (x === a) ha = true; if (x === b) hb = true; } return ha && hb; });
+  // the link condition: the ends' shared neighbours are exactly the third corners of the triangles on the edge
+  const linkOk = (a, b) => {
+    const around = (v) => { const ts = new Set(), ns = new Set(); for (const t of vt[v]) if (alive[t] && !ts.has(t)) { ts.add(t); for (let k = 0; k < 3; k++) { const x = find(tri[t * 3 + k]); if (x !== v) ns.add(x); } } return { ts, ns }; };
+    const A = around(a), B = around(b);
+    let shared = 0, common = 0;
+    for (const t of A.ts) if (B.ts.has(t)) shared++;
+    for (const x of A.ns) if (x !== b && B.ns.has(x)) common++;
+    return common <= shared && live > 4;
+  };
   while (live > target && heap.length) {
     const [e0, a0, b0] = pop();
-    const a = find(a0), b = find(b0);
+    let a = find(a0), b = find(b0);
     if (a === b || !adjacent(a, b)) continue;
+    if (lock) { if (lock[a] && lock[b]) continue; if (lock[b]) [a, b] = [b, a]; }   // the locked one stays
     // an entry made before its ends' quadrics grew is put back at today's cost
     const { e, p } = cost(a, b);
     if (e > e0 * (1 + 1e-9) + 1e-18) { push(e, a, b); continue; }
+    if (opts.manifold && !linkOk(a, b)) continue;
     // the triangles that would flip are a reason to skip this collapse
     let flips = false;
     for (const v of [a, b]) for (const t of vt[v]) {
@@ -239,16 +269,17 @@ export function decimateTris(pos, tri, target) {
     for (const t of vt[a]) if (alive[t]) for (let k = 0; k < 3; k++) { const x = find(tri[t * 3 + k]); if (x !== a) nb.add(x); }
     for (const x of nb) push(cost(a, x).e, a, x);
   }
-  const map = new Int32Array(nv).fill(-1), outP = [], outT = [];
+  const map = new Int32Array(nv).fill(-1), outP = [], outT = [], keep = [], vsrc = [];
   for (let t = 0; t < nt; t++) {
     if (!alive[t]) continue;
+    keep.push(t);
     for (let k = 0; k < 3; k++) {
       const v = find(tri[t * 3 + k]);
-      if (map[v] < 0) { map[v] = outP.length / 3; outP.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); }
+      if (map[v] < 0) { map[v] = outP.length / 3; outP.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); vsrc.push(v); }
       outT.push(map[v]);
     }
   }
-  return { pos: Float64Array.from(outP), tri: Uint32Array.from(outT) };
+  return { pos: Float64Array.from(outP), tri: Uint32Array.from(outT), keep: Int32Array.from(keep), vsrc: Int32Array.from(vsrc) };
 }
 
 // ---- lattice: transfinite (Coons) volume interpolation of the cage's displacements ----
@@ -402,8 +433,8 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       // the view's level comes down on a big mesh (adaptive: the computer's face budget); renders keep theirs, on the limit surface
       let L = render ? p.renderLevels : p.levels;
       if (!render && p.adaptive && budget > 0) { while (L > 0 && subdividedFaces(mesh, L) > budget) L--; if (L < p.levels) info.level = L; }
-      const r = subdivide(mesh, L);
-      if (render && p.limit && L > 0) { const lp = limitPositions(r); for (let v = 0; v < r.nv; v++) if (!r.vertDead(v)) { r.P[v * 3] = lp[v * 3]; r.P[v * 3 + 1] = lp[v * 3 + 1]; r.P[v * 3 + 2] = lp[v * 3 + 2]; } }
+      const r = subdivide(mesh, L, { flat: p.flat });
+      if (render && p.limit && !p.flat && L > 0) { const lp = limitPositions(r); for (let v = 0; v < r.nv; v++) if (!r.vertDead(v)) { r.P[v * 3] = lp[v * 3]; r.P[v * 3 + 1] = lp[v * 3 + 1]; r.P[v * 3 + 2] = lp[v * 3 + 2]; } }
       return r;
     }
     case 'bevel': {
@@ -457,6 +488,22 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
         if (k < 0) { m.P[v * 3] += N[v * 3] * d; m.P[v * 3 + 1] += N[v * 3 + 1] * d; m.P[v * 3 + 2] += N[v * 3 + 2] * d; } else m.P[v * 3 + k] += d;
       }
       return m;
+    }
+    case 'relief': {
+      const pic = p.pattern === 'picture';
+      if (pic && !ref?.image && !ref?.loading) notes.push('relief_picture');
+      const r = relief(mesh, p, pic ? ref?.image || null : null);
+      if (r.noUV) notes.push('relief_uv');
+      info.ball = r.ball || null;
+      info.edge = r.edge; info.longest = r.longest;
+      info.coarse = r.edge > coarseLimit(p.pattern, p.size) * (1 + 1e-9);
+      return r.mesh;
+    }
+    case 'pattern': {
+      const r = patternSkin(mesh, p, { manifold });
+      for (const n of r.notes) notes.push(n);
+      info.pattern = r.info;
+      return r.mesh;
     }
     case 'weld': { const m = mesh.clone(); O.mergeByDistance(m, p.dist, null); return m; }
     case 'decimate': {

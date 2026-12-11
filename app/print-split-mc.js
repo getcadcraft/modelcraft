@@ -21,7 +21,7 @@ export function placePieces(model, path, iids, pieces, { label, name = 'Piece', 
     const taken = new Set([...m.defs.values()].map((x) => x.name));
     for (const p of pieces) {
       const local = p.tris.map((tri) => tri.map(toLocal));
-      const base = name + ' ' + p.number, nm = taken.has(base) ? m.uniqueName(base) : base;
+      const base = p.name || name + ' ' + p.number, nm = taken.has(base) ? m.uniqueName(base) : base;
       taken.add(nm);
       const r = solidFromTris(m, local, nm);
       const nd = r.def || m.newMeshDef(meshFromTris(local), nm);

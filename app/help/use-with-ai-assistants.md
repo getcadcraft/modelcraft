@@ -40,6 +40,7 @@ A browser tab can't open a connection for an assistant: in the browser apps the 
 |---|---|---|
 | `app_info`, `model_describe` | Read | The model's unit, size, and every group and component with where it is, whether it is a closed solid and its volume |
 | `view_screenshot` | Read | A picture of the 3D view as shown |
+| `view_four_views` | Read | The front, right, top and a corner view of the model in one picture |
 | `box_add`, `cylinder_add` | Edit | A box or a cylinder as a new group, at a place and size you or it give ("3m", "10'" or a number in the model's unit) |
 | `instance_move`, `instances_erase` | Edit | Moves or erases groups and components |
 | `faces_list`, `materials_list` | Read | The faces of a group or of the loose geometry (each one's direction, area and center); the materials and colors it can paint with |

@@ -12,6 +12,7 @@ import { decalMeshes } from './decals-mc.js';
 import { materials as fileMaterials } from './ws-shading.js';
 import { formatLength, parseLength } from './units.js';
 import { norm, cross, add, mul } from './vec.js';
+import { cleanBeams } from './beams-mc.js';   // 0.14 MW.597
 import { isSolo, soloPlan, duplicateLight } from './lights-solo-mc.js';   // 0.13 ORS4.44: solo a lamp, duplicate a lamp
 
 export function mountPaintLights(mnt) {
@@ -50,7 +51,9 @@ export function mountPaintLights(mnt) {
     if (sel.length && tools.name !== 'paint') {
       const def = model.context(host.path).def;
       model.change(mnt.t('app.undo.paint'), () => { paintFaces(def, sel.filter((x) => x.t === 'f').map((x) => x.id), c); for (const x of sel) if (x.t === 'i') paintInstance(def, x.id, c); }, [def.id]);
-      print(mnt.t('app.paint.sel', { color: name }));
+      // a group or component whose faces all carry their own color keeps looking as it did: the color given to the group shows only on faces that have none. Say so, with what to do.
+      const ownOnly = c && sel.some((x) => { if (x.t !== 'i') return false; const inst = def.insts.get(x.id), d = inst && model.defs.get(inst.def); return !!d && d.faces.size > 0 && [...d.faces.values()].every((f) => !!f.color); });
+      print(mnt.t(ownOnly ? 'app.paint.sel.own' : 'app.paint.sel', { color: name }));
       scheduleInfo(); view.invalidate();
     } else { setTool('paint'); print(mnt.t('app.paint.start', { color: name })); }
   }
@@ -88,6 +91,22 @@ export function mountPaintLights(mnt) {
     },
     uv: planarUV,
     tile: (key) => { const m = key.startsWith('mat:') && libMat(key.slice(4)); return m ? (m.node ? m.size : m.tex?.size) || null : null; },   // 0.7 MT.1: mesh UVs × the tile
+  };
+  // 0.14 MW.596: a mesh's baked maps (def.maps → pictures in model.images): the textured material copied with a normal and an occlusion map
+  const mapMats = new Map();
+  view.mapMaterial = (base, maps) => {
+    const key = base.uuid + '|' + (maps.normal || '') + '|' + (maps.occlusion || '');
+    if (mapMats.has(key)) return mapMats.get(key);
+    const m = base.clone();
+    for (const [k, slot] of [['normal', 'normalMap'], ['occlusion', 'aoMap']]) {
+      const im = maps[k] && model.images.get(maps[k]);
+      if (!im) continue;
+      const tex = imageTexture(im, () => { m.needsUpdate = true; view.invalidate(); });
+      tex.colorSpace = '';   // data, not color
+      m[slot] = tex;
+    }
+    mapMats.set(key, m);
+    return m;
   };
   view.decals = (def, path) => decalMeshes(model, def, path, view.textures.material);   // 0.7 MT.6: decals (session `materials`)
   const matlib = root.querySelector('[data-matlib]');
@@ -171,10 +190,26 @@ export function mountPaintLights(mnt) {
     ST.selLight = nid; host.changed(); renderLights(true); view.invalidate();
     print(mnt.t('app.light.duplicated', { name: lightName(nid, model.lights.get(nid)) }));
   }
+  // 0.14 MW.597: Show beams and Haze (beams-mc.js): the file's setting; each change is one undo step; scenes keep their own
+  const beamsOn = root.querySelector('[data-beams-on]'), beamsHaze = root.querySelector('[data-beams-haze]'), beamsOut = root.querySelector('[data-beams-haze-out]');
+  function syncBeamsUi() {
+    if (!beamsOn) return;
+    const b = model.beams || { on: false, haze: 40 };
+    beamsOn.checked = !!b.on; beamsHaze.value = String(b.haze); beamsOut.textContent = String(b.haze); beamsHaze.disabled = !b.on;
+  }
+  const setBeams = (patch, label) => {
+    const b = { on: false, haze: 40, cap: undefined, ...(model.beams || {}), ...patch };
+    model.change(mnt.t(label), (m) => { m.beams = cleanBeams(b); }, []);
+    host.changed(); syncBeamsUi(); view.invalidate();
+  };
+  beamsOn?.addEventListener('change', () => { setBeams({ on: beamsOn.checked }, 'app.undo.beams'); print(mnt.t(beamsOn.checked ? 'app.beams.on' : 'app.beams.off')); });
+  beamsHaze?.addEventListener('input', () => { beamsOut.textContent = beamsHaze.value; });
+  beamsHaze?.addEventListener('change', () => setBeams({ haze: Number(beamsHaze.value) }, 'app.undo.beams.haze'));
   function renderLights(force = false) {
     const key = model.version + '|' + ST.selLight + '|' + model.units;
     if (!force && key === ST.lightsSeen) return;
     ST.lightsSeen = key;
+    syncBeamsUi();
     if (ST.selLight !== null && !model.lights.has(ST.selLight)) ST.selLight = null;
     lightsUl.replaceChildren(...[...model.lights].map(([id, L]) => {
       const on = el('input', { type: 'checkbox', checked: L.on, 'aria-label': mnt.t('app.light.on'), dataset: { lightOn: String(id) } });
@@ -218,17 +253,17 @@ export function mountPaintLights(mnt) {
         else if (id === 'z') changeLight({ p: [L.p[0], L.p[1], m] });
       } });
       const presets2 = el('span', { className: 'mc-light-presets' }, [['warm', '#ffd2a1'], ['neutral', '#fff1dc'], ['cool', '#eef3ff']].map(([k, c]) => {
-        const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc', title: mnt.t('app.light.' + k) }, mnt.t('app.light.' + k));
+        const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', title: mnt.t('app.light.' + k) }, mnt.t('app.light.' + k));
         b.addEventListener('click', () => changeLight({ color: c }));
         return b;
       }));
-      const del2 = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { lightDelete: '' } }, mnt.t('app.light.delete'));
+      const del2 = el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { lightDelete: '' } }, mnt.t('app.light.delete'));
       del2.addEventListener('click', () => {
         const id = ST.selLight, nm = lightName(id, model.lights.get(id));
         model.change(mnt.t('app.undo.light.delete'), (m) => m.deleteLight(id), []);
         ST.selLight = null; host.changed(); renderLights(true); print(mnt.t('app.light.deleted', { name: nm }));
       });
-      const dup2 = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { lightDuplicate: '' } }, mnt.t('app.light.duplicate')); dup2.addEventListener('click', duplicateSel);
+      const dup2 = el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { lightDuplicate: '' } }, mnt.t('app.light.duplicate')); dup2.addEventListener('click', duplicateSel);
       lightEdit.replaceChildren(host2, el('div', { className: 'mc-row mc-grid-actions' }, presets2, dup2, del2));
       return;
     }
@@ -237,7 +272,7 @@ export function mountPaintLights(mnt) {
     const col = el('input', { type: 'color', id: 'mc-light-col', value: L.color, dataset: { lightColor: '' } });
     col.addEventListener('change', () => changeLight({ color: col.value }));
     const presets = el('span', { className: 'mc-light-presets' }, [['warm', '#ffd2a1'], ['neutral', '#fff1dc'], ['cool', '#eef3ff']].map(([k, c]) => {
-      const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc', title: mnt.t('app.light.' + k) }, mnt.t('app.light.' + k));
+      const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', title: mnt.t('app.light.' + k) }, mnt.t('app.light.' + k));
       b.addEventListener('click', () => changeLight({ color: c }));
       return b;
     }));
@@ -252,13 +287,13 @@ export function mountPaintLights(mnt) {
     rows.push(...row(mnt.t('app.light.x'), len('mc-light-x', L.p[0], (v) => changeLight({ p: [v, L.p[1], L.p[2]] }))),
       ...row(mnt.t('app.light.y'), len('mc-light-y', L.p[1], (v) => changeLight({ p: [L.p[0], v, L.p[2]] }))),
       ...row(mnt.t('app.light.height'), len('mc-light-z', L.p[2], (v) => changeLight({ p: [L.p[0], L.p[1], v] }))));
-    const del = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { lightDelete: '' } }, mnt.t('app.light.delete'));
+    const del = el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { lightDelete: '' } }, mnt.t('app.light.delete'));
     del.addEventListener('click', () => {
       const id = ST.selLight, nm = lightName(id, model.lights.get(id));
       model.change(mnt.t('app.undo.light.delete'), (m) => m.deleteLight(id), []);
       ST.selLight = null; host.changed(); renderLights(true); print(mnt.t('app.light.deleted', { name: nm }));
     });
-    const dup = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { lightDuplicate: '' } }, mnt.t('app.light.duplicate')); dup.addEventListener('click', duplicateSel);
+    const dup = el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { lightDuplicate: '' } }, mnt.t('app.light.duplicate')); dup.addEventListener('click', duplicateSel);
     lightEdit.replaceChildren(...rows, el('span'), dup, del);
   }
   // the lamps' marks: a disc in the lamp's colour (a spot with its aim, a panel as its outline); dashed when off
@@ -285,7 +320,7 @@ export function mountPaintLights(mnt) {
     view.drawExtra = (g, project, c) => {
       extra0(g, project, c);
       if (!ST.camDrag || !ST.camDrag.orbiting || ST.presentation) return;
-      const s = project(ST.camDrag.pivot || cam.target);
+      const s = project(host.selTurn?.() || ST.camDrag.pivot || cam.target);
       if (!s) return;
       g.save(); g.setLineDash([]); g.lineWidth = 1.5; g.strokeStyle = c.sel || c.ink;
       g.beginPath(); g.arc(s[0], s[1], 6, 0, Math.PI * 2); g.stroke();

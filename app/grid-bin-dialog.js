@@ -7,6 +7,7 @@
  * ctx = {root, t, units, formatLength, parseLength, cutTris, joinTris, placeParts, say, done}.
  */
 import { el } from './ui-util.js';
+import { pref as platePref } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
 import { binSolid, baseplateSolids, cleanFit, GRID, MAX_BIN_UNITS, MAX_PLATE_UNITS, GROUP_MAX_TRIS } from './grid-bin-solid.js';
 
 const STORE = 'mc.gridbin.v1';
@@ -26,6 +27,7 @@ export function openGridBinDialog(ctx) {
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
   const S = { ...DEFAULTS, ...saved };
   if (!KINDS.includes(S.kind)) S.kind = 'bin';
+  S.perPlate = platePref.perPlate;   // remembered for the visit, not saved with the sizes
   let built = null, yaw = -0.6, pitch = 0.5, timer = 0, page = 'make';
   // the grid is in millimetres and its fit values need every digit (0.25, 4.65): shown in exact mm, never rounded to the display places
   const mmTxt = (v) => +(+v).toFixed(4) + ' mm';
@@ -65,7 +67,7 @@ export function openGridBinDialog(ctx) {
     row('holes', t('gridbin.holes'), holesSel),
     row('plateMode', t('gridbin.platemode'), plateSel), row('plateFloor', t('gridbin.platefloor'), input('plateFloor')),
     row('margin', t('gridbin.margin'), input('margin')),
-    row('split', t('gridbin.split'), check('split')), row('bedW', t('gridbin.bedw'), input('bedW')), row('bedD', t('gridbin.bedd'), input('bedD')),
+    row('split', t('gridbin.split'), check('split')), row('perPlate', t('ppp.label'), check('perPlate')), row('bedW', t('gridbin.bedw'), input('bedW')), row('bedD', t('gridbin.bedd'), input('bedD')),
     row('tabs', t('gridbin.tabs'), check('tabs')), row('tabGap', t('gridbin.tabgap'), input('tabGap')),
     head('h.fit', t('gridbin.h.fit')), el('p', { className: 'mc-note', dataset: { gRow: 'fitnote' } }, t('gridbin.fit.note')),
     row('clearance', t('gridbin.clearance'), input('clearance')), row('magnetD', t('gridbin.magnetd'), input('magnetD')), row('magnetH', t('gridbin.magneth'), input('magnetH')),
@@ -178,7 +180,7 @@ export function openGridBinDialog(ctx) {
       on('kind', 'u', 'v');
       if (bin) on('n', 'lip', 'nx', 'ny', 'wall', 'divider', 'floor', 'scoop', 'shelf', 'holes');
       if (open) on('openH', 'wall', 'floor', 'holes');
-      if (plate) { on('plateMode', 'margin', 'split', 'tabs'); if (plateSel.value !== 'plain') on('plateFloor'); if (f.split.checked) on('bedW', 'bedD'); if (f.tabs.checked && f.split.checked) on('tabGap'); }
+      if (plate) { on('plateMode', 'margin', 'split', 'tabs'); if (plateSel.value !== 'plain') on('plateFloor'); if (f.split.checked) on('bedW', 'bedD', 'perPlate'); if (f.tabs.checked && f.split.checked) on('tabGap'); }
     }
     void show;
     tabMake.setAttribute('aria-pressed', String(!fitPage)); tabFit.setAttribute('aria-pressed', String(fitPage));
@@ -231,14 +233,14 @@ export function openGridBinDialog(ctx) {
       el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { key: 'cancel' } }, t('app.btn.cancel')), ok));
   const dlg = el('dialog', { className: 'mc-dialog', 'aria-labelledby': 'mc-gridbin-h', dataset: { dialog: 'gridbin' } }, form);
   let go = false;
-  form.addEventListener('submit', (e) => { if (!built) { e.preventDefault(); return; } go = true; saveState(); });
+  form.addEventListener('submit', (e) => { if (!built) { e.preventDefault(); return; } go = true; platePref.perPlate = f.perPlate.checked; saveState(); });
   dlg.addEventListener('click', (e) => { if (e.target.closest('button[data-key="cancel"]')) dlg.close(); });
   dlg.addEventListener('close', async () => {
     clearTimeout(timer);
     dlg.remove();
     if (!go || !built) { ctx.done(null); return; }
     let r = null;
-    try { r = await ctx.placeParts(makeParts(built)); r.stats = built.kind === 'plate' ? built.res[0].stats : built.res.stats; } catch (e) { ctx.say?.(e.code ? say(e) : t('gridbin.err.place', { error: e.message })); }
+    try { r = await ctx.placeParts(makeParts(built), built.kind === 'plate' && f.split.checked && f.perPlate.checked ? { perPlate: true, bed: [built.o.bed.w, built.o.bed.d] } : {}); r.stats = built.kind === 'plate' ? built.res[0].stats : built.res.stats; } catch (e) { ctx.say?.(e.code ? say(e) : t('gridbin.err.place', { error: e.message })); }
     ctx.done(r);
   });
   refresh();

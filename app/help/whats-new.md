@@ -43,3 +43,15 @@ This is what changed in ModelCraft 0.12.1, a patch release to 0.12. It switches 
 - The add-ons on your account load in every app when you are signed in, and an add-on can no longer start twice after a reload.
 - An add-on that opens its own screen clears the start card.
 - A new version of the Problems panel, one shared pen and stylus handler, About › Report a problem that can add the steps you took, the icon set on every button, and larger icons in the browser tab.
+
+## In the 0.14 lab build
+
+- Mesh edit: Lasso select picks faces, edges or points inside a loop you draw, and Take set selects the whole named set an element belongs to.
+- Surfaces fillet: Swap sides for a round with two distances.
+- Render queue: Finish now keeps a running picture as it is and goes on to the next.
+- Rendering: glass and gem looks have a Dispersion setting, so light splits into colors.
+- ModelCraft: components can stand on the face you place them on, also inside a group, and a component made to stretch can fit the face's size.
+- ModelCraft: Set face angle turns a face about one of its edges to an angle or a pitch, and the faces next to it stay flat and joined.
+- Every app: Esc stops slow work, the same as the Stop button on the working card.
+- My objects: sort your objects into folders, drag one from the list into the ModelCraft view, and keep a folder on this computer to use it offline.
+- Import: a heavy file can be reduced as it comes in, to a share or a number of triangles, keeping objects, materials and UVs.

@@ -61,17 +61,9 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-h { font-size: var(--fs-sm); font-weight: 700; font-stretch: 112%; margin: 0 0 .5rem; }
 .mc-sec-head .mc-h { margin: 0; }
 .mc-note { color: var(--ink-2); font-size: .875rem; margin: .5rem 0 0; }
-.mc-linkbtn { font: inherit; font-size: .875rem; font-weight: 600; color: var(--action); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.mc-linkbtn:hover { text-decoration-thickness: 2px; }
-.mc-linkbtn:disabled { color: var(--ink-2); cursor: default; text-decoration: none; }
+/* .mc-linkbtn: the site's link-button (site.css) */
 .mc kbd { font-family: inherit; font-size: .8125rem; font-weight: 700; padding: 0 .3rem; color: var(--ink); background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); }
 
-.mc-input, .mc-select {
-  width: 100%; min-width: 0; font: inherit; font-size: .875rem; font-weight: 500; color: var(--ink);
-  background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius);
-  padding: .2rem .4rem; font-variant-numeric: tabular-nums;
-}
-.mc-input:focus, .mc-select:focus { outline: var(--pen-2) solid var(--action); outline-offset: 0; border-color: var(--action); }
 .mc-num { width: 4.5rem; flex: 0 0 auto; }
 .mc-props { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: .4rem .6rem; align-items: center; font-size: .875rem; margin: 0; padding: 0; border: 0; min-width: 0; }
 .mc-props > label, .mc-props .k { color: var(--ink-2); font-weight: 500; }
@@ -86,6 +78,7 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
 .mc-out { font-variant-numeric: tabular-nums; min-width: 3.5rem; text-align: right; }
 .mc-actions { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-top: .6rem; }
+.mc-actions:not(:last-child) { margin-bottom: .6rem; }
 
 /* outliner + components */
 .mc-crumbs { margin: 0 0 .4rem; font-size: .8125rem; color: var(--ink-2); }
@@ -137,7 +130,6 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-tags .mc-input { min-width: 0; padding-block: .125rem; }
 .mc-tags .mc-eye, .mc-tags .mc-del { border: 0; background: none; padding: .25rem; color: var(--ink); cursor: pointer; line-height: 1; }
 .mc-tags .mc-eye[aria-pressed="false"] { color: var(--ink-2); }
-.mc-tags li.is-off .mc-input { color: var(--ink-2); font-style: italic; }
 .mc-tags .mc-eye:focus-visible, .mc-tags .mc-del:focus-visible { outline: var(--pen-2, 2px) solid var(--layer-blue); outline-offset: 1px; }
 .mc-tags .nm { padding-inline: .375rem; }
 .mc.is-touch .mc-tags .mc-eye, .mc.is-touch .mc-tags .mc-del { min-width: 2.25rem; min-height: 2.25rem; }
@@ -150,10 +142,8 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-scene-go { font: inherit; text-align: left; color: var(--ink); background: none; border: 0; border-left: var(--pen-3) solid transparent; padding: .1rem .4rem; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mc-scene-go:hover { text-decoration: underline; }
 .mc-scene-acts { display: flex; gap: .15rem; }
-.mc-icon { font: inherit; color: var(--ink-2); background: none; border: var(--pen-1) solid transparent; border-radius: var(--radius); padding: 0 .3rem; cursor: pointer; line-height: 1.5; }
-.mc-icon:hover { color: var(--ink); border-color: var(--line); }
+.mc-icon { font: inherit; padding: 0 .3rem; line-height: 1.5; }   /* a small icon button: btn-icon-cc gives the look (site.css), this only sizes it */
 .mc-scene-nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
-.mc-scene-nav .btn-sm-cc { min-height: 2rem; padding: .25rem .6rem; font-size: .8125rem; }
 
 /* ---- Stage ---- */
 .mc-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--sheet); }
@@ -198,24 +188,9 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-scenebar .mc-scene-lockmark { margin-left: .3rem; font-size: .7rem; }
 
 /* ask() dialog */
-.mc-dialog { width: min(30rem, calc(100vw - 2rem)); padding: 0; color: var(--ink); background: var(--sheet-2); border: var(--pen-2) solid var(--ink); border-radius: var(--radius); }
-.mc-dialog::backdrop { background: color-mix(in srgb, var(--ink) 35%, transparent); }
-/* Compact type in every dialog, the shell Settings size (owner 2026-12-03, after CivilCraft FX.806): labels, fields and buttons
-   took the page's base size (up to 125% on wide screens). Touch screens keep finger-sized buttons. */
-.mc-dialog { font-size: .8125rem; line-height: 1.4; }
-.mc-dialog :is(label, input, select, textarea) { font-size: .8125rem; }
-@media (pointer: fine) { .mc-dialog .btn-sm-cc { min-height: 2rem; padding: .3rem .75rem; font-size: .8125rem; } }
-/* One close button size in every dialog's title bar (owner 2026-12-03: "not consistent ... the same universal size"):
-   a 1.5rem square with a .8125rem x (owner: "large and ugly", made smaller), wherever the app drew it; finger-sized on touch screens. */
-.mc-dialog [class*="-head"] button:has(> .bi-x-lg:only-child, > .bi-x:only-child) { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.5rem; height: 1.5rem; min-width: 1.5rem; min-height: 1.5rem; padding: 0; margin: 0 -.25rem 0 auto; font-size: .8125rem; line-height: 1; color: var(--ink); background: transparent; border: var(--pen-1) solid transparent; border-radius: var(--radius); cursor: pointer; }
-.mc-dialog [class*="-head"] button:has(> .bi-x-lg:only-child, > .bi-x:only-child):hover { border-color: var(--line); background: var(--sheet); }
-.mc-dialog [class*="-head"] button:has(> .bi-x-lg:only-child, > .bi-x:only-child) > .bi { font-size: .8125rem; line-height: 1; }
-@media (pointer: coarse) { .mc-dialog [class*="-head"] button:has(> .bi-x-lg:only-child, > .bi-x:only-child) { width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem; } }
-.mc-dialog-head, .mc-dialog-foot { display: flex; align-items: center; gap: .75rem; padding: .65rem 1rem; }
-.mc-dialog-head { border-bottom: var(--pen-1) solid var(--line); }
-.mc-dialog-head .mc-h { margin: 0; }
-.mc-dialog-foot { justify-content: flex-end; flex-wrap: wrap; border-top: var(--pen-1) solid var(--line); }
-.mc-dialog-text { margin: 0; padding: 1rem; }
+:is(.mc-dialog, .mc-dialog-wide, .mc-float-win) { --btn: var(--layer); }   /* this app's own dialogs: their buttons take the app's color (site.css) */
+.mc-dialog { width: min(30rem, calc(100vw - 2rem)); padding: 0; }
+.mc-dialog-text { margin: 0; }
 /* 0.7.1 71.13: Model info (model-info-ui.js): sections left, the section right; a row of sections on narrow screens */
 .mc-dialog.mc-mi { width: min(44rem, calc(100vw - 2rem)); }
 .mc-mi-body { display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; grid-template-columns: 10rem minmax(0, 1fr); min-height: 22rem; max-height: min(34rem, 70vh); }
@@ -234,7 +209,7 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-mi-dl dt { color: var(--ink-2); font-weight: 500; }
 .mc-mi-dl dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 /* MW.80: Size tab. Not modal while it shows: a corner panel, so the model stays clickable. */
-.mc-dialog.mc-mi.mc-mi-live { position: fixed; z-index: 60; inset: auto 1rem 1rem auto; margin: 0; width: min(46rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); box-shadow: 0 0 0 var(--pen-2) var(--line); }
+.mc-dialog.mc-mi.mc-mi-live { position: fixed; z-index: 60; inset: auto 1rem 1rem auto; margin: 0; width: min(46rem, calc(100vw - 2rem)); max-height: calc(100vh - 6rem); }
 .mc-mi-live .mc-mi-body { max-height: min(36rem, calc(100vh - 11rem)); }
 .mc-sz-svg { width: 100%; height: auto; display: block; background: var(--sheet); }
 .mc-sz-box { cursor: pointer; }
@@ -279,19 +254,14 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-vcb-input { width: 10rem; font: inherit; font-size: .9375rem; font-weight: 600; color: var(--ink); background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); padding: .1rem .4rem; font-variant-numeric: tabular-nums; }
 .mc-vcb-input:focus { outline: var(--pen-2) solid var(--action); outline-offset: 0; border-color: var(--action); }
 .mc-units { width: auto; flex: 0 0 auto; }
-.mc-toggle { flex: 0 0 auto; padding: .1rem .5rem; font: inherit; color: var(--ink-2); background: transparent; border: var(--pen-1) solid var(--line); border-radius: var(--radius); text-decoration: line-through; }
-.mc-toggle[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); text-decoration: none; font-weight: 600; }
-.mc-toggle:hover { border-color: var(--ink); }
-/* the value field's keyboard switch (touch): numbers unless pressed; never struck through like an off toggle */
-.mc-vcb-kbd { text-decoration: none; color: var(--ink); }
+.mc-toggle { flex: 0 0 auto; }   /* a site button (btn-line btn-xs-cc); "on" is aria-pressed (site.css) */
 .mc-vcb-kbd[hidden] { display: none; }
 /* Settings › ModelCraft (settings.inc lives in the shell's dialog) */
 .mc-set-seg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mc-set-bed { display: grid; grid-template-columns: repeat(3, minmax(0, 9rem)); gap: .75rem; margin-top: .5rem; }
 .mc-set-bed[hidden] { display: none; }
 .mc-set-bed label { display: grid; gap: .2rem; }
-.mc-set-bed input { width: 100%; font: inherit; color: var(--ink); background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); padding: .3rem .5rem; }
-.mc-set-bed input[aria-invalid="true"] { border: var(--pen-2) solid var(--danger, #b00020); }
+.mc-set-bed input { width: 100%; }
 
 @media (max-width: 1100px) {
   .mc { grid-template-columns: 12.5rem minmax(0, 1fr) 15.5rem; }
@@ -315,8 +285,27 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
   .mc-hint { font-size: .8125rem; top: .5rem; left: .5rem; max-width: calc(100% - 1rem); padding: .5rem .75rem; }
   .mc-hint li:nth-child(n+3) { display: none; }
 }
+/* 0.14 MW.267: scene pictures: the card under a tab, the old mark, the list's pictures */
+.mc-scenecard { position: absolute; z-index: 6; box-sizing: border-box; width: 258px; padding: 8px; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--line); box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .28); pointer-events: none; font-size: .8125rem; }
+.mc-scenecard[hidden] { display: none; }
+.mc-scenecard img { display: block; width: 100%; height: auto; }
+.mc-scenecard p { margin: .3rem 0 0; overflow-wrap: anywhere; }
+.mc-scenecard-name { font-weight: 700; }
+.mc-scenecard-note, .mc-scenecard-none { color: var(--ink-2); }
+.mc-scenebar button { -webkit-touch-callout: none; user-select: none; }
+.mc-scenebar .mc-scene-oldmark { margin-left: .3rem; font-size: .7rem; color: var(--ink-2); }
+.mc-scene-viewrow { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center; margin: 0 0 .4rem; font-size: .8125rem; }
+.mc-scene-viewrow[hidden] { display: none; }
+.mc-scene-viewrow label { display: flex; gap: .3rem; align-items: center; margin: 0; }
+.mc-scene-pic { grid-column: 1 / -1; position: relative; justify-self: start; padding: 0; background: none; border: var(--pen-1) solid var(--line); cursor: pointer; width: 100%; }
+.mc-scene-pic img { display: block; width: 100%; height: auto; }
+.mc-scene-pic p { margin: 0; padding: .4rem; font-size: .75rem; color: var(--ink-2); }
+.mc-scenes[data-view="small"] .mc-scene-pic { width: 7.5rem; }
+.mc-scene-oldtag { position: absolute; right: 2px; bottom: 2px; padding: 0 .25rem; font-size: .6875rem; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--line); }
+
 /* view cube (viewcube.js): clear of the scene tabs when they show */
 .mc-scenebar:not([hidden]) ~ .cc-vc.at-top-right { top: 2.4rem; }
+.mc-scenebar:not([hidden]) ~ .sf { top: 2.4rem; }   /* 0.14 MW.267: the selection filter's button covered the first scene tab */
 
 /* Colors (0.4 M8): swatches are the model's own colours (data), so they carry inline backgrounds; the ring is a token */
 .mc-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.75rem, 1fr)); gap: .375rem; margin-bottom: .5rem; }
@@ -346,6 +335,13 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 
 /* ---- Check for 3D printing (0.5 SG.4) ---- */
 /* FX.641 (owner 2026-11-28): wider, a size smaller, and only the report scrolls: the title and the buttons stay in view */
+/* 0.14 MW.122: Swept solid stays beside the view, so points can be picked while it is open */
+.mc-dialog.mc-sweep { position: fixed; z-index: 60; inset: 4.5rem 1rem auto auto; margin: 0; width: min(23rem, calc(100vw - 2rem)); max-height: calc(100dvh - 11rem); overflow-y: auto; }
+.mc-dialog.mc-sweep .mc-dialog-text, .mc-dialog.mc-sweep .mc-dialog-text div:not(.mc-row, .mc-actions) { display: flex; flex-direction: column; align-items: stretch; gap: .4rem; text-align: start; }
+.mc-dialog.mc-sweep .mc-dialog-text p { margin: 0; }
+.mc-dialog.mc-sweep p:empty { display: none; }
+.mc-dialog.mc-sweep .mc-row { display: grid; grid-template-columns: 8.5rem 1fr; align-items: center; gap: .5rem; }
+.mc-dialog.mc-sweep .mc-dialog-text [hidden] { display: none; }
 .mc-dialog.mc-dialog-print { width: min(48rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: hidden; }
 .mc-dialog.mc-dialog-print[open] { display: flex; flex-direction: column; }
 .mc-dialog-print > .mc-dialog-text { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: .875rem; line-height: 1.45; }
@@ -400,9 +396,14 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-ptool-num input { width: 5rem; }
 .mc-ptool-list { margin: 0 0 .5rem; padding-left: 1.2rem; }
 .mc-ptool .mc-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Line up card (0.14 MW.205, beginner-mc.js): under the view's Select button */
+.mc-guide.mc-lineup { top: 3.25rem; max-height: calc(100% - 4.25rem); }
 .mc-prep-tools { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: baseline; }
 /* Lights (0.5 RC.11 (d)) */
-.mc-lights-add { display: flex; flex-wrap: wrap; gap: .375rem; margin-bottom: .5rem; }
+.mc-lights-add { display: flex; flex-wrap: wrap; gap: .375rem; margin-bottom: .6rem; }
+.mc-beams { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin-bottom: .5rem; }
+.mc-beams .mc-check { white-space: nowrap; }
+.mc-beams input[type=range] { flex: 1 1 5rem; min-width: 4rem; }
 .mc-lights li { display: flex; align-items: center; gap: .35rem; }
 .mc-lights li.is-sel .mc-linkbtn { font-weight: 700; }
 .mc-light-presets { display: flex; flex-wrap: wrap; gap: .25rem; }
@@ -555,6 +556,18 @@ html.cc-compact.cc-land .mc-tl-lanes { max-height: 4rem; }
 .mc-stereo-opts select { grid-column: 2 / 4; font: inherit; }
 /* 0.13 MW.74: Sort the Outliner by tag: a heading per tag, a greyed one when its tag is hidden */
 .mc-tree-sort { width: 100%; margin: 0 0 .375rem; }
+/* 0.14 MW.470: Outliner folders (they only order the list) */
+.mc-tree-newfolder { margin: 0 0 .375rem; }
+.mc-fold { border: 0; background: none; padding: .125rem .25rem; color: var(--ink-2); cursor: pointer; line-height: 1; }
+.mc-fold:focus-visible { outline: var(--pen-2, 2px) solid var(--layer-blue); outline-offset: 1px; }
+.mc-tree-folder > ul { margin-inline-start: .875rem; padding-inline-start: 0; }
+.mc-folder-row.is-drop, .mc-tree-folder.is-drop { outline: 2px dashed var(--layer-blue); outline-offset: -2px; }
+.mc-tree-folder.is-off > .mc-folder-row .mc-folder-name { opacity: .55; }
+.mc-folder-lock[aria-pressed="true"] { opacity: 1; color: var(--layer-blue); }
+.mc-folder-eye.is-mixed { opacity: 1; }
+.mc-tree-menu { position: fixed; z-index: 1000; }
+.mc-tree-menu button { display: flex; align-items: center; gap: .5rem; }
+.mc.is-touch .mc-fold { min-width: 2.25rem; min-height: 2.25rem; }
 .mc-tree-head { list-style: none; margin-top: .25rem; }
 .mc-head { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: .375rem; border: 0; background: none; color: var(--ink-2); font-weight: 600; text-align: start; padding: .125rem .375rem; cursor: pointer; }
 .mc-head .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -568,11 +581,132 @@ html.cc-compact.cc-land .mc-tl-lanes { max-height: 4rem; }
 .mc-speed[hidden] { display: none; }
 .mc-speed-head { display: flex; align-items: center; gap: .25rem; margin-bottom: .2rem; }
 .mc-speed-h { flex: 1; font-weight: 600; }
-.mc-speed-btn { pointer-events: auto; font: inherit; padding: .1rem .4rem; color: var(--ink); background: transparent; border: var(--pen-1) solid var(--line); border-radius: var(--radius); cursor: pointer; }
-.mc-speed-btn:hover { background: var(--sheet); }
+.mc-speed-btn { pointer-events: auto; }   /* site buttons (btn-line btn-xs-cc, btn-icon-cc) */
 .mc-speed-list { display: grid; grid-template-columns: auto auto; column-gap: .75rem; margin: 0; }
 .mc-speed-list dt { font-weight: 400; color: var(--ink-2); }
 .mc-speed-list dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .mc-speed-warn { color: var(--warn); font-weight: 600; }
 .mc-speed-bad { color: var(--danger, #b00020); font-weight: 600; }
 .mc-speed-graph { display: block; width: 100%; height: 1.75rem; margin-top: .3rem; color: var(--ink-2); }
+/* 0.14 MW.149: Game engine set (game-set-dialog.js) */
+.mc-dialog.mc-gs .mc-props > * { grid-column: 1 / -1; margin-block: 0; }
+.mc-dialog.mc-gs .mc-row > .k { flex: 0 0 12.5rem; }
+.mc-dialog.mc-gs .mc-row > input.mc-input, .mc-dialog.mc-gs .mc-row > select { flex: 1 1 auto; min-width: 0; }
+.mc-dialog.mc-gs > form > .mc-props > button { justify-self: start; }
+.mc-gs-table { width: 100%; border-collapse: collapse; margin: .5rem 0; font-variant-numeric: tabular-nums; }
+.mc-gs-table th, .mc-gs-table td { text-align: right; padding: .1rem 0 .1rem .75rem; font-weight: 400; }
+.mc-gs-table thead th { font-weight: 600; border-bottom: 1px solid currentColor; }
+.mc-gs-table th:first-child { text-align: left; padding-left: 0; overflow-wrap: anywhere; }
+
+/* 0.14 MW.156: a view of the model in its own window (float-view-mc.js), and the menu list and offer line in the app's page */
+.mc-float-list > button { padding-inline-start: 1.75rem; }
+.mc-float-offer { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem; }
+body.mc-float-win { margin: 0; overflow: hidden; }
+.mc-float-win .ws-popout-box { position: fixed; inset: 0; }
+.mc-float { display: flex; flex-direction: column; width: 100%; height: 100%; background: var(--sheet); font-size: .8125rem; }
+.mc-float-head { display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; padding: .25rem; border-bottom: 1px solid var(--grid); }
+.mc-float-name { width: 11rem; max-width: 100%; }
+.mc-float-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.mc-float-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+
+/* 0.14 MW.237: the Soften edges panel sits over the view without covering the model's middle */
+.mc-dialog.mc-softp { position: absolute; z-index: 40; inset: 3rem auto auto .75rem; margin: 0; width: min(20rem, calc(100% - 1.5rem)); max-height: calc(100% - 3.75rem); overflow-y: auto; }
+.mc-softp .mc-dialog-text { display: flex; flex-direction: column; gap: .4rem; }
+.mc-softp .mc-dialog-text p { margin: 0; }
+.mc-softp .mc-dialog-text [hidden] { display: none; }
+.mc-softp-row { display: flex; align-items: center; gap: .4rem; }
+.mc-softp-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.mc-softp-row input[type="number"] { width: 4.5rem; flex: none; }
+
+/* 0.14 MW.247: the Cut list panel sits at the left of the view and scrolls inside itself */
+.mc-dialog.mc-cutl { position: absolute; z-index: 40; inset: .75rem auto auto .75rem; margin: 0; width: min(30rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); display: flex; flex-direction: column; }
+.mc-cutl .mc-dialog-text { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.mc-cutl .mc-dialog-text p { margin: .25rem 0; }
+.mc-cutl-scope { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.mc-cutl-scope p { flex: 1 1 auto; }
+.mc-cutl-scope [aria-pressed="true"] { font-weight: 700; }
+.mc-cutl-h { margin: .75rem 0 .25rem; font-size: .8125rem; font-weight: 700; }
+.mc-cutl-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mc-cutl-table :is(th, td) { padding: .2rem .35rem; text-align: end; vertical-align: top; border-bottom: 1px solid var(--grid); }
+.mc-cutl-table :is(th, td):first-child { text-align: start; }
+.mc-cutl-table tr.is-pick { cursor: pointer; }
+.mc-cutl-table tr.is-pick:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.mc-cutl-sub { display: block; font-size: .75rem; opacity: .75; }
+.mc-cutl-buy { margin: .25rem 0; padding-inline-start: 1.1rem; }
+.mc-cutl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .75rem; align-items: end; }
+.mc-cutl-field { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.mc-cutl-field input { width: 100%; }
+@media (max-width: 30rem) { .mc-cutl-grid { grid-template-columns: 1fr; } }
+
+/* 0.14 MW.283: the Model report panel sits at the lower right of the view and scrolls inside itself */
+.mc-dialog.mc-mrep { position: absolute; z-index: 40; inset: auto .75rem .75rem auto; margin: 0; width: min(40rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); display: flex; flex-direction: column; }
+.mc-mrep .mc-dialog-text { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.mc-mrep .mc-dialog-text p { margin: .25rem 0; }
+.mc-mrep-opts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin: .5rem 0; }
+.mc-mrep-table tfoot td { font-weight: 700; border-top: 2px solid var(--grid); }
+.mc-mrep-lists { overflow-x: auto; }
+
+/* 0.14 MW.347: the Freehand options sit in the top left corner of the view while the tool is on */
+.mc-fh { position: absolute; z-index: 30; inset: .75rem auto auto .75rem; width: min(17rem, calc(100% - 1.5rem)); font-size: .8125rem; display: flex; flex-direction: column; gap: .35rem; padding: .5rem .75rem; color: var(--ink); background: var(--sheet-2); border: var(--pen-1) solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+.mc-fh .mc-note { margin: 0; }
+.mc-fh-row { display: flex; align-items: center; gap: .5rem; }
+.mc-fh-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.mc-fh output { min-width: 1.5rem; text-align: end; }
+
+/* 0.14 MW.282: the Four views window */
+.mc-fv { width: min(34rem, calc(100% - 1.5rem)); }
+.mc-fv-check { display: inline-flex; align-items: center; gap: .4rem; }
+.mc-fv-body { display: flex; flex-direction: column; gap: .5rem; }
+.mc-fv-body .mc-row { display: flex; align-items: center; gap: .5rem; }
+.mc-fv-body .mc-row .k { flex: 0 0 8.5rem; }
+.mc-fv-body .mc-row select { flex: 1 1 auto; min-width: 0; }
+.mc-fv-body p { margin: 0; }
+.mc-fv-preview { display: block; width: 100%; max-height: 15rem; object-fit: contain; margin-top: .5rem; border: 1px solid var(--grid); background: #fff; }
+
+/* 0.14 MW.274: variables — the list that completes a name, the result before Enter, and the Variables panel */
+.mc-vars-pop { position: fixed; z-index: 1200; min-width: 11rem; max-width: min(24rem, calc(100vw - 8px)); font-size: .8125rem; color: var(--ink); background: var(--sheet-2); border: var(--pen-1) solid var(--line); border-radius: var(--radius); box-shadow: 0 .4rem 1.2rem color-mix(in srgb, var(--ink) 25%, transparent); }
+.mc-vars-pop p { margin: 0; padding: .25rem .5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mc-vars-pop p.is-bad { font-weight: 400; color: #c0392b; }
+.mc-vars-pop ul { list-style: none; margin: 0; padding: .15rem 0; }
+.mc-vars-pop li { display: flex; justify-content: space-between; gap: 1rem; padding: .15rem .5rem; cursor: pointer; }
+.mc-vars-pop li:is([aria-selected="true"], :hover) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.mc-vars-pop li span { opacity: .7; font-variant-numeric: tabular-nums; }
+.mc-dialog.mc-vars { position: absolute; z-index: 40; inset: .75rem .75rem auto auto; margin: 0; width: min(32rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); display: flex; flex-direction: column; }
+.mc-vars .mc-dialog-head { justify-content: space-between; }
+.mc-vars .mc-dialog-text { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.mc-vars .mc-dialog-text p { margin: .25rem 0; }
+.mc-vars-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.mc-vars-table th:last-child { width: 2rem; }
+.mc-vars-table :is(th, td) { padding: .2rem .25rem; text-align: start; vertical-align: top; border-bottom: 1px solid var(--grid); overflow-wrap: anywhere; }
+.mc-vars-used { display: block; font-size: .75rem; opacity: .7; }
+.mc-vars-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: .4rem; align-items: center; margin: .5rem 0; }
+.mc-vars-paste:not([hidden]) { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+.mc-vars .is-bad { color: #c0392b; }
+
+/* MW.223: the button a lesson hint points at (shell-mount.js pointAtStep): a ring that pulses for three seconds */
+.cc-lesson-point { outline: 3px solid var(--ink, #111); outline-offset: 2px; box-shadow: 0 0 0 5px var(--sheet, #fff); position: relative; z-index: 5; }
+@media (prefers-reduced-motion: no-preference) { .cc-lesson-point { animation: cc-lesson-point 1s ease-in-out 3; } }
+@keyframes cc-lesson-point { 50% { outline-offset: 6px; box-shadow: 0 0 0 9px var(--sheet, #fff); } }
+/* 0.14 MW.466: the pin beside a size in Entity info */
+.mc-pinwrap { display: flex; align-items: center; gap: .25rem; }
+.mc-pinwrap .mc-input { flex: 1 1 auto; min-width: 0; }
+.mc-pin[aria-pressed="true"] { color: var(--bs-primary, #0d6efd); }
+
+/* 0.14 MW.445: the Shapes shelf panel sits in the top left corner of the view while the Shapes tool is on */
+.mc-sh { position: absolute; z-index: 30; inset: .75rem auto auto .75rem; width: min(21rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); overflow: auto; font-size: .8125rem; display: flex; flex-direction: column; gap: .4rem; padding: .5rem .75rem; color: var(--ink); background: var(--sheet-2); border: var(--pen-1) solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+.mc-sh .mc-note { margin: 0; }
+.mc-sh-tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
+.mc-sh-tabs button[aria-pressed="true"] { font-weight: 700; border-color: var(--ink); }
+.mc-sh-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; }
+.mc-sh-tile { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .2rem; font-size: .7rem; line-height: 1.1; color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius); cursor: grab; }
+.mc-sh-tile canvas { width: 2.6rem; height: 2.6rem; }
+.mc-sh-tile:hover, .mc-sh-tile[aria-pressed="true"] { border-color: var(--line); background: var(--sheet); }
+.mc-sh-tile[aria-pressed="true"] { border-color: var(--ink); }
+.mc-sh-cell { display: flex; flex-direction: column; align-items: center; }
+.mc-sh-cell .mc-sh-tile { width: 100%; }
+.mc-sh-cell-btns { display: flex; gap: .15rem; }
+.mc-sh-keep { display: flex; gap: .4rem; align-items: center; }
+.mc-sh-keep input { flex: 1; min-width: 0; }
+.mc-sh-sizes { display: flex; flex-direction: column; gap: .25rem; }
+.mc-sh-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.mc-sh-row input { width: 6.5rem; }

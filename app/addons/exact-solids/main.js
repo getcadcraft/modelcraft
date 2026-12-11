@@ -8,7 +8,7 @@
  * The app reads `window.ccExactSolids` ({ on, t(key, vars), why(code, vars), surfaces, startSurfaces? }) and listens for the
  * `cc-exact-solids` event; this file sets and clears it. `surfaces` is surfaces.js; a host's Surfaces mount sets `startSurfaces(cmd)`
  * (start a panel command by id) when its panel is open. The same file serves PartCraft and ModelCraft. The engines come with the add-on and are never listed on their own: the CadCraft
- * solid engine (cc-nurbs, JavaScript) and SMLib (WebAssembly, fetched from /assets/vendor/smlib/current/ the first time a fillet,
+ * solid engine (cc-nurbs, JavaScript) and SMLib (WebAssembly, fetched from /assets/vendor/smlib/1.0.2/ the first time a fillet,
  * chamfer or shell needs it, never when the page loads).
  */
 export const WHY = ['feature_type', 'extrude_to', 'taper', 'regions', 'new_body', 'revolve_angle', 'revolve_circle', 'revolve_arc', 'tapped', 'csink_depth', 'mirror_body',

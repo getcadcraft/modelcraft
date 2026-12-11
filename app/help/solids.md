@@ -1,9 +1,9 @@
 ---
-title: Solid tools: union, subtract, intersect
-summary: Join closed groups and components into one, cut one out of another, or keep only what they share.
+title: Solid tools: union, subtract, intersect, trim, split, outer shell
+summary: Join closed groups and components, cut one with another, split them where they overlap, or keep one clean outer skin.
 section: tasks
 order: 46
-keywords: solid, solids, solid inspector, not solid, fix solid, hole, stray edge, inside out, union, join, combine, merge, subtract, difference, cut, hole, intersect, intersection, boolean, outer shell, punch, stamp, cut through, cookie cutter, die, blocks, bricks, cubes, voxel, studs, toy bricks
+keywords: solid, solids, solid inspector, not solid, fix solid, hole, stray edge, inside out, union, join, combine, merge, subtract, difference, cut, hole, intersect, intersection, boolean, outer shell, trim, split, mortise, tenon, hollow, cavity, 3D print, overlapping, punch, stamp, cut through, cookie cutter, die, blocks, bricks, cubes, voxel, studs, toy bricks, channel, tunnel, cable, wire, lead, duct
 ---
 
 The solid tools combine **solids**: groups and components whose faces close a volume, with every edge joining exactly two faces. {{ui:Entity info}} says {{ui:Solid}}: {{ui:Yes}} for one, and shows its volume.
@@ -54,6 +54,30 @@ It differs from Subtract in one sentence: Subtract takes away only the overlap a
 
 The holes do not remember the punch: move it later and the old holes stay. Punch again for a new one. The selection keeps the order you clicked in, so click the punch first.
 
+## Channel
+
+A round tunnel through a solid for a cable or a lead, from one point of its surface to another, found for you.
+
+1. With the {{ui:Line}} tool, draw a line from where the channel goes in to where it comes out, with both ends on the solid. It may run straight through the air or the solid: only its two end points count. A chain of several edges works too.
+2. Select the solid and the line, then {{ui:Solids}} › {{ui:Channel…}} (or search for channel, tunnel, cable, wire, lead or duct).
+3. Type the {{ui:Diameter}}, the {{ui:Wall}} (the least material left outside the channel) and the {{ui:Smallest bend}} (a radius). They start at 6 mm, 2 mm and 15 mm.
+4. Press {{ui:Work out}}, read the figures, then press {{ui:OK}}. {{ui:OK}} stays off until the way has been worked out for the numbers shown.
+
+How the way is found: the solid is divided into small cubes and the way is chosen through the cubes that lie deep enough, preferring the deepest, so it keeps to the middle of the material. It is then rounded into bends and checked.
+
+The window shows the length of the channel, its thinnest wall, its tightest bend and the size of the grid. A grid cube is usually about 1/96 of the solid's longest side and never smaller than a quarter of the diameter, so a long solid gets a coarser grid. The way is found on that grid, so the wall can fall short of the one you typed by up to about one grid cell; the figure shown is the one to go by. At each end the channel runs straight in from the surface until it is deep enough; those two short lead-ins are left out of the thinnest wall.
+
+- {{ui:Keep the centre line}} adds the middle line of the channel to the drawing as edges.
+- {{ui:Remove the drawn line}} (on) erases the line you drew.
+- OK changes the shape of the solid in one undo step. It keeps its name, place and tag. Faces painted in different colors lose their paint, and a copy of a component becomes its own shape.
+- The channel is not remembered as a channel: to change it, Undo and run it again.
+- The way and the figures are worked out in 64-bit numbers. The cut itself is made by the solid engine, which works in 32-bit numbers and can provide less mathematical precision; corners are set on a 0.001 mm grid.
+- The first end is the point of the line you drew first.
+
+Channel says why it cannot: an end of the line is not on the solid; there is no way with this wall (with the wall that would work); the solid is too thin, or an edge too near, where the channel goes in or comes out; or the bends come out tighter than asked (with the radius reached; a channel that has to turn right back on itself is the usual case). It also refuses a channel that would cut the solid into pieces. It needs exactly one solid and one line.
+
+Not built: several channels that avoid each other, a square or flat section, pockets for connectors at the ends, way points set in between, and the same in PartCraft.
+
 ## Build from blocks
 
 Select one or more solids, then {{ui:More}} › {{ui:Build from blocks…}} (or search for blocks, bricks, cubes, voxel, pixel or studs). It remakes the solid as a **copy** made of small pieces, in a new group named like the original with ", blocks" or ", bricks" after it. Choose the {{ui:Kind}}:
@@ -75,15 +99,51 @@ The copy does not follow the original: change the original and build again. Not 
 
 Select two or more solids, then {{ui:Solids}} › {{ui:Intersect}}. Only the part they all share is kept.
 
+## Trim
+
+Trim cuts one solid with another and **keeps the cutter**.
+
+1. {{ui:Solids}} › {{ui:Trim}}.
+2. Click the solid that cuts.
+3. Click the solid to cut.
+
+What is left of the second solid takes its place, with its name, color and tag. The first one is not touched. If you select the two first (click one, {{key:Ctrl}}+click the other), Trim runs at once and the one you clicked **first** cuts.
+
+For example, a mortise: push the tenon into the board where the joint goes, choose {{ui:Trim}}, click the tenon, then the board. The board now has the mortise and the tenon is still there. Move it away to see. One {{ui:Undo}} gives the board back.
+
+## Split
+
+Split cuts two overlapping solids where they cross.
+
+1. Select the two solids and choose {{ui:Solids}} › {{ui:Split}}, or choose {{ui:Split}} first and click one, then the other.
+
+You get up to three groups: the part only the first one holds (with its name, color and tag), the part only the second one holds (with its own), and the part both hold, named like "Board ∩ Tenon" in the first one's color and tag. A part that would be empty is not made. For example, two 2 m cubes that share a 1 m corner become two groups of 7 m³ and one of 1 m³: 15 m³ together, the same as their union.
+
+## Outer shell
+
+Outer shell joins the selected solids and removes everything closed inside them, leaving one clean outer skin.
+
+1. Select one or more solids.
+2. {{ui:Solids}} › {{ui:Outer shell}}.
+
+The result is one group with the name, color and tag of the first one you selected. Hollows inside a solid are filled, and so is a space that is only closed in once the solids are joined. For example, before 3D printing, select a pile of overlapping blocks, some of them hollow, and run Outer shell: the printer gets one body with no walls inside. Solids that do not touch stay separate bodies in the same group, and the status line says how many. One solid with nothing inside is left alone.
+
+Trim, Split and Outer shell work on solids only, not on open surfaces. Solids that only touch along a face count as not overlapping for Trim and Split.
+
 ## Wood joints
 
 Two boards that meet can be joined with a tenon and its mortise, a housing or a rebate: see [Wood joint](topic:wood-joints).
 
+## Swept solid
+
+The space a solid passes through when it is slid or turned, such as the swing of a door: see [Swept solid](topic:swept-solid).
+
 ## Things to know
 
-- The result is a new group. It keeps the name, color and tag of the first solid (for Subtract: the one you cut). Colors painted on its faces are not kept.
+- The result is a new group. It keeps the name, color and tag of the first solid (for Subtract and Trim: the one you cut). Colors painted on its faces are not kept.
 - Flat sides of the result are single faces. Round sides come out as the flat facets they were drawn with.
 - If a group or component is not a solid, the tool says which one and changes nothing. Look for a missing face or a stray face inside it.
 - Inside an open group, the tools work on the groups and components in that group.
 - Each tool is one undo step.
 - The first time you use a solid tool, its engine (manifold-3d) loads, which can take a moment.
+- To cast copies of a solid, see [Mold from a solid](topic:mold-from-a-solid): two mold halves with keys, a pour hole and vents, or a pouring frame.

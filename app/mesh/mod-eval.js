@@ -12,11 +12,17 @@
  *   ev.rendered(def) → Mesh                 with each modifier's render settings, cached (MESH_HOOKS.rendered)
  *   ev.setBudget(faces), ev.infoOf(def)      the view's face budget (VIEW_FACES by tier); a lowered level per modifier
  *   resolveRef(model, def, ref) → data      a reference in the modified mesh's own space (see modifiers.js)
+ *   ev.picture(id) → {w, h, data} | null     a picture of the file as grey bytes for Relief (decoded once, then onReady);
+ *   ev.picturesReady(def, upTo)              false while one is still being decoded (Apply waits)
+ *   decodeGrey(mime, base64)                 (page only) at most 1024 pixels on the longer side, its shape kept
  *   makeLattice(mesh, res, {pad}) → {mesh, lattice}   a cage round a mesh: a box of res[0] × res[1] × res[2] points
  *   cleanLattice(x, mesh)                    a cage's description from a file (untrusted)
  */
 import { Mesh } from '../mesh.js';
 import { evaluate, cleanMods, refsOf } from './modifiers.js';
+import { JOIN_LIMIT, estimate as patternEstimate } from './pattern-skin.js';
+/** MW.300: a Pattern of struts or balls that is to be joined into one shape (the page's mesh boolean does it, not the pool). */
+const joinsPieces = (m) => m.type === 'pattern' && m.params.join && (m.params.kind === 'wireframe' || m.params.kind === 'balls');
 import { curveMesh, curveLines, cleanCurve } from './curve.js';
 import { effectiveCurve } from './inflate.js';
 import { apply, invert, mmul, ident } from '../vec.js';
@@ -93,6 +99,21 @@ export function resolveRef(model, def, r) {
   return null;
 }
 
+/** Page only (MW.130): a picture as grey bytes, top row first; what is see-through counts as black. */
+export async function decodeGrey(mime, base64) {
+  const bin = atob(base64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const bmp = await createImageBitmap(new Blob([u8], { type: mime }));
+  const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  const d = g.getImageData(0, 0, w, h).data, data = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) data[i] = Math.round((0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) * (d[i * 4 + 3] / 255));
+  return { w, h, data };
+}
+
 /** A lattice cage round a mesh's bounds: the surface of a res grid (a box of quads), and its description. */
 export function makeLattice(mesh, res = [3, 3, 3], { pad = 0.05 } = {}) {
   const b = mesh.bounds() || { min: [0, 0, 0], max: [1, 1, 1] };
@@ -131,7 +152,8 @@ export function cleanLattice(x, mesh) {
 }
 
 export class ModEval {
-  constructor(model, { onReady = () => {}, pool = null, manifold = null, jobUrl = null, faceBudget = VIEW_FACES.medium } = {}) {
+  constructor(model, { onReady = () => {}, pool = null, manifold = null, jobUrl = null, faceBudget = VIEW_FACES.medium, decode = decodeGrey } = {}) {
+    this.decode = decode; this.pictures = new Map();   // MW.130: picture id → {w, h, data} | 'loading' | null (unreadable)
     this.model = model; this.onReady = onReady; this.poolFn = pool; this.manifoldFn = manifold; this.jobUrl = jobUrl;
     this.faceBudget = faceBudget;   // the view's faces per mesh before Subdivision's adaptive level comes down (setBudget)
     this.cache = new Map();   // def id → {key, mesh, notes, info}
@@ -166,7 +188,7 @@ export class ModEval {
   }
   keyOf(def, render = false) {
     const refs = refsOf(def.mods);
-    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.length ? ':' + this.model.version : '') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
+    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.some((r) => r.kind !== 'picture') ? ':' + this.model.version : '') + refs.map((r) => (r.kind === 'picture' ? ':' + (this.picture(r.ref) ? 'p' : '-') : '')).join('') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
   }
   /** A new view budget (the machine's tier is known): what shows is worked out again. */
   setBudget(faces) { if (faces > 0 && faces !== this.faceBudget) { this.faceBudget = faces; this.onReady(); } }
@@ -174,10 +196,25 @@ export class ModEval {
   infoOf(def) { return this.cache.get(def.id)?.info || []; }
   refsFor(def) {
     const out = new Map();
-    for (const r of refsOf(def.mods)) { const d = resolveRef(this.model, def, r); if (d) out.set(r.index, d); }
+    for (const r of refsOf(def.mods)) {
+      if (r.kind === 'picture') { const image = this.picture(r.ref); out.set(r.index, image ? { image } : { loading: this.pictures.get(r.ref) === 'loading' }); continue; }
+      const d = resolveRef(this.model, def, r); if (d) out.set(r.index, d);
+    }
     return out;
   }
-  wantsManifold(def) { return def.mods.some((m) => m.on && m.type === 'boolean'); }
+  picture(id) {
+    const have = this.pictures.get(id);
+    if (have !== undefined) return have === 'loading' ? null : have;
+    const im = this.model.images.get(id);
+    if (!im) return null;
+    this.pictures.set(id, 'loading');
+    Promise.resolve().then(() => this.decode(im.mime, im.data)).then((p) => p, () => null).then((p) => { this.pictures.set(id, p); this.onReady(); });
+    return null;
+  }
+  picturesReady(def, upTo = Infinity) {
+    return refsOf(def.mods).every((r) => r.kind !== 'picture' || r.index > upTo || (this.picture(r.ref), this.pictures.get(r.ref) !== 'loading'));
+  }
+  wantsManifold(def) { return def.mods.some((m) => m.on && (m.type === 'boolean' || joinsPieces(m))); }
   loadManifold() {
     if (this.manifold || this.loadingManifold || !this.manifoldFn) return;
     this.loadingManifold = true;
@@ -236,11 +273,12 @@ export class ModEval {
       for (let i = 0; i < mods.length; i++) {
         const m = mods[i];
         if (!m.on || !m.view) continue;
-        if (m.type === 'boolean') {
+        if (m.type === 'boolean' || (joinsPieces(m) && patternEstimate(cur, m.params).pieces <= JOIN_LIMIT)) {
           await flush();
           if (!this.manifold) this.loadManifold();
           const r = evaluate(cur, mods.map((x, k) => (k === i ? x : { ...x, on: false })), { refs, manifold: this.manifold });
           cur = r.mesh; notes = notes.concat(r.notes);
+          (r.info || []).forEach((x, k) => { if (x && Object.keys(x).length) info[k] = x; });
         } else seg.push(i);
       }
       await flush();

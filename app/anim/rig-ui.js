@@ -98,7 +98,7 @@ function render(host, box, tl) {
   if (!ch) return;
   const { def } = ch, rg = rigFor(tl, def);
   const wrap = el('div', { className: 'mc-an-panel', dataset: { anRig: def.id } }, el('h4', {}, t('app.an.rig.h')));
-  const btn = (key, data, on, extra = {}) => { const b = el('button', { type: 'button', className: 'mc-btn', dataset: data, ...extra }, t(key)); b.addEventListener('click', on); return b; };
+  const btn = (key, data, on, extra = {}) => { const b = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn' + (/\.remove$/.test(key) ? ' btn-danger' : ''), dataset: data, ...extra }, t(key)); b.addEventListener('click', on); return b; };
   if (!rg || !rg.bones.length) {
     wrap.append(el('p', { className: 'mc-an-note' }, t('app.an.rig.none.how')), btn('app.an.rig.add', { anRigAdd: '' }, () => addBone(host, tl, def, rg)));
     box.append(wrap);
@@ -169,7 +169,7 @@ function render(host, box, tl) {
     const put = (v) => tl.commit(keyOrPose(tl, tl.anim, rg.id, b.id, { ...p, [prop]: v }), t('app.an.rig.posed', { name: b.name }));
     const ins = p[prop].map((x, j) => el('input', { type: 'number', step: prop === 'rotation' ? '5' : '0.05', className: 'mc-input', value: fmtN(x), 'aria-label': t('app.an.prop.' + prop) + ' ' + 'XYZ'[j], dataset: { anPoseIn: prop + '.' + j } }));   // i18n-ignore: axis letters
     for (const i of ins) i.addEventListener('change', () => { const o = ins.map((x) => Number(x.value)); if (o.every(Number.isFinite)) put(o); });
-    const k = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.key.this', { what: t('app.an.prop.' + prop) }), 'aria-label': t('app.an.key.this', { what: t('app.an.prop.' + prop) }), 'aria-pressed': String(keyedAt(prop)), dataset: { anPoseKey: prop } }, el('i', { className: keyedAt(prop) ? 'bi bi-diamond-fill' : 'bi bi-diamond', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const k = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.key.this', { what: t('app.an.prop.' + prop) }), 'aria-label': t('app.an.key.this', { what: t('app.an.prop.' + prop) }), 'aria-pressed': String(keyedAt(prop)), dataset: { anPoseKey: prop } }, el('i', { className: keyedAt(prop) ? 'bi bi-diamond-fill' : 'bi bi-diamond', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     k.addEventListener('click', () => tl.keyProp(target, prop, p[prop], b.name));
     pose.append(el('span', {}, t('app.an.prop.' + prop)), el('span', { className: 'mc-an-vec' }, ins), k);
   }

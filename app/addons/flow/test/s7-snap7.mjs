@@ -5,7 +5,7 @@
  * the add-on) connects to a small TPKT listener in this file that hands each frame to lib/s7.js, the way Studio's plc.rs does (read a TPKT header, read the
  * rest, give the page the frame, write its answer back). It connects (COTP + setup communication), reads the inputs, writes the gate command, reads it
  * back, reads DB1 and is refused DB2. The model's own state is checked from this side.
- *   S7_PYTHON=<python with python-snap7 3.x> node public_html/assets/apps/modelcraft/dev/addons/flow/test/s7-snap7.mjs
+ *   S7_PYTHON=<python with python-snap7 3.x> node public_html/assets/apps/modelcraft/0.14/addons/flow/test/s7-snap7.mjs
  * Without S7_PYTHON (or without the package) it says so and exits 0: the known-answer frames in t-s7.mjs still run with the add-on's tests.
  */
 import net from 'node:net';

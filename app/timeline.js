@@ -79,7 +79,7 @@ export function mountTimeline(o) {
   const fpsSel = el('select', { className: 'mc-select', dataset: { tlFps: '' }, 'aria-label': t('app.tl.fps') }, FPS.map((f) => el('option', { value: String(f) }, t('app.tl.fps.n', { n: f }))));
   const camBtn = btn('app.tl.keycam', 'camera-video', { tlKeyCam: '' });
   const objBtn = btn('app.tl.keysel', 'box', { tlKeySel: '' });
-  const autoBtn = el('button', { type: 'button', className: 'mc-toggle', dataset: { tlAuto: '' }, 'aria-pressed': 'false', title: t('app.tl.auto.title') }, t('app.tl.auto'));
+  const autoBtn = el('button', { type: 'button', className: 'mc-toggle btn-line btn-xs-cc', dataset: { tlAuto: '' }, 'aria-pressed': 'false', title: t('app.tl.auto.title') }, t('app.tl.auto'));
   const easeSel = el('select', { className: 'mc-select', dataset: { tlEase: '' }, 'aria-label': t('app.tl.ease'), disabled: true }, EASES.map((e) => el('option', { value: e }, t('app.tl.ease.' + e))));
   const delBtn = btn('app.tl.delete', 'trash', { tlDelete: '' });
   const stretchIn = el('input', { type: 'number', min: '0.05', max: '20', step: '0.1', value: '2', className: 'mc-input mc-num mc-tl-stretch', dataset: { tlStretchBy: '' }, 'aria-label': t('app.an.stretch.by') });
@@ -88,8 +88,8 @@ export function mountTimeline(o) {
   const undoBtn = btn('app.tl.undo', 'arrow-counterclockwise', { tlUndo: '' });
   const redoBtn = btn('app.tl.redo', 'arrow-clockwise', { tlRedo: '' });
   const videoBtn = btn('app.tl.video', 'camera-reels', { tlVideo: '' });
-  const closeBtn = el('button', { type: 'button', className: 'mc-icon', dataset: { tlClose: '' }, title: t('app.tl.close'), 'aria-label': t('app.tl.close') }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }));
-  const modeBtns = MODES.map((m) => el('button', { type: 'button', className: 'mc-tl-mode', 'aria-pressed': String(m === mode), dataset: { tlMode: m }, title: t('app.an.view.' + m + '.title') }, t('app.an.view.' + m)));
+  const closeBtn = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', dataset: { tlClose: '' }, title: t('app.tl.close'), 'aria-label': t('app.tl.close') }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }));
+  const modeBtns = MODES.map((m) => el('button', { type: 'button', className: 'mc-tl-mode btn-line btn-xs-cc', 'aria-pressed': String(m === mode), dataset: { tlMode: m }, title: t('app.an.view.' + m + '.title') }, t('app.an.view.' + m)));
   const views = el('div', { className: 'mc-tl-views', role: 'group', 'aria-label': t('app.an.view') }, modeBtns);
   const scrub = el('input', { type: 'range', className: 'mc-tl-scrub', min: '0', max: '10', step: 'any', value: '0', dataset: { tlTime: '' }, 'aria-label': t('app.tl.time') });
   const rows = el('div', { className: 'mc-tl-rows', dataset: { tlRows: '' } });
@@ -106,7 +106,7 @@ export function mountTimeline(o) {
     label: chanLabel, preview: (p) => { preview = p; apply({ camera: true }); },
     onPick: (sel) => { picked = sel.map((p) => ({ track: p.track, t: p.t })); markCurrent(); },
   });
-  const clips = mountClips({ t, anim: () => anim, commit, time: () => time, setTime: (s) => setTime(s),
+  const clips = mountClips({ t, say: print, anim: () => anim, commit, time: () => time, setTime: (s) => setTime(s),
     askName: async (def) => (o.askText ? o.askText(t('app.an.clip.name.h'), t('app.an.clip.name'), def) : def) });
   box.replaceChildren(head, lanes, curves.el, clips.el);
   box.dataset.tlMode = mode;
@@ -307,15 +307,15 @@ export function mountTimeline(o) {
     const list = [row('camera', camLabel, 'camera-video', anim.camera, camLabel)];
     anim.objects.forEach((tr, i) => {
       const name = trackName(tr), gone = !model.placementAt(tr.path);
-      const rm = el('button', { type: 'button', className: 'mc-icon', title: t('app.tl.track.remove', { name }), 'aria-label': t('app.tl.track.remove', { name }), dataset: { tlTrackRemove: String(i) } }, el('i', { className: 'bi bi-x', 'aria-hidden': 'true' }));
+      const rm = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.tl.track.remove', { name }), 'aria-label': t('app.tl.track.remove', { name }), dataset: { tlTrackRemove: String(i) } }, el('i', { className: 'bi bi-x', 'aria-hidden': 'true' }));
       rm.addEventListener('click', () => { picked = []; commit(removeTrack(anim, i), t('app.tl.track.removed', { name })); });
-      const cv = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.tocurves', { name }), 'aria-label': t('app.an.tocurves', { name }), dataset: { tlToCurves: String(i) } }, el('i', { className: 'bi bi-bezier2', 'aria-hidden': 'true' }));
+      const cv = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.tocurves', { name }), 'aria-label': t('app.an.tocurves', { name }), dataset: { tlToCurves: String(i) } }, el('i', { className: 'bi bi-bezier2', 'aria-hidden': 'true' }));
       cv.addEventListener('click', () => { picked = []; commit(toPropTracks(anim, i), t('app.an.tocurves.done', { name })); });
       list.push(row(i, name, 'box', tr.keys, name, [cv, rm], gone ? ' is-gone' : ''));
     });
     (anim.props || []).forEach((tr, i) => {
       const name = propLabel(tr), id = 'p' + i;
-      const rm = el('button', { type: 'button', className: 'mc-icon', title: t('app.tl.track.remove', { name }), 'aria-label': t('app.tl.track.remove', { name }), dataset: { tlTrackRemove: id } }, el('i', { className: 'bi bi-x', 'aria-hidden': 'true' }));
+      const rm = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.tl.track.remove', { name }), 'aria-label': t('app.tl.track.remove', { name }), dataset: { tlTrackRemove: id } }, el('i', { className: 'bi bi-x', 'aria-hidden': 'true' }));
       rm.addEventListener('click', () => { picked = []; commit(removeTrack(anim, id), t('app.tl.track.removed', { name })); });
       list.push(row(id, name, tr.target.startsWith('light:') ? 'lightbulb' : tr.target === 'camera' ? 'camera' : tr.target.startsWith('shape:') ? 'emoji-smile' : tr.target.startsWith('bone:') ? 'diagram-3' : 'sliders', tr.keys, name, [rm], ' is-prop'));
     });

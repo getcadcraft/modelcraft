@@ -54,7 +54,7 @@ Import and export, glTF 2.0.
   - **Skinned characters** come in standing as the file rests them; their bones and animations, and morph targets, are counted and not kept yet.
   - **Compressed files** (Draco, meshopt) and quantized data are read. The decoders load only for a file that needs them.
   - Points and lines are counted and left out (a mesh holds faces). KTX2 textures are left out; the faces keep their color.
-- **Export** (`.glb`): glTF 2.0 binary, meters, Y up. One mesh per definition, so components stay shared. Meshes keep their normals, texture coordinates and vertex colors; faces joined by [soft edges](topic:soften) carry smooth normals. Colors and materials become materials (a material as its color); imported textures are written as textures. Lamps that are on become point and spot lights (area lamps have no glTF equivalent and are left out); scenes become cameras. Loose edges are left out.
+- **Export** (`.glb`): glTF 2.0 binary, meters, Y up. One mesh per definition, so components stay shared. Meshes keep their normals, texture coordinates and vertex colors; a [second UV set](topic:uv#a-second-uv-set-for-baked-light) is written as TEXCOORD_1; faces joined by [soft edges](topic:soften) carry smooth normals. Colors and materials become materials (a material as its color); imported textures are written as textures. Lamps that are on become point and spot lights (area lamps have no glTF equivalent and are left out); scenes become cameras. Loose edges are left out.
 - **Limit:** files up to 300 MB; about 130 million numbers of geometry.
 
 ## STL (.stl)
@@ -71,6 +71,16 @@ Import only. STEP is what part modelers and suppliers send: AP203, AP214 and AP2
 - **Import:** ModelCraft reads the file itself, in the page, and turns every solid into a closed [mesh](topic:meshes) of triangles: flat faces stay flat, curved faces (cylinders, cones, spheres, tori, B-spline surfaces) become many small flat ones, with the edges inside one curved face soft and the edges between two faces sharp. STEP files say their unit; the model comes in at its true size. An assembly comes in with every part where the file places it, each part its own mesh in a group named after the file. Colors, part names of the assembly tree and tolerances (PMI) are not read.
 - **Messages:** what was skipped or drawn coarser is added to the status line ("Notes: …"); a file with no solid, a damaged file or one past the limits says why and adds nothing.
 - **Limit:** files up to 300 MB; 400 000 faces and 8 million triangles.
+
+## Other CAD files
+
+Import only, in the lab build: IGES, FreeCAD, SolidWorks parts, Fusion, Inventor, CATIA parts, NX, Creo, ACIS, Alibre, IronCAD, Solid Edge, Creo View and eDrawings. `.igs` `.iges` `.fcstd` `.sldprt` `.f3d` `.f3z` `.ipt` `.iam` `.CATPart` `.prt` `.sat` `.sab` `.smt` `.smb` `.ad_prt` `.ics` `.par` `.psm` `.asm` `.pvz` `.eprt` `.easm`
+
+- **Import:** the CadCraft conversion engine reads the file in your browser (nothing is uploaded) and hands it over as STEP, which comes in like any STEP file: solids as triangle meshes at their true size. The first file of a format fetches that format's reader, a few megabytes.
+- **While it reads:** A panel over the drawing says that the reader for its type is being set up, shows the step now running and the time so far, and has **Cancel**. It can take a while, longer the first time for a format, when the reader downloads. Creo and Solid Edge both use `.asm` for assemblies: the first bytes of the file decide which reader gets it.
+- **The report:** after the import, a dialog says what was not carried (feature history, sketches, colors and more), whether any shape did not close, and how many public files the reader was tried on. **Save report** keeps the full list.
+- Solid Edge, Creo View and eDrawings have only been tried on small test files made for testing, none saved by those programs; the one Solid Edge file had no faces and showed nothing.
+- Some readers have been tried on one or two files. Compare the result with the original before you rely on it.
 
 ## SolidCraft (.sc, .solidcraft)
 
@@ -105,7 +115,16 @@ Import and export. FBX 7 files (from 2011 on), binary or ASCII, are read by Mode
 - Point and spot lights become [lamps](topic:lights) (an FBX intensity of 100 is ModelCraft's default lamp, 800 lumens: FBX intensities have no unit). Cameras become [scenes](topic:scenes).
 - Skinned characters come in at rest; bones and animations are counted and not kept yet. Directional and area lights, and geometry other than meshes (NURBS, curves), are counted and left out.
 - FBX 6 and older files are refused: save them again as FBX 2011 or newer.
-- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates, one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. Hidden placements and hidden faces are left out. Pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep pictures. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
+- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates (a [second UV set](topic:uv#a-second-uv-set-for-baked-light) as a second UV layer), one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. Hidden placements and hidden faces are left out. Pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep pictures. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
+
+## Painted colors
+
+Colors brushed onto a mesh with [Paint colors](topic:paint-colors), and the vertex colors a file brought in:
+
+- **ModelCraft, glTF (.glb) and FBX** keep them, corner by corner. In an FBX file, faces with no material get a white one so the colors read true.
+- **PLY** writes them as point colors, and **USD** as display colors (without transparency).
+- **STL** writes one color per triangle (that of its first corner).
+- **OBJ, Collada, 3MF, DWG and DXF** do not write them.
 
 ## Alembic (.abc)
 
@@ -131,6 +150,15 @@ For CAD programs. The model is written in its own unit: inches for feet-and-inch
 - **Colors:** DWG keeps each face's color exactly; DXF uses the nearest of the 255 standard CAD colors.
 - **Versions:** DWG is written as AutoCAD 2004 (AC1018), which CAD programs from 2004 on open. DXF is R12 (AC1009), the version every CAD program reads; R12 has no unit field, so tell the CAD program which unit to use.
 - **Not written:** guides, dimensions, scenes, and the camera.
+
+## IFC from an imported CAD file
+
+For a file the conversion engine opened, {{ui:Export}} > **IFC from the opened file (conversion engine)** writes it as IFC 4 from the engine's own model of the file (lab build).
+
+- It is the file as it was read: changes you make after opening are not in it. ModelCraft's own IFC exports write the model as it is now.
+- Every body is one element. Bodies made only of flat and cylindrical faces are written as **exact faces**. Every other body is written as triangles: **closed triangles**, or **open triangles** when gaps remain (do not rely on a volume taken from those).
+- A box after saving says how many parts were written each way. In the file, each element's property set `CadCraft_Convert` says the same.
+- The button appears once a file has been opened through the engine. After a reload, open the file again first.
 
 ## IFC (.ifc)
 

@@ -27,3 +27,5 @@ CadCraft never starts a program under the GNU GPL license, and never lists one a
 :::note
 Panorama and stereo cameras and a sky picture (the sky's colors are used instead) are not carried over to another program. Nothing done in another program comes back to the model.
 :::
+
+To have the saved USD or glTF file written again as the model changes, see [Open the scene in another program](topic:render-open-in#keep-the-copy-up-to-date).

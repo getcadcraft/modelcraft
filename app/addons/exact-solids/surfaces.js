@@ -19,7 +19,7 @@ import * as KRN from '../../kernel/index.js';
 import { createNurbsEngine } from '../../kernel/engine-nurbs.js';
 import { createSmlibEngine } from '../../kernel-smlib/index.js';
 
-export const SMLIB_URL = '/assets/vendor/smlib/current/smlib.mjs';
+export const SMLIB_URL = '/assets/vendor/smlib/1.0.2/smlib.mjs';
 /** Relative to this file so a packed edition or Studio loads its own copy (FX.505); a Library-added copy runs from blob: URLs where new URL(.., import.meta.url) throws, so it falls back to the site address. */
 const SMLIB_AT = (() => { try { return new URL('../../../../../' + SMLIB_URL.slice('/assets/'.length), import.meta.url).href; } catch { return new URL(SMLIB_URL, globalThis.location.href).href; } })();
 const BOOL = { 'solid.union': 'union', 'solid.subtract': 'subtract', 'solid.intersect': 'intersect' };

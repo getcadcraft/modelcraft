@@ -3,7 +3,7 @@
 /**
  * browser.mjs — the Factory floor add-on in the real /lab/modelcraft and /lab/partcraft pages, headless Chromium (0.9 D8.13, session
  * factory-floor-09). Run as root (it uses ModelCraft's test admin, as the flow add-on's browser test does):
- *   node public_html/assets/apps/modelcraft/dev/addons/factory/test/browser.mjs [--out <dir>] [--keep-admin]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/factory/test/browser.mjs [--out <dir>] [--keep-admin]
  * Checks: off by default; on, its section is in the right panel with no console errors; the flow example line's stations become machines;
  * Simulate every machine + Read once/Start reading fill the live table and OEE; the operator screen draws a label per station over the 3D
  * view; limits; writing is off, asks before it turns on, and a write is refused (no channel); a program file is queued, checked, and Send

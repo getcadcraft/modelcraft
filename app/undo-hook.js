@@ -7,7 +7,7 @@
  *   window event 'cc-undo-report' { detail: { type: 'edit.done', data: { step, label, depth, kind } } }   (Studio's host forwards it to the channel)
  *   window.ccUndoReporter.onMessage('undo.probe' | 'undo.run', data) → the reply Studio's journal waits for   (null = not ours)
  *
- * A step is "done" when model.change, model.commit (a finished live preview) or model.amendLast leaves the undo stack deeper than before. The model's own
+ * A step is "done" when model.change, model.commit (a finished live preview), model.sideStep or model.amendLast leaves the undo stack deeper than before. The model's own
  * undo and redo are told too. A stack swapped under the reporter (opening a file) makes the probe say "moved" and Studio skips this window, never forces it.
  */
 import { makeUndoReporter } from './undo-report.js';
@@ -23,7 +23,7 @@ export function mountUndoHook({ model, win = typeof window !== 'undefined' ? win
     if (d > last && !running) rep.stepDone(model.undoStack.at(-1)?.label || '');
     last = d;
   };
-  for (const name of ['change', 'commit']) {
+  for (const name of ['change', 'commit', 'sideStep']) {
     const f = model[name].bind(model);
     model[name] = (...a) => { const r = f(...a); settle(); return r; };
   }

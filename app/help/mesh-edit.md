@@ -29,6 +29,40 @@ The **Mesh** workspace edits a [mesh](topic:meshes) point by point: its vertices
 
 The {{ui:Select}} group also has {{ui:All}}, {{ui:Linked}}, {{ui:Loop}}, {{ui:Ring}}, {{ui:More}} and {{ui:Less}}.
 
+## Paint select
+
+To pick an irregular patch, choose {{ui:Paint select}} in the {{ui:Select}} group, or press {{key:C}}. A circle follows the pointer. It takes what the mode selects: points, edges or faces.
+
+- **Drag** over the mesh to select what is under the circle; {{key:Ctrl}}+drag takes it away again. A fast drag leaves no gaps.
+- **The wheel**, or {{key:[}} and {{key:]}}, makes the circle smaller or larger (the panel also has its size in pixels).
+- **{{key:Ctrl}}+{{key:Z}}** undoes the last stroke only, and each stroke is one step. {{key:Esc}} ends Paint select (with the Blender-style mouse buttons a right click does too).
+- **Only what faces the view** (on by default, in the panel under {{ui:Paint select}}) skips points, edges and faces turned away from you or hidden behind nearer faces. Turn it off and the circle takes everything under it, the back of the mesh too: orbit to see. With X-ray on, nothing is skipped.
+
+A face is taken when its centre is under the circle, an edge when its middle is, a point when it is.
+
+## Lasso select
+
+To pick what lies inside a shape you draw, choose {{ui:Lasso select}} in the {{ui:Select}} group, or press {{key:W}}. Press and drag round what you want; when you let go the loop closes itself and the points, edges or faces of the current mode that lie inside it are selected (a face when its centre is inside, an edge when its middle is, a point when it is).
+
+- **Polygon**: tick {{ui:Lasso: click corners (Polygon)}} in the panel, or press {{key:P}} while Lasso select is on, to click the corners of an outline instead of dragging. Each click adds a corner and a line follows the pointer. A double click, {{key:Enter}} or a click near the first corner closes the outline. {{key:Backspace}} removes the last corner. Good for outlines along straight edges. A crossing outline counts by the even-odd rule.
+- Hold {{key:Alt}} to use the other form for as long as it is held: in Freehand, corners; in Polygon, a freehand drag.
+- Plain replaces the selection, {{key:Shift}} adds to it and {{key:Ctrl}} takes away.
+- {{key:Esc}} while drawing drops the loop and changes nothing. {{key:Esc}} again, or a right click, ends Lasso select.
+- It uses the same **Only what faces the view** option as Paint select: on, the far side and what is hidden are skipped; off, the loop takes the back of the mesh too.
+- The loop is drawn on top of the view and leaves no mark. Orbit with the usual mouse button as always. Dragging from empty space with no tool still draws a box.
+- {{key:Ctrl}}+{{key:Z}} undoes the last lasso only.
+
+## Selection sets
+
+A selection set keeps a patch under a name, to come back to. Select some points, edges or faces, type a name in {{ui:Selection sets}} in the panel and choose {{ui:New from selection}}. A set holds one kind of element.
+
+- {{ui:Take set}} (in the {{ui:Select}} group and in this panel) works from the selection: it selects, whole, every set of the current mode that holds any selected element. If none does, the status line says the selection is in no set.
+- {{ui:Select}} replaces the selection with the set (and switches to its kind); {{ui:Add to selection}} and {{ui:Take from selection}} add its elements to the selection or take them out.
+- {{ui:Assign}} replaces the set by what is selected now; {{ui:Rename}} uses the name in the field; {{ui:Delete}} removes the set. Each is one undo step.
+- Names keep letters a to z, digits and - _ . : (capitals become small letters, spaces become -; up to 48 characters).
+
+Sets are saved in the ModelCraft file with the mesh. They follow their elements through edits that keep them: moving, scaling, bending. After an {{ui:Extrude}} the set holds the pulled-out faces and the side faces made along them. A set whose elements are all gone, for example after {{ui:Remesh}}, or after the faces are deleted, is dropped, and the panel says so. A set cannot be made for you by material or angle yet: see [Not built yet](topic:not-built-yet).
+
 ## Move, rotate, scale
 
 {{ui:Move}}, {{ui:Rotate}} and {{ui:Scale}} start from the pointer: move it, then click or press {{key:Enter}} to put the selection down, or {{key:Esc}} to cancel. {{key:X}}, {{key:Y}} or {{key:Z}} (or the arrow keys) lock an axis. Type a distance, an angle or a factor for an exact one — [calculations](topic:value-box#calculations) work too.
@@ -84,6 +118,8 @@ After {{ui:Inset}}, {{ui:Bevel}}, {{ui:Loop cut}}, {{ui:Subdivide}}, {{ui:Smooth
 | Delete | {{key:E}} or {{key:Delete}} | {{key:X}} or {{key:Delete}} |
 | Crease | {{key:Shift+C}} | {{key:Shift+E}} |
 | Select all, none, invert | {{key:Ctrl+A}}, {{key:Esc}}, {{key:Ctrl+I}} | {{key:A}}, {{key:Alt+A}}, {{key:Ctrl+I}} |
+| Paint select | {{key:C}} | {{key:C}} |
+| Lasso select | {{key:W}} | {{key:W}} |
 | Both | {{key:Ctrl+B}} bevel, {{key:Ctrl+R}} loop cut, {{key:K}} knife | the same, and {{key:F}} fill, {{key:M}} merge, {{key:Ctrl+X}} dissolve, {{key:L}} / {{key:Ctrl+L}} linked, {{key:Alt+N}} flip, {{key:O}} proportional, {{key:Shift+V}} vertex slide |
 
 See also [Meshes](topic:meshes), [Modifiers on a mesh](topic:modifiers) and [Not built yet](topic:not-built-yet).

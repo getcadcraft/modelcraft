@@ -3,7 +3,7 @@ title: ModelCraft settings
 summary: Pick the key style you know, make a trackpad orbit and pan without the camera buttons, and turn snapping and solid collisions on or off.
 section: reference
 order: 5
-keywords: settings, preferences, controls, key style, keymap, shortcuts, blender, trackpad, touchpad, scroll, orbit, pinch, snap, snapping, collide, collision, overlap, intersect, pass through, search settings, find a setting
+keywords: settings, preferences, controls, key style, keymap, shortcuts, blender, trackpad, touchpad, scroll, orbit, pinch, snap, snapping, collide, collision, overlap, intersect, pass through, search settings, find a setting, sound, tone, chime, beep, notification, job finished
 ---
 
 Open {{ui:Settings}} with the gear in the app bar or {{key:Mod+,}}. The first tab, {{ui:ModelCraft}}, holds the settings that belong to this app; {{ui:General}} holds the ones every CadCraft app shares (theme, toolbar, panels). ModelCraft's settings exist only in the app: you change them here, and this browser remembers them.
@@ -16,6 +16,8 @@ Two key styles. Switch them here, with {{ui:Keys: Push-pull}} / {{ui:Keys: Model
 - **Modeler style** (the keys of mesh modelers such as Blender): select first, then act on the selection straight away. {{key:G}} moves it, {{key:R}} rotates it and {{key:S}} scales it from where the pointer is — no first click. While it moves, {{key:X}}, {{key:Y}} or {{key:Z}} locks the red, green or blue axis, a typed number sets the distance (or degrees, or factor), and a click or {{key:Enter}} puts it down; {{key:Esc}} or a right-click puts it back. Then you are back in {{ui:Select}}.
 
 The key style is the same choice as the menu style: the Modeler key style is the {{ui:Modeler}} menu style, and picking one picks the other. See [Menus, keys and mouse](topic:menus-keys-and-mouse). The full Modeler list is in [Keys and mouse actions](topic:keyboard#modeler-keys). The tooltips on the toolbar and the start card follow the style you pick.
+
+With the {{ui:Modeler}} style, {{ui:Views on the number row}} (off at the start; shown only with that style) puts front, right, top, perspective and zoom to the selection on {{key:1}}, {{key:3}}, {{key:7}}, {{key:5}} and the period key above the letters, for a keyboard without a number pad. See [Keys and mouse actions](topic:keyboard#modeler-keys). In the lab.
 
 ## Scrolling: mouse wheel or trackpad
 
@@ -45,6 +47,10 @@ To push something through on purpose, click {{ui:Collide}} at the bottom right (
 Collisions are checked for moves and push/pull. {{ui:Rotate}} and {{ui:Scale}} do not check them yet, and loose geometry that touches still joins up, as it always has: keep separate things in [groups](topic:groups-components) so they stay separate.
 :::
 
+## Arrays made with Move and Rotate
+
+{{ui:Arrays made with Rotate and Move stay live}} is off at the start: typing `3x` or `/3` after a copy makes separate copies. Turn it on and, when you copied one group or component, the typed count makes an [Array modifier](topic:modifiers#on-a-group-or-a-component) on it instead, so you can change the count, spacing or angle later in {{ui:Entity info}}. The copies are then not separate things until you {{ui:Bake modifiers}}.
+
 ## 3D printer bed
 
 The size of your printer's bed: {{ui:Not set}} (the start), 180 × 180 × 180, 220 × 220 × 250, 256 × 256 × 256 or 300 × 300 × 400 mm, or {{ui:Enter your own}}. With {{ui:Enter your own}}, give the width, depth and height of your printer's build volume in millimeters, each from 10 to 5000. [Check for 3D printing](topic:print-3d) then says when a model is larger than the bed; with {{ui:Not set}}, the size is not checked.
@@ -62,6 +68,10 @@ The crosshair and pick box in the 3D view: **Small**, **Medium** (the start), **
 ## Corner indicator
 
 What shows in the corner of the 3D view: **View cube** (the start; top right — click a face, edge or corner to look from there, drag it to orbit, drag its compass ring to turn the model), **Axis icon** (a small X, Y, Z marker at the bottom left that turns with the view: X red, Y green, Z blue) or **None**. See [The view cube](topic:view-cube).
+
+## Sound when a long job ends
+
+Under {{ui:Global}}, {{ui:Play a short tone when a long job ends}} (off at the start; one choice for every app in this browser) plays two rising notes when a job that showed the working card (such as the 3D print check, contours from objects or an add-on's job) finishes, and one low note when it was stopped or failed. {{ui:After at least (seconds)}} (20 at the start, 5 to 600) keeps shorter jobs silent, and {{ui:Try it}} plays the finished tone. Renders (a picture or a frame sequence) play it too, once for the whole job. A browser may keep a tab you have not clicked in silent.
 
 ## Search the settings
 

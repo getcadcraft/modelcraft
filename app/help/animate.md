@@ -3,7 +3,7 @@ title: Animate any property, shape it as curves, and mix clips
 summary: The Animate workspace keys an object's place, turn and size, a lamp's brightness, spread and color, the lens and a mesh's shape keys; armatures bend a mesh with bones and painted weights; IK and constraints make bones and objects reach, look at, copy, stay within limits, hang from or follow others; rigid bodies drop, stack and collide and are baked to keys; drivers set a value from others; the timeline's Curves view shapes each change with Bézier handles and cycles, and its Clips view saves animations as actions you place again and mix.
 section: tasks
 order: 115
-keywords: physics, rigid body, rigid bodies, simulation, simulate, drop, fall, gravity, collide, collision, stack, bounce, friction, bake, baked, ik, inverse kinematics, constraint, constraints, look at, track to, aim, copy transforms, copy location, copy rotation, limit rotation, limits, child of, parent, follow path, path, pole, fabrik, chain, armature, armatures, rig, rigging, bones, bone, skeleton, skin, skinning, weights, weight paint, weight painting, vertex groups, automatic weights, bone heat, pose, pose mode, dual quaternion, linear blend, shape keys, shape key, morph, morphs, morph targets, blend shapes, blendshapes, facial, expression, driver, drivers, expressions, animate workspace, animate, animation, keyframe, key, keys, property, properties, transform, location, rotation, scale, lamp, light, brightness, colour, color, lens, field of view, fov, graph editor, curves, curve, bezier, handles, tangent, interpolation, cycle, cycles, repeat, loop, ping pong, offset, dope sheet, select keys, box select, copy keys, paste keys, stretch keys, scale keys, clips, actions, nla, mix, blend, influence, stash
+keywords: retarget, retargeting, use animation on another rig, physics, rigid body, rigid bodies, simulation, simulate, drop, fall, gravity, collide, collision, stack, bounce, friction, bake, baked, ik, inverse kinematics, constraint, constraints, look at, track to, aim, copy transforms, copy location, copy rotation, limit rotation, limits, child of, parent, follow path, path, pole, fabrik, chain, armature, armatures, rig, rigging, bones, bone, skeleton, skin, skinning, weights, weight paint, weight painting, vertex groups, automatic weights, bone heat, pose, pose mode, dual quaternion, linear blend, shape keys, shape key, morph, morphs, morph targets, blend shapes, blendshapes, facial, expression, driver, drivers, expressions, animate workspace, animate, animation, keyframe, key, keys, property, properties, transform, location, rotation, scale, lamp, light, brightness, colour, color, lens, field of view, fov, graph editor, curves, curve, bezier, handles, tangent, interpolation, cycle, cycles, repeat, loop, ping pong, offset, dope sheet, select keys, box select, copy keys, paste keys, stretch keys, scale keys, clips, actions, nla, mix, blend, influence, stash
 ---
 
 The [timeline](topic:animation) moves the camera and whole groups and components. The **Animate** workspace keys more than that, and the timeline gets two more views to shape and reuse what you keyed.
@@ -132,6 +132,17 @@ A **clip** plays a saved animation (an **action**) on the timeline. Clips are mi
 3. Drag a clip along its row to move it; click it to set {{ui:Start (s)}}, {{ui:Speed}} (2 = twice as fast), {{ui:Repeats}}, {{ui:How much}} (0 to 1), {{ui:Mix}} ({{ui:Replace}}, or {{ui:Add on top}} of the clips before it), {{ui:Outside the clip}} (nothing, hold its end, or hold both ends) and {{ui:Mute}}. The arrows change the order; the bin removes it (an action no clip uses any more goes with it).
 
 A clip at less than full {{ui:How much}} blends from what is under it: the clip before it, or the lamp or placement as it is without the animation.
+
+### Use an animation on another rig
+
+An action keyed on one armature can be used on another, even when the bones have other names and the rest poses differ.
+
+1. Make the action (a walk, say) with {{ui:Make a clip}} as above. You need two armatures in the animation.
+2. In {{ui:Clips}}, click {{ui:Retarget…}}. Choose the {{ui:Action}}, the rig it was made on ({{ui:From rig}}) and the rig that should use it ({{ui:To rig}}).
+3. Every bone of the target rig is listed with the bone it will copy. They are matched by name: capital letters, `_`, `.`, `-` and spaces do not matter, `L` / `R` / `Left` / `Right` and `.L` / `_l` give the side, and common names are treated as the same (hips and pelvis, spine1 and chest, arm and upper arm, thigh and upleg, calf and shin). Fix a wrong or missing pair with the list beside the bone; {{ui:(none)}} leaves the bone still.
+4. Click {{ui:Make animation}}. A new action and a clip of it are made on the target rig, in one undo step. The first rig and its action stay as they were.
+
+Each bone takes the same turn **in the world** as its partner, so rigs with different rest poses move the same way. The hips (and any bone the source moves by location) travel by the ratio of the two rigs' hip heights, so a short character does not slide over the ground. The new action counts toward the limit of 50 actions and 200 clips; a message says when it is full.
 
 ## What plays where
 

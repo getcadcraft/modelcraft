@@ -8,6 +8,8 @@ keywords: paint, color, colour, material, materials, texture, textures, brick, s
 
 Colors help you tell parts of a model apart, and **materials** (brick, siding, roofing, wood, stone, tile, concrete, stucco, grass, glass, metal) make it look like what it is built of. Both paint the same way.
 
+This tool paints whole faces. To brush colors that fade and blend across a [mesh](topic:meshes), use [Paint colors](topic:paint-colors) instead.
+
 ## Pick a color
 
 The {{ui:Colors}} section on the right shows a row of solid colors, {{ui:Default}} (the one crossed by a line: no color) and a {{ui:+}} swatch for any other color. Click one to make it the current color. The Paint tool starts with it.
@@ -39,6 +41,8 @@ The {{ui:Materials}} section, under {{ui:Colors}}, lists the material library by
 - {{key:Alt}}-click with {{ui:Paint}} picks up a face's material too.
 
 The textures are drawn by ModelCraft itself, so they work offline and are free to use for anything (CC0).
+
+To change the picture behind one of the file's materials in your own picture program, use [Edit outside](topic:shading#edit-a-picture-in-another-program) in the Shading workspace.
 
 ## Components and colors
 

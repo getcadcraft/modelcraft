@@ -17,8 +17,13 @@
  *                                  as well (it is one thing). → how many changed
  *   solidsAndHoles(model, ctxDef, iids) → {solids: [iid], holes: [iid]}
  *   placementBox(model, ctxDef, iid) → {min, max} in the open context's coordinates
- *   align(m, ctxDef, iids, axis, where)   axis 0 | 1 | 2 (x red, y green, z blue), where 'min' | 'mid' | 'max': every
- *                                  placement moved so its box's min / middle / max meets the selection box's. → moved count
+ *   align(m, ctxDef, iids, axis, where, {anchor}?)   axis 0 | 1 | 2 (x red, y green, z blue), where 'min' | 'mid' | 'max':
+ *                                  every placement moved so its box's min / middle / max meets the selection box's, or,
+ *                                  with `anchor` (an id among iids), the anchor's; the anchor stays put. → moved count
+ *   stack(m, ctxDef, iids, {anchor, plan: 'keep' | 'center'})   each other placement moved so its bottom is on the anchor's
+ *                                  top ('center': also centred on it in red and green). → moved count
+ *   beside(m, ctxDef, iids, {anchor, axis: 0 | 1, side: -1 | 1, gap})   the others set in a row on that side of the anchor,
+ *                                  in the order they stand now, `gap` metres between; other axes unchanged. → moved count
  *   dropToGround(m, ctxDef, iids)  each placement moved down (or up) so it stands on z = 0. → moved count
  */
 import { addPolygon, pushPull, rectPts, ngonPts, paintFaces, meshDef, softenEdges } from './model.js';
@@ -112,20 +117,58 @@ export function placementBox(model, ctxDef, iid) {
 
 function moveBy(inst, dx, dy, dz) { const q = inst.m.slice(); q[12] += dx; q[13] += dy; q[14] += dz; inst.m = q; }
 
-export function align(m, ctxDef, iids, axis, where) {
-  const boxes = iids.map((iid) => [iid, placementBox(m, ctxDef, iid)]).filter(([, b]) => b);
+const boxesOf = (m, ctxDef, iids) => iids.map((iid) => [iid, placementBox(m, ctxDef, iid)]).filter(([, b]) => b);
+const mid = (b, axis) => (b.min[axis] + b.max[axis]) / 2;
+/** Moves a placement by the offsets that are more than rounding. → 1 if it moved */
+function nudge(ctxDef, iid, d) {
+  const v = d.map((x) => (Math.abs(x) < 1e-9 ? 0 : x));
+  if (!v.some(Boolean)) return 0;
+  moveBy(ctxDef.insts.get(iid), v[0], v[1], v[2]);
+  return 1;
+}
+
+export function align(m, ctxDef, iids, axis, where, { anchor = null } = {}) {
+  const boxes = boxesOf(m, ctxDef, iids);
   if (boxes.length < 2) return 0;
+  const fixed = anchor == null ? null : boxes.find(([iid]) => iid === anchor);
+  if (anchor != null && !fixed) return 0;
   let lo = Infinity, hi = -Infinity;
-  for (const [, b] of boxes) { lo = Math.min(lo, b.min[axis]); hi = Math.max(hi, b.max[axis]); }
+  for (const [, b] of fixed ? [fixed] : boxes) { lo = Math.min(lo, b.min[axis]); hi = Math.max(hi, b.max[axis]); }
   const target = where === 'min' ? lo : where === 'max' ? hi : (lo + hi) / 2;
   let n = 0;
   for (const [iid, b] of boxes) {
-    const at = where === 'min' ? b.min[axis] : where === 'max' ? b.max[axis] : (b.min[axis] + b.max[axis]) / 2;
-    const d = target - at;
-    if (Math.abs(d) < 1e-9) continue;
-    const v = [0, 0, 0]; v[axis] = d;
-    moveBy(ctxDef.insts.get(iid), v[0], v[1], v[2]);
-    n++;
+    if (iid === anchor) continue;
+    const at = where === 'min' ? b.min[axis] : where === 'max' ? b.max[axis] : mid(b, axis);
+    const v = [0, 0, 0]; v[axis] = target - at;
+    n += nudge(ctxDef, iid, v);
+  }
+  return n;
+}
+
+export function stack(m, ctxDef, iids, { anchor, plan = 'keep' }) {
+  const boxes = boxesOf(m, ctxDef, iids), fixed = boxes.find(([iid]) => iid === anchor);
+  if (!fixed) return 0;
+  const a = fixed[1], center = plan === 'center';
+  let n = 0;
+  for (const [iid, b] of boxes) {
+    if (iid === anchor) continue;
+    n += nudge(ctxDef, iid, [center ? mid(a, 0) - mid(b, 0) : 0, center ? mid(a, 1) - mid(b, 1) : 0, a.max[2] - b.min[2]]);
+  }
+  return n;
+}
+
+export function beside(m, ctxDef, iids, { anchor, axis, side, gap = 0 }) {
+  const boxes = boxesOf(m, ctxDef, iids), fixed = boxes.find(([iid]) => iid === anchor);
+  if (!fixed) return 0;
+  const s = side < 0 ? -1 : 1;
+  // the one furthest toward the other side goes next to the anchor, so the row keeps the order they stand in
+  const rest = boxes.filter(([iid]) => iid !== anchor).sort((p, q) => s * (mid(p[1], axis) - mid(q[1], axis)));
+  let edge = s > 0 ? fixed[1].max[axis] : fixed[1].min[axis], n = 0;
+  for (const [iid, b] of rest) {
+    const v = [0, 0, 0];
+    v[axis] = edge + s * gap - (s > 0 ? b.min[axis] : b.max[axis]);
+    n += nudge(ctxDef, iid, v);
+    edge += s * (gap + b.max[axis] - b.min[axis]);
   }
   return n;
 }

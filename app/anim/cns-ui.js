@@ -50,7 +50,7 @@ function card(host, tl, c, rig) {
   const { el, t } = host;
   const commit = (patch, msg) => tl.commit(setConstraint(tl.anim, c.id, patch), msg);
   const head = el('div', { className: 'mc-an-shapehead' }, el('strong', {}, t('app.an.cns.type.' + c.type)));
-  const icon = (cls, title, data, on, extra = {}) => { const b = el('button', { type: 'button', className: 'mc-icon', title, 'aria-label': title, dataset: data, ...extra }, el('i', { className: 'bi bi-' + cls, 'aria-hidden': 'true' })); b.addEventListener('click', on); return b; };   // i18n-ignore: an icon class
+  const icon = (cls, title, data, on, extra = {}) => { const b = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title, 'aria-label': title, dataset: data, ...extra }, el('i', { className: 'bi bi-' + cls, 'aria-hidden': 'true' })); b.addEventListener('click', on); return b; };   // i18n-ignore: an icon class
   head.append(
     icon(c.on ? 'toggle-on' : 'toggle-off', t(c.on ? 'app.an.cns.off' : 'app.an.cns.on'), { anCnsOn: c.id }, () => commit({ on: !c.on }), { 'aria-pressed': String(c.on) }),
     icon('arrow-up', t('app.an.cns.up'), { anCnsUp: c.id }, () => tl.commit(moveConstraint(tl.anim, c.id, -1))),
@@ -137,7 +137,7 @@ function inverseOf(host, tl, target, c, rig) {
 function addRow(host, tl, owner, types, rig, onAdd) {
   const { el, t } = host;
   const sel = el('select', { className: 'mc-select', 'aria-label': t('app.an.cns.addtype'), dataset: { anCnsType: owner } }, types.map((x) => el('option', { value: x }, t('app.an.cns.type.' + x))));
-  const add = el('button', { type: 'button', className: 'mc-btn', dataset: { anCnsAdd: owner } }, t('app.an.cns.add'));
+  const add = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anCnsAdd: owner } }, t('app.an.cns.add'));
   add.addEventListener('click', () => onAdd(sel.value));
   return el('div', { className: 'mc-an-drvbtns' }, sel, add);
 }

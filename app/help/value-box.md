@@ -11,7 +11,7 @@ The value box sits in the status bar at the bottom, with a label that changes wi
 ## How to type
 
 1. Start the action with a click (the first corner, the face, the point to move from).
-2. Type. You don't need to click the value box: a digit or one of `. , - ' " [ < * /` sends your typing there.
+2. Type. You don't need to click the value box: a digit or one of `. , - ' " [ < ( = * /` sends your typing there.
 3. Press {{key:Enter}}.
 
 Press {{key:Esc}} in the value box to clear it and go back to the view. On a touch screen, tap the value box to bring up the keyboard.
@@ -54,6 +54,20 @@ A bare number is in the model's unit when it is a length (`2.5/3` in a meter mod
 If ModelCraft can't work it out, the status bar says what is wrong and where, for example "Division by zero (character 4)." A bracket also starts the value box, so you can begin with `(`.
 
 These keep their own meaning: `/3`, `3x` and `*3` after a copy, `24s` for sides, and `/3` with an edge selected (it [divides the edge](topic:divide)).
+
+## Variables
+
+Give a size a name once, then type the name where a length goes (in the lab build). Add them with {{ui:Model}} › {{ui:Variables…}} (see [Name your sizes with variables](topic:variables)).
+
+| Type | With width = 2.4 m and shelf = 18 mm |
+|---|---|
+| `=width/2` | 1.2 m |
+| `width-2*shelf` | 2.364 m |
+| `=width/2,shelf*10` | A rectangle 1.2 m by 180 mm |
+
+Letters in the view are tool shortcuts, so start with {{key:=}} (or click the value box first). While you type, a list offers the names that fit: press {{key:Tab}} or click one. The result shows beside the box before you press {{key:Enter}}. A name that does not exist is refused, with the closest one offered.
+
+The same works in the lengths of the {{ui:Entity info}} panel and the stretch sizes. What is drawn does not follow a variable afterwards: the value is worked out once, when you press {{key:Enter}}.
 
 ## Per tool
 

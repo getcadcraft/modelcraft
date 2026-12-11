@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * browser-orders.mjs — orders from a file in the Material flow add-on, in /lab/modelcraft, headless Chromium (0.9 TW.15). Run as root:
- *   node public_html/assets/apps/modelcraft/dev/addons/flow/test/browser-orders.mjs [--keep-admin]
+ *   node public_html/assets/apps/modelcraft/0.14/addons/flow/test/browser-orders.mjs [--keep-admin]
  * A bad file names its first bad row and loads nothing; the sample loads; a source set to the table makes exactly the file's loads at the file's times; the same run twice
  * is the same; the table is in the model file.
  */
@@ -23,7 +23,7 @@ const build = fs.readdirSync(cacheDir).filter((d) => /^chromium-\d+$/.test(d)).s
 const exe = ['chrome-linux64/chrome', 'chrome-linux/chrome'].map((s) => path.join(cacheDir, build, s)).find((p) => fs.existsSync(p));
 const adminPhp = path.join(REPO, 'tools/modelcraft-test/admin.php');
 const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--host-resolver-rules=MAP getcadcraft.com 127.0.0.1', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const FLOW = '/assets/apps/modelcraft/dev/addons/flow/';
+const FLOW = '/assets/apps/modelcraft/0.14/addons/flow/';
 
 
 const panelText = (page) => page.evaluate(() => { const f = [...document.querySelectorAll('fieldset')].find((x) => /Orders from a file/.test(x.querySelector('legend')?.textContent || '')); return f ? f.innerText : ''; });
@@ -53,7 +53,7 @@ try {
   await Promise.all([lp.waitForNavigation(), lp.click('form button[type="submit"]')]);
   await lp.close();
   const { page, errors } = await openAddon(ctx);
-  await page.evaluate(async () => { const m = await import('/assets/apps/modelcraft/dev/flow/examples.js'); window.ccFlow.load(m.exampleLine()); });
+  await page.evaluate(async () => { const m = await import('/assets/apps/modelcraft/0.14/flow/examples.js'); window.ccFlow.load(m.exampleLine()); });
   ok(/Orders from a file/.test(await panelText(page)), 'the Orders from a file section is in the right panel');
 
   await pick(page, 'bad.csv', 'time_s,type\n10,A\n20,A\nsoon,B\n40,A\n');

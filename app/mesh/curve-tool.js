@@ -11,7 +11,7 @@
  * Keys go through the workspace (ws-curve.js). Selection keys: 's:i' a point, 's:i:l' / 's:i:r' its handles.
  */
 import { Tool, registerTool } from '../tools.js';
-import { handles, insertAfter, reverse, toType } from './curve.js';
+import { handles, insertAfter, reverse, toType, addPoint } from './curve.js';
 import { apply, invert, sub, add, mul, dot, norm, rayPlane } from '../vec.js';
 import { t } from '../i18n.js';
 
@@ -121,6 +121,7 @@ export class CurveEditTool extends Tool {
     this.h.overlay(null);
     if (!pr) return;
     if (pr.k >= 0) return;
+    if (ev.dragged && ev.ctrl && !ev.alt) { this.extrude(pr.ev, ev); return; }   // 0.14 MW.469: Ctrl+drag puts a point at the press and pulls its handle
     if (ev.dragged) { this.boxSelect({ x0: pr.x, y0: pr.y, x1: ev.x, y1: ev.y }, ev); return; }
     if (ev.ctrl && !ev.alt) { this.extrude(ev); return; }
     if (!ev.shift) { this.sel.clear(); this.selChanged(); }
@@ -223,7 +224,7 @@ export class CurveEditTool extends Tool {
     return s.size ? [...s] : this.curve.splines.map((_, i) => i);
   }
   /** A new point after the selected end point (or the last spline's end) at the pointer; it becomes the selection. */
-  extrude(ev) {
+  extrude(ev, dragEv = null) {
     const c = this.curve;
     let s = c.splines.length - 1, i = c.splines[s].points.length - 1, before = false;
     const ps = this.selPoints();
@@ -236,7 +237,10 @@ export class CurveEditTool extends Tool {
     let p = this.toLocal(w);
     if (c.dim === '2d') p = [p[0], p[1], 0];
     const np = { p, hl: p.slice(), hr: p.slice(), h: 'auto', w: 1, radius: from.radius, tilt: from.tilt };
-    const ok = this.edit(t('app.curve.undo.extrude'), (cv) => { cv.splines[s].points.splice(before ? 0 : i + 1, 0, np); });
+    let drag = null;
+    if (dragEv) { drag = this.toLocal(this.planeAt(dragEv, w)); if (c.dim === '2d') drag = [drag[0], drag[1], 0]; }
+    const free = !!this.h.settings?.curveFreeNew;
+    const ok = this.edit(t('app.curve.undo.extrude'), (cv) => { cv.splines[s] = addPoint(cv.splines[s], before ? 0 : i + 1, np, { free, drag, inFront: before }); });
     if (ok) { this.sel.clear(); this.sel.add(s + ':' + (before ? 0 : i + 1)); this.selChanged(); }
     return ok;
   }

@@ -123,7 +123,7 @@ export function installTouchCrosshair({ root, over, view, el, t, status = () => 
   (over.parentElement || root).append(pad);
 
   // ---- the status bar switch (touch devices only) and Settings ----
-  const toggle = el('button', { type: 'button', className: 'mc-toggle', title: t('touchx.toggle.title'), 'aria-pressed': 'false', hidden: true }, t('touchx.toggle'));
+  const toggle = el('button', { type: 'button', className: 'mc-toggle btn-line btn-xs-cc', title: t('touchx.toggle.title'), 'aria-pressed': 'false', hidden: true }, t('touchx.toggle'));
   toggle.dataset.touchCrosshairToggle = '';
   toggle.addEventListener('click', () => { api.set({ mode: isOn() ? 'off' : 'on' }); status(t(isOn() ? 'touchx.on' : 'touchx.off')); });
   if (toggles) toggles.prepend(toggle);

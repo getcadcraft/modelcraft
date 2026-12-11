@@ -3,7 +3,7 @@
 /**
  * index.js — cc-kernel-smlib (0.12 KRN.1 phase 4, session `krn-phase4-smlib`): the `smlib` engine of the kernel contract
  * (docs/apps/kernel.md, CONTRACT 1). It wraps NVIDIA SMLib (Apache-2.0) built to WebAssembly by tools/kernel-smlib/build.sh
- * (public_html/assets/vendor/smlib/current/) for what our own JS engine does not do exactly: fillets with corner blends, chamfers,
+ * (public_html/assets/vendor/smlib/1.0.2/) for what our own JS engine does not do exactly: fillets with corner blends, chamfers,
  * shells, sweeps, lofts. DOM-free. It imports nothing by path from outside this folder and never loads the WebAssembly by itself:
  * the host hands it a loader, and nothing is fetched before `ready()` is called (an add-on brings this engine; no app imports it
  * by default).

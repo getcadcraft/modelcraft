@@ -212,7 +212,7 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
 
   // ---- the panel ----
   function row(p) {
-    const btn = (key, label, on, extra = {}) => h('button', { type: 'button', class: 'btn-line btn-sm-cc' + (extra.pressed ? ' is-on' : ''), 'aria-pressed': extra.pressed == null ? null : String(extra.pressed), disabled: extra.disabled, data: { refpic: key }, title: extra.title, onclick: on }, label);
+    const btn = (key, label, on, extra = {}) => h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc' + (key === 'delete' ? ' btn-danger' : '') + (extra.pressed ? ' is-on' : ''), 'aria-pressed': extra.pressed == null ? null : String(extra.pressed), disabled: extra.disabled, data: { refpic: key }, title: extra.title, onclick: on }, label);
     const dis = p.locked || picking != null;
     const num = (key, value, step, on, min) => h('input', { type: 'number', class: 'mc-input', value: String(value), step: String(step), min, disabled: dis, data: { refpic: key }, onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) { try { on(v); } catch (er) { print(errMsg(er)); refresh(); } } else refresh(); } });
     return h('div', { class: 'rp-row', data: { refpicRow: p.id } },
@@ -247,12 +247,12 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
         h('label', {}, t('refpic.plane.label') + ' ',
           h('select', { class: 'select-cc', data: { refpicPlane: '' }, onchange: (e) => { panel.dataset.plane = e.target.value; } },
             ...['ground', 'front', 'right', 'face'].map((k) => h('option', { value: k, selected: k === keep, text: t('refpic.plane.' + k) })))),
-        h('button', { type: 'button', class: 'btn-plot btn-sm-cc', disabled: picking != null, data: { refpicAdd: '' }, onclick: () => file.click() }, t('refpic.add')), file),
+        h('button', { type: 'button', class: 'btn-plot btn-sm-cc btn-xs-cc', disabled: picking != null, data: { refpicAdd: '' }, onclick: () => file.click() }, t('refpic.add')), file),
       pics.length ? null : h('p', { class: 'mc-note', data: { refpicNone: '' }, text: t('refpic.none') }),
       ...pics.map(row),
       h('div', { class: 'rp-line' },
-        h('button', { type: 'button', class: 'btn-line btn-sm-cc', disabled: !past.length, data: { refpicUndo: '' }, onclick: undo }, t('refpic.undo')),
-        h('button', { type: 'button', class: 'btn-line btn-sm-cc', disabled: !future.length, data: { refpicRedo: '' }, onclick: redo }, t('refpic.redo'))));
+        h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc', disabled: !past.length, data: { refpicUndo: '' }, onclick: undo }, t('refpic.undo')),
+        h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc', disabled: !future.length, data: { refpicRedo: '' }, onclick: redo }, t('refpic.redo'))));
     panel.dataset.plane = keep;
   }
   panel = h('div', { class: 'rp', data: { refpicPanel: '', plane: 'ground' } });

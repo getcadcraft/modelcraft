@@ -72,6 +72,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
       if (why === 'cmd') { const X = xs(); if (X && session.cmd) { X.surfaces.prepare(N, session.cmd); X.startSurfaces = (cmd) => session.start(cmd); } }   // Exact Solids: a fillet, chamfer or shell fetches its engine when it is started
       if (why === 'doc' && !quiet) store.setData('doc', session.doc.items.length ? JSON.parse(N.doc.toJSON(session.doc)) : null);
       draw();
+      if (why === 'focus') return;   // MW.545: the panel keeps the box that has focus
       panel?.refresh();
       if (why === 'doc' || why === 'load') src?.invalidate();
     },
@@ -85,7 +86,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   };
   function draw() {
     const picks = session.cmd ? session.picks : [];
-    display.draw(session.doc, { ...viewOpts, picks, tol: 0.05 });
+    display.draw(session.doc, { ...viewOpts, picks, tol: 0.05, marks: session.marks(), sides: session.sides() });
     display.view(cam.eye.slice());
     view.invalidate();
   }
@@ -110,6 +111,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     groups: () => { const X = xs(); return X && X.surfaces.groups ? X.surfaces.groups() : []; },   // 0.12: the Exact Solids add-on's buttons (Chamfer edges, Shell)
     t: tx, session, get view() { return viewOpts; },
     setView: (v) => { viewOpts = { mode: ['shaded', 'zebra', 'curvature'].includes(v.mode) ? v.mode : 'shaded', cvs: !!v.cvs, comb: !!v.comb, iso: [0, 4, 8, 16, 32].includes(v.iso) ? v.iso : 0 }; draw(); panel?.refresh(); },   // 0.13 ORS4.37: the curvature comb and the isocurves
+    viewDir: () => { const d = [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]]; return d.some((x) => x) ? d : null; },   // 0.14 MW.409: Project curve along the view
     collecting: (on) => { if (on !== collecting) { collecting = on; if (on) print(t('nurbs.ui.pick.hint')); } },
     pickPoints: () => new Promise((resolve) => {
       tools.set('nurbspts', { hint: (n) => t('nurbs.ui.points.hint', { n }), done: (pts) => resolve(pts ? pts.map((p) => p.map((v) => Math.round(v * MM * 1e6) / 1e6)) : null) });

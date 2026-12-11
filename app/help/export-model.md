@@ -3,7 +3,7 @@ title: Export a model for other programs
 summary: Choose the right export for rendering, the web, 3D printing, BIM and BimCraft, and check what each one keeps.
 section: tasks
 order: 130
-keywords: print, 3mf, pdf, paper, image, png, picture, screenshot, render, save view, export, share, render, rendering, gltf, glb, collada, dae, obj, stl, 3d print, ifc, bim, bimcraft, send, other software
+keywords: svg, vector, layers, layered svg, print, 3mf, pdf, paper, image, png, picture, screenshot, render, save view, export, share, render, rendering, gltf, glb, collada, dae, obj, stl, 3d print, ifc, bim, bimcraft, send, other software, game, game engine, level of detail, LOD, collision, UCX, UBX, low poly, reduce
 ---
 
 Export makes a copy of the model in another format. Keep your `.modelcraft` file too: it is the only file that keeps everything, and the only one ModelCraft opens directly.
@@ -15,6 +15,17 @@ Export makes a copy of the model in another format. Keep your `.modelcraft` file
 3. Choose the format. The browser downloads it, named like the model.
 
 The whole model is exported. To export one part, save, erase the rest, export, then undo or reopen.
+
+## CAD formats (lab build)
+
+{{ui:Export}} also writes **STEP**, **IGES**, **FreeCAD (.FCStd)**, **SolidWorks part (.sldprt)**, **Fusion design (.f3d)**, **Rhino (.3dm)** and **USD with B-rep data (.usda)** from the model as it is.
+
+- The model goes out as its flat faces, in millimeters. A closed shape is a solid, an open one a surface. A curve is written as its facets. Loose edges, guides, colors, materials and the group structure are not written.
+- Each file is read back and its faces and volume compared. When something is missing, a box says what and asks before anything is saved.
+- A FreeCAD document was checked in FreeCAD. **SolidWorks and Fusion files have not been opened in those programs.** Rhino files were checked with the openNURBS library, USD (a triangle mesh with B-rep data beside it) with Pixar's USD library, neither in a modeling program.
+- If you try one, please [tell us whether it opened](https://getcadcraft.com/share-testfiles?tag=cvt-write).
+
+**Original file, unchanged** saves the CAD file you imported again, byte for byte. **Your changes are not in it.** It is kept only until the page is closed or reloaded.
 
 ## Which format
 
@@ -44,11 +55,42 @@ The status bar confirms each export, for example "Exported House.stl (millimeter
 
 For concept massing, use {{ui:Export}} › {{ui:Massing to BimCraft…}} instead: each group goes as a massing option with floors, floor areas and volume. See [Send massing to BimCraft](topic:massing-to-bimcraft).
 
-The plain IFC export has no direct link between the two apps. The IFC has one storey, and every element is a generic building element proxy with no type or properties: it carries shape and name only. Closed groups become solid shapes; open ones become surfaces.
+The plain IFC export has no direct link between the two apps. Without [building classes](topic:building-class) every element is a generic building element proxy with no type or properties: it carries shape and name only; with them an element is a wall, a slab and so on, with its status and measured quantities. Closed groups become solid shapes; open ones become surfaces.
 
 ## Lines without faces
 
 Edges that are not part of any face (guide-like lines, an imported site plan) go into OBJ and Collada as lines. glTF and STL have no place for them and leave them out. Guides and scenes are not exported to any format.
+
+## Game engine set
+
+A game wants more than the model: simpler copies to draw when an object is far away (levels of detail), and a plain shape to bump into (a collision shape). {{ui:Game engine set…}} makes both from the groups and components you select, and names them so that a game engine can tell which is which.
+
+1. Select one or more groups or components. Loose faces and edges have to be grouped first.
+2. Choose {{ui:Game engine set…}} (in the {{ui:Modify}} tools, in the Edit or Object menu, or search for "LOD" or "collision").
+3. Choose how many {{ui:Levels of detail}} (0 to 4) and the percent of the triangles each keeps. It starts with three levels at 50, 25 and 12 percent.
+4. Choose the {{ui:Collision shape}}.
+5. Read the table and click {{ui:OK}}. One {{key:Mod+Z}} undoes it.
+
+**The table** gives the triangles of each level and how far it {{ui:Strays by}}: the largest distance from 2,000 points spread over the original surface to the simpler one. It is measured at those points only, so a small spike between them can be missed. The simpler copies are made by joining the ends of the edges that matter least, first. Open edges, borders between two colors and texture seams are held where they are, so a very low percent can stop above the number asked for. Above 100,000 triangles the table is worked out when you press {{ui:Work out}}.
+
+**Collision shapes:**
+
+| Choice | What is made | Name |
+|---|---|---|
+| {{ui:None}} | Nothing | |
+| {{ui:Box}} | One box round the object, along the object's own axes | `UBX_Crate_01` |
+| {{ui:One convex hull}} | One shape stretched tight round the whole object | `UCX_Crate_01` |
+| {{ui:A hull for each loose piece}} | A hull round every unconnected part, up to 32 | `UCX_Crate_01`, `UCX_Crate_02`… |
+
+A hull is convex: it has no dents. A hollow or L-shaped object is covered roughly, with the hollow filled in. For a closer fit, model the object as separate pieces and give each its own hull.
+
+**Names and tags.** The object becomes `Crate_LOD0`, the simpler copies `Crate_LOD1`, `Crate_LOD2` and so on, standing in the same place. Names keep letters, digits and `_`; anything else becomes `_`, and the window says so. The copies go on the tag {{ui:Levels of detail}} and the shapes on the tag {{ui:Collision}}, and both tags are hidden, so the model looks as before. Switch a tag on in {{ui:Tags}} to look at them. A component placed more than once gets its own copy for the selected placement.
+
+**Run it again** on the object ending in `_LOD0` to replace its set, for example with fewer levels. The set is found by its names, so keep them as they are. The copies do not follow later changes to the object: run it again after editing.
+
+**Export.** When a model has a set, {{ui:FBX with colors (.fbx)}} and {{ui:glTF binary (.glb)}} first ask {{ui:Write the game engine set}}. Ticked, the levels and shapes are written although their tags are hidden; not ticked, they are left out. OBJ, PLY and Collada write every object, hidden ones too: export those before making a set, or delete the set. Painted corner colors and a second UV set stay on the original and are not copied to the levels.
+
+Not made: a dented object cut into several convex pieces, round (sphere or capsule) collision shapes, the glTF level-of-detail extension, switching levels by distance in ModelCraft's own view, and reducing the mesh you are editing.
 
 ## Save the view as an image
 
@@ -57,6 +99,43 @@ Edges that are not part of any face (guide-like lines, an imported site plan) go
 For a picture that looks like daylight (sky, sun, soft shadows, glass), use {{ui:Export}} › {{ui:Render a picture…}} instead: see [Render a picture](topic:render).
 
 For a clean picture, turn on [presentation view](topic:styles-shadows#presentation-view) ({{key:Shift+P}}) first: the axes, guides, section outlines and the selection are left out. Set up the camera, style and shadows the way you want them, or go to a [scene](topic:scenes); to save a moving film of your scenes, use {{ui:Export animation}} in the {{ui:Scenes}} panel.
+
+## The view as an SVG with layers
+
+{{ui:Export}} › {{ui:The view as an SVG with layers…}} saves the view as clean vectors, to finish in a drawing program or put in a presentation. (This build is the lab build.) Choose:
+
+- **Page.** The size of the drawing and a margin, or A4, A3 or Letter.
+- **Scale.** In a parallel view (perspective off) the drawing is in millimetres at 1 : the number you give, so a 1 m box is 100 mm wide at 1 : 10 seen straight on. A perspective view has no scale: it is fitted to the page.
+- **Line weights** of the edges and of the heavier outline, in millimetres.
+- **Hidden edges.** Left out, or dashed.
+- **Shadows.** The shadow of each object on the ground from the sun of the view, in its own layer, with some see-through.
+- **Shade the faces by the sun**, or write each face in its plain color.
+
+The file has one layer for each of: shadows on the ground, faces, edges and outline, from the back to the front, in that order. A drawing program shows them as layers and you can switch each one off. Inside each layer there is one group per object, with the object's name. Faces that lie in one plane and have one color are one path: a box side is one path, and a box seen from a corner shows three. A face that cannot be seen is not written. Faces are written back to front, so what is in front covers what is behind; faces that cut through each other are not split.
+
+A picture on a face is written as its mean color. Not written: the pictures themselves, soft shadows, shadows that fall on faces, and see-through faces; see [what is not built yet](topic:not-built-yet). The file is made on your computer; with a large model, a note first says it will be big, and Stop ends the work at any time.
+
+## Four views in one picture
+
+{{ui:Export}} › {{ui:Four views in one picture…}} makes the picture a design review asks for: the model seen from the front, the right, the top and a corner, side by side in one image. (This build is the lab build.)
+
+Choose:
+
+- **Size.** 1600 × 1200, 2400 × 1800 or 3200 × 2400 pixels.
+- **Background.** White, the color of the view, or see-through (the picture then has no background at all).
+- **Colors.** The materials in their own colors, or everything in one clay color.
+- **Names and scale bars.** Each view can carry its name, and the three flat views a scale bar with a round length.
+- **Corner view.** Which corner it looks from (the front, right and above; the front, left and above; the back, right and above; the back, left and above), and whether it has perspective.
+
+Front, Right and Top are drawn **without perspective, at one scale**, so you can compare them: a length that is 100 pixels in one is 100 pixels in the others. The corner view keeps the direction and perspective you chose and fills its own space.
+
+Click {{ui:Make the picture}}, look at the preview, then {{ui:Save the PNG}}. Change a choice and make it again; the model itself is never changed.
+
+The look is plain: soft shading where surfaces meet in corners and creases, and a dark outline round the model and along its sharp edges. Everything is drawn on your own computer. On a computer with no graphics card it takes longer, and the window says so.
+
+An [assistant or script](topic:use-with-ai-assistants) can ask for the same picture and gets the image back.
+
+A group that is open for editing shows the rest of the model faded: close it first to picture the whole model. Hidden things are left out. Not included: other sets of views, section cuts, and a sheet with a title block.
 
 ## Print the view, or save it as a PDF
 

@@ -3,10 +3,10 @@ title: Light a model with lamps
 summary: Put lamps, spotlights and light panels in a model so rendered pictures can show rooms at night or lit interiors, with soft shadows.
 section: tasks
 order: 113
-keywords: light, lights, lamp, lamps, lighting, bulb, ceiling light, spotlight, downlight, light panel, area light, lumens, brightness, color temperature, warm, night, interior, render
+keywords: beam, beams, haze, stage, cone, light, lights, lamp, lamps, lighting, bulb, ceiling light, spotlight, downlight, light panel, area light, lumens, brightness, color temperature, warm, night, interior, render
 ---
 
-Lamps light [rendered pictures](topic:render). They don't change the 3D view, where each lamp shows as a small mark in its own color.
+Lamps light [rendered pictures](topic:render). The model in the 3D view is not lit by them, and each lamp shows there as a small mark in its own color. To see where a spotlight points and how wide it spreads while you work, turn on [the beams](topic:lights#see-the-beams).
 
 ## Add a lamp
 
@@ -30,6 +30,18 @@ Click a lamp's name in {{ui:Lights}}, or its mark in the view with {{ui:Select}}
 | {{ui:Red (x)}}, {{ui:Green (y)}}, {{ui:Height}} | Where it is |
 
 The tick beside a lamp's name switches it on or off. {{ui:Delete the light}} removes it. Each change is one step: {{key:Ctrl+Z}} undoes it. Lamps are saved in the `.modelcraft` file.
+
+## See the beams
+
+Tick {{ui:Show beams}} in {{ui:Lights}} and each spotlight that is on shows in the 3D view as a soft cone of haze in the lamp's color. It starts at the lamp, runs along where the lamp points, opens as wide as {{ui:Beam (degrees)}} and stops at the first thing it meets, or after 10 m in open space. Floors and objects stay visible through it.
+
+- {{ui:Haze}} (0 to 100) sets how strong the beams look. At 0 they are gone. A brighter lamp shows a stronger beam.
+- The beam follows the lamp as you move it, turn it, change its color or width, switch it off or solo it, and while an [animation](topic:animate) plays.
+- {{ui:Show beams}} and {{ui:Haze}} are saved in the file, and each is one undo step. A [scene](topic:scenes) saved with beams on keeps its own setting and brings it back when you pick it.
+- A picture saved from the view includes the beams. [Rendered pictures](topic:render) do not use them: they have real fog lit by the lamps.
+- Clicks go through the beams, so they never get in the way of selecting.
+
+Only spotlights show a beam; lamps and light panels do not.
 
 ## Pictures at night
 

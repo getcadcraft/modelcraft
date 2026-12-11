@@ -149,13 +149,15 @@ With {{ui:Settings}} › {{ui:ModelCraft}} › Controls set to Modeler style:
 | {{key:A}} / {{key:Alt+A}} | Select all / select nothing |
 | {{key:Tab}} | Open the selected group or component; again to close it |
 | {{key:Mod+G}} / {{key:Mod+Shift+G}} | Make group / make component |
-| Numpad {{key:1}} / {{key:3}} / {{key:7}} | Front / right / top view ({{key:Mod}} for back / left / bottom) |
-| Numpad {{key:5}} | Perspective on or off |
-| Numpad {{key:.}} | Zoom to the selection |
+| Numpad {{key:1}} / {{key:3}} / {{key:7}}, or the number row when {{ui:Views on the number row}} is on | Front / right / top view ({{key:Mod}} for back / left / bottom) |
+| Numpad {{key:5}}, or the number row when {{ui:Views on the number row}} is on | Perspective on or off |
+| Numpad {{key:.}}, or the period key when {{ui:Views on the number row}} is on | Zoom to the selection |
 | {{key:Home}} or {{key:Shift+C}} | Zoom extents |
 | {{key:Shift+Tab}} | Snapping on or off |
 | Middle-button drag / with {{key:Shift}} / with {{key:Mod}} | Orbit / pan / zoom |
 | {{key:Alt}} + drag / {{key:Alt+Shift}} + drag | Orbit / pan (no middle button needed) |
+
+With the {{ui:Modeler}} style, {{ui:Settings}} › {{ui:Views on the number row}} (off at the start) puts those views on the digits above the letters, for a keyboard without a number pad. Until it is on, those digits start a typed value, as in the other styles; once it is on they pick views, except while a tool is busy or a value is being typed, when they still go to the value box.
 
 Copy, paste, undo, save and open keep the keys listed above. Typed values, the value box and {{ui:Push/pull}} work the same in both styles.
 
@@ -178,3 +180,7 @@ To type a value on a touch screen, tap the value box at the bottom, type, and pr
 ## Where Move lives
 
 Move lives in the {{ui:Move}} tool, key {{key:M}}: pick what to move, click a base point, then a second point or type a distance. See [Move, copy and make arrays](topic:move-copy).
+
+## When the working card is up
+
+While the working card is on screen, {{key:Esc}} does what its Stop button does: it stops that job (the newest card, if several are up). It does nothing to a card that has no Stop button, and a text box or a dialog that has the focus keeps its own {{key:Esc}}. Work that never opens the card is not covered.

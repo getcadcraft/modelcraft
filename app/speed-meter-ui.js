@@ -57,8 +57,8 @@ export function mountSpeedMeter({ view, stage, t, print, button, on = false, onC
     box = el('section', 'mc-speed'); box.setAttribute('data-speed-meter-box', ''); box.setAttribute('aria-label', t('speed.meter.aria'));
     const head = el('div', 'mc-speed-head');
     head.append(el('span', 'mc-speed-h', t('speed.meter.h')));
-    const copy = el('button', 'mc-speed-btn', t('speed.meter.copy')); copy.type = 'button'; copy.setAttribute('data-speed-copy', ''); copy.title = t('speed.meter.copy.title');
-    const close = el('button', 'mc-speed-btn', ''); close.type = 'button'; close.setAttribute('data-speed-close', ''); close.title = close.ariaLabel = t('speed.meter.close');
+    const copy = el('button', 'mc-speed-btn btn-line btn-xs-cc', t('speed.meter.copy')); copy.type = 'button'; copy.setAttribute('data-speed-copy', ''); copy.title = t('speed.meter.copy.title');
+    const close = el('button', 'mc-speed-btn btn-icon-cc', ''); close.type = 'button'; close.setAttribute('data-speed-close', ''); close.title = close.ariaLabel = t('speed.meter.close');
     const x = el('i', 'bi bi-x-lg'); x.setAttribute('aria-hidden', 'true'); close.append(x);
     head.append(copy, close);
     const list = el('dl', 'mc-speed-list');

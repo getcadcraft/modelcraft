@@ -17,6 +17,7 @@ const el = (tag, attrs = {}, ...kids) => {
     if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : String(v));
   }
+  if (tag === 'button' && !/\bbtn-/.test(e.className) && e.textContent !== '\u00d7') e.className = (e.className ? e.className + ' ' : '') + (/\bprimary\b/.test(e.className) ? 'btn-plot' : 'btn-line') + ' btn-xs-cc';   // the site's buttons; the old class stays
   for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return e;
 };
@@ -25,11 +26,10 @@ const CSS = `
 .flow-plcmode .row{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center}
 .flow-plcmode label{display:flex;justify-content:space-between;gap:.4rem;align-items:center}
 .flow-plcmode label>span{flex:1;color:var(--ink-2,#555)}
-.flow-plcmode input[type=text],.flow-plcmode input[type=number],.flow-plcmode select{font:inherit;padding:.1rem .25rem;min-width:0}
+.flow-plcmode input[type=text],.flow-plcmode input[type=number],.flow-plcmode select{min-width:0}
 .flow-plcmode input[type=text],.flow-plcmode input[type=number]{width:7.5rem;max-width:60%}
 .flow-plcmode textarea{width:100%;min-height:9rem;font:.78rem/1.3 ui-monospace,monospace;box-sizing:border-box}
-.flow-plcmode button{width:auto;flex:0 0 auto;font:inherit;padding:.15rem .5rem;border:1px solid var(--line,#99a);background:transparent;color:inherit;border-radius:2px;cursor:pointer}
-.flow-plcmode button.primary{border-width:2px;font-weight:600}
+.flow-plcmode button{width:auto;flex:0 0 auto}
 .flow-plcmode .msg{color:var(--ink-2,#555);margin:0}.flow-plcmode .bad{color:#b3122e;margin:0}
 .flow-plcmode .safety{border:2px solid #b3122e;padding:.35rem .5rem;margin:0}
 .flow-plcmode table{width:100%;border-collapse:collapse}.flow-plcmode td{padding:.1rem .15rem;border-bottom:1px solid var(--line,#dde)}
@@ -112,10 +112,10 @@ export function mountPlcUi({ api, t, getGraph, getLive, docApi, download }) {
     const tbl = el('table', {}, el('tr', {}, ['tag', 'type', 'table', 'address', 'scale'].map((k) => el('th', { text: t('plcmode.col.' + k) }))),
       rows.map((r) => el('tr', { class: bad.has(r.tag) ? 'bad' : '' },
         el('td', { text: r.tag + (r.dir === 'from-plc' ? ' ←' : ' →') }),
-        el('td', {}, el('select', { 'aria-label': t('plcmode.col.type') + ' ' + r.tag, onchange: (e) => set(r, 'type', e.target.value) }, TYPES.map((x) => el('option', { value: x, selected: x === r.type, text: x })))),
-        el('td', {}, el('select', { 'aria-label': t('plcmode.col.table') + ' ' + r.tag, onchange: (e) => set(r, 'table', e.target.value) }, TABLES.map((x) => el('option', { value: x, selected: x === r.table, text: t('plcmode.table.' + x) })))),
-        el('td', {}, el('input', { type: 'number', min: 0, max: 65535, step: 1, value: r.address, 'aria-label': t('plcmode.col.address') + ' ' + r.tag, onchange: (e) => set(r, 'address', Math.round(Number(e.target.value)) || 0) })),
-        el('td', {}, el('input', { type: 'number', step: 'any', value: r.scale, 'aria-label': t('plcmode.col.scale') + ' ' + r.tag, onchange: (e) => set(r, 'scale', Number(e.target.value) || 1) })))));
+        el('td', {}, el('select', { class: 'field-cc',  'aria-label': t('plcmode.col.type') + ' ' + r.tag, onchange: (e) => set(r, 'type', e.target.value) }, TYPES.map((x) => el('option', { value: x, selected: x === r.type, text: x })))),
+        el('td', {}, el('select', { class: 'field-cc',  'aria-label': t('plcmode.col.table') + ' ' + r.tag, onchange: (e) => set(r, 'table', e.target.value) }, TABLES.map((x) => el('option', { value: x, selected: x === r.table, text: t('plcmode.table.' + x) })))),
+        el('td', {}, el('input', { class: 'field-cc',  type: 'number', min: 0, max: 65535, step: 1, value: r.address, 'aria-label': t('plcmode.col.address') + ' ' + r.tag, onchange: (e) => set(r, 'address', Math.round(Number(e.target.value)) || 0) })),
+        el('td', {}, el('input', { class: 'field-cc',  type: 'number', step: 'any', value: r.scale, 'aria-label': t('plcmode.col.scale') + ' ' + r.tag, onchange: (e) => set(r, 'scale', Number(e.target.value) || 1) })))));
     return tbl;
   }
 
@@ -141,7 +141,7 @@ export function mountPlcUi({ api, t, getGraph, getLive, docApi, download }) {
 
     if (setup.mode === 'soft') {
       p.append(el('p', { class: 'msg', text: t('plcmode.soft.intro') }));
-      p.append(el('textarea', { 'aria-label': t('plcmode.soft.program'), spellcheck: 'false', placeholder: t('plcmode.soft.placeholder'), onchange: (e) => { setup.program = e.target.value; save(); } }, setup.program));
+      p.append(el('textarea', { class: 'field-cc',  'aria-label': t('plcmode.soft.program'), spellcheck: 'false', placeholder: t('plcmode.soft.placeholder'), onchange: (e) => { setup.program = e.target.value; save(); } }, setup.program));
       p.append(el('div', { class: 'row' },
         el('button', { type: 'button', text: t('plcmode.soft.starter'), onclick: () => { setup.program = engines.commission.starterProgram(getGraph()); save(); render(); } }),
         el('button', { type: 'button', class: 'primary', text: t('plcmode.soft.run'), title: t('plcmode.soft.run.hint'), disabled: !getGraph().elements.length, onclick: runFast }),
@@ -161,10 +161,10 @@ export function mountPlcUi({ api, t, getGraph, getLive, docApi, download }) {
       const c = conn();
       const rows = map(), probs = checkMap(rows, tags);
       const off = !transport.available;
-      p.append(el('label', {}, el('span', { text: t('plcmode.host') }), el('input', { type: 'text', value: c.host, placeholder: '192.168.1.20', autocomplete: 'off', disabled: off, 'aria-label': t('plcmode.host'), onchange: (e) => setConn('host', e.target.value.trim()) })));
-      p.append(el('label', {}, el('span', { text: t('plcmode.port') }), el('input', { type: 'number', min: 1, max: 65535, step: 1, value: c.port, disabled: off, onchange: (e) => setConn('port', Math.max(1, Math.min(65535, Math.round(Number(e.target.value)) || 502))) })));
-      p.append(el('label', {}, el('span', { text: t('plcmode.unit') }), el('input', { type: 'number', min: 0, max: 247, step: 1, value: setup.unit, disabled: off, onchange: (e) => { setup.unit = Number(e.target.value); save(); } })));
-      p.append(el('label', {}, el('span', { text: t('plcmode.cycle') }), el('input', { type: 'number', min: 20, max: 1000, step: 10, value: setup.cycleMs, disabled: off, onchange: (e) => { setup.cycleMs = Number(e.target.value); save(); } })));
+      p.append(el('label', {}, el('span', { text: t('plcmode.host') }), el('input', { class: 'field-cc',  type: 'text', value: c.host, placeholder: '192.168.1.20', autocomplete: 'off', disabled: off, 'aria-label': t('plcmode.host'), onchange: (e) => setConn('host', e.target.value.trim()) })));
+      p.append(el('label', {}, el('span', { text: t('plcmode.port') }), el('input', { class: 'field-cc',  type: 'number', min: 1, max: 65535, step: 1, value: c.port, disabled: off, onchange: (e) => setConn('port', Math.max(1, Math.min(65535, Math.round(Number(e.target.value)) || 502))) })));
+      p.append(el('label', {}, el('span', { text: t('plcmode.unit') }), el('input', { class: 'field-cc',  type: 'number', min: 0, max: 247, step: 1, value: setup.unit, disabled: off, onchange: (e) => { setup.unit = Number(e.target.value); save(); } })));
+      p.append(el('label', {}, el('span', { text: t('plcmode.cycle') }), el('input', { class: 'field-cc',  type: 'number', min: 20, max: 1000, step: 10, value: setup.cycleMs, disabled: off, onchange: (e) => { setup.cycleMs = Number(e.target.value); save(); } })));
       p.append(el('p', { class: 'msg', text: t('plcmode.hostNote') }));
       p.append(el('details', {}, el('summary', { text: t('plcmode.map', { n: rows.length }) }), mapEditor(rows, probs),
         el('div', { class: 'row' },

@@ -4,15 +4,22 @@
  * mountImport(ctx) is called once by init(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { keepOriginal } from './convert/original.js';
 import { el } from './ui-util.js';
-import { importDXF, importDWG, importDAE } from './io.js';
+import { importDXF, importDWG, importDAE, addDrawingExtras } from './io.js';
 import { Model } from './model.js';
 import { ident } from './vec.js';
 import { decodePartsAsync } from './textin.js';
 import * as i18n from './i18n.js';
+import { engineExtensions, extensionOf } from './convert/host.js';
+
+// 0.14 CVT.1: CAD formats read by the conversion engine (engine-import.js, loaded on the first such file)
+// 0.14 CVT.3 (lane B): mesh / scene formats read by the shared readers (./io/meshfmt/, master lib/meshfmt)
+const SCENE_EXTS = new Set(['3ds', 'wrl', 'x3d', 'off', 'amf', 'vtk', 'vtu', 'vtp', 'splat', 'spz', 'wrz', 'blend', 'scad', 'u3d', 'pdf', 'unitypackage', 'ksplat', 'b3d', 'rlf', 'prisma']);
+const ENGINE_EXTS = new Set(engineExtensions(['step', 'stp', 'p21', '3dm', 'usd', 'usda', 'usdc', 'usdz', 'cadir']));
 
 export function mountImport(ctx) {
-  const { model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask } = ctx;
+  const { model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask, download } = ctx;
 
   /**
    * 0.11 PERF.7: a glTF or OBJ is read, welded and built into meshes in the page's worker pool (import-job.js), and only grafted
@@ -118,14 +125,35 @@ export function mountImport(ctx) {
       print(ctx.t('bundle.drawing', { file: file.name }));
       return importFile(r.files[0], companions);
     }
-    const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
+    keepOriginal(file);   // 0.14 CVT.1: Export > Original file, unchanged
+    const ext = extensionOf(file.name);   // "part.prt.5" is a .prt
     const name = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || ctx.t('app.import.default');
-    if (!['skp', 'dae', 'obj', 'glb', 'gltf', 'dwg', 'dxf', 'ccbundle', 'ply', 'stl', 'abc', 'fbx', 'usd', 'usda', 'usdc', 'usdz', 'step', 'stp', '3dm', 'sc', 'solidcraft'].includes(ext)) { await fileHost.recent.refused(file); print(ctx.t('app.import.kind', { file: file.name })); return; }
+    const ownExt = ['skp', 'dae', 'obj', 'glb', 'gltf', 'dwg', 'dxf', 'ccbundle', 'ply', 'stl', 'abc', 'fbx', 'usd', 'usda', 'usdc', 'usdz', 'step', 'stp', '3dm', 'sc', 'solidcraft'].includes(ext) || ENGINE_EXTS.has(ext) || SCENE_EXTS.has(ext);
+    // 0.14 CVT.3: a kind of file this app does not read itself but an add-on does (api.files.importer; the resin slice files .goo .ctb .pwmx .sl1 open in the add-on's own layer viewer)
+    if (!ownExt) {
+      const imp = window.ccAddons?.importerFor?.(file.name);
+      if (imp) {
+        try { const r = await imp.read(file, { t: ctx.t, print }); if (r && r.message) print(r.message); } catch (err) { await fileHost.recent.refused(file); print(String(err?.message || err)); }
+        return;
+      }
+    }
+    if (!ownExt) { await fileHost.recent.refused(file); print(ctx.t('app.import.kind', { file: file.name })); return; }
     try {
       if ((file.size || 0) > 300 * 1048576) throw new Error(ctx.t('app.import.toobig'));
       tools.escape();
-      let r;
-      if (ext === 'dxf' || ext === 'dwg') {
+      let r, engine = null;
+      if (ENGINE_EXTS.has(ext)) {
+        // 0.14 CVT.1: the conversion engine reads it and hands over STEP; the same STEP import as below
+        const E = await import('./engine-import.js');
+        print('');
+        engine = { E, ...(await E.readViaEngine(file, { t: ctx.t })) };
+        try {
+          const { importStep } = await import('./io/step-import.js');
+          r = model.change(ctx.t('convert.undo', { name: engine.got.label }), (m) => { const x = importStep(m, engine.read, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        } finally { engine.cue.close(); }
+        E.keepSource(file, engine.got, r.def);   // Export > IFC from the opened file
+        print(ctx.t(r.report.curves ? 'convert.done_curves' : 'convert.done', { file: file.name, name: engine.got.label, n: r.report.solids, faces: r.report.faces, curves: r.report.curves }) + (r.report.notes.length ? ' ' + ctx.t('io.import.step_notes', { notes: r.report.notes.slice(0, 3).join(' ') }) : '') + ctx.skipped(r.report));
+      } else if (ext === 'dxf' || ext === 'dwg') {
         // site plans: lines, polylines with bulges, circles, arcs and blocks → edges on the ground
         let read, dwgModel = null;   // dwgModel: 0.5 DB.11 (its dynamic blocks are listed after the import)
         if (ext === 'dxf') {
@@ -145,6 +173,20 @@ export function mountImport(ctx) {
           unit = await ask({ title: ctx.t('app.import.units.h'), text: ctx.t('app.import.units.text', { kind: ext.toUpperCase() }), buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['in', ctx.t('app.import.units.in'), 'btn-line'], ['ft', ctx.t('app.import.units.ft'), 'btn-line'], ['mm', ctx.t('app.import.units.mm'), 'btn-line'], ['m', ctx.t('app.import.units.m'), 'btn-plot']] });
           if (unit === 'cancel') return;
         }
+        // 0.14 MW.389: how text, dimensions and hatches come in, and whether blocks keep their data; the choice is remembered
+        const DD = await import('./drawing-data.js');
+        let drawing = DD.cleanImportChoice((() => { try { return JSON.parse(localStorage.getItem('modelcraft.drawingChoice') || 'null'); } catch { return null; } })());
+        {
+          const pick = (id, key, list) => { const sel = el('select', { id, className: 'mc-select', dataset: { drawingChoice: key } }, ...list.map((k) => el('option', { value: k }, ctx.t('app.import.draw.' + key + '.' + k)))); sel.value = drawing[key]; return [el('label', { for: id }, ctx.t('app.import.draw.' + key + '.h')), sel]; };
+          const data = el('input', { type: 'checkbox', id: 'mcDrawData', checked: drawing.data, dataset: { drawingChoice: 'data' } });
+          const body = el('div', { dataset: { drawingImport: '' } }, el('p', {}, ctx.t('app.import.draw.text')),
+            ...pick('mcDrawText', 'text', DD.TEXT_AS), ...pick('mcDrawDims', 'dims', DD.DIMS_AS), ...pick('mcDrawHatch', 'hatch', DD.HATCH_AS),
+            el('label', { for: 'mcDrawData' }, data, ' ' + ctx.t('app.import.draw.data')));
+          const go = await ask({ title: ctx.t('app.import.draw.h'), body, buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['go', ctx.t('app.import.draw.go'), 'btn-plot']] });
+          if (go !== 'go') return;
+          drawing = DD.cleanImportChoice({ text: body.querySelector('#mcDrawText').value, dims: body.querySelector('#mcDrawDims').value, hatch: body.querySelector('#mcDrawHatch').value, data: data.checked });
+          try { localStorage.setItem('modelcraft.drawingChoice', JSON.stringify(drawing)); } catch { /* private window: asked again next time */ }
+        }
         // other programs' 3D solids (ACIS, 0.7 D7.25): cc-acis loads with the drawing, the first read only asks for units
         const acis = await import('./acis/index.js');
         // MW.88: a file with solids asks how finely their curved faces are drawn (with the triangles that comes to); the choice is kept in Settings
@@ -161,12 +203,18 @@ export function mountImport(ctx) {
           choice = ctl.get();
           ctx.setAcisQuality(choice);
         }
-        r = model.change(ctx.t('app.undo.import_site'), (m) => { const x = read(m, { unit: unit || undefined, acis, acisQuality: uiq.qualityOf(choice) }); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        let made = { labels: 0, dims: 0 };
+        r = model.change(ctx.t('app.undo.import_site'), (m) => { const x = read(m, { unit: unit || undefined, acis, acisQuality: uiq.qualityOf(choice), drawing }); const cx = m.context(host.path); m.place(cx.def, x.def.id, ident()); made = addDrawingExtras(m, x.extras, cx.m); return x; }, [model.context(host.path).def.id]);
         const R = r.report;
+        const drawNote = (made.labels || made.dims ? ' ' + ctx.t('app.import.draw.made', { labels: made.labels, dims: made.dims }) : '')
+          + (R.textPlates ? ' ' + ctx.t('app.import.draw.plates', { n: R.textPlates }) : '')
+          + (R.dimsAsLines ? ' ' + ctx.t('app.import.draw.asdims', { n: R.dimsAsLines }) : '')
+          + (R.groups ? ' ' + ctx.t('app.import.draw.groups', { n: R.groups }) : '')
+          + (R.textsLeft || R.dimsLeft || R.hatchesLeft ? ' ' + ctx.t('app.import.draw.left', { list: [R.textsLeft && ctx.t('app.import.draw.left.texts', { n: R.textsLeft }), R.dimsLeft && ctx.t('app.import.draw.left.dims', { n: R.dimsLeft }), R.hatchesLeft && ctx.t('app.import.draw.left.hatches', { n: R.hatchesLeft })].filter(Boolean).join(', ') }) : '');
         const solidsNote = (R.solids ? ' ' + ctx.t('ccacis.app.import', { n: R.solids, closed: R.solidsClosed }) : '') + (R.solids ? ' ' + ctx.t('ccacis.q.used', { used: uiq.qualityName(R.acisLimited ? R.acisLimited.used : { name: choice.preset === 'custom' ? '' : choice.preset, angle: choice.angle, sag: choice.sag, maxEdge: choice.maxEdge }), n: (R.acisTriangles || 0).toLocaleString('en-US') }) : '') + (R.acisLimited ? ' ' + uiq.limitNote(R.acisLimited) : '') + (R.acisNotDrawn?.length ? ' ' + ctx.t('ccacis.not_drawn', { list: acis.notDrawnText(acis.addNotDrawn(new Map(), R.acisNotDrawn)) }) : '');
-        if (!r.def.edges.size && R.solids) print(solidsNote.trim() + ctx.skipped(R));
-        else if (!r.def.edges.size) print(ctx.t('app.import.site.empty', { file: file.name }) + ctx.skipped(R) + solidsNote);
-        else print(ctx.t('app.import.site', { file: file.name, edges: r.def.edges.size }) + (r.def.faces.size ? ' ' + ctx.t('app.import.site.faces', { n: r.def.faces.size }) : '') + (R.texts ? ' ' + ctx.t('app.import.site.texts', { n: R.texts }) : '') + ' ' + ctx.t('app.import.site.group') + ctx.skipped(R) + solidsNote + dynamicNote(dwgModel));
+        if (!R.edges && !R.faces && R.solids) print(solidsNote.trim() + drawNote + ctx.skipped(R));
+        else if (!R.edges && !R.faces && !made.labels && !made.dims) print(ctx.t('app.import.site.empty', { file: file.name }) + ctx.skipped(R) + solidsNote + drawNote);
+        else print(ctx.t('app.import.site', { file: file.name, edges: R.edges }) + (R.faces ? ' ' + ctx.t('app.import.site.faces', { n: R.faces }) : '') + (R.texts && !R.labels ? ' ' + ctx.t('app.import.site.texts', { n: R.texts }) : '') + drawNote + ' ' + ctx.t('app.import.site.group') + ctx.skipped(R) + solidsNote + dynamicNote(dwgModel));
       } else if (ext === 'skp') {
         // SketchUp: our own reader (cc-skp, ./skp/), loaded on the first .skp
         const bytes = await bytesOf(file);
@@ -234,6 +282,34 @@ export function mountImport(ctx) {
         r = model.change(ctx.t('app.undo.import_step'), (m) => { const x = importStep(m, read, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const R = r.report;
         print(ctx.t('io.import.step', { file: file.name, schema: R.schema, n: R.solids, faces: R.faces }) + (R.notes.length ? ' ' + ctx.t('io.import.step_notes', { notes: R.notes.slice(0, 3).join(' ') }) : '') + ctx.skipped(R));
+      } else if (ext === 'unitypackage') {
+        // 0.14 CVT.3 (lane B): a Unity asset package: its FBX models, laid out in a grid (4 m apart), one group
+        const { unpackUnity } = await import('./io/meshfmt/read-unity.js');
+        print(ctx.t('app.import.reading', { file: file.name }));
+        const pkg = await unpackUnity(await bytesOf(file));
+        const fbx = pkg.models.filter((a) => /\.fbx$/i.test(a.path)).slice(0, 40);
+        if (!fbx.length) throw new Error(ctx.t('io.import.unity_none', { file: file.name }));
+        const [{ parseFbx }, { readFbxScene, importFbx }] = await Promise.all([import('./io/fbx-parse.js'), import('./io/fbx-import.js')]);
+        const got = [];
+        for (const a of fbx) { try { got.push([a, await readFbxScene(parseFbx(a.bytes), { resolve: async () => null })]); } catch { /* a model that cannot be read is left out */ } }
+        if (!got.length) throw new Error(ctx.t('io.import.unity_none', { file: file.name }));
+        const cols = Math.ceil(Math.sqrt(got.length));
+        r = model.change(ctx.t('app.undo.import_scene', { format: 'Unity' }), (m) => {
+          const top = m.newDef('group', name); let faces = 0;
+          got.forEach(([a, sc], i) => { const x = importFbx(m, sc, a.path.split('/').pop().replace(/\.[^.]+$/, '')); const mm = ident(); mm[12] = (i % cols) * 4; mm[13] = Math.floor(i / cols) * 4; m.place(top, x.def.id, mm); faces += x.report.faces; });
+          m.place(m.context(host.path).def, top.id, ident()); return { def: top, report: { faces, meshes: got.length, skipped: {} } };
+        }, [model.context(host.path).def.id]);
+        print(ctx.t('io.import.unity', { file: file.name, n: got.length, faces: r.report.faces, of: pkg.models.length, other: pkg.assets.length - pkg.models.length }));
+      } else if (SCENE_EXTS.has(ext)) {
+        // 0.14 CVT.3 (lane B): the shared mesh / scene readers (io/meshfmt/), one group, an object each
+        const bytes = await bytesOf(file);
+        print(ctx.t('app.import.reading', { file: file.name }));
+        const { readScene, importScene } = await import('./io/meshfmt-import.js');
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        const scene = await readScene(file.name, bytes);
+        r = model.change(ctx.t('app.undo.import_scene', { format: ext.toUpperCase() }), (m) => { const x = importScene(m, scene, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        const R = r.report;
+        print(ctx.t(R.points ? 'io.import.scene_points' : 'io.import.scene', { file: file.name, faces: R.faces, n: R.meshes, points: R.points, shown: R.shownPoints }) + (R.colours ? ' ' + ctx.t('io.import.colours', { n: R.colours }) : '') + ctx.skipped(R));
       } else if (ext === '3dm') {
         // 0.7 SU.810 (session 3dm): cc-3dm (io/3dm/) — meshes, polysurfaces (saved render meshes, else tessellated), curves, blocks, layers
         const bytes = await bytesOf(file);
@@ -296,11 +372,15 @@ export function mountImport(ctx) {
         }
         print(importMessage(file.name, r.report) + ctx.skipped(r.report));
       }
+      if (r && r.def && r.def.mesh === undefined && r.def.insts) {   // 0.14 MW.512: a heavy file asks whether to reduce it (own undo step; a failure leaves the import as it is)
+        try { await (await import('./import-reduce-ui.js')).offerReduce({ model, top: r.def, file, settings: ctx.reduceSettings, setSettings: ctx.setReduceSettings, ask, print, t: ctx.t }); } catch (e) { print(ctx.t('import.reduce.failed', { file: file.name, error: String((e && e.message) || e) })); }
+      }
       const iid = [...ctxDef().insts.keys()].pop();
       host.setSel([{ t: 'i', id: iid }]);
       hideHint();
       zoomExtents();
-    } catch (err) { print(ctx.t('app.import.failed', { file: file.name, error: err.message })); }
+      if (engine) await engine.E.showReport(file, engine, { t: ctx.t, ask, download });
+    } catch (err) { print(err && err.cancelled ? ctx.t('convert.cue.stopped') : ctx.t('app.import.failed', { file: file.name, error: err.message })); }
   }
 
   return { furnishSelected, importSketchPhoto, importFile };

@@ -24,6 +24,7 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 | Alembic (`.abc`) | no | yes | no | Geometry caches, at their first sample. |
 | STEP (`.step`, `.stp`) | no | yes | no | Parts from part modelers and suppliers, as closed meshes at their true size. See [File formats](topic:formats). |
 | SolidCraft (`.sc`, `.solidcraft`) | no | yes | no | A design's saved solids, each body its own shape, closed where the body is closed, ready for the print stage. Dimensions and history stay in the file: open it in PartCraft to change them. See [File formats](topic:formats). |
+| IGES, FreeCAD, SolidWorks part, Fusion, Inventor, CATIA part, NX, Creo, ACIS, Alibre, IronCAD, Solid Edge, Creo View, eDrawings | no | yes | no | Solids as triangle meshes through the conversion engine (lab build). See [File formats](topic:formats). |
 | `.3dm` | no | yes | no | NURBS models: polysurfaces, meshes, curves, blocks and layers, as meshes, edges, components and tags. See [Bring in a .3dm model](topic:import-3dm-files). |
 | 3MF (`.3mf`) | no | no | yes | 3D printing, with colors (in millimeters). From {{ui:Check for 3D printing (STL or 3MF)…}}: see [Get a model ready for 3D printing](topic:print-3d). |
 | IFC (`.ifc`) | no | no | yes | BIM programs, and BimCraft. |
@@ -111,13 +112,15 @@ Importing adds a file to the model you have open; it does not replace it.
 Some things to know:
 
 - **Size and up direction:** Collada files say their unit and which axis is up, and ModelCraft converts them. glTF is always in meters. OBJ files carry no unit: ModelCraft reads them as meters, with Y up. If an OBJ comes in 1000 times too big or too small, use [Scale](topic:rotate-scale) with a factor such as `0.001` or `1000`.
-- **DWG and DXF** come in as lines (edges) on the ground, not as faces. If the drawing does not say its unit, a dialog titled "Drawing units" asks what one drawing unit is. See [Model on a site plan](topic:site-plan).
+- **DWG and DXF** come in as lines (edges) on the ground; hatches and 3D faces come in as faces. If the drawing does not say its unit, a dialog titled "Drawing units" asks what one drawing unit is. A second dialog, {{ui:How the drawing comes in}}, lets you choose what text, dimensions and hatches become (letters as lines, text labels, flat plates, or left out; lines, dimensions or left out; one filled face, lines or left out) and keeps each block's layer, name, attributes and handle under {{ui:From the drawing}} in Entity info. See [Model on a site plan](topic:site-plan).
 - **Limits:** files over 300 MB are refused for import, and over 200 MB for opening. Files with more than 2 million vertices or faces are refused as too big. An OBJ over 64 MB is refused before it is read. Text files (Collada, OBJ, ASCII STL, USD text) are read a piece at a time, about 4 MB, so no single block of text holds a whole file; a 16 MB OBJ used about 0.5 GB of memory while it opened in our test.
 
 ## Export
 
 1. Click {{ui:Export}} in the {{ui:File}} group.
 2. Choose a format: {{ui:glTF binary (.glb)}}, {{ui:Collada (.dae)}}, {{ui:OBJ (.obj)}}, {{ui:STL for printing (.stl, millimeters)}}, {{ui:PLY with colors (.ply)}}, {{ui:USD (.usda, .usdc, .usdz)…}}, {{ui:IFC for BimCraft (.ifc)}}, {{ui:DWG for CAD (.dwg, 2004)}} or {{ui:DXF for CAD (.dxf, R12)}}.
+
+{{ui:DWG}} and {{ui:DXF}} first ask {{ui:How faces are written}}: {{ui:Separate 3D faces}} (every triangle a 3D face, as before), {{ui:One mesh per group}} (the faces of each group, per colour, as one polyface mesh: a polyline with the mesh flag in DXF R12, which has no other mesh, and a polyface mesh in DWG) or {{ui:Edges only}} (the lines of the edges, no faces). When the model has a subdivided object, choose {{ui:Smooth result}} (the shape as it shows) or {{ui:Control cage}} (the coarse mesh before the subdivision). Your choice is remembered.
 
 The browser downloads the file, named like the model. The whole model is exported, not just the selection. glTF, Collada and OBJ files are written in the background, so ModelCraft keeps working while a big model exports; the download starts when the file is ready. An empty model is not exported: "The model is empty: draw something first." See [Export a model for other programs](topic:export-model).
 

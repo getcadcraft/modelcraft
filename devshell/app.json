@@ -32,11 +32,12 @@
         "three": "0.186.1",
         "three-gpu-pathtracer": "0.0.26",
         "three-mesh-bvh": "0.9.15",
-        "three-webgpu": "0.186.1"
+        "three-webgpu": "0.186.1",
+        "wasmoon": "1.16.0"
     },
     "origin": "https://getcadcraft.com",
     "packed": {
-        "at": "2026-12-06T19:30:26Z",
-        "build": "dev"
+        "at": "2026-12-11T08:20:25Z",
+        "build": "0.14"
     }
 }

@@ -60,18 +60,18 @@ function driverForm(host, tl, def, k) {
     sel.value = `${v.target}|${v.prop}|${v.comp}`;
     if (sel.selectedIndex < 0) sel.append(el('option', { value: sel.value = `${v.target}|${v.prop}|${v.comp}` }, v.target + ' ' + v.prop));
     sel.addEventListener('change', () => { const [tg, pr, c] = sel.value.split('|'); Object.assign(vars[i], { target: tg, prop: pr, comp: +c }); save(); });
-    const rm = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.drv.var.remove'), 'aria-label': t('app.an.drv.var.remove'), disabled: vars.length < 2 }, el('i', { className: 'bi bi-dash-circle', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const rm = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.drv.var.remove'), 'aria-label': t('app.an.drv.var.remove'), disabled: vars.length < 2 }, el('i', { className: 'bi bi-dash-circle', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     rm.addEventListener('click', () => { vars.splice(i, 1); save(); });
     return el('div', { className: 'mc-an-drvvar' }, nm, sel, rm);
   });
-  const add = el('button', { type: 'button', className: 'mc-btn', disabled: vars.length >= 16, dataset: { anDrvAdd: k.id } }, t('app.an.drv.var.add'));
+  const add = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', disabled: vars.length >= 16, dataset: { anDrvAdd: k.id } }, t('app.an.drv.var.add'));
   add.addEventListener('click', () => {
     const used = new Set(vars.map((v) => v.name));
     const name = 'abcdefghijklmnopqrstuvwxyz'.split('').find((c) => !used.has(c)) || 'v' + vars.length;
     vars.push({ name, target: 'time', prop: 'seconds', comp: 0 });
     save();
   });
-  const off = el('button', { type: 'button', className: 'mc-btn', disabled: !d, dataset: { anDrvRemove: k.id } }, t('app.an.drv.remove'));
+  const off = el('button', { type: 'button', className: 'btn-line btn-xs-cc btn-danger mc-btn', disabled: !d, dataset: { anDrvRemove: k.id } }, t('app.an.drv.remove'));
   off.addEventListener('click', () => tl.commit(removeDriver(tl.anim, target, k.id), t('app.an.drv.removed', { name: k.name })));
   return el('div', { className: 'mc-an-driver', dataset: { anDriver: k.id } },
     el('label', {}, el('span', {}, t('app.an.drv.expr')), expr), ...rows, el('div', { className: 'mc-an-drvbtns' }, add, off), msg,
@@ -91,11 +91,11 @@ function render(host, box, tl) {
   const ed = editing(m);
   if (ed) {
     const k = keyOf(ed);
-    const done = el('button', { type: 'button', className: 'mc-btn', dataset: { anShapeDone: '' } }, t('app.an.shape.done'));
+    const done = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anShapeDone: '' } }, t('app.an.shape.done'));
     done.addEventListener('click', () => { model.meshEdit(def.id, t('app.an.undo.shape_done', { name: k.name }), (mm) => finishEdit(mm)); tl.apply(); host.print(t('app.an.shape.saved', { name: k.name })); host.renderPanel(); });
-    const cancel = el('button', { type: 'button', className: 'mc-btn', dataset: { anShapeCancel: '' } }, t('app.an.shape.cancel'));
+    const cancel = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anShapeCancel: '' } }, t('app.an.shape.cancel'));
     cancel.addEventListener('click', () => { model.meshEdit(def.id, t('app.an.undo.shape_cancel'), (mm) => cancelEdit(mm)); tl.apply(); host.renderPanel(); });
-    const go = el('button', { type: 'button', className: 'mc-btn', dataset: { anShapeGo: '' } }, t('app.an.shape.go'));
+    const go = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anShapeGo: '' } }, t('app.an.shape.go'));
     go.addEventListener('click', () => { host.selectPlacement(path); host.setWorkspace('mesh'); });
     wrap.append(el('p', { className: 'mc-an-note' }, t('app.an.shape.editing', { name: k.name })), el('div', { className: 'mc-an-drvbtns' }, go, done, cancel));
     box.append(wrap);
@@ -120,18 +120,18 @@ function render(host, box, tl) {
     slider.addEventListener('input', () => { num.value = slider.value; const w = new Map(tl.deformer.weights(def.id)); w.set(id, Number(slider.value)); tl.deformer.setWeights(def.id, w); host.view.invalidate(); });
     slider.addEventListener('change', () => setValue(Number(slider.value)));
     num.addEventListener('change', () => { const v = Number(num.value); if (Number.isFinite(v)) setValue(Math.min(k.max, Math.max(k.min, v))); });
-    const keyB = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.key.this', { what: k.name }), 'aria-label': t('app.an.key.this', { what: k.name }), 'aria-pressed': String(keyed), dataset: { anShapeKey: id } }, el('i', { className: keyed ? 'bi bi-diamond-fill' : 'bi bi-diamond', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const keyB = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.key.this', { what: k.name }), 'aria-label': t('app.an.key.this', { what: k.name }), 'aria-pressed': String(keyed), dataset: { anShapeKey: id } }, el('i', { className: keyed ? 'bi bi-diamond-fill' : 'bi bi-diamond', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     keyB.addEventListener('click', () => tl.keyProp(target, id, [Number(num.value)], def.name));
-    const icon = (cls, title, data, on) => { const b = el('button', { type: 'button', className: 'mc-icon', title, 'aria-label': title, dataset: data }, el('i', { className: 'bi bi-' + cls, 'aria-hidden': 'true' })); b.addEventListener('click', on); return b; };   // i18n-ignore: an icon class
+    const icon = (cls, title, data, on) => { const b = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title, 'aria-label': title, dataset: data }, el('i', { className: 'bi bi-' + cls, 'aria-hidden': 'true' })); b.addEventListener('click', on); return b; };   // i18n-ignore: an icon class
     const edit = icon('pencil', t('app.an.shape.edit', { name: k.name }), { anShapeEdit: id }, () => {
       model.meshEdit(def.id, t('app.an.undo.shape_edit', { name: k.name }), (mm) => beginEdit(mm, id));
       tl.apply();
       host.print(t('app.an.shape.editing.tip', { name: k.name }));
       host.selectPlacement(path); host.setWorkspace('mesh');
     });
-    const mute = el('button', { type: 'button', className: 'mc-icon', title: t(k.mute ? 'app.an.shape.unmute' : 'app.an.shape.mute'), 'aria-label': t(k.mute ? 'app.an.shape.unmute' : 'app.an.shape.mute'), 'aria-pressed': String(k.mute), dataset: { anShapeMute: id } }, el('i', { className: k.mute ? 'bi bi-eye-slash' : 'bi bi-eye', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const mute = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t(k.mute ? 'app.an.shape.unmute' : 'app.an.shape.mute'), 'aria-label': t(k.mute ? 'app.an.shape.unmute' : 'app.an.shape.mute'), 'aria-pressed': String(k.mute), dataset: { anShapeMute: id } }, el('i', { className: k.mute ? 'bi bi-eye-slash' : 'bi bi-eye', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     mute.addEventListener('click', () => tl.commit(setShapeKey(tl.anim, def.id, id, { mute: !k.mute })));
-    const drv = el('button', { type: 'button', className: 'mc-icon', title: t('app.an.drv.title', { name: k.name }), 'aria-label': t('app.an.drv.title', { name: k.name }), 'aria-pressed': String(driven), 'aria-expanded': String(open.has(def.id + id)), dataset: { anShapeDriver: id } }, el('i', { className: 'bi bi-calculator', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
+    const drv = el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: t('app.an.drv.title', { name: k.name }), 'aria-label': t('app.an.drv.title', { name: k.name }), 'aria-pressed': String(driven), 'aria-expanded': String(open.has(def.id + id)), dataset: { anShapeDriver: id } }, el('i', { className: 'bi bi-calculator', 'aria-hidden': 'true' }));   // i18n-ignore: an icon class
     drv.addEventListener('click', () => { const kk = def.id + id; if (open.has(kk)) open.delete(kk); else open.add(kk); host.renderPanel(); });
     const rm = icon('trash', t('app.an.shape.remove', { name: k.name }), { anShapeRemove: id }, () => {
       model.meshEdit(def.id, t('app.an.undo.shape_remove', { name: k.name }), (mm) => removeShape(mm, id));
@@ -142,7 +142,7 @@ function render(host, box, tl) {
       el('div', { className: 'mc-an-slider' }, slider, num, el('span', { className: 'mc-an-note' }, driven ? t('app.an.shape.driven') : '')),
       open.has(def.id + id) ? driverForm(host, tl, def, k) : null));
   }
-  const add = el('button', { type: 'button', className: 'mc-btn', dataset: { anShapeAdd: '' } }, t('app.an.shape.add'));
+  const add = el('button', { type: 'button', className: 'btn-line btn-xs-cc mc-btn', dataset: { anShapeAdd: '' } }, t('app.an.shape.add'));
   add.addEventListener('click', () => {
     const id = nextShapeId(m), n = ids.length + 1, nm = t('app.an.shape.default', { n });
     model.meshEdit(def.id, t('app.an.undo.shape_add', { name: nm }), (mm) => { addShape(mm, id); beginEdit(mm, id); });

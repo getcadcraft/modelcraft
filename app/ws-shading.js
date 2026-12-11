@@ -26,6 +26,11 @@
  *                                    object, the high-detail one) and lighting into pictures along its UVs (shading/texbake.js through
  *                                    the compute pool); the open material's Dirt and edge wear node gets the AO and curvature
  *
+ *   Edit outside (shading/outside.js)   a picture of the open material (or of the selected face's material) is saved as a PNG and taken
+ *                                    back each time it is saved elsewhere (a watched file, or a file dropped on the bar); Finish =
+ *                                    one model undo step (model.sideStep), Cancel = the first picture; leaving Shading finishes.
+ *                                    Save a guide = the picture with the selected face's outline drawn over it
+ *
  * The panel's Material library (MT.3) lists LibraryCraft's materials (rendered previews); click one to use it (and paint the
  * selection), or drag it onto a face or a group in the view. Import a texture set takes pictures, a zip, or a folder.
  *
@@ -40,7 +45,9 @@ import { decodeImage } from './shading/images.js';
 import { gpuBaker } from './shading/bake-gpu.js';
 import { MATERIALS, CATEGORIES as MAT_CATS, material as libMat, planarUV } from './render/materials.js';
 import { swatchPixels } from './render/three-mats.js';
-import { isMaterialPaint, toBase64 } from './model.js';
+import { isMaterialPaint, toBase64, faceTris } from './model.js';
+import { startVisit, fileName, guideLines, bytesOf, sniff, WATCH_MS, LIMIT_ONE } from './shading/outside.js';   // pictures edited in another program
+import { imageKeys } from './shading/images.js';
 import { listMaterials, loadMaterial, graphFor, sourceOf } from './shading/library.js';
 import { pickMaps, textureSetGraph } from './shading/texset.js';
 import { fromPhoto, decodePhoto } from './photo-material.js';   // 0.8 EG.62
@@ -49,7 +56,8 @@ import { readMaterialX, writeMaterialX, ident } from './shading/mtlx.js';
 import { zipStored } from './render/webm.js';
 import { Tool, registerTool } from './tools.js';
 import { makeDecal, decalGraph } from './shading/decal.js';
-import { blankPicture, stamp, strokeDabs, pictureRgb, snapshot, restore } from './shading/paint.js';
+import { blankPicture, stamp, strokeDabs, pictureRgb, snapshot, restore, pickColor, fillTriangles } from './shading/paint.js';
+import { uvIslands } from './mesh/uv.js';
 import { pngBytes } from './render/pt-output.js';
 import { IMG_SIZE, resample } from './shading/images.js';
 import { bakeTextures } from './shading/texbake.js';
@@ -74,6 +82,8 @@ const st = { box: null, editor: null, id: null, host: null, gpu: null, gpuTimer:
 const DRAG_TYPE = 'application/x-cadcraft-material';
 const NEEDS_MAT = new Set(['duplicate', 'delete', 'paint', 'add', 'frame']);
 st.brush = { radius: 12, color: '#3a6ea5', strength: 0.8, hardness: 0.5 };
+st.mode = 'paint';   // MW.332: 'paint' | 'erase' | 'fill' | 'pick' (Alt held = pick)
+st.fillAll = false; st.sessionSnap = new Map();   // fill: this face's island | the whole picture; erase goes back to the picture as it was when painting began
 st.decal = { width: 0.5 };
 st.strokes = [];
 st.photo = { size: 1, rough: 0.65 };   // 0.8 EG.62: the tile size in metres and the base roughness the panel's "From a photo" uses
@@ -126,7 +136,7 @@ function enter(host) {
   });
   st.empty = host.el('div', { className: 'mc-shading-empty', dataset: { shadingEmpty: '' } },
     host.el('p', {}, host.t('shading.empty')),
-    host.el('button', { type: 'button', className: 'btn-plot btn-sm-cc', onclick: () => command('new', host) }, host.t('shading.cmd.new')));
+    host.el('button', { type: 'button', className: 'btn-plot btn-sm-cc btn-xs-cc', onclick: () => command('new', host) }, host.t('shading.cmd.new')));
   st.box.append(st.empty);
   // the material of the selection, when it wears one of the file's
   let pick = st.id && materials.has(st.id) ? st.id : null;
@@ -157,6 +167,7 @@ function enter(host) {
   return true;
 }
 function exit(host) {
+  finishOutside(host, true);
   clearTimeout(st.gpuTimer);
   st.drop?.(); st.drop = null;
   st.editor?.destroy(); st.editor = null;
@@ -423,8 +434,8 @@ function libraryPanel(host, box) {
   folder.addEventListener('change', () => { const fs = [...(folder.files || [])]; folder.value = ''; if (fs.length) importTextureSet(host, fs, (fs[0].webkitRelativePath || '').split('/')[0] || ''); });
   box.append(el('h3', { className: 'mc-h' }, t('shading.import.h')),
     el('div', { className: 'mc-shading-acts' }, files, folder,
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingImport: '' }, onclick: () => files.click() }, t('shading.import.files')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingImportDir: '' }, onclick: () => folder.click() }, t('shading.import.folder'))),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingImport: '' }, onclick: () => files.click() }, t('shading.import.files')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingImportDir: '' }, onclick: () => folder.click() }, t('shading.import.folder'))),
     el('p', { className: 'mc-note' }, t('shading.import.how')));
   // 0.8 EG.62: a material from one photo
   const photoFile = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, dataset: { shadingPhotoFile: '' } });
@@ -437,7 +448,7 @@ function libraryPanel(host, box) {
     el('label', { for: 'mc-shading-photo-size' }, t('shading.photo.size')), photoSize,
     el('label', { for: 'mc-shading-photo-rough' }, t('shading.photo.rough')), photoRough,
     el('div', { className: 'mc-shading-acts' }, photoFile,
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingPhoto: '' }, onclick: () => photoFile.click() }, t('shading.photo.pick'))),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingPhoto: '' }, onclick: () => photoFile.click() }, t('shading.photo.pick'))),
     el('p', { className: 'mc-note' }, t('shading.photo.how')));
   // MT.4: MaterialX
   const mxFiles = el('input', { type: 'file', multiple: true, accept: '.mtlx,.zip,image/png,image/jpeg,image/webp,application/zip', hidden: true, dataset: { shadingMxFiles: '' } });
@@ -451,9 +462,9 @@ function libraryPanel(host, box) {
   box.append(el('h3', { className: 'mc-h' }, t('shading.mx.h')),
     el('label', { for: 'mc-shading-mx-flavor' }, t('shading.mx.flavor')), flavor,
     el('div', { className: 'mc-shading-acts' }, mxFiles, mxFolder,
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', disabled: !st.id, dataset: { shadingMxExport: '' }, onclick: () => exportMaterialX(host, st.id, flavor.value) }, t('shading.mx.export')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingMxImport: '' }, onclick: () => mxFiles.click() }, t('shading.mx.import')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingMxImportDir: '' }, onclick: () => mxFolder.click() }, t('shading.mx.import_folder'))),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !st.id, dataset: { shadingMxExport: '' }, onclick: () => exportMaterialX(host, st.id, flavor.value) }, t('shading.mx.export')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingMxImport: '' }, onclick: () => mxFiles.click() }, t('shading.mx.import')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingMxImportDir: '' }, onclick: () => mxFolder.click() }, t('shading.mx.import_folder'))),
     el('p', { className: 'mc-note' }, t('shading.mx.how')));
 }
 
@@ -510,7 +521,7 @@ async function command(name, host) {
     case 'delete': {
       if (!st.id) return false;
       const name = materials.get(st.id).graph.name;
-      const k = await host.ask({ title: t('shading.delete.h'), text: t('shading.delete.text', { name }), buttons: [['cancel', t('app.btn.cancel'), 'btn-line'], ['delete', t('shading.delete.ok'), 'btn-plot']] });
+      const k = await host.ask({ title: t('shading.delete.h'), text: t('shading.delete.text', { name }), buttons: [['cancel', t('app.btn.cancel'), 'btn-line'], ['delete', t('shading.delete.ok'), 'btn-plot btn-danger']] });
       if (k !== 'delete') return false;
       materials.remove(st.id);
       onEdit(); open(host, materials.list()[0]?.id || null);
@@ -541,6 +552,7 @@ async function command(name, host) {
 /** The panel: the file's materials, the one being edited, a copy of a library material, what the path tracer averages. */
 function panel(host, box) {
   const { t, el } = host;
+  if (st.visit) box.append(outsideBar(host));
   const list = el('div', { className: 'mc-shading-list', role: 'radiogroup', 'aria-label': t('shading.panel.mine'), dataset: { shadingList: '' } });
   for (const m of materials.list()) {
     const sw = el('span', { className: 'mc-swatch is-mat', 'aria-hidden': 'true' });
@@ -560,13 +572,15 @@ function panel(host, box) {
     box.append(el('label', { for: 'mc-shading-name' }, t('shading.panel.name')), nm);
     const pic = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, dataset: { shadingPictureFile: '' } });
     pic.addEventListener('change', () => { const f = pic.files && pic.files[0]; pic.value = ''; if (f) addPicture(host, f); });
-    box.append(el('div', { className: 'mc-shading-acts' }, pic, el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingPicture: '' }, onclick: () => pic.click() }, t('shading.panel.picture'))));
+    box.append(el('div', { className: 'mc-shading-acts' }, pic, el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingPicture: '' }, onclick: () => pic.click() }, t('shading.panel.picture'))));
+    picturesPanel(host, box, m);
     const b = materials.bake(st.id, 64);
     if (b.notes.length) box.append(el('p', { className: 'mc-note', dataset: { shadingAveraged: '' } }, t('shading.panel.averaged', { inputs: b.notes.map((x) => t('shading.in.' + x)).join(', ') })));
     if (b.height) box.append(el('p', { className: 'mc-note' }, t('shading.panel.displacement')));
     if (m.source) box.append(el('p', { className: 'mc-note', dataset: { shadingCredit: '' } }, t('shading.panel.credit', { credit: m.source.attribution || m.source.license })));
     box.append(el('p', { className: 'mc-note' }, t('shading.panel.tile', { w: String(b.size[0]), h: String(b.size[1]), mapping: t('shading.opt.' + ['uv', 'box', 'triplanar'][b.mapping]) })));
   }
+  facePanel(host, box);
   // an editable copy of a library material
   const sel = el('select', { className: 'mc-select', id: 'mc-shading-lib', dataset: { shadingLib: '' } }, el('option', { value: '' }, t('shading.panel.copy_choose')));
   for (const c of MAT_CATS) {
@@ -602,7 +616,7 @@ export function surfaceAt(h, ev) {
   // the placement's paint: the innermost placement that has one (as the renderers walk them)
   let paint = null, d = h.model.root;
   for (const iid of path) { const inst = d.insts.get(iid); if (!inst) break; if (inst.color) paint = inst.color; d = h.model.def(inst.def); }
-  let face = null, uv = null;
+  let face = null, uv = null, tface = -1, tmesh = null;
   if (def.mesh) {
     // the shown mesh's triangle holding the point: its corners' UVs, weighted
     const M = def.shown || def.mesh, T = M.triangulate(), P = M.P, hV = M.hV, uvA = M.attrArray('uv');
@@ -614,7 +628,7 @@ export function surfaceAt(h, ev) {
       best = { i, ...w };
     }
     if (best) {
-      face = M.facePaint(T.face[best.i]);
+      face = M.facePaint(T.face[best.i]); tface = T.face[best.i]; tmesh = M;
       if (uvA) { const hs = [0, 1, 2].map((k) => T.tri[best.i * 3 + k]); uv = [0, 1].map((j) => best.a * uvA[hs[0] * 2 + j] + best.b * uvA[hs[1] * 2 + j] + best.c * uvA[hs[2] * 2 + j]); }
     }
   } else {
@@ -627,7 +641,7 @@ export function surfaceAt(h, ev) {
     if (def.mesh) tuv = uv;
     else { const w = planarUV(pL, nL); tuv = [w[0] / m.size[0], w[1] / m.size[1]]; }
   }
-  return { hit, path, def, pL, nL, paint: p, material: m ? mid : null, tuv };
+  return { hit, path, def, pL, nL, paint: p, material: m ? mid : null, tuv, mesh: tmesh, face: tface };
 }
 function bary(p, a, b, c) {
   const ab = sub(b, a), ac = sub(c, a), n = cross(ab, ac), nn = n[0] * n[0] + n[1] * n[1] + n[2] * n[2];
@@ -651,6 +665,32 @@ async function addBlankPicture(name, hex) {
     im.data[0] = (im.data[0] + 1) % 256;   // an identical blank picture is already in the file: one corner texel differs
   }
   return null;
+}
+
+/** MW.332 fill: the UV island of the face under the pointer (or the whole picture) goes to the brush colour. → texels filled */
+function fillPicture(im, s) {
+  if (st.fillAll || !s.mesh) {
+    const all = [[[0, 0], [1, 0], [1, 1]], [[0, 0], [1, 1], [0, 1]]];
+    return fillTriangles(im, all, { color: st.brush.color, strength: st.brush.strength, margin: 0 });
+  }
+  const M = s.mesh, U = M.attrArray('uv'), isl = uvIslands(M).find((f) => f.includes(s.face)) || [s.face], tris = [];
+  for (const f of isl) {
+    const hs = M.faceCorners(f, []), c = hs.map((h) => [U[h * 2], U[h * 2 + 1]]);
+    for (let i = 1; i + 1 < c.length; i++) tris.push([c[0], c[i], c[i + 1]]);
+  }
+  return fillTriangles(im, tris, { color: st.brush.color, strength: st.brush.strength, margin: 3 });
+}
+
+/** MW.332: the picture painting works on as a PNG file named after the material. */
+function savePng(host) {
+  const id = st.id, m = id && materials.get(id);
+  const out = m && outputNode(m.graph), link = out && m.graph.links.find((l) => l.to[0] === out.id && l.to[1] === 'base_color');
+  const n = link && m.graph.nodes.find((x) => x.id === link.from[0]), key = n && n.type === 'image' ? String(n.params.image) : '';
+  const im = key.startsWith('img:') ? materials.images.get(key) : null;
+  if (!im) { host.print(host.t('shading.tp.png_none')); return; }
+  const name = String(m.graph.name || id).replace(/[\\/:*?"<>|]+/g, '_') || 'picture';
+  host.download(pngBytes(im.w, im.h, pictureRgb(im)), name + '.png', 'image/png');
+  host.print(host.t('shading.tp.png_saved', { file: name + '.png', w: im.w }));
 }
 
 /** The picture texture painting paints for material `id`: the Picture node feeding its base colour; one is made (blank, in the
@@ -707,9 +747,9 @@ class TexturePaintTool extends Tool {
     this.pressed = true;
     const s = surfaceAt(this.h, ev);
     if (!s) return;
-    this.begin(s);
+    this.begin(s, (ev.alt || ev.altKey) ? 'pick' : st.mode);
   }
-  async begin(s) {
+  async begin(s, mode = 'paint') {
     const host = st.host, t = host.t;
     if (!s.material) { host.print(t(isMaterialPaint(s.paint) ? 'shading.tp.why.library' : 'shading.tp.why.no_material')); this.pressed = false; return; }
     if (!s.tuv) { host.print(t('shading.tp.why.no_uv')); this.pressed = false; return; }
@@ -717,13 +757,27 @@ class TexturePaintTool extends Tool {
     const r = await paintTarget(host, s.material);
     this.starting = false;
     if (!r.key) { host.print(t('shading.tp.why.' + r.why)); this.pressed = false; return; }
+    if (st.visit && r.key === st.visit.key) { host.print(t('shading.outside.no_paint')); this.pressed = false; return; }
     if (!materials.images.get(r.key)) await materials.prepare(s.material);
     const im = materials.images.get(r.key);
     if (!im) { host.print(t('shading.picture.bad')); this.pressed = false; return; }
+    if (!st.sessionSnap.has(r.key)) st.sessionSnap.set(r.key, snapshot(im));
+    if (mode === 'pick') {
+      st.brush.color = pickColor(im, s.tuv[0], s.tuv[1]);
+      host.print(t('shading.tp.picked', { color: st.brush.color }));
+      this.pressed = false; host.renderPanel(); return;
+    }
     st.strokes.push({ key: r.key, snap: snapshot(im) });
     if (st.strokes.length > 20) st.strokes.shift();
+    if (mode === 'fill') {
+      const n = fillPicture(im, s);
+      host.print(t('shading.tp.filled', { n }));
+      this.stroke = { key: r.key, im, material: s.material, last: s.tuv, fill: true };
+      this.pressed = false; this.end(); return;
+    }
+    this.brush = mode === 'erase' ? { ...st.brush, erase: st.sessionSnap.get(r.key) } : st.brush;
     this.stroke = { key: r.key, im, material: s.material, last: s.tuv };
-    stamp(im, s.tuv[0], s.tuv[1], st.brush);
+    stamp(im, s.tuv[0], s.tuv[1], this.brush);
     this.refresh(false);
     if (!this.pressed) this.end();
   }
@@ -732,7 +786,7 @@ class TexturePaintTool extends Tool {
     if (!this.stroke || this.starting) return;
     const s = surfaceAt(this.h, ev);
     if (!s || s.material !== this.stroke.material || !s.tuv) return;
-    for (const q of strokeDabs(this.stroke.last, s.tuv, (st.brush.radius / IMG_SIZE) * 0.35)) stamp(this.stroke.im, q[0], q[1], st.brush);
+    for (const q of strokeDabs(this.stroke.last, s.tuv, (st.brush.radius / IMG_SIZE) * 0.35)) stamp(this.stroke.im, q[0], q[1], this.brush);
     this.stroke.last = s.tuv;
     this.refresh(false);
   }
@@ -819,7 +873,7 @@ function decalPanel(host, box) {
   w.addEventListener('change', () => { const v = Number(w.value); if (v > 0 && v <= 100) st.decal.width = v; else w.value = String(st.decal.width); });
   box.append(el('h3', { className: 'mc-h' }, t('shading.decal.h')),
     el('label', { for: 'mc-shading-decal-w' }, t('shading.decal.width')), w,
-    el('div', { className: 'mc-shading-acts' }, file, el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingDecalPlace: '' }, onclick: () => file.click() }, t('shading.decal.place'))));
+    el('div', { className: 'mc-shading-acts' }, file, el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingDecalPlace: '' }, onclick: () => file.click() }, t('shading.decal.place'))));
   const list = materials.decalList();
   if (!list.length) { box.append(el('p', { className: 'mc-note' }, t('shading.decal.none'))); return; }
   for (const d of list) {
@@ -827,9 +881,9 @@ function decalPanel(host, box) {
     sz.addEventListener('change', () => { const v = Number(sz.value); if (v > 0 && v <= 100) { resizeDecal(d.id, v); host.renderPanel(); } else sz.value = String(d.size[0]); });
     box.append(el('div', { className: 'mc-decal', dataset: { shadingDecal: d.id } },
       el('span', { className: 'mc-decal-name' }, d.name || d.id), sz,
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', title: t('shading.decal.turn'), dataset: { shadingDecalTurn: d.id }, onclick: () => { turnDecal(d.id); host.renderPanel(); } }, t('shading.decal.turn_short')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingDecalEdit: d.id }, onclick: () => open(host, d.material) }, t('shading.decal.edit')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingDecalDelete: d.id }, onclick: () => { materials.removeDecal(d.id); onEdit(); host.print(t('shading.decal.deleted', { name: d.name })); host.renderPanel(); } }, t('shading.decal.delete'))));
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', title: t('shading.decal.turn'), dataset: { shadingDecalTurn: d.id }, onclick: () => { turnDecal(d.id); host.renderPanel(); } }, t('shading.decal.turn_short')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingDecalEdit: d.id }, onclick: () => open(host, d.material) }, t('shading.decal.edit')),
+      el('button', { type: 'button', className: 'btn-line btn-danger btn-sm-cc btn-xs-cc', dataset: { shadingDecalDelete: d.id }, onclick: () => { materials.removeDecal(d.id); onEdit(); host.print(t('shading.decal.deleted', { name: d.name })); host.renderPanel(); } }, t('shading.decal.delete'))));
   }
 }
 
@@ -846,8 +900,15 @@ function paintPanel(host, box) {
   };
   box.append(el('h3', { className: 'mc-h' }, t('shading.tp.h')),
     el('div', { className: 'mc-shading-acts' },
-      el('button', { type: 'button', className: on ? 'btn-plot btn-sm-cc' : 'btn-line btn-sm-cc', 'aria-pressed': String(on), dataset: { shadingTpToggle: '' }, onclick: () => command('texpaint', host) }, t(on ? 'shading.tp.stop' : 'shading.tp.start')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc', disabled: !st.strokes.length, dataset: { shadingTpUndo: '' }, onclick: () => undoStroke(host) }, t('shading.tp.undo'))),
+      el('button', { type: 'button', className: on ? 'btn-plot btn-sm-cc btn-xs-cc' : 'btn-line btn-sm-cc btn-xs-cc', 'aria-pressed': String(on), dataset: { shadingTpToggle: '' }, onclick: () => command('texpaint', host) }, t(on ? 'shading.tp.stop' : 'shading.tp.start')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !st.strokes.length, dataset: { shadingTpUndo: '' }, onclick: () => undoStroke(host) }, t('shading.tp.undo'))),
+    ...field('mc-shading-tp-mode', 'shading.tp.mode', (() => {
+      const sel = el('select', { id: 'mc-shading-tp-mode', dataset: { shadingTpMode: '' } }, ...['paint', 'erase', 'fill', 'pick'].map((k) => el('option', { value: k, selected: st.mode === k }, t('shading.tp.mode.' + k))));
+      sel.addEventListener('change', () => { st.mode = sel.value; });
+      return sel;
+    })()),
+    el('label', { className: 'mc-check' }, el('input', { type: 'checkbox', checked: st.fillAll, dataset: { shadingTpFillAll: '' }, onchange: (e) => { st.fillAll = e.target.checked; } }), t('shading.tp.fill_all')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingTpPng: '' }, onclick: () => savePng(host) }, t('shading.tp.png')),
     ...field('mc-shading-tp-color', 'shading.tp.color', col),
     ...field('mc-shading-tp-radius', 'shading.tp.radius', range('mc-shading-tp-radius', 'radius', 1, 64, 1)),
     ...field('mc-shading-tp-strength', 'shading.tp.strength', range('mc-shading-tp-strength', 'strength', 0.05, 1, 0.05)),
@@ -968,8 +1029,285 @@ function bakePanel(host, box) {
     el('label', { for: 'mc-bake-dist' }, t('shading.bake.dist')), num('mc-bake-dist', 'dist', 0, 1000, 0.1),
     el('label', { for: 'mc-bake-width' }, t('shading.bake.width')), num('mc-bake-width', 'width', 0.01, 100, 0.1),
     el('label', { for: 'mc-bake-cage' }, t('shading.bake.cage')), num('mc-bake-cage', 'cage', 0.01, 1000, 0.5));
-  if (B.busy) box.append(el('progress', { max: '1', value: String(B.busy.done), dataset: { shadingBakeProgress: '' } }), el('div', { className: 'mc-shading-acts' }, el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shadingBakeCancel: '' }, onclick: () => B.busy?.ctrl.abort() }, t('shading.bake.cancel'))));
-  else box.append(el('div', { className: 'mc-shading-acts' }, el('button', { type: 'button', className: 'btn-plot btn-sm-cc', dataset: { shadingBake: '' }, onclick: () => bakeSelection(host) }, t('shading.bake.go'))));
+  if (B.busy) box.append(el('progress', { max: '1', value: String(B.busy.done), dataset: { shadingBakeProgress: '' } }), el('div', { className: 'mc-shading-acts' }, el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingBakeCancel: '' }, onclick: () => B.busy?.ctrl.abort() }, t('shading.bake.cancel'))));
+  else box.append(el('div', { className: 'mc-shading-acts' }, el('button', { type: 'button', className: 'btn-plot btn-sm-cc btn-xs-cc', dataset: { shadingBake: '' }, onclick: () => bakeSelection(host) }, t('shading.bake.go'))));
   box.append(el('p', { className: 'mc-note' }, t('shading.bake.how')));
 }
 const MAPS_UI = ['ao', 'curvature', 'normal', 'light'];
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Edit outside: one picture out to another program and back (shading/outside.js)
+
+/** A stored picture decoded for the bakes, with its own size and its average color. */
+async function decodeFull(mime, bytes) {
+  const bmp = await createImageBitmap(new Blob([bytes], { type: mime }));
+  const w = bmp.width, h = bmp.height;
+  bmp.close?.();
+  const pixels = await decodeImage(mime, toBase64(bytes));
+  let r = 0, g = 0, b = 0;
+  const n = pixels.w * pixels.h;
+  for (let i = 0; i < n; i++) { r += pixels.data[i * 4]; g += pixels.data[i * 4 + 1]; b += pixels.data[i * 4 + 2]; }
+  const hx = (x) => Math.round(x / n).toString(16).padStart(2, '0');
+  return { pixels, w, h, avg: '#' + hx(r) + hx(g) + hx(b) };
+}
+/** The stored picture's own bytes as a PNG Blob, at its own size; `lines`: outlines drawn over it (Save a guide). */
+async function pngOf(mime, bytes, lines = null) {
+  if (mime === 'image/png' && !lines) return new Blob([bytes], { type: mime });
+  const bmp = await createImageBitmap(new Blob([bytes], { type: mime }));
+  const cv = document.createElement('canvas');
+  cv.width = bmp.width; cv.height = bmp.height;
+  const g = cv.getContext('2d');
+  g.drawImage(bmp, 0, 0);
+  bmp.close?.();
+  if (lines) {
+    const { lines: ls } = guideLines(lines, cv.width, cv.height);
+    const w = 2 * Math.max(1, Math.round(Math.max(cv.width, cv.height) / 800));   // even: crisp on whole pixels
+    g.lineJoin = 'round';
+    for (const [color, width] of [['#000000', w + 2], ['#ff00ff', w]]) {
+      g.strokeStyle = color; g.lineWidth = width;
+      for (const l of ls) {
+        g.beginPath();
+        // a point on the picture's very edge is moved in far enough to be seen; points outside stay where they are
+        const at = (x, max) => (x > -0.5 && x < max + 0.5 ? Math.min(max - width / 2, Math.max(width / 2, x)) : x);
+        l.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](at(p[0], cv.width), at(p[1], cv.height)));
+        g.closePath(); g.stroke();
+      }
+    }
+  }
+  return new Promise((res, rej) => cv.toBlob((x) => (x ? res(x) : rej(new Error('png'))), 'image/png'));   // i18n-ignore: caught, never shown
+}
+
+/** What reads picture `key` shows it now; its older brush strokes no longer apply. */
+function pictureChanged(host, key, pixels) {
+  materials.images.set(key, pixels);
+  st.strokes = st.strokes.filter((s) => s.key !== key);
+  materials.touchImage(key);
+  onEdit();
+  host.view.invalidate();
+}
+
+export async function startOutside(host, id) {
+  const { t } = host;
+  if (st.visit || st.visitStarting) { host.print(t('shading.outside.one')); return false; }
+  const record = model?.images.get(id), key = 'img:' + id;
+  if (!record) return false;
+  let file = fileName(record.name), handle = null;
+  st.visitStarting = true;
+  try {
+    // the browser's own save window first (it needs the click); without it, or when it is refused, the picture is downloaded
+    if (typeof window.showSaveFilePicker === 'function') {
+      try { handle = await window.showSaveFilePicker({ suggestedName: file, types: [{ description: t('shading.outside.png'), accept: { 'image/png': ['.png'] } }] }); }
+      catch (e) { if (e && e.name === 'AbortError') return false; handle = null; }
+    }
+    if (!materials.images.get(key)) materials.images.set(key, await decodeImage(record.mime, record.data));
+    const png = await pngOf(record.mime, bytesOf(record.data));
+    if (handle) {
+      try {
+        const w = await handle.createWritable();
+        await w.write(png); await w.close();
+        file = handle.name || file;
+      } catch (e) { handle = null; host.print(t('shading.outside.no_write', { file })); }
+    }
+    const visit = await startVisit({
+      record, pixels: materials.images.get(key), decode: decodeFull, encode64: toBase64,
+      put: (pixels) => pictureChanged(host, key, pixels),
+      others: () => { let n = 0; for (const [k, im] of model.images) if (k !== id) n += im.data.length; return n; },
+    });
+    if (handle) await visit.watch(handle);
+    else host.download(png, file, 'image/png');
+    st.visit = { visit, id, key, record, file, name: record.name || file, watching: !!handle, msg: null, timer: 0, wake: null };
+    st.visit.wake = () => { if (document.visibilityState !== 'hidden') lookOutside(host); };   // timers slow down in a hidden window
+    window.addEventListener('focus', st.visit.wake);
+    document.addEventListener('visibilitychange', st.visit.wake);
+    st.visit.timer = setTimeout(() => lookOutside(host), WATCH_MS);
+    host.print(t(handle ? 'shading.outside.watching' : 'shading.outside.downloaded', { file }));
+    host.renderPanel();
+    document.querySelector('[data-shading-outside-bar]')?.scrollIntoView({ block: 'nearest' });
+    return true;
+  } catch (e) {
+    host.print(t('shading.outside.failed', { file }));
+    return false;
+  } finally { st.visitStarting = false; }
+}
+
+/** The file was closed under the visit (New, Open): nothing to put back. */
+function outsideGone(V) { return !model || model.images.get(V.id) !== V.record; }
+function stopOutside() {
+  const V = st.visit;
+  if (!V) return null;
+  clearTimeout(V.timer);
+  window.removeEventListener('focus', V.wake);
+  document.removeEventListener('visibilitychange', V.wake);
+  st.visit = null;
+  return V;
+}
+async function lookOutside(host) {
+  const V = st.visit;
+  if (!V || V.looking) return;
+  clearTimeout(V.timer);
+  if (outsideGone(V)) { stopOutside(); V.visit.ended = true; host.print(host.t('shading.outside.closed')); host.renderPanel(); return; }
+  if (V.watching) {
+    V.looking = true;
+    try { told(host, V, await V.visit.poll()); } catch (e) { told(host, V, { state: 'not_picture' }); }
+    V.looking = false;
+  }
+  if (st.visit === V) V.timer = setTimeout(() => lookOutside(host), WATCH_MS);
+}
+/** What came of a look or a handed-in file, said on the bar. */
+function told(host, V, r) {
+  if (st.visit !== V || r.state === 'same' || r.state === 'busy' || r.state === 'ended') return;
+  let msg;
+  if (r.state === 'taken') msg = { key: r.resized ? 'shading.outside.resized' : 'shading.outside.taken', vars: { w: String(r.w), h: String(r.h), w0: String(V.visit.size.w), h0: String(V.visit.size.h) } };
+  else msg = { key: 'shading.outside.' + r.state, vars: { file: V.file, mb: String(Math.floor((LIMIT_ONE * 0.75) / 1e6)) }, bad: true };
+  if (r.state !== 'taken' && V.msg && V.msg.key === msg.key) return;
+  V.msg = msg;
+  host.print(host.t(msg.key, msg.vars));
+  host.renderPanel();
+}
+/** Reload now: the watched file is read again, whatever its time says. */
+async function reloadOutside(host) {
+  const V = st.visit;
+  if (!V || !V.watching || V.looking || outsideGone(V)) return;
+  V.looking = true;
+  try { V.msg = null; told(host, V, await V.visit.reload()); } catch (e) { told(host, V, { state: 'not_picture' }); }
+  V.looking = false;
+}
+export async function handOutside(host, file) {
+  const V = st.visit;
+  if (!V || !file) return;
+  let bytes = null;
+  if (file.size <= LIMIT_ONE) { try { bytes = new Uint8Array(await file.arrayBuffer()); } catch (e) { bytes = new Uint8Array(0); } }
+  if (st.visit !== V || outsideGone(V)) return;
+  told(host, V, bytes ? await V.visit.take(bytes) : { state: sniff(new Uint8Array(await file.slice(0, 16).arrayBuffer())) ? 'too_big' : 'not_picture' });
+}
+export function finishOutside(host, leaving = false) {
+  const V = stopOutside();
+  if (!V) return false;
+  const { t } = host;
+  if (outsideGone(V)) { V.visit.ended = true; return false; }
+  const step = V.visit.finish();
+  if (!step) host.print(t('shading.outside.unchanged', { name: V.name }));
+  else {
+    const swap = () => { step.swap(); host.renderPanel(); };
+    const kept = host.model.sideStep(t('shading.outside.undo_label', { name: V.name }), swap, swap);
+    host.print(t(!kept ? 'shading.outside.no_undo' : leaving ? 'shading.outside.left' : 'shading.outside.finished', { name: V.name }));
+    host.changed?.();
+  }
+  if (!leaving) host.renderPanel();
+  return !!step;
+}
+export function cancelOutside(host) {
+  const V = stopOutside();
+  if (!V) return;
+  if (!outsideGone(V)) V.visit.cancel();
+  host.print(host.t('shading.outside.cancelled', { name: V.name }));
+  host.renderPanel();
+}
+
+/** The bar at the top of the panel while a picture is out. */
+function outsideBar(host) {
+  const { t, el } = host, V = st.visit;
+  const pick = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', hidden: true, dataset: { shadingOutsideFile: '' } });
+  pick.addEventListener('change', () => { const f = pick.files && pick.files[0]; pick.value = ''; if (f) handOutside(host, f); });
+  const drop = el('div', { className: 'mc-outside-drop', dataset: { shadingOutsideDrop: '' } },
+    el('span', {}, t(V.watching ? 'shading.outside.drop_too' : 'shading.outside.drop')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingOutsideChoose: '' }, onclick: () => pick.click() }, t('shading.outside.choose')), pick);
+  const bar = el('div', { className: 'mc-outside', role: 'region', 'aria-label': t('shading.outside.bar', { name: V.name }), dataset: { shadingOutsideBar: V.watching ? 'watch' : 'download' } },
+    el('h3', { className: 'mc-h' }, t('shading.outside.bar', { name: V.name })),
+    el('p', { className: 'mc-note', dataset: { shadingOutsideWay: '' } }, t(V.watching ? 'shading.outside.watching' : 'shading.outside.downloaded', { file: V.file })),
+    el('p', { className: 'mc-outside-msg' + (V.msg?.bad ? ' is-bad' : ''), role: 'status', dataset: { shadingOutsideMsg: V.msg ? V.msg.key.split('.').pop() : 'none' } }, V.msg ? t(V.msg.key, V.msg.vars) : t('shading.outside.waiting')),
+    drop,
+    el('div', { className: 'mc-shading-acts' },
+      V.watching ? el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingOutsideReload: '' }, onclick: () => reloadOutside(host) }, t('shading.outside.reload')) : null,
+      el('button', { type: 'button', className: 'btn-plot btn-sm-cc btn-xs-cc', dataset: { shadingOutsideFinish: '' }, onclick: () => finishOutside(host) }, t('shading.outside.finish')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingOutsideCancel: '' }, onclick: () => cancelOutside(host) }, t('app.btn.cancel'))),
+    el('p', { className: 'mc-note' }, t('shading.outside.how')));
+  bar.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; } });
+  bar.addEventListener('drop', (e) => { const f = e.dataTransfer?.files?.[0]; if (!f) return; e.preventDefault(); e.stopPropagation(); handOutside(host, f); });
+  return bar;
+}
+
+/** The open material's pictures, each with Edit outside. */
+function picturesPanel(host, box, m) {
+  const { t, el } = host;
+  const ids = imageKeys(m.graph).filter((k) => k.startsWith('img:')).map((k) => k.slice(4)).filter((id) => model?.images.has(id));
+  if (!ids.length) return;
+  box.append(el('h3', { className: 'mc-h' }, t('shading.outside.h')));
+  for (const id of ids) {
+    const name = model.images.get(id).name || id;
+    box.append(el('div', { className: 'mc-outside-row', dataset: { shadingOutsideRow: id } }, el('span', {}, name),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!st.visit, 'aria-label': t('shading.outside.edit_of', { name }), dataset: { shadingOutside: id }, onclick: () => startOutside(host, id) }, t('shading.outside.edit'))));
+  }
+}
+
+/** The Picture node behind a material's base color (through whatever nodes lie between) → picture id | null. */
+function basePicture(graph) {
+  const out = outputNode(graph), seen = new Set();
+  const todo = graph.links.filter((l) => l.to[0] === out.id && l.to[1] === 'base_color').map((l) => l.from[0]);
+  while (todo.length) {
+    const nid = todo.shift();
+    if (seen.has(nid)) continue;
+    seen.add(nid);
+    const n = graph.nodes.find((x) => x.id === nid);
+    if (n && n.type === 'image' && String(n.params.image).startsWith('img:') && model?.images.has(n.params.image.slice(4))) return n.params.image.slice(4);
+    for (const l of graph.links) if (l.to[0] === nid) todo.push(l.from[0]);
+  }
+  return null;
+}
+/** The selected faces (or a selected mesh) wearing one of the file's materials: {material, picture, loops (tile units)} | null. */
+export function pickedFace(host) {
+  const ctx = host.model.context(host.path);
+  if (!ctx) return null;
+  const def = ctx.def;
+  let around = null, d = host.model.root;
+  for (const iid of host.path) { const inst = d.insts.get(iid); if (!inst) break; if (inst.color) around = inst.color; d = host.model.def(inst.def); }
+  let material = null;
+  const loops = [];
+  const wears = (paint) => {
+    if (!isMaterialPaint(paint) || !materials.has(paint.slice(4))) return false;
+    material = material || paint.slice(4);
+    return paint.slice(4) === material;
+  };
+  for (const s of host.sel) {
+    if (loops.length > 4000) break;
+    if (s.t === 'f' && !def.mesh) {
+      const f = def.faces.get(s.id);
+      if (!f || !wears(f.color || around)) continue;
+      const tri = faceTris(def, f)[0];
+      if (!tri) continue;
+      const [a, b, c] = tri.map((v) => def.verts.get(v)), n = norm(cross(sub(b, a), sub(c, a))), size = libMat(material).size;
+      for (const loop of f.loops) loops.push(loop.map((v) => { const uv = planarUV(def.verts.get(v), n); return [uv[0] / size[0], uv[1] / size[1]]; }));
+    } else if (s.t === 'i') {
+      const inst = def.insts.get(s.id), md = inst && host.model.def(inst.def);
+      if (!md?.mesh) continue;
+      const M = md.shown || md.mesh, U = M.attrArray('uv');
+      if (!U) continue;
+      for (let f = 0; f < M.nf && loops.length <= 4000; f++) if (!(M.fFl[f] & 1) && wears(M.facePaint(f) || inst.color || around)) loops.push(M.faceCorners(f).map((h) => [U[h * 2], U[h * 2 + 1]]));
+    }
+  }
+  if (!material || !loops.length) return null;
+  return { material, picture: basePicture(materials.get(material).graph), loops };
+}
+export async function saveGuide(host) {
+  const { t } = host, p = pickedFace(host);
+  const rec = p?.picture && model.images.get(p.picture);
+  if (!rec) return false;
+  const file = fileName(rec.name, '-guide');   // i18n-ignore: a file name
+  try {
+    host.download(await pngOf(rec.mime, bytesOf(rec.data), p.loops), file, 'image/png');
+    const g = guideLines(p.loops, 1, 1);
+    host.print(t(g.copies > 1 ? 'shading.outside.guide_folded' : 'shading.outside.guide_saved', { file, n: String(g.copies) }));
+    return true;
+  } catch (e) { host.print(t('shading.outside.failed', { file })); return false; }
+}
+/** With a painted face selected: Edit outside on its material's base picture, and the guide. */
+function facePanel(host, box) {
+  const { t, el } = host, p = pickedFace(host);
+  if (!p) return;
+  const name = materials.get(p.material).graph.name || p.material;
+  box.append(el('h3', { className: 'mc-h' }, t('shading.outside.face', { name })));
+  if (!p.picture) { box.append(el('p', { className: 'mc-note', dataset: { shadingFaceNone: '' } }, t('shading.outside.face_none'))); return; }
+  box.append(el('div', { className: 'mc-shading-acts', dataset: { shadingFace: p.picture } },
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!st.visit, dataset: { shadingFaceEdit: '' }, onclick: () => startOutside(host, p.picture) }, t('shading.outside.edit')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingFaceGuide: '' }, onclick: () => saveGuide(host) }, t('shading.outside.guide'))));
+}

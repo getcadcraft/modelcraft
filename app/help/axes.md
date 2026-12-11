@@ -23,6 +23,14 @@ The axes are drawn in their new place. A rectangle you now draw on the ground, o
 
 Select one face, then {{ui:Edit}} › {{ui:More}} › {{ui:Align axes to face}}. Blue then points out of the face, red runs along its longest edge, and the origin is at that edge's start. Use it to draw on a sloping roof as if it were the ground.
 
+## An object's own frame
+
+A group, component or solid has its own red, green and blue axes too, and its box and sizes are measured along them. When an object lies at an odd angle (an imported mesh, or a part grouped after turning it), its box is a big slanted one and Scale stretches it askew. {{ui:Edit}} › {{ui:More}} › {{ui:Align frame to face}} fixes that: open the object (double-click it), select one flat face, and run the command. Blue points out of the face, red runs along its longest edge, and the origin is the lowest corner of the object's box. A solid that is not a group yet is made into a group first. A face that is not flat is refused with the reason.
+
+Nothing moves: every copy of a component stays where it is, and the box, Entity info's sizes and the scale grips now follow the new frame. {{ui:Reset frame}} levels the frame with the model's axes again. Each is one undo step.
+
+This is not {{ui:Align axes to face}}: that turns the *drawing* axes of the model, where you draw; Align frame to face turns the object's *own* axes and leaves the drawing axes alone. A mesh object cannot take a new frame yet.
+
 ## Reset axes
 
 {{ui:Edit}} › {{ui:More}} › {{ui:Reset axes}} puts them back where the model began.
