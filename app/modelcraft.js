@@ -569,9 +569,34 @@ function init(root) {
    * the modeler way ('blender'), every other style the push-pull way. The first time menu styles run, someone who had chosen
    * the modeler keys gets the Modeler style (once; localStorage modelcraft.keys.carried).
    */
+  // Sketch Pro: a mode that is the menu style of the same name, so the input engine remembers it; the status bar switches it
+  const SP_FROM = 'modelcraft.sketchpro.from';   // the style to go back to
+  let spButton = null;
+  const sketchPro = (base, id) => {
+    tools.sketchPro = base === 'sketchpro';
+    // any other style in use is the one to return to, however Sketch Pro is chosen later (this button or Settings)
+    if (!tools.sketchPro) try { localStorage.setItem(SP_FROM, id); } catch { /* private window */ }
+    if (!spButton) {
+      const bar = root.querySelector('.mc-status'), after = root.querySelector('[data-mc-toggle="collide"]');
+      if (!bar) return;
+      spButton = el('button', { type: 'button', class: 'mc-toggle btn-line btn-xs-cc', 'data-sketch-pro': '', title: t('app.sketchpro.title') });
+      spButton.addEventListener('click', () => {
+        const ci = window.ccInput;
+        let back = 'modelcraft';
+        try { back = localStorage.getItem(SP_FROM) || back; } catch { /* private window: back to ModelCraft's own style */ }
+        if (!ci.setStyle(tools.sketchPro ? back : 'sketchpro')) ci.setStyle('modelcraft');
+        ui.over.focus({ preventScroll: true });
+      });
+      if (after) after.after(spButton); else bar.append(spButton);
+    }
+    document.documentElement.toggleAttribute('data-mc-sketchpro', tools.sketchPro);
+    spButton.setAttribute('aria-pressed', String(tools.sketchPro));
+    spButton.textContent = t(tools.sketchPro ? 'app.sketchpro.on' : 'app.sketchpro.off');
+  };
   window.modelcraft.syncKeyStyle = () => {
     const ci = window.ccInput, p = ci?.current();
     if (!p) return;
+    sketchPro(p.builtin ? p.id : p.base, p.id);
     let carried = true;
     try { carried = !!localStorage.getItem('modelcraft.keys.carried'); if (!carried) localStorage.setItem('modelcraft.keys.carried', '1'); } catch { /* private window */ }
     if (!carried && settings.keys === 'blender' && p.id === 'modelcraft') { ci.setStyle('modeler'); return; }

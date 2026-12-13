@@ -18,6 +18,9 @@
  *               tabs, small. Its own commands (group `beginner`, ui.inc's hidden [data-beginner] buttons, beginner-mc.js) are
  *               `optional`, so no other style has to place them: every other style is unchanged. The right button orbits,
  *               the middle pans.
+ *   Sketch Pro  a switchable mode (the status bar's Sketch Pro button, or this style in Settings): one ribbon tab of the drawing
+ *               tools in working order, the push-pull keys, and a size typed after an operation changes it (tools.sketchPro).
+ *               Every other command is on the next tabs.
  * These fold in ModelCraft's older "Keys" setting (Settings › ModelCraft, the status bar's Keys select, Edit › More): one
  * source of truth, the menu style. A style built on Modeler makes ModelCraft read keys the modeler way (settings.keys
  * 'blender'); every other style the push-pull way ('sketchup'); choosing a key set in the old places picks the matching
@@ -386,9 +389,21 @@ const BEGINNER_MAKE = [
 const BEGINNER_WS = WS_IDS.map((ws) => { const gs = wsGroups(ws); return ['ws-' + ws, gs.map((ids) => ({ id: ids[0], size: 'sm' })), gs.flatMap((ids) => ids.slice(1))]; });
 const BEGINNER_FILE = ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP];
 const BEGINNER_VIEW = [['b-camera', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents']], ['b-views', [...VIEWS, 'camera.persp'].map((id) => ({ id, size: 'sm' }))]];
-function beginnerRest() {
+// Sketch Pro: the main tab, one group after another in the order a model is built; its other tabs hold everything else
+const sp = (ids) => ids.map((id) => ({ id, size: 'lg' }));
+const SKETCHPRO_MAIN = [
+  ['sp-select', sp(['modify.select', 'modify.erase', 'modify.paint', 'organize.component'])],
+  ['sp-draw', sp(['draw.line', 'draw.arc', 'draw.rect', 'draw.circle', 'draw.polygon'])],
+  ['sp-change', sp(['modify.push', 'modify.move', 'modify.rotate', 'modify.scale', 'modify.offset', 'modify.follow'])],
+  ['sp-measure', sp(['modify.tape', 'modify.dim', 'modify.leader'])],
+  ['sp-view', sp(['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents'])],
+  // the 3D row, under the 2D tools (modelcraft.css places it)
+  ['sp-solids', sp([B('box'), B('cylinder'), B('sphere'), B('cone'), 'draw.shapes'])],
+  ['sp-combine', sp(['organize.group', 'organize.union', 'organize.subtract', 'organize.intersect'])],
+];
+function beginnerRest(shown = [...BEGINNER_MAKE, ...BEGINNER_VIEW]) {
   // FX.750: the Export items stay in the File menu AND get their own panel (b-export) so a ribbon layout, which has no such menu, carries them
-  const placed = new Set([...BEGINNER_FILE.filter((id) => !String(id).startsWith('export.')), ...[...BEGINNER_MAKE, ...BEGINNER_VIEW].flatMap(([, items]) => items.flatMap((it) => (typeof it === 'string' ? [it] : it.split || [it.id])))]);
+  const placed = new Set([...BEGINNER_FILE.filter((id) => !String(id).startsWith('export.')), ...shown.flatMap(([, items]) => items.flatMap((it) => (typeof it === 'string' ? [it] : it.split || [it.id])))]);
   const rest = COMMANDS.filter((c) => !c.keyOnly && !c.optional && !placed.has(c.id));
   return ['draw', 'modify', 'organize', 'edit', 'camera', 'aids', 'export'].map((g) => {
     const ids = rest.filter((c) => c.group === g).map((c) => c.id);
@@ -471,6 +486,15 @@ export const STYLES = {
     // the right button turns the view (Shift pans, the wheel zooms); the middle button pans
     mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle', 'right'], orbit3d: { left: 'none', middle: 'pan', right: 'orbit' } },
   },
+  sketchpro: {
+    format: 'cadcraft-input', version: 1, id: 'sketchpro', name: 'input.style.sketchpro', builtin: true, layout: 'ribbon',
+    menus: [m('file', BEGINNER_FILE)],
+    quick: ['file.new', 'file.open', 'file.save', 'edit.undo', 'edit.redo'],
+    tabs: [rtab('sp-main', SKETCHPRO_MAIN), rtab('b-more', beginnerRest(SKETCHPRO_MAIN)), rtab('b-workspaces', BEGINNER_WS)],
+    labels: { 'modify.leader': 'input.lbl.sketchpro.text' },
+    keys: { ...DEFAULT_KEYS },
+    mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle', 'right'], orbit3d: { left: 'none', middle: 'orbit', right: 'menu' } },
+  },
   beginner: {
     format: 'cadcraft-input', version: 1, id: 'beginner', name: 'input.style.beginner', builtin: true, layout: 'ribbon',
     menus: [m('file', BEGINNER_FILE)],
@@ -481,7 +505,7 @@ export const STYLES = {
     mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle', 'right'], orbit3d: { left: 'none', middle: 'pan', right: 'orbit' } },
   },
 };
-export const STYLE_ORDER = ['modelcraft', 'pushpull', 'modeler', 'rhino', 'beginner'];
+export const STYLE_ORDER = ['modelcraft', 'pushpull', 'modeler', 'rhino', 'beginner', 'sketchpro'];
 
 /** IP.4: each style's family. Push-pull is the menu-bar member; Modeler has no counterpart in the other apps (no family:
  *  "Use this style in every app" is off for it). */

@@ -276,6 +276,24 @@ export class Tool {
   marker(r) { return r ? { p: r.p, kind: r.kind } : null; }
   /** What a live preview changes: only the open context's own definition (model.preview's scope). */
   scope() { const c = this.h.model.context(this.h.path); return c ? [c.def.id] : null; }
+  // Sketch Pro (T.sketchPro): a size typed straight after an operation changes it. `before` = the newest undo step before the
+  // edit; `info` = what is needed to make it again. With the mode off nothing is kept.
+  remember(before, info) {
+    const step = this.h.model.lastStep();
+    this.redo = this.T.sketchPro && step && step !== before ? { ...info, step, path: this.h.path.slice() } : null;
+  }
+  /** What can still be retyped: the operation is the newest undo step and the same group is open; else null. */
+  retypable() {
+    const r = this.redo;
+    return this.T.sketchPro && r && r.step === this.h.model.lastStep() && same(r.path, this.h.path) ? r : null;
+  }
+  /** Make the newest step again as fn(definition of the open group); false = nothing changed. */
+  retype(fn) {
+    const r = this.retypable();
+    if (!r || !this.h.model.amendLast(r.step, (m) => fn(m.context(r.path).def, m))) return false;
+    this.h.changed();
+    return true;
+  }
 }
 
 /** Point-picking tools: press = a click, and a drag released away from the press = a second click. */
@@ -551,18 +569,30 @@ class RectTool extends ClickTool {
     if (L.shift || !L.kind.startsWith('axis-')) return t('m3d.tool.rect_plane_kept');
     return t('m3d.tool.rect_plane_' + { 'axis-x': 'red', 'axis-y': 'green', 'axis-z': 'blue' }[L.kind]);
   }
+  /** Sketch Pro: “width, height” typed after the rectangle is placed; each side keeps its direction. */
+  retypeSize(a, b) {
+    const r = this.retypable();
+    if (!r || !(Math.abs(a) > EPS) || !(Math.abs(b) > EPS)) return false;
+    const w = Math.sign(r.w || 1) * Math.abs(a), h = Math.sign(r.h || 1) * Math.abs(b);
+    if (!this.retype((def) => addPolygon(def, rectPts(r.p0, r.u, r.v, w, h).map((p) => this.T.local(p)), r.hint))) return false;
+    this.remember(null, { ...r, w, h });
+    return true;
+  }
   make(w, h) {
     if (Math.abs(w) <= EPS || Math.abs(h) <= EPS) return;
     const T = this.T;
     const pts = rectPts(this.p0, this.u, this.v, w, h).map((p) => T.local(p));
     const hint = T.localDir(this.onFace || Math.abs(dot(this.n, T.axes().z)) > 0.999 ? this.n : T.towardEye(this.p0));
+    const before = this.h.model.lastStep();
     this.h.model.change(t('m3d.undo.rectangle'), () => addPolygon(T.ctx().def, pts, hint), this.scope());
+    this.remember(before, { p0: this.p0, u: this.u, v: this.v, hint, w, h });
     this.reset();
     this.h.changed();
     this.h.overlay(null);
     this.h.tip(this.hint);
   }
   value(v) {
+    if (!this.p0 && v.kind === 'list' && v.vs.length === 2) return this.retypeSize(v.vs[0], v.vs[1]);
     if (!this.p0 || v.kind !== 'list' || v.vs.length !== 2) return false;
     const [cw, ch] = this.wh || [1, 1];
     this.make(Math.sign(cw || 1) * Math.abs(v.vs[0]), Math.sign(ch || 1) * Math.abs(v.vs[1]));
@@ -619,14 +649,29 @@ class CircleTool extends ClickTool {
     const T = this.T;
     const pts = ngonPts(this.c0, this.n, this.u, rad, this.sides).map((p) => T.local(p));
     const hint = T.localDir(this.onFace || Math.abs(dot(this.n, T.axes().z)) > 0.999 ? this.n : T.towardEye(this.c0));
+    const before = this.h.model.lastStep();
     this.h.model.change(this.name === 'circle' ? t('m3d.undo.circle') : t('m3d.undo.polygon'), () => { addPolygon(T.ctx().def, pts, hint); tagCurve(T.ctx().def, pts, this.name, true); }, this.scope());
+    this.remember(before, { c0: this.c0, n: this.n, u: this.u, hint, rad, sides: this.sides });
     this.reset();
     this.h.changed();
     this.h.overlay(null);
     this.h.vcb(t('m3d.vcb.sides'), String(this.sides));
     this.h.tip(this.hint);
   }
+  /** Sketch Pro: a radius, or a count such as 24s, typed after the circle or polygon is placed. */
+  retypeShape(v) {
+    const r = this.retypable();
+    const sides = v.kind === 'sides' ? v.n : r.sides, rad = v.kind === 'len' ? Math.abs(v.v) : r.rad;
+    if (sides < 3 || sides > 999 || !(rad > EPS)) return false;
+    const pts = () => ngonPts(r.c0, r.n, r.u, rad, sides).map((p) => this.T.local(p));
+    if (!this.retype((def) => { const q = pts(); addPolygon(def, q, r.hint); tagCurve(def, q, this.name, true); })) return false;
+    this.sides = sides;
+    this.remember(null, { ...r, sides, rad });
+    this.h.vcb(t('m3d.vcb.sides'), String(sides));
+    return true;
+  }
   value(v) {
+    if (!this.c0 && (v.kind === 'sides' || v.kind === 'len') && this.retypable()) return this.retypeShape(v);
     if (v.kind === 'sides' || (!this.c0 && v.kind === 'len' && v.num !== null && Number.isInteger(v.num))) {
       const n = v.kind === 'sides' ? v.n : v.num;
       if (n < 3 || n > 999) { this.h.print('Use 3 to 999 sides.'); return false; }
@@ -1215,6 +1260,7 @@ class OffsetTool extends ClickTool {
   }
   make(d) {
     const T = this.T, def = T.ctx().def;
+    const before = this.h.model.lastStep(), fidWas = this.fid, chainWas = this.chain, nWas = this.n;
     try {
       if (this.fid !== null) {
         const fid = this.fid;
@@ -1230,11 +1276,30 @@ class OffsetTool extends ClickTool {
       }
     } catch (err) { this.h.print(t('m3d.tool.offset_failed', { error: err.message })); return; }
     T.lastOffset = d;
+    this.remember(before, { d, fid: fidWas, chain: chainWas, n: nWas });
     this.h.print('Offset ' + this.fmt(Math.abs(d)) + (this.fid !== null ? (d > 0 ? ' inward.' : ' outward.') : '.'));
     this.h.setSel([]);
     this.reset(); this.h.changed(); this.h.overlay(null); this.h.vcb(t('m3d.vcb.distance'), ''); this.h.tip(this.hint);
   }
+  /** Sketch Pro: a distance typed after the offset; same face or edges, same side (a minus sign turns it round). */
+  retypeOffset(x) {
+    const r = this.retypable();
+    if (!x) return false;
+    const d = Math.sign(r.d || 1) * x;
+    try {
+      if (!this.retype((def) => {
+        if (r.fid !== null) { offsetFace(def, r.fid, d); return; }
+        const o = offsetChainPts(def, r.chain, d, r.n), P = o.pts, kinds = new Set(r.chain.map((id) => def.edges.get(id)?.curve).filter(Boolean));
+        for (let i = 0; i + 1 < P.length + (o.closed ? 1 : 0); i++) addEdge(def, P[i], P[(i + 1) % P.length], { hint: r.n });
+        if (kinds.size === 1 && r.chain.every((id) => def.edges.get(id)?.curve)) tagCurve(def, P, [...kinds][0].split(':')[0], o.closed);
+      })) return false;
+    } catch (err) { this.h.print(t('m3d.tool.offset_failed', { error: err.message })); return false; }
+    this.T.lastOffset = d;
+    this.remember(null, { ...r, d });
+    return true;
+  }
   value(v) {
+    if (v.kind === 'len' && this.fid === null && !this.chain && this.retypable()) return this.retypeOffset(v.v);
     if (v.kind !== 'len' || (this.fid === null && !this.chain)) return false;
     if (!v.v) return false;
     const sign = v.v < 0 ? -1 : 1;
@@ -1296,7 +1361,8 @@ function stoppedWords(h, by, plain) {
 
 // ---- push/pull ----
 class PushTool extends ClickTool {
-  constructor(...a) { super(...a); this.reset(); this.last = null; }
+  // Sketch Pro keeps the last distance for double-click when another tool has been used in between
+  constructor(...a) { super(...a); this.reset(); this.last = this.T.sketchPro ? this.T.lastPush || null : null; }
   get lockable() { return false; }
   get hint() { return this.fid !== null ? t('m3d.tool.move_to_push_or_pull_click') : t('m3d.tool.click_a_face_to_push_or'); }
   get vcbLabel() { return t('m3d.vcb.distance'); }
@@ -1367,7 +1433,7 @@ class PushTool extends ClickTool {
   finish() {
     if (Math.abs(this.d) <= EPS) { this.h.model.abort(); this.reset(); this.h.changed(); return; }
     this.h.model.commit(t('m3d.undo.push_pull'));
-    this.last = { d: this.d };
+    this.last = this.T.lastPush = { d: this.d };
     // a distance typed next changes this push, as if typed while pushing (no pending click on a tablet)
     this.amend = { step: this.h.model.lastStep(), fid: this.fid, k: this.k, sign: Math.sign(this.d) || 1, coll: this.coll, n: this.n, path: this.h.path };
     this.reset();
@@ -1383,7 +1449,11 @@ class PushTool extends ClickTool {
     if (this.busy) { this.h.model.abort(); this.reset(); }
     const f = this.h.scene().face(this.h.path, s.id);
     const k = len(this.T.localDir(f.n)) || 1;
+    const before = this.h.model.lastStep();
     this.h.model.change(t('m3d.undo.push_pull'), (m) => pushPull(m.context(this.h.path).def, s.id, this.last.d * k), this.scope());
+    // Sketch Pro: a distance typed next changes the repeated push too
+    const step = this.h.model.lastStep();
+    if (this.T.sketchPro && step && step !== before) this.amend = { step, fid: s.id, k, sign: Math.sign(this.last.d) || 1, coll: null, n: f.n, path: this.h.path };
     this.h.changed();
   }
   down(ev) {
@@ -1410,7 +1480,7 @@ class PushTool extends ClickTool {
     let res = null;
     if (!this.h.model.amendLast(a.step, (m) => { res = pushPull(m.context(this.h.path).def, a.fid, d * a.k); if (!res || !res.ok) throw new Error('push'); })) return false;
     const got = res.distance / a.k;
-    this.last = { d: got };
+    this.last = this.T.lastPush = { d: got };
     this.h.changed();
     this.h.print(stopped ? t('m3d.tool.stopped_at', { d: this.fmt(Math.abs(got)) }) : '');
     return true;
@@ -1559,7 +1629,9 @@ class MoveTool extends ClickTool {
   finish() {
     if (len(this.delta) <= EPS) { this.h.model.abort(); this.reset(); this.h.changed(); this.done(); return; }
     const copy = this.copy, delta = this.delta, src = this.h.sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's');
+    const before = this.h.model.lastStep(), stood = !!this.standM, coll = this.coll;
     this.h.model.commit(copy ? t('m3d.undo.copy') : t('m3d.undo.move'));
+    this.remember(stood ? this.h.model.lastStep() : before, { delta, src, copy, coll });
     if (copy) { this.lastCopy = { delta, src, sel: (this.result || []).map((x) => x.t + x.id).sort().join() }; this.h.setSel(this.result || []); } else this.lastCopy = null;
     this.reset();
     this.h.overlay(null);
@@ -1571,7 +1643,20 @@ class MoveTool extends ClickTool {
     if ((k === 'Control' || k === 'Alt') && this.p0) { this.copy = !this.copy; this.h.tip(this.hint); if (this.lastEv) this.hover(this.lastEv); return true; }
     return false;
   }
+  /** Sketch Pro: a distance typed after the move or copy, along the same direction. */
+  retypeDistance(d) {
+    const r = this.retypable(), dir = r ? norm(r.delta) : [0, 0, 0];
+    if (!len(dir) || !(Math.abs(d) > EPS)) return false;
+    let delta = mul(dir, d);
+    if (r.coll) delta = r.coll.clamp(delta).delta;
+    let made = null;
+    if (!this.retype((def) => { made = r.copy ? copySel(def, r.src) : r.src; transformSel(def, made, translation(this.T.localDir(delta))); })) return false;
+    this.remember(null, { ...r, delta });
+    if (r.copy) { this.lastCopy = { delta, src: r.src, sel: made.map((x) => x.t + x.id).sort().join() }; this.h.setSel(made); }
+    return true;
+  }
   value(v) {
+    if (!this.p0 && v.kind === 'len' && this.retypable()) return this.retypeDistance(v.v);
     if (this.p0) {
       let delta = null;
       if (v.kind === 'len') { const d = norm(this.delta); if (!len(d)) return false; delta = mul(d, v.v); }
@@ -1757,7 +1842,9 @@ class RotateTool extends ClickTool {
     if (Math.abs(angle) < 1e-9) { this.h.model.abort(); }
     else {
       const src = this.h.sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's');
+      const before = this.h.model.lastStep();
       this.h.model.commit(copy ? t('m3d.undo.copy') : t('m3d.undo.rotate'));
+      this.remember(before, { c: this.c, n: this.n, angle, src, copy });
       if (copy) {
         this.T.lastCopy = { rot: { c: this.c, n: this.n, a: angle }, src, sel: (this.result || []).map((x) => x.t + x.id).sort().join() };
         this.h.setSel(this.result || []);
@@ -1773,11 +1860,22 @@ class RotateTool extends ClickTool {
     if ((k === 'Control' || k === 'Alt') && this.stage) { this.copy = !this.copy; this.h.tip(this.hint); if (this.stage === 2 && this.lastEv) this.hover(this.lastEv); return true; }
     return false;
   }
+  /** Sketch Pro: an angle typed after the turn, about the same centre and axis. */
+  retypeAngle(angle) {
+    const r = this.retypable();
+    if (Math.abs(angle) < 1e-9) return false;
+    let made = null;
+    if (!this.retype((def) => { made = r.copy ? copySel(def, r.src) : r.src; transformSel(def, made, rotation(this.T.localDir(r.n), angle, this.T.local(r.c))); })) return false;
+    this.remember(null, { ...r, angle });
+    if (r.copy) { this.T.lastCopy = { rot: { c: r.c, n: r.n, a: angle }, src: r.src, sel: made.map((x) => x.t + x.id).sort().join() }; this.h.setSel(made); }
+    return true;
+  }
   value(v) {
     // 3x or /3 straight after a rotated copy: more copies around the same centre
     if (this.stage === 0 && this.T.lastCopy?.rot && (v.kind === 'array' || v.kind === 'divide')) return new MoveTool(this.T, 'move').value(v);
-    if (this.stage !== 2) return false;
     const deg = v.kind === 'num' ? v.v : v.kind === 'len' && v.num !== null ? v.num : null;
+    if (this.stage === 0 && deg !== null && this.retypable()) return this.retypeAngle(deg * Math.PI / 180);
+    if (this.stage !== 2) return false;
     if (deg === null) return false;
     this.apply(deg * Math.PI / 180);
     this.finish();

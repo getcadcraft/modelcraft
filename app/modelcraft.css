@@ -726,3 +726,8 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 .mc-objset-acts button { font: inherit; font-size: .875rem; text-align: left; color: var(--ink); background: none; border: 0; padding: .3rem .6rem; cursor: pointer; }
 .mc-objset-acts button:hover, .mc-objset-acts button:focus-visible { background: var(--sheet); text-decoration: underline; }
 [data-objsets-empty][hidden] { display: none; }
+
+/* Sketch Pro: the 3D panels sit on a second ribbon row, under the drawing tools */
+[data-mc-sketchpro] .cc-in-rbody::after { content: ''; order: 1; flex-basis: 100%; }
+[data-mc-sketchpro] .cc-in-panel:has([data-cmd="beginner.box"], [data-cmd="organize.union"]) { order: 2; border-top: var(--pen-1) solid var(--line); }
+[data-mc-sketchpro] .cc-in-panel:has([data-cmd="camera.orbit"]):has([data-cmd="camera.extents"]) { order: 3; border-top: var(--pen-1) solid var(--line); }
