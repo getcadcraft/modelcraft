@@ -64,7 +64,7 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
     looseTris: () => { const ids = [...rootDef().faces.keys()]; return ids.length ? printTriangles(model, { path: [], sel: ids.map((id) => ({ t: 'f', id })) }).tris.map((x) => x.p) : []; },
     draw: (b, { fit = false } = {}) => { bed = b; if (open) drawBed(b, fit); },
     zip: (files) => zipStored(files),
-    threeMF: (tris, name) => threeMF(weld(meshFromTriangles(tris.map((p) => ({ p }))), 1e-4), { name }),
+    threeMF: (tris, name, extra = []) => threeMF(weld(meshFromTriangles(tris.map((p) => ({ p }))), 1e-4), { name, extra }),
   } : undefined;
 
   const stage = printStagePanel({

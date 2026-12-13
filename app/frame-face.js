@@ -7,7 +7,7 @@
  * Pure functions, no DOM; failures are Error objects whose `code` the app words (frame.*).
  */
 import { norm, sub, mul, dot, cross, len, dist, mmul, invert, apply, applyDir, ident, EPS } from './vec.js';
-import { faceNormal, isStacked } from './model.js';
+import { faceNormal, isStacked, MESH_HOOKS } from './model.js';
 
 const fail = (code) => { const e = new Error(code); e.code = code; return e; };
 
@@ -56,6 +56,37 @@ export function axesOfPlacement(m) {
   return { x, y, z: cross(x, y) };
 }
 
+const FREE_MODS = new Set(['subsurf', 'bevel', 'solidify', 'weld', 'decimate', 'smooth']);   // work the same in any frame
+/**
+ * 0.15 MW.621: the modifier stack of a mesh for the new frame F (new coordinates → old). Modifiers that do not look at an axis
+ * stay. A Mirror's plane (an axis plane through the object's origin) is carried when it is also an axis plane of the new frame:
+ * the axis it names changes and F's origin is slid along that axis onto the plane, so the mirrored half stays where it was.
+ * Anything else (Scale, Array, Displace, Boolean, Curve, Deform, Relief, Pattern, a Mirror whose plane would slant) is refused.
+ * Returns {F, mods|null}.
+ */
+function carryMods(def, F) {
+  const mods = Array.isArray(def.mods) ? def.mods : [];
+  if (!mods.length) return { F, mods: null };
+  F = F.slice();
+  const out = [];
+  for (const m of mods) {
+    if (FREE_MODS.has(m.type)) { out.push(m); continue; }
+    if (m.type !== 'mirror') throw fail('frame.mesh_mods');
+    const np = { ...m.params, x: false, y: false, z: false };
+    for (const [a, name] of ['x', 'y', 'z'].entries()) {
+      if (!m.params[name]) continue;
+      let k = -1;   // row a of the turn is the plane's normal in the new coordinates
+      for (let j = 0; j < 3; j++) if (Math.abs(Math.abs(F[4 * j + a]) - 1) < 1e-9) k = j;
+      if (k < 0) throw fail('frame.mesh_mods');
+      const r = F[4 * k + a], t = -F[12 + a] / r;   // slide the origin along new axis k until it lies on the plane
+      for (let i = 0; i < 3; i++) F[12 + i] += F[4 * k + i] * t;
+      np['xyz'[k]] = true;
+    }
+    out.push({ ...m, params: np });
+  }
+  return { F, mods: out };
+}
+
 /**
  * Re-base definition `defId` with frame F (new coordinates → old). Edits in place; call inside model.change. Every placement
  * of the definition anywhere in the model gets m·F, so nothing moves in the model.
@@ -63,8 +94,26 @@ export function axesOfPlacement(m) {
 export function rebase(model, defId, F) {
   const def = model.defs.get(defId);
   if (!def || defId === 'root') throw fail('frame.no_object');
-  if (def.mesh) throw fail('frame.mesh');
   if (isStacked(def) || def.dyn) throw fail('frame.stacked');
+  if (def.mesh) {   // 0.15 MW.621: a mesh object: every point goes to the new coordinates in one journalled edit; the placements take F, so no triangle moves
+    if (def.curve || def.lattice || MESH_HOOKS.deforms?.(def)) throw fail('frame.mesh_linked');
+    const cm = carryMods(def, F);   // modifiers that hold an axis are expressed in the new frame, or the change is refused
+    F = cm.F;
+    const Fi = invert(F);
+    if (!Fi) throw fail('frame.no_object');
+    const mesh = def.mesh;
+    if (cm.mods) def.mods = cm.mods;
+    mesh.begin();
+    try {
+      const p = [0, 0, 0];
+      for (let v = 0; v < mesh.nv; v++) if (!mesh.vertDead(v)) { const q = apply(Fi, mesh.pos(v, p)); mesh.setPos(v, q[0], q[1], q[2]); }
+    } catch (e) { mesh.cancel(); throw e; }
+    mesh.end();
+    def.shape = null;   // a shape recipe's handles size along the old axes
+    for (const d of model.defs.values()) for (const inst of d.insts.values()) if (inst.def === defId) inst.m = mmul(inst.m, F);
+    def.rev++; def._ek = null;
+    return true;
+  }
   const Fi = invert(F);
   if (!Fi) throw fail('frame.no_object');
   for (const [id, p] of def.verts) def.verts.set(id, apply(Fi, p));

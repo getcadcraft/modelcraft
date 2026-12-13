@@ -65,7 +65,7 @@ export function mountPrintCheck(ctx) {
     const choice = { path: host.path, sel: host.sel };
     onStage?.('gather', 0, null);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // paint the card before the gathering holds the page
-    const { tris, what } = printTriangles(model, choice);
+    const { tris, what, groupNames } = printTriangles(model, choice);
     const bed = PP.bedSize(settings.bed, settings.bedOwn);
     const mesh = P.meshFromTriangles(tris);
     const n = mesh.indices.length / 3;
@@ -74,7 +74,7 @@ export function mountPrintCheck(ctx) {
     if (pool) {
       onStage?.('weld', 0, n, true);
       try {
-        rep = await pool.run(PRINT_JOB, 'printCheckJob', { positions: mesh.positions, indices: mesh.indices, colors: mesh.colors, bed },
+        rep = await pool.run(PRINT_JOB, 'printCheckJob', { positions: mesh.positions, indices: mesh.indices, colors: mesh.colors, groups: mesh.groups, bed },
           { priority: 5, signal, onProgress: (f, stage) => onStage?.(stage || 'cross', f, n, true) });
       } catch (e) {
         if (e?.code === 'cancelled' || signal?.aborted) throw Object.assign(new Error('cancelled'), { code: 'cancelled' });
@@ -87,7 +87,7 @@ export function mountPrintCheck(ctx) {
       rep = P.printCheck(mesh, { bed });
     }
     if (ST.printSrc) { const r = printProblems(rep, { t: ctx.t, bed }); ST.printAnchors = r.anchors; ST.printRep = rep; ST.printChoice = choice; ST.printAt = model.version; ST.printSrc.set(r.problems); }
-    return { P, PP, choice, what, bed, rep };
+    return { P, PP, choice, what, bed, rep, groupNames };
   }
   // 0.7 LC.21 (session print-07): Supports preview, Wall thickness, Hollow, Repair — a card over the view (print-ui.js, loaded on first use)
   ST.printTools = null;
@@ -145,7 +145,7 @@ export function mountPrintCheck(ctx) {
       print(ctx.t('app.print3d.stopped'));
       return;
     } finally { checking = false; setChecking(false); }
-    const { P, PP, choice, what, bed, rep } = res;
+    const { P, PP, choice, what, bed, rep, groupNames } = res;
     const plain = PP.plainReport(rep);
     const parts = plain.fix ? PP.partsToFix(model, choice, rep) : [];
     if (rep.ok) ST.printReady = model.version;
@@ -190,6 +190,8 @@ export function mountPrintCheck(ctx) {
         el('button', { type: 'button', className: 'mc-linkbtn', dataset: { printSaveAs: 'pdf' }, onclick: () => printReport(body, head) }, ctx.t('app.print3d.save.pdf'))));
     }
     print(plain.verdict === 'fix' ? ctx.t('app.prep.verdict.fix', { n: plain.fix }) : ctx.t(rep.ok ? 'app.print3d.ready' : 'app.print3d.notready'));
+    const colorSec = rep.triangles ? (await import('./print-colors-ui.js')).colorsSection({ el, t: ctx.t, mesh: rep.mesh }) : null;   // 0.14 MW.319
+    if (colorSec) body.append(colorSec.node);
     const buttons = !rep.triangles ? [['cancel', ctx.t('app.btn.close'), 'btn-plot']]
       : [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ...(fixable ? [['fix', ctx.t('app.prep.fixall'), 'btn-line']] : []), ['stl', ctx.t('app.print3d.stl'), 'btn-line'], ['3mf', ctx.t('app.print3d.3mf'), rep.ok ? 'btn-plot' : 'btn-line']];
     window.ccLessons?.emit('print.check');   // MW.223: the "Get ready to print" lesson
@@ -217,7 +219,10 @@ export function mountPrintCheck(ctx) {
     if (key !== 'stl' && key !== '3mf') return;
     const file = base() + '.' + key;
     if (key === 'stl') download(P.stlBinary(rep.mesh, 'ModelCraft ' + base()), file, 'model/stl');   // i18n-ignore: the STL header
-    else download(P.threeMF(rep.mesh, { name: base(), app: 'ModelCraft' }), file, 'model/3mf');   // i18n-ignore: an app name in the file
+    else {   // 0.14 MW.319: one named object per top-level group or component (loose geometry is one), every color in one basematerials group
+      const pieces = P.splitGroups(rep.mesh, groupNames), opt = colorSec ? colorSec.read() : {};
+      download(P.threeMF(rep.mesh, { name: base(), app: 'ModelCraft', ...opt, objects: pieces && pieces.length > 1 ? pieces.map((q, i) => ({ name: q.name || ctx.t('app.print3d.loose'), mesh: q.mesh })) : null }), file, 'model/3mf');   // i18n-ignore: an app name in the file
+    }
     print(ctx.t('app.print3d.done', { file, n: rep.mesh.indices.length / 3 }));
     window.ccLessons?.emit('print.export');
   }

@@ -110,11 +110,22 @@ export function mountInfo(mnt) {
       props.append(el('label', { for: id }, label));
       const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(meters, u), spellcheck: false, autocomplete: 'off', inputMode: 'text' });
       inp.dataset.mcLen = id;
+      inp.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0); });   // Settings › ModelCraft › Size boxes
       inp.addEventListener('change', () => {
         const L = parseLength(inp.value, u);
         if (L === null || !(L > 0)) { const c = calcLength(inp.value, u); print(c && !c.ok ? c.message : mnt.t('app.len.bad')); inp.value = formatLength(meters, u); return; }
-        try { fn(L); print(mnt.t('app.len.set', { what: label, len: formatLength(L, u) })); ui.over.focus({ preventScroll: true }); } catch (err) { print(mnt.t('app.failed', { error: err.message })); inp.value = formatLength(meters, u); }
+        try { fn(L); print(mnt.t('app.len.set', { what: label, len: formatLength(L, u) })); if (!inp.dataset.mcTab) ui.over.focus({ preventScroll: true }); } catch (err) { print(mnt.t('app.failed', { error: err.message })); inp.value = formatLength(meters, u); }
         afterHistory();
+      });
+      // Tab / Shift+Tab: commit, then stay in the panel on the next (previous) size box; the panel is redrawn after a commit, so focus it again then
+      inp.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        const all = [...props.querySelectorAll('input[data-mc-len]')], i = all.indexOf(inp), nx = all[i + (e.shiftKey ? -1 : 1)];
+        if (!nx) return;
+        inp.dataset.mcTab = '1';
+        inp.addEventListener('focus', () => { delete inp.dataset.mcTab; }, { once: true });
+        const want = nx.id;
+        setTimeout(() => { const n = document.getElementById(want); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); n.select?.(); } }, 120);
       });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { inp.value = formatLength(meters, u); inp.blur(); ui.over.focus({ preventScroll: true }); } });
       props.append(inp);

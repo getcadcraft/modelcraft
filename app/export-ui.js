@@ -8,6 +8,7 @@ import * as i18n from "./i18n.js";
 import { pngName } from './viewimage.js';
 import { exportGltf } from './io/gltf-write.js';
 import { exportDAE, exportIFC, exportIFCReport, exportDXF, toDwgModel, cadExportInfo } from './io.js';
+import { cleanScene } from './model.js';   // 0.14 MW.390: the ready cameras save scenes
 import { el } from './ui-util.js';   // 0.14 MW.389
 import { cleanExportChoice, FACES_AS, SUBDIV_AS } from './drawing-data.js';
 import { exportObj } from './io/obj.js';
@@ -20,6 +21,7 @@ import { formatLength } from './units.js';   // 0.14 MW.282: the scale bars
 export function mountExport(ctx) {
   const { ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root } = ctx;
 
+  const lightsTick = () => { const c = root.querySelector('[data-export-lights]'); return !c || c.checked; };   // 0.14 MW.394: the export menu's Lights tick, on by default
   ST.liveView = null;   // 0.7 RT.3 (session realtime): the live view, one at a time
   root.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', async () => {
     closeMenus();
@@ -47,7 +49,19 @@ export function mountExport(ctx) {
           scene: (s) => mcScene(model, cam, view.style, s),
           viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }),
           colors: () => mcColors(model),
-          modelSun: () => { const s = view.style.sun || {}; return { month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15 }; },
+          modelSun: () => { const s = view.style.sun || {}; return { month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15, ...(Number.isFinite(s.lat) ? { lat: s.lat } : {}), ...(Number.isFinite(s.lon) ? { lon: s.lon } : {}), ...(Number.isFinite(s.tz) ? { tz: s.tz } : {}) }; },
+          // 0.14 MW.390: the view camera as the Render dialog's field of view box and ready cameras read and set it; a ready camera is a saved scene
+          camera: () => ({ eye: cam.eye.slice(), target: cam.target.slice(), fov: cam.fov, persp: cam.persp, aspect: cam.aspect }),
+          setCamera: (c) => { cam.set({ eye: c.eye || cam.eye, target: c.target || cam.target, fov: c.fov || cam.fov, persp: c.persp !== undefined ? c.persp : cam.persp }); cam.up = null; cam.clip(cam.sceneRadius); view.invalidate(); },
+          addScene: (name) => {
+            let n = name, k = 1;
+            while (model.scenes.some((s) => s.name === n)) n = name + ' ' + (++k);
+            const s = cleanScene({ name: n, cam: cam.toJSON(), style: view.style, vis: model.captureVis() });
+            model.change(ctx.t('ui.scenes.add'), (m) => { m.scenes = [...m.scenes, s]; }, []);
+            ctx.scenesChanged?.();
+            return n;
+          },
+          nightLamps: () => { const L = [...model.lights].filter(([, l]) => !l.on); if (L.length) model.change(ctx.t('render.light.night'), (m) => { for (const [id] of L) m.setLight(id, { on: true }); }, []); return { total: model.lights.size, switched: L.length }; },
           settings: ST.renderSettings,
           save: (s) => { ST.renderSettings = s; },
           download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'),   // 0.7 RN.9: PNG, 16-bit PNG, JPEG, WebP, EXR, .ccrender
@@ -137,19 +151,20 @@ export function mountExport(ctx) {
         return;
       }
       else if (kind === 'ifc') {
-        const r = exportIFCReport(model, { name: base() });
+        const r = exportIFCReport(model, { name: base(), lights: lightsTick() });
         download(r.text, base() + '.ifc', 'application/x-step');
+        ST.ifcLights = r.report.lights;   // 0.14 MW.394
         if (r.report.elements) {   // 0.14 MW.313: with building classes, say what was written
           const parts = Object.entries(r.report.byClass).map(([c, n]) => ctx.t('bc.count.' + c, { n }));
           if (r.report.plain) parts.push(ctx.t('bc.count.plain', { n: r.report.plain }));
-          print(ctx.t('bc.export', { file: base() + '.ifc', list: parts.join(', ') }));
+          print(ctx.t('bc.export', { file: base() + '.ifc', list: parts.join(', ') }) + (r.report.lights ? ' ' + ctx.t('ifc.lights.written', { n: r.report.lights }) : ''));
           return;
         }
       }
       else if (kind === 'ifc43') {
         // 0.11 IFC43.2: the same IFC4 file, moved to IFC 4.3 (ifc/export-schema.js → convert.js, loaded now); never saved as 4.3 unless it is
         const { exportInSchema, noteLines } = await import('./ifc/export-schema.js');
-        const r = await exportInSchema(exportIFC(model, { name: base() }), 'IFC4X3_ADD2');
+        const r = await exportInSchema(exportIFC(model, { name: base(), lights: lightsTick() }), 'IFC4X3_ADD2');
         if (r.refused) { print(ctx.t('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
         download(r.text, base() + '.ifc', 'application/x-step');
         print(ctx.t('ifc.schema.exported', { version: ctx.t('ifc.schema.43'), file: base() + '.ifc' }) + (r.n ? ' ' + ctx.t('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : ''));
@@ -192,7 +207,7 @@ export function mountExport(ctx) {
         return;
       }
       if (kind === 'stl') window.ccLessons?.emit('print.export');   // MW.223
-      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }));
+      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : ''));
     } catch (err) { print(ctx.t('app.export.failed', { error: err.message })); }
   }));
 }

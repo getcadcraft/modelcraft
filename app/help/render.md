@@ -3,7 +3,7 @@ title: Render a picture of the model
 summary: Make a picture that looks like daylight: sky, sun from your model's place and date, soft shadows, glass and metal looks, then save it as a PNG.
 section: tasks
 order: 112
-keywords: render, dispersion, abbe number, gem, diamond, crystal, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
+keywords: render, field of view, fov, lens, ready camera, aerial, outside, inside, sunset, dusk, day, light by name, dispersion, abbe number, gem, diamond, crystal, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
 ---
 
 {{ui:Render a picture…}} makes a picture of the view that looks like daylight rather than a drawing: a sky, the sun where your model's place and date put it, soft shadows, light from the whole sky that darkens corners and gaps, and colors that can look like glass, metal or gloss paint. The model is not changed.
@@ -40,6 +40,16 @@ The top of the dialog has four {{ui:Scene}} buttons. Each sets the sky, the brig
 :::note
 The scenes give the same values in ModelCraft and BimCraft. How the finished picture looks depends on your model and your graphics card.
 :::
+
+## Field of view, ready cameras and lights by name
+
+Under the Scene buttons the dialog has three more groups:
+
+- {{ui:Light}}: {{ui:Day}}, {{ui:Overcast}}, {{ui:Sunset}}, {{ui:Dusk}} and {{ui:Night}} set the sky, the sun's height and direction, and the brightness together, over the scene you chose. Every setting stays below and can be changed; once you change one, no light is pressed. {{ui:Night}} also switches the model's lamps on and says how many; with no lamps it says so and the picture is dark. Switching lamps on changes the model, so they stay on after you close the dialog; Undo switches them off again, and the other four lights leave lamps as they are. The sun's height comes from the model's place and date; with no place it is a plain guess.
+- {{ui:Field of view (degrees, across)}}: type the angle the camera sees across the picture, 15 to 100 degrees, and the {{ui:Lens (mm)}} beside it follows (a 35 mm film equivalent); type the lens and the angle follows. Below 15 or above 100 the number is kept to the nearest allowed angle and a hint says so. It sets the view's own camera, so it works in the fast render and the path tracer, and the 3D view changes as you type.
+- {{ui:Ready cameras}}: {{ui:Outside, front}}, {{ui:Outside, back}}, {{ui:Outside, left}}, {{ui:Outside, right}}, {{ui:Aerial}} and {{ui:Inside}} put the view where that camera stands and save it as a [scene](topic:scenes) of the same name, listed with your other scenes. Each press saves one more (a second {{ui:Aerial}} is saved as "Aerial 2"), and Undo removes it. The outside cameras stand at eye height (1.6 m), look level so walls stay upright, and step back until the whole model is in view. {{ui:Aerial}} looks down 30° from the front-right corner with the whole model in view. {{ui:Inside}} stands in the middle of the model at eye height, 75° across. The outside cameras and {{ui:Inside}} also turn {{ui:Two-point perspective (vertical lines stay vertical)}} on, and {{ui:Aerial}} turns it off.
+
+"Front" is the side seen looking along +Y (the model's −Y side, which faces south when north is +Y); a turned north set in the file is not read. Left and right are as you see them standing in front. A very long or L-shaped building is fitted by its box, so an inner corner can still hide something. The field of view stays as you typed it for the outside views.
 
 ## Settings
 

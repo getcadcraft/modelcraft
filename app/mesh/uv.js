@@ -788,9 +788,9 @@ function charts(m, fs, of) {
  * `marginPx` pixels of a `size` picture between islands and to the edge. The first set is never made or changed.
  */
 export function makeSecondSet(m, { size = 1024, marginPx = 4, from = 'first' } = {}) {
-  if (!(size >= 16 && size <= 16384) || !(marginPx >= 0 && marginPx / size <= 0.1)) throw Object.assign(new Error('bad size or margin'), { code: 'uv_range' });
+  if (!(size >= 16 && size <= 16384) || !(marginPx >= 0 && marginPx / size <= 0.1)) throw Object.assign(new Error('bad size or margin'), { code: 'uv_range' });   // i18n-ignore: developer message; the panel shows app.mesh.err.uv_range
   const all = faceList(m, null, true);
-  if (!all.length) throw Object.assign(new Error('no faces'), { code: 'uv_nofaces' });
+  if (!all.length) throw Object.assign(new Error('no faces'), { code: 'uv_nofaces' });   // i18n-ignore: developer message; the panel shows app.mesh.err.uv_nofaces
   const first = from !== 'unwrap' && m.hasAttr('uv');
   ensureUV(m, SECOND);
   let groups;
@@ -811,7 +811,7 @@ export function makeSecondSet(m, { size = 1024, marginPx = 4, from = 'first' } =
   }
   const parts = groups.flatMap((g) => charts(m, g, of));
   const r = pack(m, all, { layer: SECOND, gap: marginPx / size, groups: parts });
-  if (r.failed) throw Object.assign(new Error('the margin does not fit'), { code: 'uv_margin' });
+  if (r.failed) throw Object.assign(new Error('the margin does not fit'), { code: 'uv_margin' });   // i18n-ignore: developer message; the panel shows app.mesh.err.uv_margin
   const c = checkSet(m, SECOND);
   return { islands: parts.length, used: c.used, overlaps: c.overlaps, from: first ? 'first' : 'unwrap' };
 }

@@ -99,3 +99,5 @@ Two commands in the {{ui:Edit}} menu select many things at once without changing
 The window says how many solids are found as you change it. {{ui:Select}} sets the selection (the solids you started with stay in it for Same shape); nothing in the model changes and there is nothing to undo. Selected things that are not closed solids are left out and the window says how many. Only solids placed in the open group are looked at, not groups inside groups, and hidden solids are left out.
 
 In a [mesh](topic:mesh-edit) being edited, [Paint select](topic:mesh-edit#paint-select) picks points, edges or faces with a circle, [Lasso select](topic:mesh-edit#lasso-select) with a loop you draw, and [Selection sets](topic:mesh-edit#selection-sets) keep a patch under a name.
+
+To keep a selection of objects under a name and pick it again later, see [Named selections](topic:named-selections).

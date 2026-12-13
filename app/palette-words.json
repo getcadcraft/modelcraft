@@ -1,0 +1,498 @@
+{
+ "aids.snap": [
+  "snap",
+  "osnap",
+  "object snap",
+  "snaps"
+ ],
+ "camera.axes": [
+  "axes",
+  "show axes",
+  "coordinate axes"
+ ],
+ "camera.extents": [
+  "zoom extents",
+  "zoom all",
+  "fit view",
+  "view all",
+  "zoom to fit"
+ ],
+ "camera.floor-grid": [
+  "grid",
+  "floor grid",
+  "show grid"
+ ],
+ "camera.front": [
+  "front view"
+ ],
+ "camera.iso": [
+  "isometric",
+  "iso view"
+ ],
+ "camera.match-photo": [
+  "photo match",
+  "match photograph",
+  "camera match"
+ ],
+ "camera.orbit": [
+  "rotate view",
+  "tumble",
+  "spin view",
+  "turntable"
+ ],
+ "camera.pan": [
+  "pan",
+  "move view",
+  "hand"
+ ],
+ "camera.persp": [
+  "perspective",
+  "parallel projection",
+  "orthographic",
+  "projection"
+ ],
+ "camera.render-frame": [
+  "render",
+  "render frame"
+ ],
+ "camera.right": [
+  "right view"
+ ],
+ "camera.section": [
+  "section plane",
+  "clipping plane",
+  "section cut"
+ ],
+ "camera.sectionbox": [
+  "clip box",
+  "section box"
+ ],
+ "camera.top": [
+  "top view",
+  "plan"
+ ],
+ "camera.xray": [
+  "x ray",
+  "transparent",
+  "ghost"
+ ],
+ "camera.zoom": [
+  "zoom",
+  "magnify"
+ ],
+ "draw.arc": [
+  "arc",
+  "2 point arc",
+  "two point arc"
+ ],
+ "draw.arc-3p": [
+  "3 point arc",
+  "three point arc"
+ ],
+ "draw.arcc": [
+  "arc centre",
+  "center arc",
+  "arc by centre"
+ ],
+ "draw.circle": [
+  "circle",
+  "disc",
+  "round shape"
+ ],
+ "draw.curve": [
+  "spline",
+  "nurbs curve",
+  "interpolate curve",
+  "control point curve",
+  "freeform curve"
+ ],
+ "draw.freehand": [
+  "sketch freehand",
+  "scribble",
+  "pencil"
+ ],
+ "draw.line": [
+  "polyline",
+  "segment",
+  "curve line",
+  "draw line"
+ ],
+ "draw.polygon": [
+  "regular polygon",
+  "ngon",
+  "hexagon"
+ ],
+ "draw.rect": [
+  "rectangle",
+  "box outline",
+  "corner rectangle",
+  "plane rectangle"
+ ],
+ "draw.shapes": [
+  "primitives",
+  "box",
+  "sphere",
+  "cylinder",
+  "cone",
+  "torus"
+ ],
+ "draw.text3d": [
+  "3d text",
+  "extruded text",
+  "solid text"
+ ],
+ "edit.axes-place": [
+  "set axes",
+  "move origin",
+  "place origin",
+  "construction plane"
+ ],
+ "edit.axes-reset": [
+  "reset axes",
+  "world axes"
+ ],
+ "edit.channel": [
+  "channel",
+  "groove"
+ ],
+ "edit.copy": [
+  "copy"
+ ],
+ "edit.cut": [
+  "cut clipboard"
+ ],
+ "edit.duplicate": [
+  "clone",
+  "copy in place",
+  "duplicate object"
+ ],
+ "edit.explode-curve": [
+  "explode curve",
+  "break curve",
+  "segments from curve"
+ ],
+ "edit.flip-x": [
+  "mirror x",
+  "flip x"
+ ],
+ "edit.flip-y": [
+  "mirror y",
+  "flip y"
+ ],
+ "edit.flip-z": [
+  "mirror z",
+  "flip z"
+ ],
+ "edit.flipcopy-x": [
+  "mirror copy x",
+  "symmetric copy x"
+ ],
+ "edit.flipcopy-y": [
+  "mirror copy y",
+  "symmetric copy y"
+ ],
+ "edit.flipcopy-z": [
+  "mirror copy z",
+  "symmetric copy z"
+ ],
+ "edit.hide": [
+  "hide object",
+  "hide selection"
+ ],
+ "edit.inflate": [
+  "inflate",
+  "puff",
+  "balloon"
+ ],
+ "edit.intersect-model": [
+  "intersect with model",
+  "intersection curves"
+ ],
+ "edit.intersect-sel": [
+  "intersect with selection",
+  "intersect selected"
+ ],
+ "edit.isolate": [
+  "isolate",
+  "show only",
+  "hide others"
+ ],
+ "edit.mold": [
+  "mould",
+  "mold cavity",
+  "cavity"
+ ],
+ "edit.paste": [
+  "paste"
+ ],
+ "edit.punch": [
+  "punch",
+  "boolean punch",
+  "cut hole"
+ ],
+ "edit.redo": [
+  "redo"
+ ],
+ "edit.repeat-last": [
+  "repeat",
+  "again",
+  "repeat command"
+ ],
+ "edit.sculpt": [
+  "sculpt",
+  "mesh sculpt",
+  "soft move",
+  "proportional edit"
+ ],
+ "edit.select-all": [
+  "select everything"
+ ],
+ "edit.select-none": [
+  "deselect",
+  "clear selection"
+ ],
+ "edit.select-similar-solids": [
+  "select similar"
+ ],
+ "edit.soften-edges": [
+  "smooth edges",
+  "soften",
+  "smooth normals"
+ ],
+ "edit.swept-solid": [
+  "sweep solid",
+  "swept solid",
+  "extrude profile along"
+ ],
+ "edit.terrain-contours": [
+  "terrain",
+  "contours to terrain",
+  "topography"
+ ],
+ "edit.terrain-grid": [
+  "terrain grid",
+  "height grid"
+ ],
+ "edit.undo": [
+  "undo"
+ ],
+ "edit.unhide-all": [
+  "show all",
+  "unhide",
+  "reveal all"
+ ],
+ "edit.weld-edges": [
+  "weld",
+  "join curves",
+  "join edges",
+  "join"
+ ],
+ "edit.wrap": [
+  "wrap",
+  "project onto surface",
+  "bend onto"
+ ],
+ "export.dxf": [
+  "export 2d",
+  "cad exchange"
+ ],
+ "export.obj": [
+  "wavefront"
+ ],
+ "export.step": [
+  "step file",
+  "solid exchange"
+ ],
+ "export.stl": [
+  "mesh export",
+  "export mesh",
+  "3d print file"
+ ],
+ "file.import": [
+  "import",
+  "insert file",
+  "bring in"
+ ],
+ "file.new": [
+  "new model"
+ ],
+ "file.open": [
+  "open"
+ ],
+ "file.save": [
+  "save"
+ ],
+ "modify.dim": [
+  "dimension",
+  "linear dimension",
+  "add dimension"
+ ],
+ "modify.divide": [
+  "divide curve",
+  "split edge",
+  "segment",
+  "subdivide"
+ ],
+ "modify.erase": [
+  "delete",
+  "remove",
+  "eraser"
+ ],
+ "modify.faceangle": [
+  "face angle",
+  "draft face",
+  "tilt face"
+ ],
+ "modify.follow": [
+  "sweep",
+  "extrude along path",
+  "path extrude",
+  "follow me",
+  "pipe",
+  "rail"
+ ],
+ "modify.leader": [
+  "callout",
+  "annotation leader",
+  "text leader"
+ ],
+ "modify.loopcut": [
+  "edge loop",
+  "loop cut",
+  "insert loop"
+ ],
+ "modify.move": [
+  "translate",
+  "move object",
+  "displace",
+  "nudge"
+ ],
+ "modify.offset": [
+  "offset",
+  "offset curve",
+  "parallel curve",
+  "offset face"
+ ],
+ "modify.paint": [
+  "paint bucket",
+  "material",
+  "apply colour",
+  "apply color",
+  "assign material",
+  "texture"
+ ],
+ "modify.protractor": [
+  "angle",
+  "measure angle",
+  "angle guide"
+ ],
+ "modify.push": [
+  "push pull",
+  "pushpull",
+  "extrude face",
+  "extrude",
+  "press pull",
+  "move face"
+ ],
+ "modify.rotate": [
+  "rotate object",
+  "spin",
+  "turn"
+ ],
+ "modify.scale": [
+  "resize",
+  "scale object",
+  "stretch",
+  "uniform scale"
+ ],
+ "modify.scale-each": [
+  "nonuniform scale",
+  "scale 1d",
+  "scale 2d"
+ ],
+ "modify.select": [
+  "pick",
+  "selection",
+  "arrow"
+ ],
+ "modify.tape": [
+  "tape measure",
+  "measure distance",
+  "guide line",
+  "construction line",
+  "distance"
+ ],
+ "organize.component": [
+  "make component",
+  "block",
+  "create block",
+  "instance",
+  "definition"
+ ],
+ "organize.cut-list": [
+  "parts list",
+  "bill of materials",
+  "cutlist"
+ ],
+ "organize.explode": [
+  "ungroup",
+  "break apart",
+  "explode block",
+  "dissolve"
+ ],
+ "organize.group": [
+  "make group",
+  "group objects",
+  "join objects"
+ ],
+ "organize.intersect": [
+  "boolean intersection",
+  "booleanintersection",
+  "common volume",
+  "boolean intersect",
+  "intersection solid"
+ ],
+ "organize.model-report": [
+  "model statistics",
+  "model report",
+  "stats",
+  "audit model"
+ ],
+ "organize.shell": [
+  "hollow",
+  "shell solid",
+  "thicken wall",
+  "offset shell"
+ ],
+ "organize.split": [
+  "split solid",
+  "boolean split",
+  "divide solid"
+ ],
+ "organize.subtract": [
+  "boolean difference",
+  "booleandifference",
+  "difference",
+  "subtract solids",
+  "cut solid",
+  "boolean subtract"
+ ],
+ "organize.trim": [
+  "trim solid",
+  "split trim",
+  "boolean trim"
+ ],
+ "organize.union": [
+  "boolean union",
+  "booleanunion",
+  "unite",
+  "merge",
+  "join solids",
+  "add solids",
+  "fuse"
+ ],
+ "organize.variables": [
+  "parameters",
+  "named values"
+ ]
+}

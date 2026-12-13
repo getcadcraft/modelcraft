@@ -372,7 +372,7 @@ section('language keys (0.4 W2.1): words from the app\'s catalog, English otherw
   ok(ah.children[0].find((e) => e.tag === 'svg').attrs['aria-label'] === 'Ejes', 'axis icon label from the catalog');
   ok(asked.every((k) => k in cat), 'still no key asked that the catalog lacks');
   const keys = Object.keys(VC_STRINGS);
-  ok(keys.length === 27 && keys.every((k) => /^viewcube\.[a-z0-9.-]+$/.test(k)), `${keys.length} keys, all under viewcube.`);
+  ok(keys.length === 32 && keys.every((k) => /^viewcube\.[a-z0-9.-]+$/.test(k)), `${keys.length} keys, all under viewcube.`);
 }
 
 section('camera.js adapter (ModelCraft, CadCraft 3D, CivilCraft, TakeoffCraft)');
@@ -438,6 +438,75 @@ section('three.js adapter (PartCraft, DetailCraft, BimCraft)');
   const { toApp, toCube } = A;
   ok(near(toApp([0, 0, 1], true), [0, 1, 0]) && near(toApp([0, -1, 0], true), [0, 0, 1]) && near(toApp([1, 0, 0], true), [1, 0, 0]), 'Y-up mapping: cube Top = +Y, Front looks from +Z, Right = +X');
   ok(near(toCube(toApp([0.3, -0.2, 0.9], true), true), [0.3, -0.2, 0.9]), 'Y-up mapping round trip');
+}
+
+// ---------------------------------------------------------------------------
+section('free place (MW.381): snaps, fractions, clamp, old key');
+{
+  const area = { w: 800, h: 600 }, size = { w: 128, h: 128 };
+  const sn = (l, t) => VC.snapPlace(l, t, area, size);
+  let r = sn(300, 200);
+  ok(r.ax === null && r.ay === null && r.left === 300 && r.top === 200, 'the middle of the view stays free', JSON.stringify(r));
+  r = sn(15, 12);
+  ok(r.ax === 'l' && r.ay === 't' && r.left === 8 && r.top === 8, 'near a corner: snaps with the margin', JSON.stringify(r));
+  r = sn(790, 590);
+  ok(r.ax === 'r' && r.ay === 'b' && r.left === 800 - 128 - 8 && r.top === 600 - 128 - 8, 'bottom right corner, clamped inside', JSON.stringify(r));
+  r = sn(20, 100);
+  ok(r.ax === 'l' && r.ay === null && r.top === 100, 'near the left edge only: snaps that edge, height stays', JSON.stringify(r));
+  r = sn((800 - 128) / 2 + 10, 5);
+  ok(r.ax === 'c' && r.ay === 't' && r.left === (800 - 128) / 2, 'middle of the top edge', JSON.stringify(r));
+  r = sn(-500, 9999);
+  ok(r.left >= 0 && r.top <= 600 - 128 && r.ax === 'l' && r.ay === 'b', 'far outside: clamped into the view', JSON.stringify(r));
+  const free = sn(300, 200), st = VC.placeToStore(free, area, size);
+  ok(st.fx > 0 && st.fx < 1 && st.fy > 0 && st.fy < 1 && st.ax === null, 'stored as fractions of the free travel', JSON.stringify(st));
+  const back = VC.placeFromStore(st, area, size);
+  ok(Math.abs(back.left - 300) < 0.1 && Math.abs(back.top - 200) < 0.1, 'same view size gives the same place');
+  const small = VC.placeFromStore(st, { w: 300, h: 260 }, size);
+  ok(small.left >= 0 && small.left <= 172 && small.top >= 0 && small.top <= 132, 'a narrow view keeps it inside', JSON.stringify(small));
+  const stA = VC.placeToStore(sn(12, 10), area, size), narrow = VC.placeFromStore(stA, { w: 300, h: 260 }, size);
+  ok(narrow.left === 8 && narrow.top === 8, 'a snapped anchor keeps its margin when the view changes');
+  ok(VC.parsePlace('{"fx":0.5,"fy":0.2,"ax":"c","ay":null}')?.ax === 'c', 'a stored place parses');
+  ok(VC.parsePlace('nope') === null && VC.parsePlace('{"fx":2,"fy":0}') === null && VC.parsePlace(null) === null && VC.parsePlace('{"fx":"a","fy":0}') === null, 'bad entries give no place');
+  ok(VC.parsePlace({ fx: 0, fy: 0, ax: 'zz', ay: 5, axes: 'top-left' }).ax === null && VC.parsePlace({ fx: 0, fy: 0, axes: 'top-left' }).axes === 'top-left', 'unknown anchors dropped');
+  // mounted: the stored place wins; none → the old top / bottom key; settings choice clears it
+  const store = {}, evs = {};
+  const win = { localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+    addEventListener: (t, f) => { (evs[t] ||= []).push(f); }, removeEventListener: (t, f) => { evs[t] = (evs[t] || []).filter((x) => x !== f); },
+    dispatchEvent: (e) => { for (const f of evs[e.type] || []) f(e); return true; }, Event: class { constructor(t) { this.type = t; } } };
+  const doc = makeDoc(); doc.defaultView = win;
+  const host = doc.createElement('div'); host.clientWidth = 800; host.clientHeight = 600;
+  store['cc-viewcube-at'] = 'bottom';
+  const cube = VC.mountViewCube(host, { getView: () => ({ dir: nrm([-1, 1.15, -0.85]), up: [0, 0, 1] }), setView() {} });
+  const root = host.children[0];
+  ok(root.className.includes('at-bottom-right') && !root.classList.contains('is-free'), 'no new key: the old top / bottom key gives the corner');
+  win.localStorage.setItem('cc-viewcube-place', JSON.stringify(VC.placeToStore(sn(300, 200), area, size))); win.dispatchEvent(new win.Event('cc-viewcube-place'));
+  ok(root.classList.contains('is-free') && root.style.left === '300px' && root.style.top === '200px' && !/at-/.test(root.className), 'a stored place puts the cube there', root.style.left + ' ' + root.style.top);
+  const grip = root.find((e) => e.dataset.vcGrip === '');
+  ok(grip && grip.attrs.role === 'button' && grip.attrs.tabindex === '0' && grip.attrs['aria-label'] === 'Move the view cube', 'the grip is a labelled, focusable button');
+  const key = (k, shift = false) => grip.fire('keydown', { key: k, shiftKey: shift, preventDefault() {}, stopPropagation() {} });
+  key('Enter'); key('ArrowRight'); key('ArrowUp', true);
+  ok(root.style.left === '308px' && root.style.top === '160px', 'arrows move it (Shift: 40 px)', root.style.left + ' ' + root.style.top);
+  key('Enter');
+  const kept = VC.parsePlace(store['cc-viewcube-place']);
+  ok(kept && Math.abs(kept.fx * 672 - 308) < 0.2 && Math.abs(kept.fy * 472 - 160) < 0.2, 'Enter drops it and stores it', store['cc-viewcube-place']);
+  key('Enter'); key('ArrowLeft'); key('Escape');
+  ok(root.style.left === '308px', 'Escape cancels a move');
+  const pe = (x, y) => ({ clientX: x, clientY: y, button: 0, pointerId: 1, preventDefault() {}, stopPropagation() {} });
+  grip.fire('pointerdown', pe(400, 300)); grip.fire('pointermove', pe(402, 300)); ok(root.style.left === '308px', 'under 3 px is not a drag');
+  grip.fire('pointermove', pe(100, 100)); grip.fire('pointerup', pe(100, 100));
+  const dr = VC.parsePlace(store['cc-viewcube-place']);
+  ok(dr && dr.ax === 'l' && dr.ay === 't' && root.style.left === '8px', 'dragging near the corner snaps and stores it', store['cc-viewcube-place']);
+  const svg = root.find((e) => e.tag === 'svg');
+  svg.fire('pointerdown', { clientX: 100, clientY: 100, button: 0, pointerId: 2, target: svg, preventDefault() {}, stopPropagation() {} }); svg.fire('pointermove', { clientX: 150, clientY: 130, pointerId: 2, target: svg, preventDefault() {} });
+  ok(root.style.left === '8px', 'moving on the cube does not move the cube');
+  svg.fire('pointercancel', { pointerId: 2 });
+  grip.fire('dblclick', { preventDefault() {}, stopPropagation() {} });
+  ok(!('cc-viewcube-place' in store) && root.className.includes('at-bottom-right') && !root.classList.contains('is-free'), 'double-click on the grip: back in its corner');
+  win.localStorage.setItem('cc-viewcube-place', JSON.stringify(VC.placeToStore(sn(300, 200), area, size))); win.dispatchEvent(new win.Event('cc-viewcube-place'));
+  store['cc-viewcube-at'] = 'top'; win.dispatchEvent(new win.Event('cc-viewcube-at'));
+  ok(!('cc-viewcube-place' in store) && root.className.includes('at-top-right'), 'choosing top / bottom moves it to that corner and clears the free place');
+  cube.destroy();
+  ok(!(evs['cc-viewcube-place'] || []).length && !(evs['cc-viewcube-at'] || []).length, 'destroy removes its listeners');
 }
 
 // ---------------------------------------------------------------------------

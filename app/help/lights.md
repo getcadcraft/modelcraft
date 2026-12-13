@@ -24,10 +24,20 @@ Click a lamp's name in {{ui:Lights}}, or its mark in the view with {{ui:Select}}
 | Setting | What it does |
 |---|---|
 | {{ui:Brightness (lumens)}} | How much light it gives. A household bulb is about 800 lumens; a bright ceiling panel 3000 |
+| {{ui:Lux at the distance below}} | The same brightness as the light that lands on a surface facing the lamp, at the distance in the next box (1 m to start). Type lux and the lumens follow; type lumens and the lux follow |
+| {{ui:Distance for the lux (on the lamp's axis)}} | How far from the lamp, along the way it points, the lux is given |
 | {{ui:Color}} | {{ui:Warm}} (a home bulb), {{ui:Neutral}} or {{ui:Daylight}}, or any color |
 | {{ui:Beam (degrees)}} | A spotlight's cone, edge to edge |
 | {{ui:Bulb size}}, {{ui:Width}}, {{ui:Depth}} | Bigger bulbs and panels give softer shadows |
 | {{ui:Red (x)}}, {{ui:Green (y)}}, {{ui:Height}} | Where it is |
+
+How the two brightness boxes relate (the formula is shown under them for the lamp you picked):
+
+- **Lamp:** lumens = 4π × lux × distance². A 800 lumen lamp gives about 64 lux at 1 m; 200 lux at 2 m needs about 10 050 lumens.
+- **Spotlight:** lumens = solid angle × lux × distance², where the solid angle of the cone is 2π × (1 − cos(half the beam angle)). A narrow beam gives more lux for the same lumens.
+- **Light panel:** an approximation, lumens = π × lux × distance². It holds when you are a few times the panel's size away; closer, the real lux is lower.
+
+Under the lamps, a line gives the **sun and sky** on level ground in lux for the sun in {{ui:Style}} (a clear-sky estimate). It falls as the sun is lowered and reads zero when the sun is down.
 
 The tick beside a lamp's name switches it on or off. {{ui:Delete the light}} removes it. Each change is one step: {{key:Ctrl+Z}} undoes it. Lamps are saved in the `.modelcraft` file.
 

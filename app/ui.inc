@@ -136,6 +136,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-export="usd"><?= Lang::e('usd.menu.export') ?></button>
                 <button type="button" role="menuitem" data-export="print3d"><?= Lang::e('ui.export.print3d') ?></button>
                 <button type="button" role="menuitem" data-export="ifc"><?= Lang::e('ui.export.ifc') ?></button>
+                <label class="mc-check" title="<?= Lang::e('ui.export.lights.tip') ?>"><input type="checkbox" data-export-lights checked> <?= Lang::e('ui.export.lights') ?></label><?php /* 0.14 MW.394 */ ?>
                 <button type="button" role="menuitem" data-export="ifc43"><?= Lang::e('ui.export.ifc43') ?></button>
                 <?php foreach (['step' => 'step', 'iges' => 'iges', 'fcstd' => 'fcstd', 'sldprt' => 'sldprt', 'f3d' => 'f3d', '3dm' => 'rhino', 'usd-exact' => 'usd'] as $__cmd => $__kind): /* 0.14 CVT.1: new CAD files from this model */ ?>
                 <button type="button" role="menuitem" data-export="<?= $__cmd ?>" title="<?= Lang::e('convert.write.menu_title.' . $__kind) ?>"><?= Lang::e('convert.write.menu.' . $__kind) ?></button>
@@ -190,6 +191,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-act="solid-intersect"><?= Lang::e('ui.solids.intersect') ?></button>
                 <button type="button" role="menuitem" data-act="solid-trim"><?= Lang::e('ui.solids.trim') ?></button>
                 <button type="button" role="menuitem" data-act="solid-split"><?= Lang::e('ui.solids.split') ?></button>
+                <button type="button" role="menuitem" data-act="solid-split-keep"><?= Lang::e('ui.solids.splitkeep') ?></button>
                 <button type="button" role="menuitem" data-act="solid-shell"><?= Lang::e('ui.solids.shell') ?></button>
                 <button type="button" role="menuitem" data-act="woodjoint"><?= Lang::e('wj.open') ?></button>
                 <button type="button" role="menuitem" data-act="mold"><?= Lang::e('mold.open') ?></button>
@@ -333,6 +335,14 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
       <ul class="mc-tree" data-tree></ul>
       <p class="mc-note" data-tree-empty data-keys-note="tree"><?= $__lx('ui.outliner.empty', ['comp' => '<kbd>G</kbd>', 'group' => '<kbd>Shift</kbd>+<kbd>G</kbd>']) ?></p>
     </section>
+    <section class="mc-sec" data-objsets-sec data-af-free><?php /* 0.14 MW.379: objects kept by name; drawn by object-sets-ui.js */ ?>
+      <div class="mc-sec-head">
+        <h2 class="mc-h"><?= Lang::e('mc379.title') ?></h2>
+        <button type="button" class="mc-linkbtn" data-objsets-save title="<?= Lang::e('mc379.save.tip') ?>"><i class="bi bi-bookmark-plus" aria-hidden="true"></i> <?= Lang::e('mc379.save') ?></button>
+      </div>
+      <div class="mc-objsets" data-objsets></div>
+      <p class="mc-note" data-objsets-empty><?= Lang::e('mc379.empty') ?></p>
+    </section>
     <section class="mc-sec">
       <div class="mc-sec-head">
         <h2 class="mc-h"><?= Lang::e('ui.comps') ?></h2>
@@ -410,6 +420,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
       </div>
       <ul class="mc-list mc-lights" data-lights aria-labelledby="mc-lights-h"></ul>
       <div class="mc-props" data-light-edit hidden></div>
+      <p class="mc-note" data-sun-lux role="status"></p><?php /* 0.14 MW.394: the sun's lux on level ground, written by paint-lights-ui.js */ ?>
       <p class="mc-note"><?= Lang::e('ui.lights.note') ?></p>
     </section>
     <section class="mc-sec">

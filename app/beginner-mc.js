@@ -141,7 +141,7 @@ export function mountBeginner(ctx) {
     if (!def) def = model.change(t('app.beginner.undo.shape', { name }), (m) => buildShape(m, id, m.uniqueName(name)), []);
     ctx.afterHistory();
     const hint = () => t('app.beginner.where', { name });
-    ctx.setTool('place', { defId: def.id, align: true, hint });
+    ctx.setTool('place', { defId: def.id, align: true, size: true, hint });
     print(hint());
   }
 

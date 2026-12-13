@@ -37,6 +37,7 @@ import { parseXML, child, kids, walkXML } from './xml.js';
 import { textStrokes, cleanDxfText, cleanMtext } from './strokefont.js';
 import { xmlText, fx, ncName, nameExtra, geometryXml, instanceGeometryXml, nodeXml, documentParts } from './collada-write.js';   // cc-collada (lib/collada, 0.9 SU.1125)
 import { t } from "./i18n.js";
+import { lampLux } from './render/lamp-photometry.js';   // 0.14 MW.394
 import { cleanImportChoice, cleanDrawing, cleanExportChoice } from './drawing-data.js';   // 0.14 MW.389
 import { TextChunks } from './chunks.js';   // 0.11 PERF.26 (lib/textout)
 import { IFC, PLAIN, STATUS_WORD, cleanClass, cleanStatus, quantitiesOf } from './building-class.js';   // 0.14 MW.313: a building class and a status on a placement
@@ -321,6 +322,31 @@ const cleanName = (s) => String(s || 'Import').replace(/[\u0000-\u001f\u007f]/g,
 
 // ---------------------------------------------------------------------------
 // STL
+
+/**
+ * MW.639: the triangles of the root-level placements `ids` (all of them when ids is null), in METERS, as one Float32Array of 9 numbers
+ * per triangle (the same triangles exportSTL writes; a mirrored placement keeps faces outward). Used by api.solids.mesh.
+ */
+export function placementPositions(model, ids = null) {
+  const want = ids ? new Set(ids.map(String)) : null, out = [];
+  const take = (d, wm, pc) => {
+    const mirror = det3(wm) < 0;
+    for (const t of defTris(d, pc)) {
+      let ps = t.p.map((p) => apply(wm, p));
+      if (mirror) ps = [ps[0], ps[2], ps[1]];
+      for (const p of ps) out.push(p[0], p[1], p[2]);
+    }
+  };
+  if (!want) model.walk((d, wm, path, pc) => take(d, wm, pc), model.root, ident());
+  else {
+    for (const [iid, inst] of model.root.insts) {
+      if (!want.has(String(iid)) || inst.hidden) continue;
+      const d = model.defs.get(inst.def);
+      if (d) model.walk((dd, wm, path, pc) => take(dd, wm, pc), d, inst.m, [iid], 1, inst.color || null);
+    }
+  }
+  return new Float32Array(out);
+}
 
 export function exportSTL(model) {
   const tris = flatTris(model, model.root);
@@ -1936,8 +1962,8 @@ export function exportIFC(model, opts = {}) { return exportIFCReport(model, opts
  * quantities in a quantity set; one without is the generic element it always was. A top-level group that holds no shapes of its own, only
  * groups, and has classed groups inside it is a folder: the groups inside it are the elements.
  */
-export function exportIFCReport(model, { name = 'ModelCraft model', date = new Date() } = {}) {
-  const report = { elements: 0, byClass: {}, plain: 0, quantities: 0 };
+export function exportIFCReport(model, { name = 'ModelCraft model', date = new Date(), lights = true } = {}) {
+  const report = { elements: 0, byClass: {}, plain: 0, quantities: 0, lights: 0 };
   const lines = [];
   let n = 0;
   const L = (s) => { lines.push('#' + (++n) + '=' + s + ';'); return '#' + n; };
@@ -2061,6 +2087,38 @@ export function exportIFCReport(model, { name = 'ModelCraft model', date = new D
     const own = [];
     for (const f of root.faces.values()) own.push({ loops: f.loops.map((l) => l.map((v) => root.verts.get(v))) });
     proxy('loose', 'Loose geometry', own, solidInfo(root).closed, null);   // i18n-ignore: an element name in the IFC file
+  }
+  // 0.14 MW.394: each lamp as an IfcLightFixture: a small body at the lamp (a panel's own size), z along its aim, the light source (point or
+  // spot; a panel is a positional source), and the CadCraft_Light set (kind, lumens, colour, angle, on, lux at 1 m) that BimCraft reads back
+  if (lights && model.lights && model.lights.size) {
+    let k = 0;
+    for (const [lid, lamp] of model.lights) {
+      k++;
+      const d = norm(lamp.dir), ref = Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
+      const xr = norm(cross(ref, d)), lv = levelOf(lamp.p[2]);
+      const w = lamp.kind === 'area' ? lamp.size[0] : Math.max(0.02, lamp.size[0]), h = lamp.kind === 'area' ? lamp.size[1] : Math.max(0.02, lamp.size[1]), th = lamp.kind === 'area' ? 0.02 : Math.max(0.02, lamp.size[0]);
+      const prof = L(`IFCRECTANGLEPROFILEDEF(.AREA.,$,$,${real(w)},${real(h)})`);
+      const solid = L(`IFCEXTRUDEDAREASOLID(${prof},${L(`IFCAXIS2PLACEMENT3D(${pt([0, 0, -th / 2])},$,$)`)},${dir([0, 0, 1])},${real(th)})`);
+      const bodyRep = L(`IFCSHAPEREPRESENTATION(${body},'Body','SweptSolid',(${solid}))`);
+      const rgb = [1, 3, 5].map((i) => parseInt(lamp.color.slice(i, i + 2), 16) / 255);
+      const colour = L(`IFCCOLOURRGB($,${rgb.map(real).join(',')})`);
+      const src = lamp.kind === 'spot'
+        ? L(`IFCLIGHTSOURCESPOT(${stepString(lamp.name || 'Spot')},${colour},0.,1.,${pt([0, 0, 0])},${real(Math.max(0.01, lamp.size[0] / 2))},1.,0.,0.,${dir([0, 0, 1])},$,${real((lamp.angle * Math.PI) / 360)},${real(Math.max(0.0001, (lamp.angle * Math.PI) / 720))})`)
+        : L(`IFCLIGHTSOURCEPOSITIONAL(${stepString(lamp.name || 'Lamp')},${colour},0.,1.,${pt([0, 0, 0])},${real(Math.max(0.01, lamp.size[0] / 2))},1.,0.,0.)`);
+      const srcRep = L(`IFCSHAPEREPRESENTATION(${body},'Body','LightSource',(${src}))`);
+      const shape = L(`IFCPRODUCTDEFINITIONSHAPE($,$,(${bodyRep},${srcRep}))`);
+      const axes = L(`IFCAXIS2PLACEMENT3D(${pt([lamp.p[0], lamp.p[1], lamp.p[2] - lv.elevation])},${dir(d)},${dir(xr)})`);
+      const nm = lamp.name || (lamp.kind === 'spot' ? 'Spot' : lamp.kind === 'area' ? 'Panel' : 'Lamp');   // i18n-ignore: an element name in the IFC file
+      const fx = L(`IFCLIGHTFIXTURE(${G('light|' + lid)},$,${stepString(nm)},$,$,${place(lv.pl, axes)},${shape},$,.NOTDEFINED.)`);
+      const prop = (n2, v) => L(`IFCPROPERTYSINGLEVALUE(${stepString(n2)},$,${v},$)`);
+      const set = L(`IFCPROPERTYSET(${G('lightset|' + lid)},$,'CadCraft_Light',$,(${[
+        prop('Kind', `IFCLABEL(${stepString(lamp.kind)})`), prop('Lumens', `IFCREAL(${real(lamp.lumens)})`), prop('Color', `IFCLABEL(${stepString(lamp.color)})`),
+        prop('Angle', `IFCREAL(${real(lamp.angle)})`), prop('On', `IFCBOOLEAN(${lamp.on === false ? '.F.' : '.T.'})`), prop('LuxAt1m', `IFCREAL(${real(lampLux(lamp, 1))})`),
+      ].join(',')}))`);
+      L(`IFCRELDEFINESBYPROPERTIES(${G('lightrel|' + lid)},$,$,$,(${fx}),${set})`);
+      lv.items.push(fx);
+      report.lights++;
+    }
   }
   levels.forEach((lv, k) => { if (lv.items.length) L(`IFCRELCONTAINEDINSPATIALSTRUCTURE(${G('contained' + (k ? '|' + k : ''))},$,$,$,(${lv.items.join(',')}),${lv.id})`); });
   const ts = (date instanceof Date ? date : new Date()).toISOString().slice(0, 19);

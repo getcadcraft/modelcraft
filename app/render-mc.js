@@ -151,7 +151,7 @@ function buildDef(def, paint) {
     for (const tri of faceTris(def, f)) for (const v of tri) {
       const p = def.verts.get(v), q = smooth.get(fid + '|' + v) || n;
       b.pos.push(p[0], p[1], p[2]); b.nor.push(q[0], q[1], q[2]);
-      if (b.uv) { const w = own ? imageUV(own, p) : planarUV(p, n); b.uv.push(w[0], w[1]); }   // image: its own placement; material: metres along the face
+      if (b.uv) { let w = own ? imageUV(own, p) : planarUV(p, n); if (!own && def.texScale && def.texScale !== 1) w = [w[0] / def.texScale, w[1] / def.texScale]; b.uv.push(w[0], w[1]); }   // image: its own placement; material: metres along the face
     }
   }
   const meshes = [];

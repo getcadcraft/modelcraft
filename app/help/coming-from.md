@@ -100,3 +100,7 @@ Your own image materials, extensions, and a layout tool for sheets are not in th
 ## Shortcuts the browser keeps
 
 ModelCraft runs in a browser, so a few shortcuts belong to the browser, not the app. {{key:Mod+N}} opens a browser window (use {{ui:New}}), and {{key:Mod+W}} closes the tab. If you have unsaved changes, the browser asks before closing. See [Keys, mice and trackpads](common:keys#shortcuts-the-browser-keeps).
+
+## Typing the word you know
+
+In Find a command ({{key:Ctrl+K}}) type the word you already know from your old program, for example "boolean union" or "push pull"; the matching command is listed with the word that matched. Reading another program's shortcut or alias file is not built.

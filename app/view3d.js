@@ -142,7 +142,7 @@ export class View3D {
   /** One geometry per definition and placement colour (M8: a painted group fills its faces that have none). */
   geometryOf(def, dflt = null) {
     const pv = this.uvPreview && this.uvPreview.defId === def.id ? this.uvPreview.mode : '';   // 0.7 MD.5: checker / stretch
-    const key = def.id + '|' + (dflt || '') + (pv ? '|uv:' + pv + (this.uvPreview.layer || '') : '');
+    const key = def.id + '|' + (dflt || '') + (def.texScale && def.texScale !== 1 ? '|ts' + def.texScale : '') + (pv ? '|uv:' + pv + (this.uvPreview.layer || '') : '');
     let g = this.cache.get(key);
     // still right while it is the same definition object and it has not been edited in place since (model.kept)
     // (a modifier stack worked out in the background changes what shows without changing the model: its drawing is then stale)
@@ -174,7 +174,8 @@ export class View3D {
         if (!b) { b = { pos: [], nor: [], col: [], uv: [] }; byMat.set(tkey, b); }
         const img = tkey.startsWith('img:');
         for (const t of faceTris(def, f)) for (const v of t) {
-          const p = def.verts.get(v), q = smooth.get(fid + '|' + v) || n, w = img ? imageUV(paint, p) : tex.uv(p, n);
+          const p = def.verts.get(v), q = smooth.get(fid + '|' + v) || n, w0 = img ? imageUV(paint, p) : tex.uv(p, n);
+          const ts = !img && def.texScale ? def.texScale : 1, w = ts === 1 ? w0 : [w0[0] / ts, w0[1] / ts];   // Material scale: a larger scale draws the pattern larger
           b.pos.push(p[0], p[1], p[2]); b.nor.push(q[0], q[1], q[2]); b.col.push(c.r, c.g, c.b); b.uv.push(w[0], w[1]);
         }
         continue;

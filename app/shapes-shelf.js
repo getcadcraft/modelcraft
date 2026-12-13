@@ -7,7 +7,7 @@
  * x = 0 and y = 0 (a recipe that is long in one direction says so in its sizes).
  *
  *   SHAPES                         [{id, group, params:[{k, def, min, max, int}], make(p)}] in shelf order
- *   GROUPS                         group ids in shelf order: basic, flat, building
+ *   GROUPS                         group ids in shelf order: basic, flat, signs, building
  *   shapeSizes(id)                 the size list of one recipe (a copy), or null
  *   defaultSizes(id)               {k: default}
  *   clampSizes(id, sizes)          every size forced into its limits (a missing or non-number size takes the default)
@@ -119,7 +119,11 @@ const SEG = 48;   // sides of a round shape
 /* ---------- the recipes ---------- */
 
 const defs = [];
-const add = (id, group, params, make) => defs.push({ id, group, params, make });
+/* A size with a direction can be dragged in the view (MW.608): dir 'x' | 'y' | 'z' | 'r' (outwards from the shape's own
+ * axis) and `half`: true when the size is measured across the middle (a width is twice the way the handle is from the middle). */
+const DIRS = { width: ['x', 1], size: ['x', 1], run: ['x', 1], depth: ['y', 1], length: ['y', 1], height: ['z', 0], thickness: ['z', 0], radius: ['r', 0] };
+const withDir = (q) => { const d = DIRS[q.k]; return d && !q.dir ? { ...q, dir: d[0], half: !!d[1] } : q; };
+const add = (id, group, params, make) => defs.push({ id, group, params: params.map(withDir), make });
 
 // basic
 add('box', 'basic', [L('width', 1), L('depth', 1), L('height', 1)], (p) => extrude([[-p.width / 2, -p.depth / 2], [p.width / 2, -p.depth / 2], [p.width / 2, p.depth / 2], [-p.width / 2, p.depth / 2]], p.height));
@@ -212,8 +216,7 @@ add('stairs', 'building', [N('steps', 5, 2, 40), L('width', 1), L('run', 2), L('
   return extrudeXZ(loop.filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1e-12), p.width);
 });
 add('arch', 'building', [L('width', 2), L('height', 2.5), L('depth', 0.4), R('opening', 0.5, 0.1, 0.9)], (p) => {
-  const wi = p.width * p.opening, ri = wi / 2, hs = Math.max(0, Math.min(p.height * 0.8, p.height - 0.05 * p.height) - ri), crown = hs + ri;
-  const c = crown >= p.height ? p.height * 0.9 - ri : hs;
+  const ri = Math.min((p.width * p.opening) / 2, p.height * 0.8), c = p.height * 0.8 - ri;   // the opening's crown stays under the top
   const loop = [[-p.width / 2, 0], [-ri, 0], [-ri, c], ...arc(0, c, ri, ri, Math.PI, 0, 20).slice(1, -1), [ri, c], [ri, 0], [p.width / 2, 0], [p.width / 2, p.height], [-p.width / 2, p.height]];
   return extrudeXZ(loop, p.depth);
 });
@@ -231,6 +234,40 @@ add('iBeam', 'building', [L('width', 0.3), L('height', 0.5), L('length', 3), R('
   const f = p.height * 0.12, w = (p.width * p.web) / 2;
   return extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], [p.width / 2, f], [w, f], [w, p.height - f], [p.width / 2, p.height - f], [p.width / 2, p.height], [-p.width / 2, p.height], [-p.width / 2, p.height - f], [-w, p.height - f], [-w, f], [-p.width / 2, f]], p.length);
 });
+
+// 0.15 MW.608: 22 more ready shapes (egg … squareFrustum); the plain outlines in the new group "signs"
+const centred = (loop) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of loop) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return loop.map(([x, y]) => [x - (x0 + x1) / 2, y - (y0 + y1) / 2]); };
+const flatIn = (group, id, params, loop) => add(id, group, [...params, L('thickness', 0.2)], (p) => extrude(loop(p), p.thickness));
+add('egg', 'basic', [L('radius', 0.35), L('height', 1)], (p) => revolve(Array.from({ length: 25 }, (_, i) => { const t = -Math.PI / 2 + (Math.PI * i) / 24; return [i === 0 || i === 24 ? 0 : p.radius * Math.cos(t) * (1 - 0.22 * Math.sin(t)), (p.height * (1 + Math.sin(t))) / 2]; }), SEG));
+add('paraboloid', 'basic', [L('radius', 0.5), L('height', 1)], (p) => revolve([[0, 0], ...Array.from({ length: 16 }, (_, i) => [p.radius * Math.sqrt((i + 1) / 16), (p.height * (i + 1)) / 16]), [0, p.height]], SEG));
+add('halfTube', 'basic', [L('radius', 0.5), R('wall', 0.2, 0.02, 0.9), L('height', 1)], (p) => extrude(centred([...arc(0, 0, p.radius, p.radius, 0, Math.PI, 24), ...arc(0, 0, p.radius * (1 - p.wall), p.radius * (1 - p.wall), Math.PI, 0, 24)]), p.height));
+add('roundWedge', 'basic', [L('width', 1), L('depth', 1), L('height', 1)], (p) => extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], ...arc(-p.width / 2, 0, p.width, p.height, 0, Math.PI / 2, 16).slice(1)], p.depth));
+add('pencil', 'basic', [L('radius', 0.15), L('height', 1.5), R('tip', 0.2, 0.05, 0.6)], (p) => revolve([[0, 0], [p.radius, 0], [p.radius, p.height * (1 - p.tip)], [0, p.height]], 6));
+add('hourglass', 'basic', [L('radius', 0.5), L('height', 1)], (p) => revolve([[0, 0], ...Array.from({ length: 17 }, (_, i) => { const u = i / 16; return [p.radius * (0.3 + 0.7 * (2 * Math.abs(u - 0.5)) ** 2), p.height * u]; }), [0, p.height]], SEG));
+add('vase', 'basic', [L('radius', 0.4), L('height', 1.2)], (p) => revolve([[0, 0], ...Array.from({ length: 21 }, (_, i) => { const u = i / 20; return [p.radius * (0.6 + 0.4 * Math.sin(Math.PI * u * 1.6 + 0.4)), p.height * u]; }), [0, p.height]], SEG));
+add('squareFrustum', 'basic', [L('width', 1), R('top', 0.5, 0.05, 0.95), L('height', 1)], (p) => revolve([[0, 0], [p.width / Math.SQRT2, 0], [(p.width * p.top) / Math.SQRT2, p.height], [0, p.height]], 4, { phase: Math.PI / 4 }));
+add('domeShell', 'basic', [L('radius', 0.5), R('wall', 0.1, 0.02, 0.5)], (p) => { const ro = p.radius, ri = ro * (1 - p.wall); return revolve([...arc(0, 0, ri, ri, Math.PI / 2, 0, 12).map(([x, z], i) => [i === 0 ? 0 : x, z]), ...arc(0, 0, ro, ro, 0, Math.PI / 2, 12).map(([x, z], i, a) => [i === a.length - 1 ? 0 : x, z])], SEG); });
+add('squareRing', 'flat', [L('size', 1), R('wall', 0.25, 0.03, 0.9), L('thickness', 0.2)], (p) => { const s = p.size / 2, i = s * (1 - p.wall); return frame([[-s, -s], [s, -s], [s, s], [-s, s]], [[-i, -i], [i, -i], [i, i], [-i, i]], p.thickness); });
+add('gearBlank', 'flat', [N('teeth', 12, 6, 60), L('size', 1), R('tooth', 0.18, 0.05, 0.4), R('bore', 0.25, 0.05, 0.6), L('thickness', 0.2)], (p) => {
+  const outer = [], ro = p.size / 2, rr = ro * (1 - p.tooth), pitch = TAU / p.teeth;
+  for (let i = 0; i < p.teeth; i++) for (const [f, r] of [[0, rr], [0.15, ro], [0.45, ro], [0.6, rr]]) outer.push([r * Math.cos(i * pitch + f * pitch), r * Math.sin(i * pitch + f * pitch)]);
+  return frame(outer, circle(rr * p.bore * 2 > 0 ? rr * p.bore : 0.01, outer.length), p.thickness);
+});
+add('hexNut', 'flat', [L('size', 1), R('bore', 0.5, 0.1, 0.8), L('thickness', 0.5)], (p) => {
+  const R0 = p.size / 2, hex = circle(R0, 6, 0), outer = [];
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) { const a = hex[i], b = hex[(i + 1) % 6], u = k / 4; outer.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
+  return frame(outer, circle((R0 * Math.sqrt(3) / 2) * p.bore, outer.length), p.thickness);
+});
+flatIn('signs', 'plus', [L('width', 1), L('height', 1), R('arm', 0.33, 0.1, 0.8)], (p) => { const a = (p.width * p.arm) / 2, b = (p.height * p.arm) / 2, X = p.width / 2, Y = p.height / 2; return [[-a, -Y], [a, -Y], [a, -b], [X, -b], [X, b], [a, b], [a, Y], [-a, Y], [-a, b], [-X, b], [-X, -b], [-a, -b]]; });
+flatIn('signs', 'doubleArrow', [L('width', 1.6), L('height', 0.8), R('shaft', 0.4, 0.1, 0.8)], (p) => { const w = p.width / 2, h = p.height / 2, s = h * p.shaft, n = p.width * 0.25; return [[-w, 0], [-w + n, -h], [-w + n, -s], [w - n, -s], [w - n, -h], [w, 0], [w - n, h], [w - n, s], [-w + n, s], [-w + n, h]]; });
+flatIn('signs', 'slot', [L('width', 1.4), L('height', 0.5)], (p) => rrect(p.width, p.height, p.height / 2, 10).map(([x, y]) => [x, y - p.height / 2]));
+flatIn('signs', 'triangle', [L('width', 1), L('height', 0.9)], (p) => [[-p.width / 2, -p.height / 2], [p.width / 2, -p.height / 2], [0, p.height / 2]]);
+flatIn('signs', 'rightTriangle', [L('width', 1), L('height', 0.9)], (p) => [[-p.width / 2, -p.height / 2], [p.width / 2, -p.height / 2], [-p.width / 2, p.height / 2]]);
+flatIn('signs', 'parallelogram', [L('width', 1.4), L('height', 0.7), R('skew', 0.2, 0.02, 0.4)], (p) => { const k = p.width * p.skew; return [[-p.width / 2, -p.height / 2], [p.width / 2 - k, -p.height / 2], [p.width / 2, p.height / 2], [-p.width / 2 + k, p.height / 2]]; });
+flatIn('flat', 'arcBand', [L('size', 1.4), R('wall', 0.25, 0.05, 0.9), N('angle', 180, 30, 330)], (p) => { const a = (p.angle * Math.PI) / 360, ro = p.size / 2, ri = ro * (1 - p.wall); return centred([...arc(0, 0, ro, ro, -a, a, 32), ...arc(0, 0, ri, ri, a, -a, 32)]); });
+add('ramp', 'building', [L('width', 1), L('run', 2), L('height', 0.8), R('landing', 0.25, 0.05, 0.6)], (p) => extrudeXZ([[-p.run / 2, 0], [p.run / 2, 0], [p.run / 2, p.height], [p.run / 2 - p.run * p.landing, p.height]], p.width));
+add('gable', 'building', [L('width', 1.5), L('length', 2), L('height', 1.6), R('wall', 0.6, 0.1, 0.9)], (p) => extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], [p.width / 2, p.height * p.wall], [0, p.height], [-p.width / 2, p.height * p.wall]], p.length));
+add('quarterPipe', 'building', [L('width', 1.5), L('depth', 1), L('height', 1)], (p) => extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], [p.width / 2, p.height], ...arc(-p.width / 2, p.height, p.width, p.height, 0, -Math.PI / 2, 16).slice(1, -1)], p.depth));
 
 /** Stacked square slabs, each smaller than the one under it, as one closed solid (side faces, a ledge at each step). */
 function steppedPyramid(levels, width, height) {
@@ -253,7 +290,7 @@ function steppedPyramid(levels, width, height) {
 /* ---------- the public side ---------- */
 
 export const SHAPES = defs;
-export const GROUPS = ['basic', 'flat', 'building'];
+export const GROUPS = ['basic', 'flat', 'signs', 'building'];
 const byId = new Map(defs.map((d) => [d.id, d]));
 
 export const shapeSizes = (id) => (byId.has(id) ? byId.get(id).params.map((q) => ({ ...q })) : null);

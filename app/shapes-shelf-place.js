@@ -7,6 +7,9 @@
  *                                       x follows hintX as far as n allows
  *   iconFaces(solid)                    the faces to draw as a small picture, far to near, each {loop:[[x,y]], shade}: looked
  *                                       at from the front right and above, back faces left out, the box fitted to 0..1
+ *   meshSig(mesh)                       a short text of what a mesh looks like (counts and box): a shape's recipe is kept with it,
+ *                                       and the handles show only while the mesh still looks like that (0.15 MW.608)
+ *   recipeOf(id, sizes, mesh)           {id, sizes, sig} for MeshDef.shape
  *   typedSizes(id, fields, parse)       {sizes, errors}: each typed text read by parse(text, param) (null = not a number),
  *                                       the result forced into its limits by clampSizes
  */
@@ -20,6 +23,13 @@ export function shapeMesh(solid) {
   m._bulk(p, solid.pts.length, new Int32Array(solid.faces.map((f) => f.length)), new Int32Array(solid.faces.flat()));
   return m;
 }
+
+export function meshSig(mesh) {
+  const b = mesh.bounds();
+  const r = (x) => Math.round(x * 1e6);
+  return mesh.vertexCount + ':' + mesh.faceCount + ':' + (b ? [...b.min, ...b.max].map(r).join(',') : '');
+}
+export const recipeOf = (id, sizes, mesh) => ({ id, sizes: { ...sizes }, sig: meshSig(mesh) });
 
 const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export function placeMatrix(p, n, hintX = [1, 0, 0]) {
@@ -65,4 +75,37 @@ export function typedSizes(id, fields, parse) {
     if (v === null || !Number.isFinite(v)) errors.push(p.k); else raw[p.k] = v;
   }
   return { sizes: clampSizes(id, raw), errors };
+}
+
+/* ---------- size handles (0.15 MW.608): the maths only; the view draws and drags them ---------- */
+
+const AX = { x: 0, y: 1, z: 2 };
+/** The sizes of recipe `id` that have a direction: [{k, dir, half, param}] in recipe order (the others stay in the panel). */
+export const handleSizes = (id) => (shapeSizes(id) || []).filter((q) => q.dir && !q.int).map((q) => ({ k: q.k, dir: q.dir, half: !!q.half, param: q }));
+/** Where the handle of size `k` sits in the shape's own axes (x across, y deep, z up): at the end of that size. */
+export function handlePoint(id, sizes, k) {
+  const h = handleSizes(id).find((q) => q.k === k);
+  if (!h) return null;
+  const v = sizes[k], f = h.half ? v / 2 : v, up = Number.isFinite(sizes.height) && h.dir !== 'z' ? sizes.height / 2 : 0;
+  if (h.dir === 'z') return [0, 0, f];
+  if (h.dir === 'y') return [0, f, up];
+  return [f, 0, up];   // x and radial
+}
+/** A world vector in the axes of a placement matrix (column-major 4x4; a scaled placement is allowed). */
+export function localDrag(drag, M) {
+  const c = (i) => [M[i * 4], M[i * 4 + 1], M[i * 4 + 2]], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return [0, 1, 2].map((i) => { const a = c(i), l = d(a, a) || 1; return d(drag, a) / l; });
+}
+/**
+ * The size `k` of recipe `id` after the handle is dragged by `drag` (a vector in the shape's own axes) from sizes `from`:
+ * moved by the part of the drag along the handle's direction (twice for a size measured across the middle), snapped to
+ * `step` (0 = no snap), forced into the limits. → the new value (a number) or null for a size without a direction.
+ */
+export function sizeFromDrag(id, k, from, drag, step = 0) {
+  const h = handleSizes(id).find((q) => q.k === k);
+  if (!h) return null;
+  const comp = h.dir === 'r' ? drag[0] : drag[AX[h.dir]];
+  let v = from[k] + comp * (h.half ? 2 : 1);
+  if (step > 0) v = Math.round(v / step) * step;
+  return Math.max(h.param.min, Math.min(h.param.max, v));
 }

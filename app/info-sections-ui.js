@@ -4,7 +4,7 @@
  * mountInfoSections(ctx) is called once by mountInfo(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables mountInfo() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { hiddenCount, setCurveRadius, faceArea, reverseFaces, solidInfo, isStacked } from './model.js';
+import { isMaterialPaint, hiddenCount, setCurveRadius, faceArea, reverseFaces, solidInfo, isStacked } from './model.js';
 import { formatLength, formatArea, formatVolume, parseLength } from './units.js';
 import { el } from './ui-util.js';
 import { dist, dot, add, mul } from './vec.js';
@@ -110,7 +110,7 @@ export function mountInfoSections(ctx) {
     const axis = PIN_AXES[q], inst = model.context(host.path)?.def.insts.get(iid);
     if (!inst) return;
     const on = pinsOf(inst).includes(axis), v = props.lastElementChild;
-    const btn = el('button', { type: 'button', className: 'mc-icon btn-icon-cc mc-pin', dataset: { pin: axis }, title: mnt.t(on ? 'app.pin.unpin' : 'app.pin.pin'), 'aria-label': mnt.t(on ? 'app.pin.unpin' : 'app.pin.pin'), onclick: () => {
+    const btn = el('button', { type: 'button', className: 'mc-icon btn-icon-cc mc-pin', tabIndex: -1, dataset: { pin: axis }, title: mnt.t(on ? 'app.pin.unpin' : 'app.pin.pin'), 'aria-label': mnt.t(on ? 'app.pin.unpin' : 'app.pin.pin'), onclick: () => {
       const defId = model.context(host.path).def.id;
       model.change(mnt.t(on ? 'app.undo.unpin_size' : 'app.undo.pin_size'), (m) => { const i = m.context(host.path).def.insts.get(iid); if (i) togglePin(i, axis); }, [defId]);
       afterHistory();
@@ -131,7 +131,6 @@ export function mountInfoSections(ctx) {
       row(mnt.t('app.info.color'), mnt.colorLabel(inst.color));
       tagPicker(props, [inst]);
       placementStyleRow(props, { model, host, mnt, afterHistory, scheduleInfo }, def, [sel[0].id]);   // 0.14 MW.487
-      userTextBox(notes, sel[0].id, inst);
       props.append(el('label', { for: 'mc-defname' }, mnt.t('app.info.name')));
       const inp = el('input', { type: 'text', id: 'mc-defname', className: 'mc-input', value: d.name, maxLength: 120 });
       inp.addEventListener('change', () => { const v = inp.value.trim().slice(0, 120); if (v && v !== d.name) model.change(mnt.t('app.scene.rename'), (m) => { m.def(d.id).name = v; }, [d.id]); scheduleInfo(); });
@@ -155,6 +154,20 @@ export function mountInfoSections(ctx) {
         else row(lb, formatLength(0, u));
         pinButton(props, sel[0].id, q);
       });
+      // owner 2026-12-12: Material scale: how large the pattern of a material is drawn on this object (100% = the material's own size)
+      if (!d.mesh && (isMaterialPaint(inst.color) || [...d.faces.values()].some((f) => isMaterialPaint(f.color)))) {
+        const cur = Math.round((d.texScale || 1) * 10000) / 100;
+        props.append(el('label', { for: 'mc-texscale' }, mnt.t('app.info.matscale')));
+        const ms = el('input', { type: 'text', id: 'mc-texscale', className: 'mc-input', value: cur + '%', spellcheck: false, autocomplete: 'off', title: mnt.t('app.info.matscale.title') });
+        ms.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === ms) ms.select(); }, 0); });
+        ms.addEventListener('change', () => {
+          const v = parseFloat(ms.value.replace(',', '.').replace('%', ''));
+          if (!(v >= 1 && v <= 100000)) { print(mnt.t('app.info.matscale.bad')); ms.value = cur + '%'; return; }
+          model.change(mnt.t('app.undo.matscale'), (m) => { const dd = m.def(d.id); if (v === 100) delete dd.texScale; else dd.texScale = v / 100; }, [d.id]);
+          afterHistory(); scheduleInfo();
+        });
+        props.append(ms);
+      }
       const stacked = isStacked(d);   // 0.8 GH.2
       // 0.14 MW.212: what each array makes, with a link to its box under Modifiers (the one place it is changed)
       if (stacked) d.mods.ops.forEach((op, i) => {
@@ -175,6 +188,7 @@ export function mountInfoSections(ctx) {
       if (d.dyn) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.dyn.is', { name: model.def(d.dyn.src)?.name || '' })));
       if (!stacked) { btn(mnt.t('app.info.edit'), () => host.openContext([...host.path, sel[0].id])); btn(mnt.t('app.info.explode'), explodeSel); }
       if (stacked || canModify(d)) notes.push(modPanel(groupModCtx(d.id, sel[0].id)));   // 0.8 GH.2
+      userTextBox(notes, sel[0].id, inst);   // 0.15 FX.1104: after the modifier stack (it was above it and pushed the stack below the fold)
       { const dp = drawingPanel({ mnt }, d); if (dp) notes.push(dp); }   // 0.14 MW.389: layer, block, attributes, handle of an imported drawing
       if (d.kind === 'component' && !d.mesh) notes.push(standsPanel({ model, host, mnt, scheduleInfo, print, afterHistory }, d, sel[0].id));   // 0.14 MW.518
       if (d.kind === 'component' && (counts.get(d.id) || 0) > 1) btn(mnt.t('app.info.make_unique'), () => { model.change(mnt.t('app.info.make_unique'), (m) => m.makeUnique(m.context(host.path).def, sel[0].id), [model.context(host.path).def.id]); scheduleInfo(); });

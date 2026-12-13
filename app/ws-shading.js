@@ -282,7 +282,7 @@ async function materialFromPhotoFile(host, file) {
 
 const PIC_MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 /** MT.3: pictures (and zips of pictures) → a material, the maps found by their names → its id | null. */
-export async function importTextureSet(host, files, setName = '') {
+export async function importTextureSet(host, files, setName = '', { size = 1, open: openIt = true } = {}) {
   const { t } = host;
   const all = [];   // {name, bytes}
   for (const f of files) {
@@ -314,12 +314,77 @@ export async function importTextureSet(host, files, setName = '') {
       const x = all.find((y) => y.name === n), ext = n.split('.').pop().toLowerCase();
       keys[role] = await addPictureBytes(n.split('/').pop(), PIC_MIME[ext], x.bytes);
     }
-    const graph = textureSetGraph(maps, { name: setName, size: [1, 1], convention, key: (role) => keys[role] });
+    const graph = textureSetGraph(maps, { name: setName, size: [size, size], convention, key: (role) => keys[role] });
     const id = materials.create(setName, graph);
-    onEdit(); open(host, id);
+    onEdit(); if (openIt) open(host, id);
     host.print(t('shading.import.done', { name: setName, maps: Object.keys(maps).map((r) => t('shading.map.' + r)).join(', '), n: skipped.length }));
     return id;
   } catch (e) { host.print(t('shading.picture.bad')); return null; }
+}
+
+/**
+ * The Materials panel's [+] dialog (owner 2026-12-12): picture files (or a zip) → a new material of the file, without opening the node editor.
+ * Pictures named like a texture set (color / roughness / normal ...) become that set; one ordinary picture is made seamless and gets a roughness
+ * and a normal map from it (the "From a photo" way). `size`: metres one tile covers. host: {t, print, view}. → the material's id | null.
+ */
+export async function addMaterial(host, files, { name = '', size = 1 } = {}) {
+  const { t } = host, tile = Math.min(100, Math.max(0.01, Number.isFinite(size) ? size : 1));
+  const all = await expandFiles(host, files, /\.(png|jpe?g|webp)$/i);
+  if (!all.length) { host.print(t('shading.import.none')); return null; }
+  const { maps } = pickMaps(all.map((x) => x.name));
+  let id = null;
+  if (Object.keys(maps).length) id = await importTextureSet(host, files, name, { size: tile, open: false });
+  else if (all.length === 1) {
+    const f = all[0], ext = f.name.split('.').pop().toLowerCase();
+    try {
+      const photo = await decodePhoto(PIC_MIME[ext], f.bytes);
+      const title = name || f.name.replace(/^.*\//, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_\-.]+/g, ' ').trim() || t('shading.photo.default_name');
+      id = makeMaterialFromPhoto(photo, { name: title, size: tile, roughness: st.photo.rough }).id;
+    } catch (e) { host.print(t('shading.photo.bad')); return null; }
+  } else { host.print(t('shading.import.none')); return null; }
+  if (id) materials.prepare(id).then(() => host.view?.invalidate()).catch(() => {});
+  return id;
+}
+
+/**
+ * Material sets (owner 2026-12-12): the file's own materials, with the pictures they read, as one plain JSON value ({materials: [{name, graph,
+ * pictures: {'img:<id>': {name, mime, data (base64)}}}]}); kept in the person's account (account-sets-mc.js) or in a file, and added to any model later.
+ * exportMaterialSet(ids?) → the value (all of the file's materials when ids is absent); importMaterialSet(value) → [new ids].
+ */
+export function exportMaterialSet(ids = null) {
+  const out = [];
+  for (const m of materials.list()) {
+    if (ids && !ids.includes(m.id)) continue;
+    const pictures = {};
+    for (const k of imageKeys(m.graph)) {
+      if (!k.startsWith('img:')) continue;
+      const im = model.images.get(k.slice(4));
+      if (im && im.data) pictures[k] = { name: String(im.name || 'picture').slice(0, 120), mime: im.mime, data: im.data };
+    }
+    out.push({ name: String(m.graph.name || 'Material').slice(0, 80), graph: JSON.parse(JSON.stringify(m.graph)), pictures });
+  }
+  return { materials: out };
+}
+export async function importMaterialSet(value) {
+  const list = value && Array.isArray(value.materials) ? value.materials.slice(0, 50) : [];
+  const made = [];
+  for (const m of list) {
+    if (!m || typeof m !== 'object' || !m.graph || !Array.isArray(m.graph.nodes)) continue;
+    let text = JSON.stringify(m.graph);
+    for (const [old, p] of Object.entries(m.pictures && typeof m.pictures === 'object' ? m.pictures : {})) {
+      if (!/^img:[A-Za-z0-9_-]{1,40}$/.test(old) || !p || !/^image\/(png|jpeg|webp)$/.test(p.mime) || typeof p.data !== 'string' || p.data.length > 4 * 1048576) continue;
+      let bytes;
+      try { const bin = atob(p.data); bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); } catch { continue; }
+      const key = await addPictureBytes(String(p.name || 'picture').slice(0, 120), p.mime, bytes);
+      text = text.split('"' + old + '"').join('"' + key + '"');
+    }
+    try {
+      const id = materials.create(String(m.name || m.graph.name || 'Material').slice(0, 80), JSON.parse(text));
+      made.push(id);
+    } catch { /* a graph this build cannot read: left out */ }
+  }
+  if (made.length) { onEdit(); for (const id of made) materials.prepare(id).then(() => {}).catch(() => {}); }
+  return made;
 }
 
 /** Files → [{name (path), bytes}] with zips opened (their pictures and .mtlx files). */

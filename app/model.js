@@ -48,6 +48,7 @@ import { cleanPins } from './pinned-sizes.js';   // 0.14 MW.466
 import { cleanStands } from './stands-on.js';   // 0.14 MW.518
 import { cleanDrawing } from './drawing-data.js';   // 0.14 MW.389
 import { cleanBeams } from './beams-mc.js';   // 0.14 MW.597
+import { readSets as readObjectSets, writeSets as writeObjectSets } from './object-sets.js';   // 0.14 MW.379: objects kept under a name
 
 // 0.14 MW.313: the words a placement's building class and status may take (building-class.js has the same lists; the kernel keeps its own copy)
 const IFC_CLASSES = ['wall', 'slab', 'roof', 'column', 'beam', 'stair', 'ramp', 'railing', 'door', 'window', 'covering', 'furniture', 'footing'], IFC_STATUSES = ['new', 'existing', 'demolish'];
@@ -105,6 +106,7 @@ export class MeshDef extends Def {
     this.mods = [];        // 0.7 MD.3: the modifier stack (mesh/modifiers.js), plain data, kept in undo and the file
     this.lattice = null;   // 0.7 MD.3: when this mesh is a lattice cage, {res, min, max, ids} (the Lattice modifier)
     this.curve = null;     // 0.7 MD.6: a curve object: its splines and shape (mesh/curve.js); the mesh shown is made from it
+    this.shape = null;     // 0.15 MW.608: when this mesh was made by a Shapes shelf recipe, {id, sizes, sig} (the sizes the handles drag; sig = what the mesh looked like then, so a shape edited since has none)
     this.maps = null;      // 0.14 MW.596: baked maps {normal?, occlusion?} → image ids (mesh/bake-maps.js); written to glTF, shown by the view
   }
   /** What shows, exports and prints: the mesh with its modifiers (MESH_HOOKS.shown, the page's), else the mesh. */
@@ -152,6 +154,14 @@ const latticeOf = (j, mesh) => (j?.lattice && MESH_HOOKS.cleanLattice ? MESH_HOO
 const curveOf = (j) => (j?.curve && MESH_HOOKS.cleanCurve ? MESH_HOOKS.cleanCurve(j.curve) : null);
 /** 0.14 MW.596: the baked maps a mesh carries, {normal?, occlusion?} → image ids (kept in model.images), set: 'uv.1' when baked into the second UV set; anything else is dropped. */
 const mapsOf = (j) => { const m = j?.maps, o = {}; if (m && typeof m === 'object') for (const k of ['normal', 'occlusion']) if (typeof m[k] === 'string' && /^[a-z0-9]{1,24}$/.test(m[k])) o[k] = m[k]; if (m?.set === 'uv.1' && Object.keys(o).length) o.set = 'uv.1'; return Object.keys(o).length ? o : null; };
+/** 0.15 MW.608: the recipe a shelf shape keeps, {id, sizes: {name: number}, sig}; anything else from a file is dropped. */
+const shapeOf = (j) => {
+  const s = j?.shape;
+  if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !/^[A-Za-z0-9]{1,40}$/.test(s.id) || typeof s.sig !== 'string' || s.sig.length > 200 || !s.sizes || typeof s.sizes !== 'object') return null;
+  const sizes = {};
+  for (const [k, v] of Object.entries(s.sizes)) { if (!/^[A-Za-z0-9]{1,24}$/.test(k) || typeof v !== 'number' || !Number.isFinite(v) || Math.abs(v) > 1e7) return null; sizes[k] = v; }
+  return { id: s.id, sizes, sig: s.sig };
+};
 const meshGeo = new WeakMap();   // Mesh → {v (its state), def: the push/pull geometry made from it}
 /** The push/pull geometry of a mesh (a plain Def, cached per mesh state): see MeshDef. */
 export function meshGeometry(mesh) {
@@ -1932,6 +1942,22 @@ export function paintInstance(def, iid, c) {
   if (c) inst.color = c.toLowerCase(); else delete inst.color;
 }
 
+/**
+ * Painting a whole object (owner 2026-12-12): a group's colour shows only on faces with none of their own, and a shape made with its own colours
+ * (the Make shapes) ignored a material picked for the whole thing. So the definitions that only these placements use drop their faces' own
+ * colours (and the faces take the placement's). A component placed elsewhere too keeps its faces: that would change the other copies.
+ * wholeScope → the definition ids that will change (for model.change's scope); clearOwnColors does it.
+ */
+export function wholeScope(model, def, iids) {
+  const counts = model.instanceCounts(), out = new Set();
+  for (const iid of iids) {
+    const inst = def.insts.get(iid), d = inst && model.defs.get(inst.def);
+    if (d && !d.mesh && (counts.get(d.id) || 0) <= 1 && [...d.faces.values()].some((f) => f.color)) out.add(d.id);
+  }
+  return [...out];
+}
+export function clearOwnColors(model, ids) { for (const id of ids) { const d = model.defs.get(id); if (d) paintFaces(d, [...d.faces.keys()], null); } }
+
 // ---------------------------------------------------------------------------
 // Offset (0.4 M4): a face's loops, or a chain of edges, moved sideways in their plane by a distance
 
@@ -2222,6 +2248,7 @@ export class Model {
     this.scenes = [];
     this.sectionStyles = [];      // 0.14 MW.487: [{id, name, fill, outline, weight}] (section-styles.js); a placement or a tag names one by `secStyle`
     this.tags = [];               // 0.4 M6: [{name, hidden}] — a placement's `tag` names one; hidden tags are not drawn
+    this.objectSets = [];         // 0.14 MW.379: [{id, name, items: [path]}] (object-sets.js) — objects kept under a name
     this.folders = [];            // 0.14 MW.470: [{id, name, parent (id|null), open, locked}] — Outliner folders that only order the list; a placement's `folder` names one
     this.units = 'ft-in';
     this.variables = [];          // 0.14 MW.274: [{name, text}] sizes with a name (variables.js); replaced, never edited in place
@@ -2361,7 +2388,8 @@ export class Model {
   /** The section box when it is on (and cuts are not turned off), else null. */
   activeBox() { return this.sectionBox && this.sectionBox.on && this.sectionView.cuts ? this.sectionBox : null; }
   /** Set (or with null, remove) the section box as one undo step. */
-  setSectionBox(box, label = 'Section box') {
+  // i18n-ignore: default undo label; every caller in the apps passes its own translated label (t('app.undo.sbox'))
+  setSectionBox(box, label = 'Section box') {   // i18n-ignore: fallback undo label; every caller passes its own worded label
     const b = box ? cleanBox(box) : null;
     this.change(label, (m) => { m.sectionBox = b; if (b && b.on) m.sectionView.cuts = true; }, []);
     return b;
@@ -2612,7 +2640,7 @@ export class Model {
       if (!mesh) throw new Error(t('m3d.mesh.history_lost'));
       try { mesh.goto(j.mesh.v); } catch (e) { throw new Error(e.code === 'busy' ? t('m3d.mesh.busy') : t('m3d.mesh.history_lost')); }
       const d = new MeshDef(j.id, cleanText(j.name, 120) || 'Mesh', mesh);   // i18n-ignore: names are kept; a fallback only
-      d.mods = modsOf(j); d.lattice = latticeOf(j, mesh); d.curve = curveOf(j); d.maps = mapsOf(j);
+      d.mods = modsOf(j); d.lattice = latticeOf(j, mesh); d.curve = curveOf(j); d.maps = mapsOf(j); d.shape = shapeOf(j);
       return d;
     }
     const d = defOf(j, (m) => { throw new Error(m); });
@@ -3064,7 +3092,7 @@ export class Model {
     const inst = def.insts.get(iid);
     if (!inst) return null;
     const src = this.defs.get(inst.def);
-    if (src.mesh) { const md = this.newMeshDef(src.mesh.clone(), this.uniqueName(src.name.replace(/#\d+$/, ''))); md.mods = structuredClone(src.mods); md.lattice = src.lattice && structuredClone(src.lattice); md.curve = src.curve && structuredClone(src.curve); md.maps = src.maps && { ...src.maps }; inst.def = md.id; return md.id; }
+    if (src.mesh) { const md = this.newMeshDef(src.mesh.clone(), this.uniqueName(src.name.replace(/#\d+$/, ''))); md.mods = structuredClone(src.mods); md.lattice = src.lattice && structuredClone(src.lattice); md.curve = src.curve && structuredClone(src.curve); md.maps = src.maps && { ...src.maps }; md.shape = src.shape && structuredClone(src.shape); inst.def = md.id; return md.id; }
     const nd = this.newDef(src.kind, src.kind === 'component' ? this.uniqueName(src.name.replace(/#\d+$/, '')) : undefined);
     const j = defToJSON(src);
     defFromJSON(nd, j);
@@ -3155,7 +3183,7 @@ export class Model {
         try { mesh = Mesh.fromJSON(dj.mesh, { isPaint }); } catch (e) { fail(t('m3d.model.a_mesh_is_wrong')); }
         const nm = cleanText(dj.name, 120);
         const md = this.newMeshDef(mesh, nm && !names.has(nm) ? nm : undefined);
-        md.mods = modsOf(dj); md.curve = curveOf(dj); md.maps = mapsOf(dj);
+        md.mods = modsOf(dj); md.curve = curveOf(dj); md.maps = mapsOf(dj); md.shape = shapeOf(dj);
         map.set(dj.id, md.id);
         continue;
       }
@@ -3390,6 +3418,15 @@ export class Model {
     const cur = bb.max[axis] - bb.min[axis];
     if (cur <= EPS) throw new Error(t('m3d.model.it_is_flat_that_way_push'));
     const d = [0, 0, 0]; d[axis] = 1;
+    if (!def.insts.size) {
+      // a plain solid (a cylinder, sphere, cone ...): scale the whole shape along this axis. stretch() moves only the vertices
+      // on the far side, which tears a round shape (one vertex is furthest out along red or green).
+      const k = size / cur, lo = bb.min[axis], sc = (p) => { const q = p.slice(); q[axis] = lo + (p[axis] - lo) * k; return q; };
+      for (const [id, p] of def.verts) def.verts.set(id, sc(p));
+      for (const sp of def.splines.values()) if (sp.pts) sp.pts = sp.pts.map(sc);
+      cleanup(def);
+      return;
+    }
     stretch(def, d, bb.max[axis], size - cur, { boxOf: (id) => this.bbox(this.defs.get(id)) });
   }
 
@@ -3426,6 +3463,7 @@ export class Model {
       scenes: this.scenes,
       ...(this.sectionStyles.length ? { sectionStyles: this.sectionStyles.map((x) => ({ id: x.id, name: x.name, fill: x.fill, outline: x.outline, weight: x.weight })) } : {}),   // 0.14 MW.487: only when used
       ...(this.tags.length ? { tags: this.tags.map((g) => ({ name: g.name, ...(g.hidden ? { hidden: true } : {}), ...(g.secStyle ? { secStyle: g.secStyle } : {}) })) } : {}),
+      ...(this.objectSets.length ? { objectSets: writeObjectSets(this.objectSets) } : {}),   // 0.14 MW.379: only when used; older builds ignore it
       ...(this.folders.length ? { folders: this.folders.map((f) => ({ id: f.id, name: f.name, parent: f.parent, ...(f.open === false ? { open: false } : {}), ...(f.locked ? { locked: true } : {}) })) } : {}),   // 0.14 MW.470: only when used
     };
   }
@@ -3543,6 +3581,7 @@ export class Model {
     this.ensureTags();
     dropDangling(this);
     this.folders = cleanFolders(j.folders, defs);   // 0.14 MW.470
+    this.objectSets = readObjectSets(j.objectSets);   // 0.14 MW.379: a damaged set is left out
     this.units = UNIT_KEYS.includes(j.units) ? j.units : 'ft-in';
     this.variables = cleanVariables(j.variables);
     this.nextId = Math.max(Number.isInteger(j.nextId) ? j.nextId : 1, maxId + 1);
@@ -3669,7 +3708,7 @@ export function copyOwnGeometry(src, dst) {
 export function defToJSON(d, raw = false, shown = false) {
   if (d.mesh) return { ...meshHead(d), mesh: (shown ? d.shown : d.mesh).toJSON({ raw }) };
   return {
-    id: d.id, kind: d.kind, name: d.name, next: d.next, ...(d.starter ? { starter: d.starter } : {}), ...(d.stands ? { stands: { ...d.stands } } : {}), ...(d.drawing ? { drawing: structuredClone(d.drawing) } : {}), ...(d.dyn ? { dyn: { src: d.dyn.src, size: d.dyn.size.slice() } } : {}),
+    id: d.id, kind: d.kind, name: d.name, next: d.next, ...(d.starter ? { starter: d.starter } : {}), ...(d.texScale && d.texScale !== 1 ? { texScale: d.texScale } : {}), ...(d.stands ? { stands: { ...d.stands } } : {}), ...(d.drawing ? { drawing: structuredClone(d.drawing) } : {}), ...(d.dyn ? { dyn: { src: d.dyn.src, size: d.dyn.size.slice() } } : {}),
     ...(isStacked(d) ? { mods: { src: d.mods.src, ops: structuredClone(d.mods.ops) } } : {}),
     verts: [...d.verts].map(([id, p]) => [id, p[0], p[1], p[2]]),
     edges: [...d.edges].map(([id, e]) => (e.hidden ? [id, e.a, e.b, e.soft ? 1 : 0, e.curve || 0, 1] : e.curve ? [id, e.a, e.b, e.soft ? 1 : 0, e.curve] : e.soft ? [id, e.a, e.b, 1] : [id, e.a, e.b])),
@@ -3702,7 +3741,7 @@ export function clipDefs(clip) {
 
 /** A mesh definition's JSON without its mesh (the shape older readers expect: no geometry of its own, no placements). */
 export function meshHead(d) {
-  return { id: d.id, kind: 'mesh', name: d.name, next: 1, verts: [], edges: [], faces: [], insts: [], ...(d.mods?.length ? { mods: d.mods } : {}), ...(d.lattice ? { lattice: d.lattice } : {}), ...(d.curve ? { curve: d.curve } : {}), ...(d.maps ? { maps: d.maps } : {}) };
+  return { id: d.id, kind: 'mesh', name: d.name, next: 1, verts: [], edges: [], faces: [], insts: [], ...(d.mods?.length ? { mods: d.mods } : {}), ...(d.lattice ? { lattice: d.lattice } : {}), ...(d.curve ? { curve: d.curve } : {}), ...(d.maps ? { maps: d.maps } : {}), ...(d.shape ? { shape: d.shape } : {}) };
 }
 /** A definition as undo keeps it: a mesh only as {ref: its uid, v: its state} (MD.1 delta undo); the rest as defToJSON. */
 function snapJSON(d) { return d.mesh ? { ...meshHead(d), mesh: { ref: d.mesh.uid, v: d.mesh.v } } : defToJSON(d); }
@@ -3737,7 +3776,7 @@ function defOf(dj, fail) {
     let mesh;
     try { mesh = Mesh.fromJSON(dj.mesh, { isPaint }); } catch (e) { fail(t('m3d.model.a_mesh_is_wrong')); }
     const d = new MeshDef(dj.id, cleanText(dj.name, 120) || 'Mesh', mesh);   // i18n-ignore: a fallback name only for a broken file
-    d.mods = modsOf(dj); d.lattice = latticeOf(dj, mesh); d.curve = curveOf(dj); d.maps = mapsOf(dj);
+    d.mods = modsOf(dj); d.lattice = latticeOf(dj, mesh); d.curve = curveOf(dj); d.maps = mapsOf(dj); d.shape = shapeOf(dj);
     return d;
   }
   const kind = dj.id === 'root' ? 'root' : dj.kind === 'component' ? 'component' : 'group';
@@ -3747,6 +3786,7 @@ function defOf(dj, fail) {
 }
 function defFromJSON(d, j, fail = (m) => { throw new Error(m); }) {
   if (typeof j.starter === 'string' && /^[a-z0-9_-]{1,40}$/.test(j.starter)) d.starter = j.starter;   // 0.4 M25: which starter thing it is (entourage ids have hyphens: ent-tree-…)
+  if (Number.isFinite(j.texScale) && j.texScale >= 0.01 && j.texScale <= 1000) d.texScale = j.texScale;   // owner 2026-12-12: how large a material's pattern is drawn on this object (1 = the material's own size)
   { const st = cleanStands(j.stands); if (st) d.stands = st; }   // 0.14 MW.518: stands on a face (stands-on.js)
   { const dr = cleanDrawing(j.drawing); if (dr) d.drawing = dr; }   // 0.14 MW.389: layer, block and attribute data of an imported drawing (drawing-data.js)
   // 0.4 M26: a stretched copy remembers its original and size

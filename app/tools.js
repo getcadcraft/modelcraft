@@ -30,11 +30,12 @@ import {
 import { infer, pick, pickWindow, pickSoftEdge, softEdgesIn, alongLine, pickDim, pickSection, leadPart, dimLayout, angleLayout, formatDeg, TIPS } from './infer.js';
 import {
   addEdge, addPolygon, rectPts, ngonPts, pushPull, transformSel, copySel, eraseEdges, faceWithEdges, connected,
-  edgeFaces, removeLooseVerts, arcPts, tagCurve, offsetFacePts, offsetFace, offsetChainPts, faceNormal, paintFaces, paintInstance,
+  edgeFaces, removeLooseVerts, arcPts, tagCurve, offsetFacePts, offsetFace, offsetChainPts, faceNormal, paintFaces, paintInstance, wholeScope, clearOwnColors,
   cleanText, smoothPts, addSpline, editSpline, followMe, followMeMany, chainThrough, edgeBetween, dividePlan, divideEdges, DIVIDE_MAX, clipDefs, isStacked,
 } from './model.js';
 import { standsOf, faceOk, standMatrix, frameOn, fitSize } from './stands-on.js';   // 0.14 MW.518
 import { stretchDef } from './dynamic.js';
+import { axisFromEdge } from './turn-axis.js';   // 0.14 MW.328
 import { previewOf } from './place-preview.js';   // 0.14 MW.211
 import { parseValue, formatLength } from './units.js';
 import { collider } from './collide.js';
@@ -57,6 +58,7 @@ export class Tools {
     this.name = null;
     this.tool = null;
     this.lock = null;          // {dir, kind} from an arrow key or Shift
+    this.rotAxis = 'auto';     // 0.14 MW.328: Rotate's axis choice: auto | edge | two
     this.refEdge = null;       // last edge hovered (parallel/perpendicular)
     this.downAt = null;
     this.lastDown = null;
@@ -1273,7 +1275,8 @@ class PaintTool extends Tool {
       else if (ev.ctrl) fids = connected(def, [s]).filter((x) => x.t === 'f' && same(def.faces.get(x.id), col)).map((x) => x.id);
       else fids = [s.id];
     }
-    this.h.model.change(t('m3d.undo.paint'), () => { paintFaces(def, fids, c); for (const id of iids) paintInstance(def, id, c); }, [def.id]);
+    const own = wholeScope(this.h.model, def, iids);   // a shape with its own face colours takes the material as a whole
+    this.h.model.change(t('m3d.undo.paint'), (m) => { paintFaces(def, fids, c); clearOwnColors(m, own); for (const id of iids) paintInstance(def, id, c); }, [def.id, ...own]);
     this.h.changed();
     const n = fids.length + iids.length;
     const what = fids.length && iids.length ? t('m3d.tool.paint_both', { faces: fids.length, groups: iids.length }) : fids.length ? t('m3d.tool.paint_faces', { n: fids.length }) : t('m3d.tool.paint_groups', { n: iids.length });
@@ -1623,6 +1626,7 @@ class RotateTool extends ClickTool {
   constructor(...a) { super(...a); this.reset(); }
   get lockable() { return true; }
   get hint() {
+    if (this.stage === 3) return t(this.T.rotAxis === 'edge' ? 'm3d.tool.rotate_axis_edge' : 'm3d.tool.rotate_axis_two');
     const h = [t('m3d.tool.click_the_centre_of_rotation_on'), t('m3d.tool.click_a_point_to_start_the'), t('m3d.tool.click_to_set_the_angle_or')][this.stage];
     return this.stage ? h + ' ' + t(this.copy ? 'm3d.tool.rotate_copy_on' : 'm3d.tool.rotate_copy_off') : h;
   }
@@ -1645,6 +1649,15 @@ class RotateTool extends ClickTool {
       const { u } = planeAxes(n, this.T.axes());
       const sz = this.h.cam.pixelSize(r.p) * 40;
       this.h.overlay({ poly: ngonPts(r.p, n, u, sz, 36), polyKind: axisKind(n, this.T.axes()), marker: this.marker(r), tip: r.tip });
+      return;
+    }
+    if (this.stage === 3) {   // 0.14 MW.328: the axis from an edge, or from a second point
+      const r = this.T.snap(ev);   // the selection itself can give the edge or point
+      this.cur = r;
+      const lines = [];
+      if (this.T.rotAxis === 'edge' && r.edge) lines.push({ a: r.edge.a, b: r.edge.b, kind: 'axis' });
+      else if (this.T.rotAxis !== 'edge') lines.push({ a: this.c, b: r.p, kind: 'axis', dash: true });
+      this.h.overlay({ lines, marker: this.marker(r), tip: r.tip });
       return;
     }
     const { r, q } = this.onPlane(ev);
@@ -1688,8 +1701,17 @@ class RotateTool extends ClickTool {
       this.copy = !!ev.ctrl || !!ev.alt;
       this.sc0 = this.h.scene();
       this.skip = new MoveTool(this.T, 'move').moving();
-      this.stage = 1;
+      this.stage = this.T.rotAxis === 'edge' || this.T.rotAxis === 'two' ? 3 : 1;
       this.busy = true;
+      this.h.tip(this.hint);
+      return;
+    }
+    if (this.stage === 3) {   // 0.14 MW.328: Edge = the picked edge's direction, Two points = from the centre to this point; through the centre
+      const r = this.cur || this.T.snap(ev);
+      const d = this.T.rotAxis === 'edge' ? (r.edge ? axisFromEdge(r.edge.a, r.edge.b) : null) : axisFromEdge(this.c, r.p);
+      if (!d) { this.h.print(t(this.T.rotAxis === 'edge' ? 'm3d.tool.rotate_axis_edge' : 'm3d.tool.rotate_axis_two')); return; }
+      this.n = d;
+      this.stage = 1;
       this.h.tip(this.hint);
       return;
     }
@@ -2701,7 +2723,8 @@ function standHere(T, h, d, r) {
 class PlaceTool extends ClickTool {
   // arg: a definition id, or {defId, align: true} to lay the copy on the face under the pointer (0.4 M11: 3D text) —
   // its blue along the face's normal, its red level (or along red on a level face)
-  constructor(T, name, arg) { super(T, name); this.defId = arg && typeof arg === 'object' ? arg.defId : arg; this.align = !!(arg && arg.align); this.hintText = arg && arg.hint; this.preview(); }
+  constructor(T, name, arg) { super(T, name); this.defId = arg && typeof arg === 'object' ? arg.defId : arg; this.align = !!(arg && arg.align); this.hintText = arg && arg.hint; this.sizing = !!(arg && arg.size); this.first = null; this.preview(); }
+  cancel() { this.first = null; super.cancel(); }
   get hint() { return previewHint(this.hintText ? this.hintText() : t('m3d.tool.click_where_the_component_goes_its'), this.pv); }
   /** The component as it is carried (made again only when the model has changed). */
   preview() {
@@ -2734,16 +2757,49 @@ class PlaceTool extends ClickTool {
     x = norm(x);
     return [x, cross(z, x), z];
   }
+  /** Sizing placement (Make shapes): first corner (or press) then the opposite corner on the same plane. The footprint is the rectangle between them, the height its shorter side. → matrix in the open context, or null. */
+  sizedM(ev) {
+    const f = this.first, T = this.T, d = this.h.model.def(this.defId), bb = d && this.h.model.defBBox(d);
+    if (!f || !bb) return null;
+    const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), sr = T.snap(ev, { from: f.r.p, plane: pl, free: true });   // snaps to points and edges on the way, as the Rectangle tool does
+    let qw = sub(sr.p, mul(A[2], dot(sub(sr.p, f.r.p), A[2])));
+    if (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane') {
+      const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl);
+      if (g && g.t > 0) qw = g.p;
+    }
+    const p0 = T.local(f.r.p), q = T.local(qw), M0 = f.M0;
+    let dx = dot(sub(q, p0), [M0[0], M0[1], M0[2]]), dy = dot(sub(q, p0), [M0[4], M0[5], M0[6]]);
+    // Shift: equal sides (a square, circle or cube). Ctrl: the first click is the centre.
+    if (ev.shift) { const k = Math.max(Math.abs(dx), Math.abs(dy)); dx = (dx < 0 ? -k : k); dy = (dy < 0 ? -k : k); }
+    const half = ev.ctrl ? 1 : 0.5;
+    if (Math.hypot(dx, dy) < 0.004) return M0;
+    const ex = bb.max[0] - bb.min[0], ey = bb.max[1] - bb.min[1], ez = bb.max[2] - bb.min[2];
+    if (!(ex > 1e-9 && ey > 1e-9 && ez > 1e-9)) return M0;
+    const w = Math.abs(dx) * (ev.ctrl ? 2 : 1), h = Math.abs(dy) * (ev.ctrl ? 2 : 1);
+    const S = [w / ex, 0, 0, 0, 0, h / ey, 0, 0, 0, 0, Math.min(w, h) / ez, 0, 0, 0, 0, 1];
+    return mmul(M0, mmul(translation(ev.ctrl ? [0, 0, 0] : [dx * half, dy * half, 0]), S));
+  }
   hover(ev) {
     const r = this.T.snap(ev);
     this.cur = r;
+    if (this.first) {
+      const M = this.sizedM(ev) || this.first.M0, pv = this.preview(), m = mmul(this.T.ctx().m, M);
+      this.h.overlay({ ghost: pv && pv.mode !== 'box' ? { pv, m } : null, lines: boxLines(this.pvBox || (this.h.model.def(this.defId) && this.h.model.defBBox(this.h.model.def(this.defId))), m), marker: this.marker(r), tip: r.tip });
+      return;
+    }
     const pv = this.preview(), m = mmul(this.T.ctx().m, this.matrixAt(r));
     const on = standHere(this.T, this.h, this.h.model.def(this.defId), r);
     this.h.overlay({ ghost: pv && pv.mode !== 'box' ? { pv, m } : null, lines: boxLines(this.pvBox, m), marker: this.marker(r), tip: on ? t('m3d.tool.stands_on_face') : r.tip });
   }
   pickPoint(ev) {
     const r = this.cur || this.T.snap(ev), T = this.T, model = this.h.model;
-    let M = this.matrixAt(r), fit = null;
+    if (this.sizing && !this.first && !standHere(T, this.h, model.def(this.defId), r)) {
+      this.first = { r, M0: this.matrixAt(r) }; this.busy = true;
+      this.h.print(t('app.beginner.where2'));
+      return;
+    }
+    let M = this.first ? (this.sizedM(ev) || this.first.M0) : this.matrixAt(r), fit = null;
+    this.first = null; this.busy = false;
     // 0.14 MW.518 Fit to the face: a component made to stretch takes the flat face's size less its margin
     const on = standHere(T, this.h, model.def(this.defId), r);
     if (on && on.st.fit) {

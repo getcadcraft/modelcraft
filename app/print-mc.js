@@ -43,7 +43,9 @@ export function cageQuads(model, { path = [], sel = [] } = {}) {
 
 export function printTriangles(model, { path = [], sel = [] } = {}) {
   const ctx = model.context(path) || model.context([]);
-  const tris = [];
+  const tris = [], groupNames = [], groupOf = new Map();
+  let cur = null;   // 0.14 MW.319: the top-level group or component the triangles being added belong to (null = loose geometry)
+  const grp = (key, name) => { if (key == null) return null; if (!groupOf.has(key)) { groupOf.set(key, groupNames.length); groupNames.push(name || ''); } return groupOf.get(key); };
   const add = (def, m, color, onlyFaces = null) => {
     const mirror = det3(m) < 0;
     for (const [fid, f] of def.faces) {
@@ -52,11 +54,13 @@ export function printTriangles(model, { path = [], sel = [] } = {}) {
         let p = t.map((v) => apply(m, def.verts.get(v)).map((c) => c * MM));
         if (mirror) p = [p[0], p[2], p[1]];
         const c = f.color || color || null;
-        tris.push({ p, color: c && paintHex(c) });   // a library material prints as its colour (0.5 RC.7)
+        tris.push({ p, color: c && paintHex(c), group: cur });   // a library material prints as its colour (0.5 RC.7)
       }
     }
   };
-  const shown = (def, m, color) => model.walkShown((d, wm, p, c) => { add(d, wm, c); }, def, m, [], 0, color);
+  let rootInsts = ctx.def.insts, pick = null;
+  const topGroup = (p, def) => { const id = pick != null ? pick : p[0]; if (id == null) return null; const inst = rootInsts.get(id), d = inst && model.defs.get(inst.def); return grp(id, (inst && inst.name) || (d && d.name) || ''); };
+  const shown = (def, m, color) => model.walkShown((d, wm, p, c) => { cur = topGroup(p); add(d, wm, c); }, def, m, [], 0, color);
   const insts = sel.filter((s) => s && s.t === 'i' && ctx.def.insts.has(s.id));
   const faces = new Set(sel.filter((s) => s && s.t === 'f' && ctx.def.faces.has(s.id)).map((s) => s.id));
   const base = model.pathColor(path);
@@ -65,11 +69,12 @@ export function printTriangles(model, { path = [], sel = [] } = {}) {
     for (const s of insts) {
       const inst = ctx.def.insts.get(s.id), d = model.defs.get(inst.def);
       if (!d || inst.hidden || (inst.tag && off.has(inst.tag))) continue;
-      shown(d, mmul(ctx.m, inst.m), inst.color || base);
+      pick = s.id; shown(d, mmul(ctx.m, inst.m), inst.color || base); pick = null;
     }
-    if (faces.size) add(ctx.def, ctx.m, base, faces);
-    return { tris, what: 'selection' };
+    if (faces.size) { cur = null; add(ctx.def, ctx.m, base, faces); }
+    return { tris, what: 'selection', groupNames };
   }
+  rootInsts = model.root.insts;
   shown(model.root, model.context([]).m, null);
-  return { tris, what: 'all' };
+  return { tris, what: 'all', groupNames };
 }

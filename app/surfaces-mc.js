@@ -110,7 +110,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   const host = {
     groups: () => { const X = xs(); return X && X.surfaces.groups ? X.surfaces.groups() : []; },   // 0.12: the Exact Solids add-on's buttons (Chamfer edges, Shell)
     t: tx, session, get view() { return viewOpts; },
-    setView: (v) => { viewOpts = { mode: ['shaded', 'zebra', 'curvature'].includes(v.mode) ? v.mode : 'shaded', cvs: !!v.cvs, comb: !!v.comb, iso: [0, 4, 8, 16, 32].includes(v.iso) ? v.iso : 0 }; draw(); panel?.refresh(); },   // 0.13 ORS4.37: the curvature comb and the isocurves
+    setView: (v) => { viewOpts = { mode: ['shaded', 'zebra', 'curvature'].includes(v.mode) ? v.mode : 'shaded', cvs: !!v.cvs, comb: !!v.comb, iso: [0, 4, 8, 16, 32].includes(v.iso) ? v.iso : 0, net: v.net && typeof v.net === 'object' ? v.net : null }; draw(); panel?.refresh(); },   // 0.13 ORS4.37: the curvature comb and the isocurves
     viewDir: () => { const d = [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]]; return d.some((x) => x) ? d : null; },   // 0.14 MW.409: Project curve along the view
     collecting: (on) => { if (on !== collecting) { collecting = on; if (on) print(t('nurbs.ui.pick.hint')); } },
     pickPoints: () => new Promise((resolve) => {

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 /* SPDX-License-Identifier: Apache-2.0 */
+// lane: heavy wsl
+// time-limit: 1790
+// gpu-with: lib public_html/assets/js public_html/assets/scripts public_html/assets/vendor public_html/assets/apps/bimcraft/dev public_html/assets/apps/cadcraft/dev public_html/assets/apps/modelcraft/dev public_html/assets/apps/partcraft/dev fixtures public_html/core tools testfiles
 /**
  * test-modelcraft.mjs — ModelCraft's DOM-free modules (assets/apps/modelcraft/dev): the model kernel
  * (edges, faces, holes, push/pull, groups, components, undo), inference snapping, the camera, sun
@@ -2150,7 +2153,7 @@ section('solid tools: trim, split, outer shell (0.14 MW.229)');
   const away = box('Away', [X + 10, 0, 0], [1, 1, 1]);
   ok(/do not overlap: nothing was trimmed/.test(fails(() => S.solidOp(MF, model, [], 'trim', [board], [away]))), 'Trim on solids apart: a message, nothing changes');
   ok(/pick exactly two/.test(fails(() => S.solidOp(MF, model, [], 'trim', [board, away], [tenon]))), 'Trim with three picks: a message');
-  ok(/pick exactly two/.test(fails(() => S.solidOp(MF, model, [], 'split', [board, away, tenon]))), 'Split with three picks: a message');
+  ok(/pick exactly two/.test(fails(() => S.solidOp(MF, model, [], 'split', [board, away, tenon], [], { keepCutter: false }))), 'Split with three picks and "keep the cutter whole" off: a message');
   const open = model.change('open', (m) => { M.addPolygon(m.root, [[X, 5, 0], [X + 1, 5, 0], [X + 1, 6, 0], [X, 6, 0]], [0, 0, 1]); const id = m.makeGroup(m.root, [...m.root.faces.keys()].map((i) => ({ t: 'f', id: i })).concat([...m.root.edges.keys()].map((i) => ({ t: 'e', id: i }))), 'group'); m.def(m.root.insts.get(id).def).name = 'Open sheet'; return id; });
   let msg = fails(() => S.solidOp(MF, model, [], 'trim', [open], [tenon]));
   ok(/^Open sheet is not a solid/.test(msg), 'Trim with an open group names it: ' + msg);
@@ -2175,6 +2178,52 @@ section('solid tools: trim, split, outer shell (0.14 MW.229)');
   r = S.solidOp(MF, model, [], 'split', [A, small]);
   ok(r.iids.length === 2 && close(r.volume, 8, 1e-6), `Split with one inside the other: two pieces, no empty one (${r.iids.length})`);
 
+
+  // ---- 0.15 MW.629: round sides stay smooth after Union / Subtract / Intersect; Split takes several cutters ----
+  clear();
+  const cyl = (name, c, r, h, z0 = 0) => model.change('cyl', (mm) => {
+    const def = mm.root, had = new Set(def.faces.keys());
+    M.addPolygon(def, M.ngonPts([c[0], c[1], z0], [0, 0, 1], [1, 0, 0], r, 24), [0, 0, 1]);
+    M.pushPull(def, [...def.faces.keys()].find((id) => !had.has(id)), h);
+    const iid = mm.makeGroup(def, [...[...def.faces.keys()].filter((id) => !had.has(id)).map((id) => ({ t: 'f', id })), ...[...def.edges.keys()].filter((id) => ![...had].includes(id) && !def.insts.size).map((id) => ({ t: 'e', id }))], 'group');
+    mm.def(def.insts.get(iid).def).name = name;
+    return iid;
+  });
+  const softHard = (iid) => { const d = model.def(model.root.insts.get(iid).def); let soft = 0, hard = 0; for (const e of d.edges.values()) { if (e.soft) soft++; else hard++; } return { soft, hard, faces: d.faces.size }; };
+  const bx = box('Slab', [X, 0, 0], [4, 4, 1]), cy = cyl('Pin', [X + 2, 2], 0.5, 3, -1);
+  n0 = model.undoStack.length;
+  r = S.solidOp(MF, model, [], 'union', [bx, cy]);
+  let sh = softHard(r.iid);
+  ok(r.closed && model.undoStack.length === n0 + 1 && sh.soft >= 40, `Union box + round pin: the round sides' triangle edges are soft (${sh.soft} soft, ${sh.hard} hard), one undo step`);
+  ok(sh.hard === 108, `the seams and box corners stay hard (${sh.hard})`);
+  model.undo();
+  const sp = model.change('sphere', (mm) => {   // a faceted sphere of 16 × 12 as a closed group
+    const def = mm.root, c = [X + 2, 2, 1.13], R = 0.8, ring = [];
+    const pt = (i, j) => [c[0] + R * Math.sin(Math.PI * j / 12) * Math.cos(2 * Math.PI * i / 16), c[1] + R * Math.sin(Math.PI * j / 12) * Math.sin(2 * Math.PI * i / 16), c[2] + R * Math.cos(Math.PI * j / 12)];
+    const polys = [];
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 12; j++) { const i2 = (i + 1) % 16; const a = pt(i, j), b = pt(i2, j), cc = pt(i2, j + 1), d = pt(i, j + 1); if (j === 0) polys.push([a, d, cc]); else if (j === 11) polys.push([a, d, b]); else polys.push([a, d, cc], [a, cc, b]); }
+    const nd = M.meshDef(mm, polys, 'Ball', 'group'); return mm.place(def, nd.id, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  });
+  r = S.solidOp(MF, model, [], 'subtract', [bx], [sp]);
+  sh = softHard(r.iid);
+  ok(r.closed && sh.soft >= 60, `Subtract a sphere from a box: the dimple's triangle edges are soft (${sh.soft} soft, ${sh.hard} hard, closed ${r.closed}, vol ${r.volume})`);
+  model.undo();
+  clear();
+  // Split a box with three overlapping cylinders, cutters kept whole
+  const bb = box('Block', [X, 0, 0], [4, 4, 1]);
+  const c1 = cyl('C1', [X + 1, 2], 0.7, 3, -1), c2b = cyl('C2', [X + 2, 2], 0.7, 3, -1), c3b = cyl('C3', [X + 3, 2], 0.7, 3, -1);
+  n0 = model.undoStack.length;
+  r = S.solidOp(MF, model, [], 'split', [bb, c1, c2b, c3b]);
+  ok(model.undoStack.length === n0 + 1 && r.iids.length === 4 && model.root.insts.has(c1) && model.root.insts.has(c2b) && model.root.insts.has(c3b) && model.root.insts.size === 7, `Split with three cutters kept whole: the box is 4 pieces, the 3 cutters stay (${r.iids.length} pieces, ${model.root.insts.size} groups), one undo step`);
+  ok(info(r.iids[0]).name === 'Block' && /^Block ∩ C1$/.test(info(r.iids[1]).name) && r.iids.map(info).every((p) => p.closed), 'the rest keeps the name; the shared parts are "Block ∩ C1" and so on; all closed');
+  model.undo();
+  ok(model.root.insts.size === 4 && model.root.insts.has(bb), 'one Undo gives the box back');
+  r = S.solidOp(MF, model, [], 'split', [bb, c1], [], { keepCutter: true });
+  ok(r.iids.length === 2 && model.root.insts.has(c1), 'one cutter with the switch on: the cutter stays');
+  model.undo();
+  r = S.solidOp(MF, model, [], 'split', [bb, c1]);
+  ok(r.iids.length === 3 && !model.root.insts.has(c1), 'one cutter, switch off (as before): the cutter is divided too');
+  model.undo();
   clear();
   // three overlapping boxes in a row; the first has a closed hollow inside it
   const h = box('Case', [X, 0, 0], [2, 2, 2], [[X + 0.3, 0.3, 0.3], [0.5, 0.5, 0.5]]), c2 = box('C2', [X + 1.5, 0, 0], [2, 2, 2]), c3 = box('C3', [X + 3, 0, 0], [2, 2, 2]);
@@ -3001,6 +3050,8 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/flexi-links.mjs'))).r
 await (await import(path.join(ROOT, 'tools/modelcraft-test/float-view.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.438: Paint select and selection sets — tools/modelcraft-test/mesh-sets.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/mesh-sets.mjs'))).run({ ok, close, section, APP });
+// 0.14 MW.379: objects kept under a name — tools/modelcraft-test/object-sets.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/object-sets.mjs'))).run({ ok, section, APP });
 // 0.14 MW.487: section styles — tools/modelcraft-test/section-styles.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/section-styles.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.317: section box — tools/modelcraft-test/section-box.mjs

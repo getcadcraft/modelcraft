@@ -11,6 +11,8 @@
  * The hatch pattern a style could carry is not here: it waits for the material hatch (MW.417), which is not built.
  */
 
+import { t } from "./i18n.js";
+
 export const STYLE_MAX = 200;
 export const WEIGHT_MIN = 1, WEIGHT_MAX = 8;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -50,7 +52,7 @@ export function tagStyleId(model, tagName) {
 /** A new style (call inside model.change); returns it. */
 export function addStyle(model, name, from = null) {
   model.sectionStyles ||= [];
-  if (model.sectionStyles.length >= STYLE_MAX) throw new Error('Too many section styles (' + STYLE_MAX + ')');
+  if (model.sectionStyles.length >= STYLE_MAX) throw new Error(t('m3d.section-styles.too_many', { max: STYLE_MAX }));
   const id = model.sectionStyles.reduce((m, s) => Math.max(m, s.id), 0) + 1;
   const base = from ? { fill: from.fill, outline: from.outline, weight: from.weight } : { fill: DEFAULT_FILL, outline: DEFAULT_OUTLINE, weight: DEFAULT_WEIGHT };
   const st = { id, name: nameOf(name, model.sectionStyles.length + 1), ...base };

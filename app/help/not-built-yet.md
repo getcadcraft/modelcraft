@@ -63,7 +63,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 
 | Not yet | Instead, today |
 |---|---|
-| A frame from three points, and a new frame for a mesh object | Align frame to face works on groups, components and solids; for a mesh, make a group of it first |
+| A frame from three points | Align frame to face (a flat face of a group, component, solid or mesh) gives an object its own axes |
 | Layers of DWG and DXF site plans as tags | Each block comes in as its own group with its layer shown in Entity info under From the drawing; loose lines are in the main group, which lists their layers. Explode it and group the parts you want to tag |
 | A turn point you place by hand, kept while you work | Select what you want to turn about and tick **Orbit about the selection** in Settings; or pick the point under the pointer |
 | Several section planes at once, or a section's outline exported as a drawing | One [section plane](topic:sections) cuts at a time (or one [section box](topic:sections#section-box) on six sides); export the view as an image |

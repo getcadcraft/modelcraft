@@ -639,8 +639,9 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 @media (max-width: 30rem) { .mc-cutl-grid { grid-template-columns: 1fr; } }
 
 /* 0.14 MW.283: the Model report panel sits at the lower right of the view and scrolls inside itself */
-.mc-dialog.mc-mrep { position: absolute; z-index: 40; inset: auto .75rem .75rem auto; margin: 0; width: min(40rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); display: flex; flex-direction: column; }
+.mc-dialog.mc-mrep { position: absolute; z-index: 40; inset: .75rem auto auto calc(100% - min(40rem, 100% - 1.5rem) - .75rem); margin: 0; width: min(40rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); display: flex; flex-direction: column; }
 .mc-mrep .mc-dialog-text { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.mc-dialog.mc-mrep { resize: both; overflow: hidden; min-width: 20rem; min-height: 10rem; }   /* 0.15 FX.1103: the corner resizes it */
 .mc-mrep .mc-dialog-text p { margin: .25rem 0; }
 .mc-mrep-opts { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin: .5rem 0; }
 .mc-mrep-table tfoot td { font-weight: 700; border-top: 2px solid var(--grid); }
@@ -710,3 +711,18 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 .mc-sh-sizes { display: flex; flex-direction: column; gap: .25rem; }
 .mc-sh-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .mc-sh-row input { width: 6.5rem; }
+
+/* 0.14 MW.379: the Selections list */
+.mc-objsets { display: flex; flex-direction: column; max-height: 15rem; overflow-y: auto; }
+.mc-objsets:empty { display: none; }
+.mc-objset-row { display: flex; align-items: center; gap: .15rem; }
+.mc-objset-go { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: .4rem; text-align: left; font: inherit; font-size: .875rem; color: inherit; background: none; border: 0; padding: .25rem .35rem; cursor: pointer; }
+.mc-objset-go:hover, .mc-objset-go:focus-visible { background: var(--sheet); }
+.mc-objset-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-objset-n { flex: none; opacity: .75; font-variant-numeric: tabular-nums; }
+.mc-objset-hid, .mc-objset-lost { flex: none; font-size: .8em; opacity: .85; }
+.mc-objset-more { flex: none; min-width: 1.75rem; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.mc-objset-acts { display: flex; flex-direction: column; margin: 0 0 .25rem .5rem; border-left: var(--pen-1) solid var(--grid); }
+.mc-objset-acts button { font: inherit; font-size: .875rem; text-align: left; color: var(--ink); background: none; border: 0; padding: .3rem .6rem; cursor: pointer; }
+.mc-objset-acts button:hover, .mc-objset-acts button:focus-visible { background: var(--sheet); text-decoration: underline; }
+[data-objsets-empty][hidden] { display: none; }

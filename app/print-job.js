@@ -11,6 +11,6 @@
  */
 import { printCheck } from './print3d.js';
 
-export function printCheckJob({ positions, indices, colors = null, bed = null }, ctx) {
-  return printCheck({ positions, indices, colors }, { bed, progress: (f, stage) => ctx.progress(f, stage), cancelled: () => ctx.cancelled() });
+export function printCheckJob({ positions, indices, colors = null, groups = null, bed = null }, ctx) {
+  return printCheck({ positions, indices, colors, groups }, { bed, progress: (f, stage) => ctx.progress(f, stage), cancelled: () => ctx.cancelled() });
 }

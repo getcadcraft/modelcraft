@@ -48,6 +48,14 @@ The plates are saved with the model, so choosing or changing a plate marks the m
 
 Faces that are not in a group are printed with the plate they lie on, but Arrange does not move them: make them a group first. There is one printer and one set of print settings for all plates. Round beds and more than twenty plates have not been tried.
 
+## Brim and parts that may lift
+
+Under **Print settings**, **Brim width in mm** adds loops round the first layer that touch the part and stick it to the bed. Leave it at 0 for none; up to 20 mm. With a brim on, the skirt is not printed. The stage also checks each item: one taller than 3 times its narrower side (measured on its bounding box) gets the line “may lift off the bed” and a {{ui:Use a brim}} button that sets the brim to 5 mm. Nothing changes when a brim is already set. Sharp thin corners are not checked yet.
+
+## Settings inside the 3MF
+
+When you save all plates as 3MF, each 3MF also carries the print settings (layer height, walls, top and bottom layers, infill, supports, skirt or brim, temperatures, speeds and start and end G-code) as plain text under `Metadata/`, in two forms that other slicers read. Open the 3MF there and the settings are already chosen. This is written only for 3MF; G-code and STL are as before.
+
 ## Notes
 
 - USB needs Chrome or Edge on a computer, and the page must stay open until the print ends. Closing it stops the stream.

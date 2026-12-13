@@ -12,6 +12,7 @@ import { buildReport, reportCsv, BY } from './model-report.js';
 
 let open = null;
 const choice = { by: 'tag', hidden: false };
+let place = null;   // 0.15 FX.1103: the size the panel was last left at {width, height}, kept for the visit
 
 export function openModelReport(ctx) {
   const { ui, model, host, view, print, t, colorLabel, download, base, focusView } = ctx;
@@ -141,6 +142,9 @@ export function openModelReport(ctx) {
 
   ui.stage.append(dlg);
   dlg.show();
+  // 0.15 FX.1103: the shell moves a dialog by its title bar (app-shell.js, remembered); the corner resizes it (CSS resize), and the size is kept for the visit
+  if (place) { const s0 = ui.stage.getBoundingClientRect(); dlg.style.width = Math.min(place.width, s0.width) + 'px'; dlg.style.height = Math.min(place.height, s0.height) + 'px'; }
+  new ResizeObserver(() => { if (dlg.isConnected && dlg.style.width) { const r = dlg.getBoundingClientRect(); place = { width: r.width, height: r.height }; } }).observe(dlg);
   open = { rescope: (s) => { rescope(s); x.focus(); } };
   refresh();
   // follow the model: edits, undo, other units, another file. The selection is not followed: the scope is what it was when asked.

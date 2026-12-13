@@ -29,7 +29,9 @@ A group, component or solid has its own red, green and blue axes too, and its bo
 
 Nothing moves: every copy of a component stays where it is, and the box, Entity info's sizes and the scale grips now follow the new frame. {{ui:Reset frame}} levels the frame with the model's axes again. Each is one undo step.
 
-This is not {{ui:Align axes to face}}: that turns the *drawing* axes of the model, where you draw; Align frame to face turns the object's *own* axes and leaves the drawing axes alone. A mesh object cannot take a new frame yet.
+This is not {{ui:Align axes to face}}: that turns the *drawing* axes of the model, where you draw; Align frame to face turns the object's *own* axes and leaves the drawing axes alone. 
+
+An imported mesh (an STL or OBJ that came in turned) takes a new frame the same way: open it, select one flat face, run the command. The triangles stay exactly where they are; their points are written in the new axes and the object's placement turns by the same amount, so Move, Rotate and the size handles then work along the new axes. Normals stay correct, and it is one undo step that is kept in the file. The mesh's modifiers stay where they were: Subdivision, Bevel, Solidify, Weld, Decimate and Smooth need no change, and a Mirror whose plane is also a plane of the new axes is carried over (the mirrored half does not move; the frame's origin slides onto the plane). A mesh with Scale, Array, Displace, Boolean, Curve, Deform or a Mirror whose plane would slant is refused with the reason: apply or remove the modifier first, or pick a face square to the mirror plane. A mesh tied to a curve, a lattice cage, shape keys or a skin is refused with the reason: apply or remove that first.
 
 ## Reset axes
 

@@ -98,6 +98,12 @@
   <label class="shell-check"><input type="checkbox" name="mcLiveArrays"> <?= Lang::e('set.arrays.live') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.arrays.hint') ?></p>
 </fieldset>
+<?php /* owner 2026-12-12: entering a size box selects its content (on at the start) */ ?>
+<fieldset data-sec-group="pointer" class="shell-set">
+  <legend><?= Lang::e('set.sizesel') ?></legend>
+  <label class="shell-check"><input type="checkbox" name="mcSelectSize"> <?= Lang::e('set.sizesel.on') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.sizesel.hint') ?></p>
+</fieldset>
 <?php /* 0.14 MW.512: a file with more triangles than the limit asks whether to reduce it (or always does, or never) */ ?>
 <fieldset data-sec-group="keys" class="shell-set" data-mc-reduce>
   <legend><?= Lang::e('set.reduce') ?></legend>

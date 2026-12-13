@@ -31,6 +31,16 @@ Like Move, rotating part of connected geometry twists the faces attached to it. 
 The tip says arrow keys pick the rotation axis, but in this build they orbit the view instead before the first click. To choose the axis, click the center on a face that faces the way you want. See [Not built yet](topic:not-built-yet).
 :::
 
+### Turn about a point and axis you choose
+
+Beside the value box, the {{ui:Axis}} choice appears while Rotate is the tool. It sets where the turn's axis comes from. The turn always goes through the center you click.
+
+- {{ui:Auto}}: as before: the arrow-key lock, the face under the center, or the blue axis.
+- {{ui:Edge}}: after the center, click a straight edge. The axis runs along that edge. To swing a lid about its hinge, click the hinge's corner as the center, click the hinge edge, click a starting direction, then type `90`.
+- {{ui:Two points}}: after the center, click a second point. The axis is the line from the center to it, so a turn about a diagonal needs two corners.
+
+Typed angles and the copy key ({{key:Ctrl}}) work the same in every choice. Changing the choice cancels a turn that is under way. The choice stays until you change it, and it is not saved with the model. There is no draggable handle: the center and axis are picked with clicks.
+
 ## Scale
 
 {{ui:Scale}} ({{key:S}}) resizes the selection. Select what you want to resize first, then press {{key:S}}: small squares (grips) appear on the corners, the edges and the middles of the sides of its box.

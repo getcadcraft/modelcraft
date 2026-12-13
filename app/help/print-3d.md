@@ -24,6 +24,8 @@ What prints is what you see: hidden faces, hidden groups and components, and any
 Prefer 3MF when your slicer reads it: it keeps the colors and the units. STL has neither, and slicers assume millimeters.
 :::
 
+A 3MF puts each top-level group or component in as an object of its own, with its name, and loose geometry as one more object. Every color of the file is in one color list. Above the download buttons, **Colors: keep** shows each color with a swatch, a name box (the name goes into the file) and its triangle count; **Merge close colors down to** joins the closest colors, the smaller group into the nearer one, until that many are left; **one color** writes no color at all. The choice is remembered in this browser. Some slicers ask you to assign a filament to each object or color; the objects arrive named and separate. A slicer project file with filament settings is not written.
+
 ## What the check looks for
 
 These stop a print or spoil it, and make the dialog say "Not ready to print":

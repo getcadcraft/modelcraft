@@ -16,7 +16,7 @@ import { parseLength, formatLength } from './units.js';
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes } from './shapes-shelf.js';
-import { shapeMesh, placeMatrix, iconFaces, typedSizes } from './shapes-shelf-place.js';
+import { shapeMesh, placeMatrix, iconFaces, typedSizes, recipeOf } from './shapes-shelf-place.js';
 import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine } from './shapes-shelf-extra.js';
 import { textStrokes } from './strokefont.js';
 import { printTriangles } from './print-mc.js';
@@ -49,6 +49,7 @@ function drawIcon(canvas, id) {
 const putShape = (m, id, sizes, path, local) => {
   const c = m.context(path) || m.context([]);
   const d = m.newMeshDef(shapeMesh(makeShape(id, sizes)), name(id));
+  d.shape = recipeOf(id, sizes, d.mesh);   // 0.15 MW.608: the recipe stays with the shape, so its handles can size it again
   return m.place(c.def, d.id, local);
 };
 
@@ -357,6 +358,15 @@ function openPanel() {
   stage.append(panel);
   showTiles(); showSizes();
 }
+// 0.15 MW.608: a handle drag ended on a placed shape: the panel shows that shape's recipe and sizes (nothing newer to amend)
+window.addEventListener('cc-mc-shape-sizes', (e) => {
+  const d = e.detail;
+  last = null;
+  if (!panel || !d || !SHAPES.some((s) => s.id === d.id)) return;
+  cur.kind = 'shape'; cur.id = d.id; cur.sizes = clampSizes(d.id, d.sizes);
+  panel.querySelectorAll('[data-sh-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shPick === 'shape:' + d.id)));
+  showSizes();
+});
 window.addEventListener('cc-mc-tool', (e) => { if (e.detail !== 'shapes') { closePanel(); active = null; last = null; } });
 document.addEventListener('dragover', (e) => { if (active && e.dataTransfer?.types?.includes(MIME)) e.preventDefault(); });
 document.addEventListener('drop', (e) => { if (active && window.modelcraft?.ui?.over?.contains(e.target)) dropAt(e); }, true);

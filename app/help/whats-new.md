@@ -46,8 +46,11 @@ This is what changed in ModelCraft 0.12.1, a patch release to 0.12. It switches 
 
 ## In the 0.14 lab build
 
+- ModelCraft Rotate: an Axis choice (Edge, Two points) turns a body about the point and axis you choose, such as a lid about its hinge edge.
+- Harness in 3-D: lead a bundle through points you place and hold it with clips on the parts; clips are counted in the parts list.
 - Mesh edit: Lasso select picks faces, edges or points inside a loop you draw, and Take set selects the whole named set an element belongs to.
 - Surfaces fillet: Swap sides for a round with two distances.
+- Surfaces: Control net shows a surface's control points, saves them as a table and checks for doubled points, kinks and spare knots.
 - Render queue: Finish now keeps a running picture as it is and goes on to the next.
 - Rendering: glass and gem looks have a Dispersion setting, so light splits into colors.
 - ModelCraft: components can stand on the face you place them on, also inside a group, and a component made to stretch can fit the face's size.

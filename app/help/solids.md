@@ -31,6 +31,8 @@ Select the group or component. When it is not a solid, {{ui:Entity info}} says w
 
 They become one solid, in one group. Where they overlapped, the faces inside are gone.
 
+Round sides stay smooth after Union, Subtract and Intersect: triangles that were one curved surface in the solids you started with (neighbours less than 25° apart) stay soft-edged and shade smooth, and the seam where two different surfaces meet stays a sharp line. A flat side is still one face. Meshes of more than 200,000 triangles have not been tried.
+
 ## Subtract
 
 1. {{ui:Solids}} › {{ui:Subtract}}.
@@ -118,6 +120,12 @@ Split cuts two overlapping solids where they cross.
 1. Select the two solids and choose {{ui:Solids}} › {{ui:Split}}, or choose {{ui:Split}} first and click one, then the other.
 
 You get up to three groups: the part only the first one holds (with its name, color and tag), the part only the second one holds (with its own), and the part both hold, named like "Board ∩ Tenon" in the first one's color and tag. A part that would be empty is not made. For example, two 2 m cubes that share a 1 m corner become two groups of 7 m³ and one of 1 m³: 15 m³ together, the same as their union.
+
+### Several cutters
+
+Select the solid first, then two or more cutters (click the solid, then {{key:Ctrl}}+click each cutter) and choose {{ui:Split}}. The solid becomes the piece left after all the cutters, plus one piece for each cutter it overlaps ("Block ∩ C1", and so on, in the solid's color and tag). The cutters stay whole, exactly as they were. Pieces that overlap each other (two cutters that cross inside the solid) share that volume.
+
+Use the command "Split: keep the cutter whole" to choose: automatic (the cutters stay whole when there are two or more), on, or off. Off gives the two-way division above and takes exactly two solids. The setting lasts for the session and is not saved in the file. An open surface cannot be a cutter yet.
 
 ## Outer shell
 

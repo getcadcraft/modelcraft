@@ -54,6 +54,16 @@ The house button at the top left of the cube goes back to the three-quarter {{ui
 
 Keys pressed on the cube stay with the cube: they do not start ModelCraft tools.
 
+## Put the cube where you want it
+
+Rest the pointer on the cube: a small dotted grip shows at its top edge. Drag the grip to move the cube anywhere in the view. Near a corner, the middle of an edge or an edge (within about 24 px) it snaps there with the usual margin; anywhere else it stays free. Dragging the cube itself still turns the view, and a click still picks a side. The axis icon stays where it is; drop the cube on it and the two swap sides.
+
+The place is kept as a fraction of the view, so it holds when the window changes size and the cube never leaves the view. Each view of a split window uses the same place, and this browser remembers it.
+
+With the keyboard: Tab to the grip, press {{key:Enter}} to start moving, use the arrow keys ({{key:Shift}} for bigger steps), then {{key:Enter}} to drop the cube or {{key:Esc}} to cancel.
+
+To put it back, double-click the grip or press **Reset place** (it shows while the cube is off its corner). Choosing the cube at the top or the bottom in {{ui:Settings}} also puts it in that corner and clears the free place.
+
 ## Axis icon or nothing instead
 
 Open {{ui:Settings}} ({{key:Mod+,}}), the {{ui:ModelCraft}} tab, and set **Corner indicator** to {{ui:View cube}} (the start), {{ui:Axis icon}} (a small X, Y, Z marker at the bottom left: X red, Y green, Z blue) or {{ui:None}}. This browser remembers the choice. See [ModelCraft settings](topic:settings#corner-indicator).

@@ -144,6 +144,7 @@ export function mountActions(ctx) {
     'solid-intersect': () => { solidTool('intersect'); },
     'solid-trim': () => { solidTool('trim'); },   // 0.14 MW.229
     'solid-split': () => { solidTool('split'); },
+    'solid-split-keep': () => { closeMenus(); splitKeep = splitKeep === null ? true : splitKeep ? false : null; print(ctx.t('app.solid.split.keep.' + (splitKeep === null ? 'auto' : splitKeep ? 'on' : 'off'))); },   // 0.15 MW.629
     'solid-shell': () => { solidTool('shell'); },
     'select-none': () => { host.setSel([]); },
     // 0.7.1 MC-KEYS-META / MC-KEYS-COMMANDS: Esc and the arrow keys as commands, and Delete guides
@@ -241,6 +242,7 @@ export function mountActions(ctx) {
     afterHistory();
   }
   // ---- Solid tools (0.4 M9; Trim, Split, Outer shell 0.14 MW.229): on closed groups and components (manifold-3d, loaded on first use) ----
+  let splitKeep = null;   // 0.15 MW.629: Split's "keep the cutter whole": null = by count (several cutters keep them), true / false = as set; not saved in the file
   function solidTool(op) {
     closeMenus();
     const picked = host.sel.filter((s) => s.t === 'i').map((s) => s.id);
@@ -251,8 +253,8 @@ export function mountActions(ctx) {
     }
     if (op === 'trim' || op === 'split') {
       // two selected: in the order they were clicked (Trim: the first one cuts); fewer: click them in turn
-      if (picked.length > 2) { print(ctx.t('app.solid.pick_two', { op: ctx.t('ui.solids.' + op) })); return; }
-      if (picked.length === 2) runSolid(op, op === 'trim' ? [picked[1]] : picked, op === 'trim' ? [picked[0]] : []);
+      if (picked.length > 2 && (op === 'trim' || splitKeep === false)) { print(ctx.t('app.solid.pick_two', { op: ctx.t('ui.solids.' + op) })); return; }
+      if (picked.length >= 2) runSolid(op, op === 'trim' ? [picked[1]] : picked, op === 'trim' ? [picked[0]] : []);
       else pickTwo('app.solid.' + op + '.hint1', 'app.solid.' + op + '.hint2', (a, b) => runSolid(op, op === 'trim' ? [b] : [a, b], op === 'trim' ? [a] : []));
       return;
     }
@@ -284,7 +286,7 @@ export function mountActions(ctx) {
     try { print(ctx.t('app.solid.loading')); M = await solidsLib().then((L) => L.manifold().then((m) => ({ L, m }))); }
     catch { print(ctx.t('app.solid.noload')); return; }
     try {
-      const r = M.L.solidOp(M.m, model, host.path, op, keep, cut);
+      const r = M.L.solidOp(M.m, model, host.path, op, keep, cut, op === 'split' && splitKeep !== null ? { keepCutter: splitKeep } : {});
       host.setSel(r.iids.map((id) => ({ t: 'i', id })));
       print(ctx.t('app.solid.done.' + op + (op === 'shell' && r.pieces > 1 ? '.apart' : ''), { volume: formatVolume(r.volume, model.units), n: op === 'split' ? r.iids.length : r.pieces }));
     } catch (err) { print(err.message); }
