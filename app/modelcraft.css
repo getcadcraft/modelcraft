@@ -731,3 +731,8 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 [data-mc-sketchpro] .cc-in-rbody::after { content: ''; order: 1; flex-basis: 100%; }
 [data-mc-sketchpro] .cc-in-panel:has([data-cmd="beginner.box"], [data-cmd="organize.union"]) { order: 2; border-top: var(--pen-1) solid var(--line); }
 [data-mc-sketchpro] .cc-in-panel:has([data-cmd="camera.orbit"]):has([data-cmd="camera.extents"]) { order: 3; border-top: var(--pen-1) solid var(--line); }
+/* the same two rows in the block ribbon of a layout (Pro Ribbon and others), which is one unwrapped line otherwise */
+[data-mc-sketchpro] .ws-ribbon:has([data-ws-command="beginner.box"]):has([data-ws-command="modify.push"]) { flex-wrap: wrap; height: auto; max-height: none; row-gap: 2px; }
+[data-mc-sketchpro] .ws-ribbon:has([data-ws-command="beginner.box"]):has([data-ws-command="modify.push"])::after { content: ''; order: 1; flex-basis: 100%; height: 0; }
+[data-mc-sketchpro] .ws-ribbon:has([data-ws-command="modify.push"]) > .ws-group:has([data-ws-command="beginner.box"], [data-ws-command="organize.union"]) { order: 2; }
+[data-mc-sketchpro] .ws-ribbon:has([data-ws-command="modify.push"]) > .ws-group:has([data-ws-command="camera.extents"]) { order: 3; }
