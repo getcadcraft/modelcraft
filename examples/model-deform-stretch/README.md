@@ -1,7 +1,7 @@
 # Stretch a column and keep its volume
 
 app: modelcraft
-version: 0.13
+version: 0.15
 status: ready
 license: Apache-2.0
 
@@ -33,4 +33,4 @@ Volume           4045393 mm³ 4045393 mm³
 
 The Modifiers list is empty again: the stretch is now part of the mesh.
 
-![The stretched column in ModelCraft 0.13](screenshot.png)
+![The stretched column in ModelCraft 0.15](screenshot.png)

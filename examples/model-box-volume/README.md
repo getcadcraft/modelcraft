@@ -1,7 +1,7 @@
 # Box volume
 
 app: modelcraft
-version: 0.13
+version: 0.15
 status: ready
 license: Apache-2.0
 
@@ -32,4 +32,4 @@ Height (blue)  2.5 m
 
 4 × 3 × 2.5 = 30. Change the height in Entity info and the volume follows.
 
-![A 4 m by 3 m by 2.5 m box and its volume in ModelCraft 0.13](screenshot.png)
+![A 4 m by 3 m by 2.5 m box and its volume in ModelCraft 0.15](screenshot.png)

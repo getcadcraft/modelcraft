@@ -1,7 +1,7 @@
 # Contours of a column every 30 mm
 
 app: modelcraft
-version: 0.13
+version: 0.15
 status: ready
 license: Apache-2.0
 
@@ -40,4 +40,4 @@ Column contours
 
 The top face (360 mm) is not an outline, so the last level is 330 mm.
 
-![Eleven contour curves of the column in ModelCraft 0.13](screenshot.png)
+![Eleven contour curves of the column in ModelCraft 0.15](screenshot.png)
