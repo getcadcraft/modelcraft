@@ -4,6 +4,7 @@
  *
  *   LETTERS, LETTER_SIZES            the letters A to Z and digits 0 to 9, and their two sizes (height, depth); the solids are made
  *                                    by text3d.js (the app loads the solid library), not here
+ *   TAG_SIZES, TAG_SIDES, NAME_MAX   what can be typed for the name and logo on the Name tag starter model
  *   STARTERS                         five small starter models, each a list of parts [{shape, sizes, at:[x,y,z], rz}] built from the
  *                                    shelf's own recipes; metres, standing on z = 0, centred on x = 0, y = 0
  *   startParts(id)                   [{shape, solid, m}] the parts of a starter model with their placing matrices (column-major 4x4)
@@ -13,17 +14,33 @@
  *   loadMine(storage)                the kept shapes [{id, name, clip, pic}] (damaged or foreign entries dropped, never thrown)
  *   keepMine(storage, name, clip, pic) -> {ok, list, id} | {ok:false, error:code}   codes: emptyName, noClip, tooBig, full, store
  *   renameMine(storage, id, name)    -> {ok, list} | {ok:false, error}
- *   deleteMine(storage, id)          -> {ok, list}
+ *   deleteMine(storage, id)          -> {ok, list}   (also takes the shape off the Recently used list)
+ *   RECENT_KEY, RECENT_MAX           the browser store of Recently used, and how many it keeps (0.15 MW.837)
+ *   loadRecent(storage)              the things placed last, newest first: [{kind: shape|letter|starter|mine, id, sizes?}] (sizes for
+ *                                    shapes and letters; unknown or damaged entries, sizes and keys are dropped, never thrown)
+ *   noteRecent(storage, kind, id, sizes) -> {ok, list} | {ok:false, error:unknown|store, list}   puts a placing at the front
+ *   clearRecent(storage)             -> {ok, list} | {ok:false, error:store, list}
+ *                                    When the store cannot be written the list is kept in memory for this visit.
  *
  * Errors are codes; the panel words them through the lang files.
  */
-import { makeShape, defaultSizes, clampSizes } from './shapes-shelf.js';
+import { SHAPES, makeShape, defaultSizes, clampSizes, shapeSizes } from './shapes-shelf.js';
 
 export const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
 export const LETTER_SIZES = [
   { k: 'height', def: 0.3, min: 0.001, max: 1000 },
   { k: 'depth', def: 0.05, min: 0.001, max: 1000 },
 ];
+
+/* ---------- the name tag's own sizes (0.15 MW.751; the logo and the layout are in shapes-shelf-nametag.js) ---------- */
+
+export const TAG_SIZES = [
+  { k: 'letter', def: 0.01, min: 0.002, max: 0.1 },
+  { k: 'raise', def: 0.001, min: 0.0002, max: 0.02 },
+  { k: 'logoHeight', def: 0.012, min: 0.002, max: 0.2 },
+];
+export const TAG_SIDES = ['left', 'right', 'above'];
+export const NAME_MAX = 40;
 
 /* ---------- starter models ---------- */
 
@@ -139,5 +156,77 @@ export function renameMine(storage, id, name) {
 }
 export function deleteMine(storage, id) {
   const next = loadMine(storage).filter((e) => e.id !== id);
-  return save(storage, next) ? { ok: true, list: next } : { ok: false, error: 'store' };
+  if (!save(storage, next)) return { ok: false, error: 'store' };
+  forgetGone(storage);   // ids are used again, so a deleted shape must not stay on the Recently used list
+  return { ok: true, list: next };
+}
+
+/* ---------- Recently used (0.15 MW.837): what was placed last ---------- */
+
+export const RECENT_KEY = 'cc-mc-recent-shapes';
+export const RECENT_MAX = 12;
+const RECENT_CHARS = 20000;       // a longer value is not ours
+const unsaved = new Map();        // storage -> the list, while the store could not be written
+
+/** The sizes of `params` that are numbers inside their limits; nothing else is carried over. */
+function goodSizes(params, sizes) {
+  const out = {};
+  if (!sizes || typeof sizes !== 'object') return out;
+  for (const p of params) {
+    const v = Object.hasOwn(sizes, p.k) ? sizes[p.k] : undefined;
+    if (Number.isFinite(v) && v >= p.min && v <= p.max && (!(p.int || p.choices) || Number.isInteger(v))) out[p.k] = v;
+  }
+  return out;
+}
+/** One entry made clean, or null. `mine` = the ids of the kept shapes. */
+function cleanRecent(e, mine) {
+  if (!e || typeof e !== 'object' || typeof e.id !== 'string') return null;
+  const { kind, id } = e;
+  if (kind === 'shape') return SHAPES.some((s) => s.id === id) ? { kind, id, sizes: goodSizes(shapeSizes(id), e.sizes) } : null;
+  if (kind === 'letter') return LETTERS.includes(id) ? { kind, id, sizes: goodSizes(LETTER_SIZES, e.sizes) } : null;
+  if (kind === 'starter') return STARTERS.some((s) => s.id === id) ? { kind, id } : null;
+  if (kind === 'mine') return mine.has(id) ? { kind, id } : null;
+  return null;
+}
+export function loadRecent(storage) {
+  let raw = unsaved.get(storage);
+  if (!raw) {
+    try {
+      const text = storage?.getItem(RECENT_KEY);
+      raw = text && text.length <= RECENT_CHARS ? JSON.parse(text) : [];
+    } catch { return []; }
+  }
+  if (!Array.isArray(raw)) return [];
+  const mine = new Set(loadMine(storage).map((e) => e.id)), seen = new Set(), out = [];
+  for (const e of raw) {
+    const c = cleanRecent(e, mine), key = c && c.kind + ':' + c.id;
+    if (!c || seen.has(key)) continue;
+    seen.add(key);
+    out.push(c);
+    if (out.length === RECENT_MAX) break;
+  }
+  return out;
+}
+function saveRecent(storage, list) {
+  try {
+    if (list.length) storage.setItem(RECENT_KEY, JSON.stringify(list)); else storage.removeItem(RECENT_KEY);
+    unsaved.delete(storage);
+    return { ok: true, list };
+  } catch {
+    unsaved.set(storage, list);
+    return { ok: false, error: 'store', list };
+  }
+}
+export function noteRecent(storage, kind, id, sizes) {
+  const entry = cleanRecent({ kind, id, sizes }, new Set(loadMine(storage).map((e) => e.id)));
+  const old = loadRecent(storage);
+  if (!entry) return { ok: false, error: 'unknown', list: old };
+  return saveRecent(storage, [entry, ...old.filter((e) => e.kind !== kind || e.id !== id)].slice(0, RECENT_MAX));
+}
+export const clearRecent = (storage) => saveRecent(storage, []);
+/** Writes the list back without what is no longer there; nothing is written when nothing was remembered. */
+function forgetGone(storage) {
+  let any = unsaved.has(storage);
+  try { any = any || !!storage.getItem(RECENT_KEY); } catch { /* cannot be read: nothing to take off */ }
+  if (any) saveRecent(storage, loadRecent(storage));
 }

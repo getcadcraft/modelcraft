@@ -132,6 +132,9 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 .mc-tags .mc-eye[aria-pressed="false"] { color: var(--ink-2); }
 .mc-tags .mc-eye:focus-visible, .mc-tags .mc-del:focus-visible { outline: var(--pen-2, 2px) solid var(--layer-blue); outline-offset: 1px; }
 .mc-tags .nm { padding-inline: .375rem; }
+.mc-tags li[data-tag] { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }   /* 0.15 VX.9: a color swatch after the eye */
+.mc-tags li[data-tag]:has(select) { grid-template-columns: auto auto minmax(0, 1fr) auto auto auto; }
+.mc-tags .mc-tag-color { width: 1.1rem; height: 1.1rem; padding: 0; border: var(--pen-1) solid var(--line); border-radius: var(--radius); background: none; cursor: pointer; }
 .mc.is-touch .mc-tags .mc-eye, .mc.is-touch .mc-tags .mc-del { min-width: 2.25rem; min-height: 2.25rem; }
 
 /* scenes */
@@ -487,6 +490,9 @@ html.cc-compact.cc-land .mc-tl-lanes { max-height: 4rem; }
 .mc-stage-uv .mc-canvas { width: 50%; }
 .mc-uv { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; border-left: var(--pen-2) solid var(--line); background: var(--sheet-2); }
 .mc-uv-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* MW.332: the brush settings in the UV panel, one under another */
+.mc-uv-paint { display: flex; flex-direction: column; gap: .25rem; margin: .375rem 0; }
+.mc-uv-paint input[type="range"] { accent-color: var(--action); }
 .mc-uv-canvas:focus-visible { outline: var(--pen-2) solid var(--action); outline-offset: -2px; }
 .mc-stage-uv .cc-vc.at-top-right, .mc-stage-uv .cc-axes.at-top-right { right: calc(50% + .5rem); }
 .mc-stage-uv .cc-vc.at-bottom-right, .mc-stage-uv .cc-axes.at-bottom-right { right: calc(50% + .5rem); }
@@ -696,6 +702,7 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 /* 0.14 MW.445: the Shapes shelf panel sits in the top left corner of the view while the Shapes tool is on */
 .mc-sh { position: absolute; z-index: 30; inset: .75rem auto auto .75rem; width: min(21rem, calc(100% - 1.5rem)); max-height: calc(100% - 1.5rem); overflow: auto; font-size: .8125rem; display: flex; flex-direction: column; gap: .4rem; padding: .5rem .75rem; color: var(--ink); background: var(--sheet-2); border: var(--pen-1) solid var(--line); border-radius: var(--radius); box-shadow: var(--card-shadow); }
 .mc-sh .mc-note { margin: 0; }
+.mc-sh .mc-sh-warn { color: var(--warn); }
 .mc-sh-tabs { display: flex; flex-wrap: wrap; gap: .25rem; }
 .mc-sh-tabs button[aria-pressed="true"] { font-weight: 700; border-color: var(--ink); }
 .mc-sh-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; }
@@ -711,6 +718,9 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 .mc-sh-sizes { display: flex; flex-direction: column; gap: .25rem; }
 .mc-sh-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .mc-sh-row input { width: 6.5rem; }
+.mc-sh-row input#mc-sh-tag-name { width: 11rem; min-width: 0; }
+.mc-sh-tag-file { min-width: 0; overflow-wrap: anywhere; }
+.mc-sh-tag-view canvas { display: block; width: 100%; height: auto; }
 
 /* 0.14 MW.379: the Selections list */
 .mc-objsets { display: flex; flex-direction: column; max-height: 15rem; overflow-y: auto; }
@@ -726,3 +736,10 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 .mc-objset-acts button { font: inherit; font-size: .875rem; text-align: left; color: var(--ink); background: none; border: 0; padding: .3rem .6rem; cursor: pointer; }
 .mc-objset-acts button:hover, .mc-objset-acts button:focus-visible { background: var(--sheet); text-decoration: underline; }
 [data-objsets-empty][hidden] { display: none; }
+
+/* MW.534: Map under the model — the dialog and the note over the view when the map is not there */
+.mc-mapunder .mc-field { display: flex; flex-direction: column; gap: .15rem; margin-top: .5rem; }
+.mc-mapunder-keep { display: block; margin-top: .75rem; }
+.mc-mapunder-err:empty, .mc-mapunder [data-mu-busy]:empty, .mc-mapunder [data-mu-size]:empty { display: none; }
+.mc-mapunder-err { color: var(--layer-red); }
+.mc-mapunder-note { position: absolute; z-index: 4; left: 50%; top: .5rem; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; width: max-content; max-width: calc(100% - 1rem); padding: .35rem .6rem; font-size: .875rem; color: var(--ink); background: var(--sheet-2, var(--sheet)); border: var(--pen-1) solid var(--grid); box-shadow: var(--card-shadow, 0 2px 8px rgb(0 0 0 / .2)); }

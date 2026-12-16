@@ -9339,6 +9339,10 @@
   "sh.group.letters": "Letras e díxitos",
   "sh.group.starters": "Modelos iniciais",
   "sh.group.mine": "As miñas formas",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Crachá",
   "sh.start.key-ring": "Chaveiro",
   "sh.start.phone-stand": "Soporte para teléfono",
@@ -9712,5 +9716,12 @@
   "sh.size.bore": "Tamaño do furado",
   "sh.size.skew": "Inclinación",
   "sh.size.landing": "Parte superior plana",
-  "sh.size.angle": "Ángulo"
+  "sh.size.angle": "Ángulo",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

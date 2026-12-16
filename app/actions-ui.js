@@ -9,9 +9,9 @@ import { modPanel } from './mesh/mod-panel.js';
 import { curvePanel } from './mesh/curve-panel.js';
 import { inflateSelected } from './ws-curve.js';
 import { formatLength, parseLength, unitScale } from './units.js';
-import { connected, paintFaces, paintInstance, faceNormal, intersectFaces, hideSel, isolateSel } from './model.js';
+import { connected, paintFaces, paintInstance, faceNormal, intersectFaces, hideSel, isolateSel, invertHidden } from './model.js';
 import { dist, sub, cross, dot, norm } from './vec.js';
-import { alignFrameToFace, alignFrameToAxes, faceAxes, resetFrame } from './frame-face.js';   // 0.14 MW.473
+import { alignFrameToFace, alignFrameToMeshFace, alignFrameToAxes, faceAxes, resetFrame } from './frame-face.js';   // 0.14 MW.473
 import { formatVolume } from './units.js';
 import { mountMyObjectsMc } from './my-objects-mc.js';   // 0.13 PO.3: My objects
 
@@ -90,11 +90,14 @@ export function mountActions(ctx) {
     'flexi-links': () => { flexiLinksDialog(); },   // 0.14 MW.150
     'storeys': () => { closeMenus(); storeysDialog(); },
     'massing': () => { closeMenus(); tools.escape(); import('./massing-mc-ui.js').then((m) => m.openMassing({ root, t: ctx.t, model, sel: () => (host.path.length ? [] : host.sel.filter((s) => s.t === 'i').map((s) => s.id)), units: () => model.units, base, download, print, bimUrl: root.dataset.bimUrl || '', bimApp: root.dataset.bimApp || 'BimCraft', focusView })); },   // 0.10 BK.44
+    'map-under': () => { closeMenus(); tools.escape(); ST.loadMapUnder().then((mu) => mu.open()); },   // MW.534
     'link-save-back': () => { ST.bimLink?.saveBack(); },   // 0.11 SU.1814: File › Export › Save back to BimCraft
     'model-info': () => { openModelInfoDialog(); },   // 0.7.1 71.13
     'preferences': () => { openPreferences(); },
     'component': () => { makeGroup('component'); },
     'explode': () => { explodeSel(); },
+    'mesh-separate': () => { host.meshParts.separate(); },   // 0.15 (mesh-parts-mc.js)
+    'mesh-combine': () => { host.meshParts.combine(); },
     'extents': () => { zoomExtents(); },
     'copy': () => { copySelection(); },
     'cut': () => { if (copySelection()) { eraseSelection(); print(ctx.t('app.cut')); } },
@@ -104,6 +107,7 @@ export function mountActions(ctx) {
     'hide': () => { hideSelection(); },
     'isolate': () => { isolateSelection(); },
     'unhide-all': () => { unhideEverything(); },
+    'invert-hidden': () => { invertHiddenThings(); },   // 0.15 MW.720
     'soften-edges': () => { softenWeld((m, c) => m.openSoftenPanel(c)); },   // 0.14 MW.237 (soften-panel.js)
     'weld-edges': () => { softenWeld((m, c) => m.weld(c)); },
     'explode-curve': () => { softenWeld((m, c) => m.explode(c)); },
@@ -113,6 +117,7 @@ export function mountActions(ctx) {
     ...Object.fromEntries(['flip-x', 'flip-y', 'flip-z', 'flipcopy-x', 'flipcopy-y', 'flipcopy-z'].map((k) => [k, (name) => { flip(name.slice(-1), name.startsWith('flipcopy')); }])),
     'delete': () => { eraseSelection(); },
     'select-all': () => { selectAll(); },
+    'open-no-points': async () => { closeMenus(); await ctx.openWithoutPoints(); },   // 0.15 MW.731
     'restore-point-save': () => { closeMenus(); ST.restore.create(); },   // 0.13 ORS4.35
     'restore-points': () => { closeMenus(); ST.restore.open(); },
     'revert-saved': () => { closeMenus(); ST.restore.revert(); },
@@ -146,6 +151,7 @@ export function mountActions(ctx) {
     'solid-split': () => { solidTool('split'); },
     'solid-split-keep': () => { closeMenus(); splitKeep = splitKeep === null ? true : splitKeep ? false : null; print(ctx.t('app.solid.split.keep.' + (splitKeep === null ? 'auto' : splitKeep ? 'on' : 'off'))); },   // 0.15 MW.629
     'solid-shell': () => { solidTool('shell'); },
+    'solid-stretch': () => { stretchDialog(); },   // 0.15 MW.893
     'select-none': () => { host.setSel([]); },
     // 0.7.1 MC-KEYS-META / MC-KEYS-COMMANDS: Esc and the arrow keys as commands, and Delete guides
     'cancel': () => { cancelStep(); },
@@ -195,8 +201,13 @@ export function mountActions(ctx) {
     closeMenus();
     const sel = host.sel, inCtx = host.path.length > 0;
     const ctxM = model.context(host.path);
-    let defId = null, inst = null, fid = null;
-    if (inCtx) {
+    let defId = null, inst = null, fid = null, meshFace = null;
+    const me = tools.name === 'meshedit' ? tools.tool : null;   // FX.1190: in the mesh edit tool the picked face lives in its own selection
+    if (me && me.mesh && me.path?.length) {
+      defId = model.context(me.path).def.id;
+      inst = model.context(me.path.slice(0, -1)).def.insts.get(me.path[me.path.length - 1]);
+      if (!reset) { const fs = me.sel.faces(); if (fs.length === 1) meshFace = fs[0]; }
+    } else if (inCtx) {
       defId = ctxM.def.id;
       const up = model.context(host.path.slice(0, -1));
       inst = up.def.insts.get(host.path[host.path.length - 1]);
@@ -206,13 +217,14 @@ export function mountActions(ctx) {
     if (reset) {
       if (!inst) { print(ctx.t('app.frame.need_object')); return; }
     } else {
-      const s = sel.find((x) => x.t === 'f');
-      if (!s || sel.length !== 1) { print(ctx.t(inst ? 'app.frame.need_face_in' : 'app.frame.need_face')); return; }
+      const s = meshFace !== null ? { id: meshFace } : sel.find((x) => x.t === 'f');
+      if (!s || (meshFace === null && sel.length !== 1)) { print(ctx.t(inst ? 'app.frame.need_face_in' : 'app.frame.need_face')); return; }
       fid = s.id;
     }
     try {
       model.change(ctx.t('m3d.undo.frame'), (m) => {
         if (reset) { resetFrame(m, defId, inst); return; }
+        if (meshFace !== null) { alignFrameToMeshFace(m, defId, meshFace); return; }
         if (inCtx || inst) { alignFrameToFace(m, defId, fid); return; }
         // a plain solid at the top level: wrap it the way Make group does, then give the group the frame
         const def = ctxDef(), ax = faceAxes(def, fid);
@@ -265,6 +277,50 @@ export function mountActions(ctx) {
     }
     // Subtract: the piece to take away, then the piece to cut (SketchUp's order)
     pickTwo('app.solid.sub.hint1', 'app.solid.sub.hint2', (cutter, target) => runSolid('subtract', [target], [cutter]));
+  }
+  // ---- 0.15 MW.893: Stretch… (stretch-solid.js, stretch-dialog.js): a solid made longer or shorter between two cuts square to an axis ----
+  let stretchLines = null, stretchDraws = false;
+  const stretchPreview = (lines) => {
+    if (!stretchDraws && lines) {   // dashed: the two cut planes and the outline of the result, over the view
+      stretchDraws = true;
+      const before = view.drawExtra;
+      view.drawExtra = (g, project, c) => {
+        before?.(g, project, c);
+        if (!stretchLines) return;
+        g.save(); g.setLineDash([6, 4]); g.lineWidth = 1.5; g.strokeStyle = c.sel; g.beginPath();
+        for (const [p0, p1] of stretchLines) { const p = project(p0), q = project(p1); if (p && q) { g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } }
+        g.stroke(); g.restore();
+      };
+    }
+    stretchLines = lines;
+    view.invalidate();
+  };
+  async function stretchDialog(state = null) {
+    closeMenus(); if (!state) tools.escape();
+    if (root.querySelector('dialog[data-dialog="stretch"]')) return;
+    const picked = state ? [{ t: 'i', id: state.iid }] : host.sel.filter((s) => s.t === 'i');
+    if (picked.length !== 1) { print(ctx.t('sx3.need')); return; }
+    const iid = picked[0].id;
+    let L, M;
+    try { print(ctx.t('app.solid.loading')); L = await solidsLib(); M = await L.manifold(); } catch { print(ctx.t('app.solid.noload')); focusView(); return; }
+    const [{ openStretchDialog }, X] = await Promise.all([import('./stretch-dialog.js'), import('./stretch-solid.js')]);
+    const def = () => model.context(host.path).def, inst = def().insts.get(iid);
+    const name = model.def(inst?.def)?.name || ctx.t('app.solid.a_solid');
+    if (!inst || !L.isSolid(model, def(), iid)) { print(ctx.t('app.solid.open', { name })); focusView(); return; }
+    host.setSel([{ t: 'i', id: iid }]);
+    const reopen = (st) => stretchDialog({ ...st, iid });
+    openStretchDialog({ root, t: ctx.t, units: model.units, formatLength, parseLength, formatVolume, X, M, name, state: state ? { axis: state.axis, pts: state.pts, fill: state.fill } : null, reopen,
+      tris: L.defTris(model, model.def(inst.def), inst.m), preview: stretchPreview,
+      pickPoint: async (prompt) => { const P = await import('./addon-pick-mc.js'); const r = await P.pickOnModel(tools, { prompt }); return r ? r.point.map((v) => v / 1000) : null; },
+      apply: (o) => {
+        try {
+          const r = X.stretchOp(M, model, host.path, iid, { ...o.opts, result: { ok: true, tris: o.tris, stats: o.stats } });
+          host.setSel([{ t: 'i', id: r.iid }]);
+          print(ctx.t('sx3.done', { volume: formatVolume(r.volume, model.units) }));
+          return { ids: [r.iid] };
+        } catch (err) { print(err.message); return null; } finally { afterHistory(); }
+      },
+      done: () => { stretchPreview(null); focusView(); } });
   }
   /** Click one group or component, then another; the status line says which is which. */
   function pickTwo(hint1, hint2, run) {
@@ -375,6 +431,16 @@ export function mountActions(ctx) {
     tools.escape();
     const n = model.change(ctx.t('app.undo.isolate'), (m) => isolateSel(m.context(host.path).def, sel), [model.context(host.path).def.id]);
     print(ctx.t(host.path.length ? 'app.isolate.done.group' : 'app.isolate.done', { n }));
+    scheduleInfo(); view.invalidate();
+  }
+  /** 0.15 MW.720: what is hidden is shown and what is shown hidden: the whole model, or the group being edited, as Isolate. One undo step. */
+  function invertHiddenThings() {
+    const def = model.context(host.path).def;
+    if (!def.edges.size && !def.faces.size && !def.insts.size) { print(ctx.t('app.invert.none')); return; }
+    tools.escape();
+    const n = model.change(ctx.t('app.undo.invert'), (m) => invertHidden(m.context(host.path).def), [def.id]);
+    host.setSel([]);
+    print(ctx.t(host.path.length ? 'app.invert.done.group' : 'app.invert.done', n));
     scheduleInfo(); view.invalidate();
   }
   /** 0.7.1 MC-KEYS-COMMANDS: every guide line and point goes, one undo step (Entity info's "Delete all guides" too). */

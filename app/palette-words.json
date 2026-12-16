@@ -141,6 +141,11 @@
   "extruded text",
   "solid text"
  ],
+ "draw.vase": [
+  "lamp shade",
+  "lampshade",
+  "night light"
+ ],
  "edit.axes-place": [
   "set axes",
   "move origin",

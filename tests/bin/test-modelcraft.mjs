@@ -1131,6 +1131,43 @@ section('hide and isolate (0.4 M17)');
   const n = m3.change('iso', (mm) => isolateSel(mm.root, [{ t: 'f', id: top }]));
   const s3 = sceneOf(m3);
   ok(n === 5 + 8 && s3.faces.length === 1 && s3.edges.length === 4, `Isolate the top face: the other 5 faces and 8 edges hide; the top and its 4 edges stay (${n})`);
+  // 0.15 MW.720: Invert hidden
+  {
+    const flags = (d) => [d.edges, d.faces, d.insts].map((map) => [...map.values()].map((o) => (o.hidden ? 1 : 0)).join('')).join('/');
+    const seen = (model) => sceneOf(model);
+    const g = new Model();
+    const ids = g.change('three', (mm) => [0, 1, 2].map((k) => { addPolygon(mm.root, rectPts([0, k, 0], [1, 0, 0], [0, 1, 0], 0.5, 0.5)); return mm.makeGroup(mm.root, M.connected(mm.root, [{ t: 'f', id: [...mm.root.faces.keys()][0] }]), 'group'); }));
+    g.change('hide', (mm) => hideSel(mm.root, [{ t: 'i', id: ids[0] }], true));
+    const before = flags(g.root);
+    const inner = () => [...g.defs.values()].filter((d) => d.id !== g.root.id).every((d) => [d.edges, d.faces].every((map) => [...map.values()].every((o) => !o.hidden)));
+    g.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(seen(g).faces.length === 1 && seen(g).faces[0].path[0] === ids[0] && inner(), 'Invert hidden with three groups, one hidden: only that one is seen; nothing inside a group changes');
+    g.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(flags(g.root) === before, 'twice: the first view again');
+    // loose geometry: one hidden face of a box comes back with its four edges, and twice is the same
+    const b = new Model();
+    b.change('b', (mm) => { addPolygon(mm.root, rectPts([0, 0, 0], [1, 0, 0], [0, 1, 0], 2, 1)); pushPull(mm.root, [...mm.root.faces.keys()][0], 1); });
+    const up = [...b.root.faces].find(([, f]) => close(faceNormal(b.root, f)[2], 1))[0];
+    b.change('h', (mm) => hideSel(mm.root, [{ t: 'f', id: up }], true));
+    const boxBefore = flags(b.root);
+    b.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(seen(b).faces.length === 1 && seen(b).edges.length === 4, `a hidden face shown again brings its edges (${seen(b).faces.length} face, ${seen(b).edges.length} edges)`);
+    b.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(flags(b.root) === boxBefore && seen(b).faces.length === 5 && seen(b).edges.length === 12, 'twice: the box without its top again');
+    // nothing hidden: all hidden, and back; a hand-hidden edge comes back too
+    b.change('u', (mm) => unhideAll(mm));
+    b.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(seen(b).faces.length === 0 && seen(b).edges.length === 0, 'nothing hidden: everything is hidden');
+    b.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(hiddenCount(b) === 0, 'and back');
+    b.change('h', (mm) => hideSel(mm.root, [{ t: 'e', id: [...mm.root.edges.keys()][0] }], true));
+    const edgeBefore = flags(b.root);
+    b.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(seen(b).faces.length === 0 && seen(b).edges.length === 1, 'one hidden edge: it alone is shown');
+    b.change('invert', (mm) => M.invertHidden(mm.root));
+    ok(flags(b.root) === edgeBefore, 'and back');
+    ok(M.invertHidden(new Model().root) === null, 'an empty model: nothing to swap');
+  }
   // a hidden edge stays hidden when a line splits it
   const m4 = new Model();
   m4.change('e', (mm) => addEdge(mm.root, [0, 0, 0], [4, 0, 0], { faces: false }));
@@ -3044,6 +3081,10 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/block-build.mjs'))).r
 await (await import(path.join(ROOT, 'tools/modelcraft-test/channel-route.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.149: Game engine set (levels of detail, collision shapes) — tools/modelcraft-test/mesh-reduce.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/mesh-reduce.mjs'))).run({ ok, close, section, APP });
+// 0.15 MW.893: Stretch — tools/modelcraft-test/stretch-solid.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/stretch-solid.mjs'))).run({ ok, close, section, APP });
+// MW.716: levels of detail for heavy objects in the 3D view
+await (await import(path.join(ROOT, 'tools/modelcraft-test/view-lod.mjs'))).run({ ok, section, APP });
 // 0.14 MW.150: Flexi links — tools/modelcraft-test/flexi-links.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/flexi-links.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.156: Floating views (a view of the model in its own window) — tools/modelcraft-test/float-view.mjs
@@ -3054,6 +3095,8 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/mesh-sets.mjs'))).run
 await (await import(path.join(ROOT, 'tools/modelcraft-test/object-sets.mjs'))).run({ ok, section, APP });
 // 0.14 MW.487: section styles — tools/modelcraft-test/section-styles.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/section-styles.mjs'))).run({ ok, close, section, APP });
+// 0.15 MW.417: section hatch by material — tools/modelcraft-test/section-hatch.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/section-hatch.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.317: section box — tools/modelcraft-test/section-box.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/section-box.mjs'))).run({ ok, close, section, APP });
 // 0.8 GH.2 (session model-08): modifier stack on groups and components — tools/modelcraft-test/gh2.mjs

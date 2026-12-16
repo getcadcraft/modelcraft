@@ -87,7 +87,7 @@ A face fills in only when the edges close a flat loop. Check that the last point
 
 ## The arrow keys orbit instead of locking
 
-Locks work only after the first click of a drawing or editing tool. {{ui:Push/pull}} has no locks, and in {{ui:Rotate}} they do not change the turn. At other times the arrow keys orbit the view.
+Locks work only after the first click of a drawing or editing tool. The exceptions are {{ui:Rectangle}}, {{ui:Circle}} and {{ui:Polygon}}: their arrow keys choose a plane, and work before the first click too. {{ui:Push/pull}} has no locks, and in {{ui:Rotate}} they do not change the turn. At other times the arrow keys orbit the view.
 
 ## Esc in full screen
 

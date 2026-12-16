@@ -9,24 +9,45 @@
  * step per shape. The choice and the sizes are kept for this visit only.
  * Also on the shelf (shapes-shelf-extra.js): letters and digits (3D text, one solid each), five starter models (groups of the
  * shelf's own shapes) and My shapes (the selection kept under a name in this browser's store; a placed one is a copy in the file).
+ * Recently used (0.15 MW.837) shows the last things placed, with the sizes of shapes and letters; the list is in the same store.
  */
 import { Tool, registerTool } from './tools.js';
 import { mmul, norm, dot, sub, ident, apply } from './vec.js';
 import { parseLength, formatLength } from './units.js';
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
-import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes } from './shapes-shelf.js';
-import { shapeMesh, placeMatrix, iconFaces, typedSizes, recipeOf } from './shapes-shelf-place.js';
-import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine } from './shapes-shelf-extra.js';
+import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes, entryStairPlan, gratedDeckPlan, gratedDeckThin } from './shapes-shelf.js';
+import { shapeMesh, placeMatrix, iconFaces, typedSizes, recipeOf, keepMiddle, loadFromMiddle, saveFromMiddle } from './shapes-shelf-place.js';
+import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine, TAG_SIZES, TAG_SIDES, NAME_MAX, loadRecent, noteRecent, clearRecent } from './shapes-shelf-extra.js';
 import { textStrokes } from './strokefont.js';
 import { printTriangles } from './print-mc.js';
 
 const MIME = 'application/x-modelcraft-shape';
-const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null };
-const OTHER = ['letters', 'starters', 'mine'];   // the tabs after the shape groups
+const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null, tag: { name: '', side: 'left', logo: null, file: '', ...Object.fromEntries(TAG_SIZES.map((q) => [q.k, q.def])) } };
+const OTHER = ['recent', 'letters', 'starters', 'mine'];   // the tabs after the shape groups
 let panel = null, active = null, last = null;   // last: the shape just placed, while its step is still the newest
-const isRatio = (p) => p.max <= 1;
+let fromMiddle = null;   // the "From the middle" switch: read from the browser's store the first time the panel shows it
+const isRatio = (p) => !p.len && !p.choices && p.max <= 1;
+/** 0.15 MW.682: what an entry stair of these sizes comes out as: "4 steps, each 150 mm high, up to the landing." */
+const stairText = (sizes, units) => { const q = entryStairPlan(sizes); return t('sh.stair.steps', { n: q.steps, rise: formatLength(q.rise, units) }); };
 
+/** 0.15 MW.865: a small length shown so that it is not rounded away (0.4 mm in a model in metres). */
+const fineLength = (v, units) => {
+  const s = formatLength(v, units), back = parseLength(s, units);
+  return v < 0.01 && (back === null || Math.abs(back - v) > 1e-9) ? formatLength(v, 'mm') : s;
+};
+/** What is too thin to print on a grated deck of these sizes, in words (none when nothing is). */
+const thinText = (sizes, units) => gratedDeckThin(sizes).map((q) => t('sh.deck.thin.' + q.part, { size: fineLength(q.size, units), min: fineLength(sizes.minprint, units) }));
+/** The lines under a grated deck's sizes: the bars it comes out with, then what is thin. */
+function deckNotes(sizes, units) {
+  const q = gratedDeckPlan(sizes);
+  return [
+    el('p', { className: 'mc-note', role: 'status', dataset: { shDeck: '' } }, t('sh.deck.bars', { n: q.bars, gap: fineLength(q.gap, units) }) + (q.capped ? ' ' + t('sh.deck.capped', { n: q.bars }) : '')),
+    ...thinText(sizes, units).map((s) => el('p', { className: 'mc-note mc-sh-warn', role: 'alert', dataset: { shDeckThin: '' } }, el('i', { className: 'bi bi-exclamation-triangle', 'aria-hidden': 'true' }), ' ', s)),
+  ];
+}
+/** A status line, with the thin warning of a grated deck after it. */
+const withThin = (line, id, sizes, units) => (id === 'gratedDeck' ? [line, ...thinText(sizes, units)].join(' ') : line);
 const kebab = (id) => id.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());   // lang keys are lower case words
 const name = (id) => t('sh.shape.' + kebab(id));
 function drawIcon(canvas, id) {
@@ -53,12 +74,20 @@ const putShape = (m, id, sizes, path, local) => {
   return m.place(c.def, d.id, local);
 };
 
+/** The browser store, or null where the page may not use one. */
+const store = () => { try { return window.localStorage; } catch { return null; } };
+/** A placing that succeeded goes to the front of Recently used; the tab is drawn again if it is showing. */
+function remember(kind, id, sizes) {
+  noteRecent(store(), kind, id, sizes);
+  if (cur.group === 'recent' && !cur.query.trim()) showTiles();
+}
+
 const shift = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
 /** Put the current choice (a shape, letter, starter model or kept shape) on world point p standing along n. */
 function place(tool, p, n) {
   last = null;
   if (cur.kind === 'letter') { placeLetter(tool, p, n); return true; }
-  if (cur.kind === 'starter') return placeStarter(tool, p, n);
+  if (cur.kind === 'starter') { if (cur.start === 'nameTag' && tagFilled()) { placeNameTag(tool, p, n); return true; } return placeStarter(tool, p, n); }
   if (cur.kind === 'mine') return placeMine(tool, p, n);
   return placeShape(tool, p, n);
 }
@@ -79,6 +108,7 @@ function placeStarter(tool, p, n) {
   } catch (err) { h.print(t('sh.failed', { error: err.message })); return false; }
   h.changed(); h.setSel([{ t: 'i', id: iid }]);
   h.print(t('sh.placed', { name: t('sh.start.' + kebab(id)) }));
+  remember('starter', id);
   return true;
 }
 function placeMine(tool, p, n) {
@@ -91,8 +121,149 @@ function placeMine(tool, p, n) {
   try { sel = h.model.change(t('sh.undo', { name: e.name }), (m) => m.pasteClip(path, e.clip, M), [ctx.def.id]); } catch (err) { h.print(t('sh.failed', { error: err.message })); return false; }
   h.changed(); h.setSel(sel);
   h.print(t('sh.placed', { name: e.name }));
+  remember('mine', e.id);
   return true;
 }
+/* ---------- the name tag with a name and a logo (0.15 MW.751) ---------- */
+
+const tagFilled = () => !!(cur.tag.name.trim() || cur.tag.logo);
+const tagLibs = () => Promise.all([import('./shapes-shelf-nametag.js'), import('./solids.js').then((L) => L.manifold()), import('./text3d.js')]);
+const tagOptions = () => ({ name: cur.tag.name, letter: cur.tag.letter, logo: cur.tag.logo, logoHeight: cur.tag.logoHeight, side: cur.tag.side });
+const tagError = (e) => (/^logo\./.test(e.message) ? t('sh.tag.err.' + e.message.slice(5)) : t('sh.failed', { error: e.message }));
+const dropTag = (q) => { q?.name?.delete?.(); q?.logo?.delete?.(); };
+let tagBusy = false;
+async function placeNameTag(tool, p, n) {
+  const h = tool.h, opts = tagOptions(), raise = cur.tag.raise, title = t('sh.start.name-tag');
+  if (tagBusy) return;
+  tagBusy = true;
+  let q = null;
+  try {
+    let N, M, T3;
+    try { h.print(t('sh.tag.loading')); [N, M, T3] = await tagLibs(); } catch { h.print(t('sh.tag.noload')); return; }
+    const { path, local } = ctxMatrix(tool, p, n);
+    let iid;
+    try {
+      q = N.tagPieces(M, opts);
+      iid = h.model.change(t('sh.undo', { name: title }), (m) => {
+        const c = m.context(path) || m.context([]), g = m.newDef('group', title);
+        for (const r of [q.plate, q.ring]) m.place(g, m.newMeshDef(shapeMesh(makeShape(r.shape, r.sizes)), name(r.shape)).id, shift(...r.at));
+        if (q.name) m.place(g, T3.crossDef(M, m, q.name, { depth: raise, name: opts.name.trim().slice(0, NAME_MAX) }).id, shift(0, 0, q.top));
+        if (q.logo) m.place(g, T3.crossDef(M, m, q.logo, { depth: raise, name: t('sh.tag.logo') }).id, shift(0, 0, q.top));
+        return m.place(c.def, g.id, local);
+      });
+    } catch (err) { h.print(tagError(err)); return; }
+    h.changed(); h.setSel([{ t: 'i', id: iid }]);
+    h.print(t('sh.placed', { name: title }) + (q.missing ? ' ' + t('sh.tag.missing', { n: q.missing }) : ''));
+    remember('starter', 'nameTag');
+  } finally { dropTag(q); tagBusy = false; }
+}
+/** A picture our own readers cannot open, read by the page's decoder: three channels on white. */
+async function decodePicture(bytes) {
+  const bmp = await createImageBitmap(new Blob([bytes]));
+  try {
+    if (bmp.width * bmp.height > 25e6) return null;
+    const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, bmp.width, bmp.height); g.drawImage(bmp, 0, 0);
+    const rgba = g.getImageData(0, 0, bmp.width, bmp.height).data, data = new Uint8Array(bmp.width * bmp.height * 3);
+    for (let i = 0, o = 0; o < data.length; i += 4, o += 3) { data[o] = rgba[i]; data[o + 1] = rgba[i + 1]; data[o + 2] = rgba[i + 2]; }
+    return { w: bmp.width, h: bmp.height, channels: 3, data };
+  } finally { bmp.close(); }
+}
+let fileTurn = 0;
+async function loadLogo(file) {
+  const h = active?.h, turn = ++fileTurn;
+  if (!h || !file) return;
+  let N, M;
+  try { h.print(t('sh.tag.loading')); [N, M] = await tagLibs(); } catch { h.print(t('sh.tag.noload')); return; }
+  try {
+    if (file.size > N.MAX_IMAGE) throw new Error('logo.big');   // before the file is read into memory
+    const logo = await N.readLogo(new Uint8Array(await file.arrayBuffer()), { decodeJpeg: decodePicture });
+    N.logoCross(M, logo, cur.tag.logoHeight).delete();   // the outlines must make a solid before the file is taken
+    if (turn !== fileTurn) return;
+    cur.tag.logo = logo; cur.tag.file = String(file.name).slice(0, 80);
+    showSizes();
+    h.print(t('sh.tag.loaded', { name: cur.tag.file }) + (logo.left ? ' ' + t('sh.tag.left-out', { n: logo.left }) : ''));
+  } catch (err) {
+    if (turn !== fileTurn) return;
+    showSizes();
+    h.print(tagError(err));
+  }
+}
+let previewTurn = 0;
+/** The tag as it will come in, seen from above; hidden while there is neither a name nor a logo (the plain tag). */
+async function drawTag() {
+  const turn = ++previewTurn, box = panel?.querySelector('[data-sh-tag-view]');
+  if (!box) return;
+  const cv = box.querySelector('canvas'), note = box.querySelector('[data-sh-tag-size]');
+  if (!tagFilled()) { box.hidden = true; return; }
+  let q = null;
+  try {
+    const [N, M] = await tagLibs();
+    if (turn !== previewTurn) return;
+    q = N.tagPieces(M, tagOptions());
+    const x0 = q.ring.at[0] - q.ring.sizes.size / 2, x1 = q.w / 2, pad = 6, k = Math.min((320 - 2 * pad) / (x1 - x0), (240 - 2 * pad) / q.h);
+    cv.width = 320; cv.height = Math.ceil(q.h * k + 2 * pad);
+    const c = cv.getContext('2d'), ox = (320 - (x1 - x0) * k) / 2 - x0 * k, oy = cv.height / 2, X = (x) => ox + x * k, Y = (y) => oy - y * k;
+    c.fillStyle = 'rgb(170,198,224)';
+    c.beginPath(); c.roundRect(X(-q.w / 2), Y(q.h / 2), q.w * k, q.h * k, q.plate.sizes.corner * Math.min(q.w, q.h) * k); c.fill();
+    const ro = (q.ring.sizes.size / 2) * k;
+    c.beginPath(); c.arc(X(q.ring.at[0]), Y(0), ro, 0, 7); c.arc(X(q.ring.at[0]), Y(0), ro * (1 - q.ring.sizes.wall), 0, 7, true); c.fill('evenodd');
+    c.fillStyle = 'rgb(40,66,94)';
+    for (const cs of [q.name, q.logo]) {
+      if (!cs) continue;
+      c.beginPath();
+      for (const l of cs.toPolygons()) { l.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); }
+      c.fill('evenodd');
+    }
+    const units = active?.h.units || 'm';
+    note.textContent = t('sh.tag.plate', { width: formatLength(q.w, units), height: formatLength(q.h, units) }) + (q.missing ? ' ' + t('sh.tag.missing', { n: q.missing }) : '');
+    cv.hidden = false; box.hidden = false;
+  } catch (err) {
+    if (turn !== previewTurn) return;
+    cv.hidden = true; box.hidden = false; note.textContent = tagError(err);
+  } finally { dropTag(q); }
+}
+/** The Name tag card: a name, its sizes, the Logo section and the preview. */
+function tagCard() {
+  const units = active?.h.units || 'm', tag = cur.tag;
+  const row = (key, id, input) => el('label', { className: 'mc-sh-row', for: id }, el('span', {}, t(key)), input);
+  const sizeRow = (k, key) => {
+    const p = TAG_SIZES.find((q) => q.k === k), id = 'mc-sh-tag-' + k;
+    const input = el('input', { type: 'text', className: 'mc-input', id, value: formatLength(tag[k], units), autocomplete: 'off', dataset: { shTag: k } });
+    input.addEventListener('change', () => {
+      const v = parseLength(input.value, units);
+      if (v === null || !Number.isFinite(v)) active?.h.print(t('sh.size.bad', { names: t(key) })); else tag[k] = Math.max(p.min, Math.min(p.max, v));
+      input.value = formatLength(tag[k], units);
+      drawTag();
+    });
+    return row(key, id, input);
+  };
+  const nameIn = el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-tag-name', value: tag.name, maxLength: NAME_MAX, placeholder: t('sh.tag.name-ph'), autocomplete: 'off', dataset: { shTag: 'name' } });
+  nameIn.addEventListener('input', () => { tag.name = nameIn.value; drawTag(); });
+  const file = el('input', { type: 'file', className: 'mc-input', id: 'mc-sh-tag-file', accept: '.svg,.png,.jpg,.jpeg,image/svg+xml,image/png,image/jpeg', dataset: { shTag: 'file' } });
+  file.addEventListener('change', () => loadLogo(file.files[0]));
+  const side = el('select', { className: 'mc-input', id: 'mc-sh-tag-side', dataset: { shTag: 'side' } }, ...TAG_SIDES.map((v) => el('option', { value: v }, t('sh.tag.side.' + v))));
+  side.value = tag.side;
+  side.addEventListener('change', () => { tag.side = side.value; drawTag(); });
+  let loaded = null;
+  if (tag.logo) {
+    const off = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shTagRemove: '' } }, t('sh.tag.remove'));
+    off.addEventListener('click', () => { ++fileTurn; tag.logo = null; tag.file = ''; showSizes(); });
+    loaded = el('div', { className: 'mc-sh-row', dataset: { shTagLoaded: '' } }, el('span', { className: 'mc-sh-tag-file' }, tag.file), off);
+  }
+  return [
+    el('strong', {}, t('sh.start.name-tag')),
+    row('sh.tag.name', 'mc-sh-tag-name', nameIn), sizeRow('letter', 'sh.tag.letter'), sizeRow('raise', 'sh.tag.raise'),
+    el('strong', {}, t('sh.tag.logo')),
+    el('label', { className: 'mc-note', for: 'mc-sh-tag-file' }, t('sh.tag.file')), file,
+    ...(loaded ? [loaded] : []),
+    row('sh.tag.side', 'mc-sh-tag-side', side), sizeRow('logoHeight', 'sh.tag.logo-height'),
+    el('div', { className: 'mc-sh-tag-view', hidden: true, dataset: { shTagView: '' } },
+      el('canvas', { width: 320, height: 200, role: 'img', 'aria-label': t('sh.tag.preview') }), el('p', { className: 'mc-note', role: 'status', dataset: { shTagSize: '' } })),
+    el('p', { className: 'mc-note' }, t('sh.tag.note')),
+  ];
+}
+
 let letterBusy = false;
 async function placeLetter(tool, p, n) {
   const h = tool.h, ch = cur.letter, sz = { ...cur.lsizes };
@@ -111,6 +282,7 @@ async function placeLetter(tool, p, n) {
     } catch (err) { h.print(t('sh.failed', { error: err.message })); return; }
     h.changed(); h.setSel([{ t: 'i', id: iid }]);
     h.print(t('sh.placed', { name: ch }));
+    remember('letter', ch, sz);
   } finally { letterBusy = false; }
 }
 
@@ -122,10 +294,11 @@ function placeShape(tool, p, n) {
   const id = cur.id, sizes = { ...cur.sizes };
   let iid;
   try { iid = h.model.change(t('sh.undo', { name: name(id) }), (m) => putShape(m, id, sizes, path, local)); } catch (err) { h.print(t('sh.failed', { error: err.message })); return false; }
-  last = { step: h.model.lastStep(), id, path, local };
+  last = { step: h.model.lastStep(), id, path, local, iid };
   h.changed();
   h.setSel([{ t: 'i', id: iid }]);
-  h.print(t('sh.placed', { name: name(id) }));
+  h.print(withThin(t('sh.placed', { name: name(id) }), id, sizes, h.units));
+  remember('shape', id, sizes);
   return true;
 }
 /** Where the pointer's ray lands: the ground or a face, and which way is up there. */
@@ -150,7 +323,7 @@ function dropAt(e) {
   place(active, l.p, l.n);
 }
 
-const sizeText = (p, v, units) => (p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : formatLength(v, units));
+const sizeText = (p, v, units) => (p.auto && !v ? t('sh.auto') : p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : p.fine ? fineLength(v, units) : formatLength(v, units));
 /** Typed sizes: read, keep inside the limits, show what was kept, and change the shape just placed if nothing newer was done. */
 function applySizes() {
   const h = active?.h;
@@ -159,6 +332,9 @@ function applySizes() {
   panel.querySelectorAll('[data-sh-size]').forEach((i) => { fields[i.dataset.shSize] = i.value; });
   const { sizes, errors } = typedSizes(cur.id, fields, (text, p) => {
     const s = text.trim().replace(',', '.');
+    if (p.choices) return Number(s);
+    if (p.fine && text === sizeText(p, cur.sizes[p.k], h.units)) return cur.sizes[p.k];   // not typed in: keep every digit
+    if (p.auto && (!s || s.toLowerCase() === t('sh.auto').toLowerCase())) return 0;
     if (p.int) return /^\d+(\.\d+)?$/.test(s) ? Math.round(Number(s)) : null;
     if (isRatio(p)) { const m = /^(\d+(\.\d+)?)\s*%?$/.exec(s); return m ? Number(m[1]) / 100 : null; }
     return parseLength(s, h.units);
@@ -170,16 +346,21 @@ function applySizes() {
   if (errors.length) { h.print(t('sh.size.bad', { names: errors.map((k) => t('sh.size.' + k)).join(', ') })); return; }
   if (last && last.id === cur.id) {
     const { step, id, path, local } = last, sz = { ...cur.sizes };
-    let iid = null;
-    if (h.model.amendLast(step, (m) => { iid = putShape(m, id, sz, path, local); })) {
-      last = { ...last, step: h.model.lastStep() };
+    let iid = null, at = local;
+    if (fromMiddle) {   // the middle of the shape as it stands now stays where it is
+      const placed = (h.model.context(path) || h.model.context([])).def.insts.get(last.iid), mesh = placed && h.model.def(placed.def)?.mesh;
+      if (mesh) at = keepMiddle(placed.m, mesh, shapeMesh(makeShape(id, sz)));
+    }
+    if (h.model.amendLast(step, (m) => { iid = putShape(m, id, sz, path, at); })) {
+      last = { ...last, step: h.model.lastStep(), local: at, iid };
       h.changed(); h.setSel([{ t: 'i', id: iid }]);
-      h.print(t('sh.resized', { name: name(id) }));
+      h.print(withThin(t('sh.resized', { name: name(id) }), id, sz, h.units));
+      remember('shape', id, sz);
       return;
     }
     last = null;
   }
-  h.print(t('sh.size.next', { name: name(cur.id) }));
+  h.print(withThin(t('sh.size.next', { name: name(cur.id) }), cur.id, cur.sizes, h.units));
 }
 function applyLetterSizes() {
   const h = active?.h;
@@ -196,6 +377,7 @@ function showSizes() {
   const box = panel?.querySelector('[data-sh-sizes]');
   if (!box) return;
   const units = active?.h.units || 'm';
+  if (cur.kind === 'starter' && cur.start === 'nameTag') { box.replaceChildren(...tagCard()); drawTag(); return; }
   if (cur.kind === 'starter' || cur.kind === 'mine') { box.replaceChildren(el('p', { className: 'mc-note' }, t(cur.kind === 'starter' ? 'sh.start.note' : 'sh.mine.note'))); return; }
   if (cur.kind === 'letter') {
     box.replaceChildren(el('strong', {}, t('sh.sizes', { name: cur.letter })), ...LETTER_SIZES.map((p) => {
@@ -207,10 +389,25 @@ function showSizes() {
   }
   box.replaceChildren(el('strong', {}, t('sh.sizes', { name: name(cur.id) })),
     ...(shapeSizes(cur.id) || []).map((p) => {
-      const input = el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-' + p.k, value: sizeText(p, cur.sizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k } });
+      const input = p.choices
+        ? el('select', { className: 'mc-input', id: 'mc-sh-' + p.k, dataset: { shSize: p.k } }, ...p.choices.map((c, i) => el('option', { value: String(i) }, t('sh.choice.' + c))))
+        : el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-' + p.k, value: sizeText(p, cur.sizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k } });
+      if (p.choices) input.value = String(cur.sizes[p.k]);
       input.addEventListener('change', applySizes);
       return el('label', { className: 'mc-sh-row', for: 'mc-sh-' + p.k }, el('span', {}, t('sh.size.' + p.k)), input);
     }));
+  if (fromMiddle === null) fromMiddle = loadFromMiddle(store());
+  const mid = el('input', { type: 'checkbox', id: 'mc-sh-frommiddle', checked: fromMiddle, dataset: { shFromMiddle: '' } });
+  mid.addEventListener('change', () => {
+    fromMiddle = mid.checked;
+    saveFromMiddle(store(), fromMiddle);
+    midNote.hidden = !fromMiddle;
+    active?.h.print(t(fromMiddle ? 'sh.middle.on' : 'sh.middle.off'));
+  });
+  const midNote = el('p', { className: 'mc-note', hidden: !fromMiddle, dataset: { shMiddleNote: '' } }, t('sh.middle.note'));
+  box.append(el('label', { className: 'mc-ptool-opt', for: 'mc-sh-frommiddle' }, mid, ' ', t('sh.middle.label')), midNote);
+  if (cur.id === 'gratedDeck') box.append(...deckNotes(cur.sizes, units));
+  if (cur.id === 'entryStair') box.append(el('p', { className: 'mc-note', role: 'status', dataset: { shStair: '' } }, stairText(cur.sizes, units)));
 }
 /** Choose one thing on the shelf: kind shape | letter | starter | mine. → false for an id that is not there. */
 function pick(kind, id) {
@@ -266,6 +463,23 @@ function tile(kind, id, label, draw, extra = null) {
 }
 const shapeTile = (s) => tile('shape', s.id, name(s.id), (cv) => drawIcon(cv, s.id));
 const starterTile = (s) => tile('starter', s.id, t('sh.start.' + kebab(s.id)), (cv) => drawSolid(cv, startSolid(s.id)));
+const letterTile = (ch) => tile('letter', ch, ch, (cv) => drawLetter(cv, ch));
+
+/** The sizes a shape or letter was placed with, back in the size boxes. */
+function recall(e) {
+  if (e.kind === 'shape') cur.sizes = clampSizes(e.id, { ...defaultSizes(e.id), ...e.sizes });
+  else for (const p of LETTER_SIZES) cur.lsizes[p.k] = e.sizes[p.k] ?? p.def;
+  showSizes();
+}
+/** A tile of Recently used: the tile of its own tab; choosing it also brings back the sizes. */
+function recentTile(e, mine) {
+  const node = e.kind === 'shape' ? shapeTile(SHAPES.find((s) => s.id === e.id)) : e.kind === 'letter' ? letterTile(e.id)
+    : e.kind === 'starter' ? starterTile(STARTERS.find((s) => s.id === e.id)) : mineTile(mine.find((m) => m.id === e.id));
+  const b = node.matches('[data-sh-pick]') ? node : node.querySelector('[data-sh-pick]');
+  // after the tile's own listeners, which choose it
+  if (e.sizes) for (const type of ['click', 'dragstart']) b.addEventListener(type, () => recall(e));
+  return node;
+}
 
 function mineTile(e) {
   const rn = el('button', { type: 'button', className: 'btn-icon-cc', title: t('sh.mine.rename'), 'aria-label': t('sh.mine.rename') + ': ' + e.name, dataset: { shMineRename: e.id } }, el('i', { className: 'bi bi-pencil', 'aria-hidden': 'true' }));
@@ -322,14 +536,18 @@ function showTiles() {
   panel.querySelectorAll('[data-sh-group]').forEach((b) => b.setAttribute('aria-pressed', String(!q && b.dataset.shGroup === cur.group)));
   const keep = panel.querySelector('[data-sh-keep]');
   if (keep) keep.hidden = !!q || cur.group !== 'mine';
+  const recent = !q && cur.group === 'recent' ? loadRecent(store()) : null;
+  const bar = panel.querySelector('[data-sh-recent-bar]');
+  if (bar) { bar.hidden = !recent; bar.querySelector('button').disabled = !recent?.length; }
   let items;
   if (q) items = [...SHAPES.filter((s) => has(name(s.id), s.id)).map(shapeTile), ...STARTERS.filter((s) => has(t('sh.start.' + kebab(s.id)), s.id)).map(starterTile), ...loadMine(localStorage).filter((e) => has(e.name, e.id)).map(mineTile)];
-  else if (cur.group === 'letters') items = LETTERS.map((ch) => tile('letter', ch, ch, (cv) => drawLetter(cv, ch)));
+  else if (recent) { const mine = loadMine(store()); items = recent.map((e) => recentTile(e, mine)); }
+  else if (cur.group === 'letters') items = LETTERS.map(letterTile);
   else if (cur.group === 'starters') items = STARTERS.map(starterTile);
   else if (cur.group === 'mine') items = loadMine(localStorage).map(mineTile);
   else items = SHAPES.filter((s) => s.group === cur.group).map(shapeTile);
   box.replaceChildren(...items);
-  if (!items.length) box.append(el('p', { className: 'mc-note', dataset: q ? { shNone: '' } : { shEmpty: '' } }, t(q ? 'sh.none' : 'sh.mine.empty')));
+  if (!items.length) box.append(el('p', { className: 'mc-note', dataset: q ? { shNone: '' } : { shEmpty: '' } }, t(q ? 'sh.none' : recent ? 'sh.recent.empty' : 'sh.mine.empty')));
 }
 
 function closePanel() { if (panel) { panel.remove(); panel = null; } }
@@ -347,11 +565,14 @@ function openPanel() {
   kbtn.addEventListener('click', () => keepSelection(kname));
   kname.addEventListener('keydown', (e) => { if (e.key === 'Enter') keepSelection(kname); });
   const keep = el('div', { className: 'mc-sh-keep', hidden: true, dataset: { shKeep: '' } }, kname, kbtn);
+  const wipe = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shRecentClear: '' } }, t('sh.recent.clear'));
+  wipe.addEventListener('click', () => { clearRecent(store()); active?.h.print(t('sh.recent.cleared')); showTiles(); });
+  const recentBar = el('div', { className: 'mc-sh-keep', hidden: true, dataset: { shRecentBar: '' } }, wipe);
   const insert = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shInsert: '' } }, t('sh.insert'));
   insert.addEventListener('click', insertMiddle);
   panel = el('div', { className: 'mc-sh', role: 'group', 'aria-label': t('sh.title'), dataset: { shPanel: '' } },
     el('strong', {}, t('sh.title')), search, tabs,
-    el('div', { className: 'mc-sh-tiles', dataset: { shTiles: '' } }), keep,
+    el('div', { className: 'mc-sh-tiles', dataset: { shTiles: '' } }), keep, recentBar,
     el('div', { className: 'mc-sh-sizes', dataset: { shSizes: '' } }),
     insert, el('p', { className: 'mc-note' }, t('sh.note')));
   for (const type of ['pointerdown', 'pointerup', 'pointermove', 'wheel', 'keydown', 'dblclick', 'contextmenu']) panel.addEventListener(type, (e) => e.stopPropagation());
@@ -375,7 +596,7 @@ class ShapesTool extends Tool {
   constructor(T, nm) { super(T, nm); active = this; last = null; openPanel(); }
   get lockable() { return false; }
   get hint() { return t('sh.hint'); }
-  move(ev) { const r = this.T.snap(ev); this.h.overlay({ marker: this.marker(r), tip: name(cur.id) }); }
+  move(ev) { const r = this.T.snap(ev); this.h.overlay({ marker: this.marker(r), tip: cur.kind === 'shape' && cur.id === 'entryStair' ? name(cur.id) + ': ' + stairText(cur.sizes, this.h.units) : name(cur.id) }); }
   down(ev) { const l = landing(this, ev); place(this, l.p, l.n); }
   cancel() { this.busy = false; this.h.overlay(null); }
 }

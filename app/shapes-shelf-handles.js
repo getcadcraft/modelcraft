@@ -6,14 +6,15 @@
  * handle. The maths is shapes-shelf-place.js (handlePoint, localDrag, sizeFromDrag); this file only reads the pointer, draws and
  * edits the model. The whole drag is one undo step. Sizes snap to a tenth-of-the-size step; Alt turns snapping off. A shape
  * that was edited as plain geometry since (push/pull, a modifier on its mesh) has no handles; a shape that was turned, moved
- * or scaled keeps them in its own axes. Works with the Select tool and the Shapes tool; mouse and pen (touch is not built).
+ * or scaled keeps them in its own axes. With the shelf's "From the middle" switch on, the middle of the shape stays where it is
+ * during the drag (the placement moves as the shape grows). Works with the Select tool and the Shapes tool; mouse and pen (touch is not built).
  *
  *   mountShapeHandles({ ui, host, view, model, tools, t })   once, after the view and the pointer code exist
  *   shapeHandlesOf(model, path, sel)                         the handles now (or null): {iid, def, id, sizes, W, list:[{k, p, axis, value, param}]}
  *
  * Adds `handles-size` to window events: `cc-mc-shape-sizes` {id, sizes} when a drag ends, so the shelf's panel follows.
  */
-import { handleSizes, handlePoint, localDrag, sizeFromDrag, shapeMesh, meshSig, recipeOf } from './shapes-shelf-place.js';
+import { handleSizes, handlePoint, localDrag, sizeFromDrag, shapeMesh, meshSig, recipeOf, keepMiddle, middleRate, loadFromMiddle } from './shapes-shelf-place.js';
 import { makeShape, clampSizes } from './shapes-shelf.js';
 import { apply, applyDir, mmul, norm, lineLine, dot, sub } from './vec.js';
 import { formatLength } from './units.js';
@@ -89,6 +90,7 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
       if (!inst) throw new Error('gone');
       const old = m.def(inst.def), md = m.newMeshDef(shapeMesh(solid), old?.name);
       md.shape = recipeOf(id, sizes, md.mesh);
+      if (drag.centre && old?.mesh) inst.m = keepMiddle(inst.m, old.mesh, md.mesh);   // amendLast starts again from before the drag
       inst.def = md.id;
       m.purge();
     };
@@ -106,7 +108,7 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
     if (d.s0 === null) d.s0 = L.s;
     const dw = [d.axis[0] * (L.s - d.s0), d.axis[1] * (L.s - d.s0), d.axis[2] * (L.s - d.s0)];
     const step = e.altKey ? 0 : niceStep(d.from[d.k]);
-    const v = sizeFromDrag(d.H.id, d.k, d.from, localDrag(dw, d.W0), step);
+    const v = sizeFromDrag(d.H.id, d.k, d.from, localDrag(dw, d.W0), step, d.rate);
     if (v === null || (!d.moved && Math.abs(v - d.from[d.k]) < 1e-12)) return;
     if (d.last !== null && Math.abs(v - d.last) < 1e-12) return;
     const sizes = clampSizes(d.H.id, { ...d.from, [d.k]: v });
@@ -142,8 +144,10 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
     e.stopPropagation(); e.preventDefault();
     const h = H.list[i], ray = host.cam.ray(p.x, p.y), L = lineLine(ray.o, ray.d, h.p, h.axis);
     try { over.setPointerCapture(e.pointerId); } catch { /* not a real pointer */ }
-    drag = { H, i, k: h.k, P0: h.p, axis: h.axis, W0: H.W, from: { ...H.sizes }, s0: L ? L.s : null, moved: false, last: null, step: null, pid: e.pointerId };
-    host.print?.(t('sh.handle.hint', { size: t('sh.size.' + h.k) }));
+    let centre = false;
+    try { centre = loadFromMiddle(window.localStorage); } catch { /* no store: off */ }
+    drag = { H, i, k: h.k, P0: h.p, axis: h.axis, W0: H.W, from: { ...H.sizes }, centre, rate: centre ? middleRate(H.id, H.sizes, h.k) : null, s0: L ? L.s : null, moved: false, last: null, step: null, pid: e.pointerId };
+    host.print?.(t(centre ? 'sh.handle.hint-middle' : 'sh.handle.hint', { size: t('sh.size.' + h.k) }));
     view.invalidate();
   }, true);
   stage.addEventListener('pointermove', (e) => {

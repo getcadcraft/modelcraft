@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * shapes-shelf.js — the recipes behind the Shapes shelf (0.14 MW.445, lane 1). DOM-free, no imports.
+ * shapes-shelf.js — the recipes behind the Shapes shelf (0.14 MW.445, lane 1). DOM-free; the grated deck's maths is in
+ * shapes-shelf-deck.js (0.15 MW.865).
  *
  * A recipe is a small pure function from sizes to a closed solid, with the list of its sizes (name, default, limits).
  * Units are the model's (metres in ModelCraft), Z up. A shape stands on the ground: lowest point at z = 0, centred on
@@ -11,6 +12,7 @@
  *   shapeSizes(id)                 the size list of one recipe (a copy), or null
  *   defaultSizes(id)               {k: default}
  *   clampSizes(id, sizes)          every size forced into its limits (a missing or non-number size takes the default)
+ *   entryStairPlan(sizes)          the entry stair's steps and lengths (0.15 MW.682)
  *   makeShape(id, sizes)           {pts:[[x,y,z]], faces:[[i,…]]} outward counter-clockwise polygon faces, closed; faces may
  *                                  be concave (the caller triangulates); null for an unknown id
  *   solidCheck(solid)              {closed, volume, bbox, errors:[codes]} — every edge shared by two faces in opposite
@@ -19,6 +21,8 @@
  * Sizes are named by code (width, height, depth, size, thickness, points, sides …); the app words them through its lang
  * files. Letters and digits go through text3d.js and are not here.
  */
+
+import { deckSolid, deckPlan, deckThin } from './shapes-shelf-deck.js';
 
 const TAU = Math.PI * 2;
 const L = (k, def, min = 0.001, max = 1000) => ({ k, def, min, max });
@@ -215,6 +219,129 @@ add('stairs', 'building', [N('steps', 5, 2, 40), L('width', 1), L('run', 2), L('
   loop.push([p.run / 2, 0]);
   return extrudeXZ(loop.filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1e-12), p.width);
 });
+/* ---------- 0.15 MW.682: an entry stair up to a raised door ---------- */
+
+/* `height` is the door threshold; the flight climbs along x to a landing `deck` deep at that height, `width` across y.
+ * A step is one rise: the last one is onto the landing, so n steps have n - 1 treads. `steps` 0 = from `rise`, the highest
+ * step allowed. `style` 0 solid, 1 open (treads on two stringers, legs under the landing). `rails` 0 none, 1 left, 2 right,
+ * 3 both (left and right as seen climbing). A solid stair without handrails is one closed shell; anything more is a few
+ * closed shells that run into each other (never only touching), which a slicer joins. */
+export const STAIR_STYLES = ['solid', 'open'];
+export const STAIR_RAILS = ['none', 'left', 'right', 'both'];
+const STAIR_MAX_STEPS = 200;
+function stairPlan(p) {
+  const steps = p.steps > 0 ? p.steps : Math.min(STAIR_MAX_STEPS, Math.max(1, Math.ceil(p.height / p.rise - 1e-9)));
+  const treads = steps - 1, rise = p.height / steps, run = treads * p.tread;
+  return { steps, treads, rise, run, length: run + p.deck };
+}
+/** The steps an entry stair of these sizes has: {steps, treads (under the landing), rise (each), run (of the flight), length}. */
+export const entryStairPlan = (sizes) => stairPlan(clampSizes('entryStair', sizes));
+
+const joined = (parts) => {
+  const pts = [], faces = [];
+  for (const s of parts) { const at = pts.length; for (const q of s.pts) pts.push(q); for (const f of s.faces) faces.push(f.map((i) => i + at)); }
+  return { pts, faces };
+};
+const moved = (s, dx, dy, dz) => ({ pts: s.pts.map(([x, y, z]) => [x + dx, y + dy, z + dz]), faces: s.faces });
+const block = (x0, x1, y0, y1, z0, z1) => moved(extrude([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z1 - z0), 0, 0, z0);
+const slab = (loop, y0, y1) => moved(extrudeXZ(loop.filter((q, i, a) => i === 0 || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 1e-12), y1 - y0), 0, (y0 + y1) / 2, 0);
+
+/**
+ * The solid stair as one closed shell: a column under each tread and one under the landing, `w` half the width. The sides are
+ * cut into convex pieces column by column: a single sawtooth face would have corners in a line, which leaves zero-width
+ * triangles and so open edges in the print check.
+ */
+function stairSolid(xs, hs, w) {
+  const pts = [], faces = [], seen = new Map();
+  const v = (x, y, z) => { const k = x + ' ' + y + ' ' + z; if (!seen.has(k)) { seen.set(k, pts.length); pts.push([x, y, z]); } return seen.get(k); };
+  const across = (x0, z0, x1, z1) => faces.push([v(x0, -w, z0), v(x1, -w, z1), v(x1, w, z1), v(x0, w, z0)]);   // a strip over the width
+  const sides = (loop) => { faces.push(loop.map(([x, z]) => v(x, -w, z))); faces.push(loop.map(([x, z]) => v(x, w, z)).reverse()); };
+  hs.forEach((h, i) => {
+    const a = xs[i], b = xs[i + 1], low = i ? hs[i - 1] : 0;
+    if (i) { sides([[a, 0], [b, 0], [b, h], [a, low]]); sides([[a, low], [b, h], [a, h]]); } else sides([[a, 0], [b, 0], [b, h], [a, h]]);
+    across(b, 0, a, 0);       // underneath
+    across(a, h, b, h);       // the tread (or the landing)
+    across(a, low, a, h);     // the riser
+  });
+  across(xs[hs.length], hs[hs.length - 1], xs[hs.length], 0);   // the back, at the door
+  return { pts, faces };
+}
+
+/** A round bar of radius r along the points [[x, z]] in the plane at y, mitred at the bends, both ends closed. */
+function bar(path, y, r, n = 12) {
+  const dirs = path.slice(1).map((q, i) => { const dx = q[0] - path[i][0], dz = q[1] - path[i][1], l = Math.hypot(dx, dz); return [dx / l, dz / l]; });
+  const pts = [], faces = [];
+  path.forEach(([x, z], k) => {
+    const a = dirs[Math.max(0, k - 1)], b = dirs[Math.min(dirs.length - 1, k)];
+    const na = [-a[1], a[0]], nb = [-b[1], b[0]], d = 1 + na[0] * nb[0] + na[1] * nb[1];
+    const m = [(na[0] + nb[0]) / d, (na[1] + nb[1]) / d];   // the ring's "up", stretched so both sides keep the radius
+    for (let j = 0; j < n; j++) { const t = (TAU * j) / n; pts.push([x + r * Math.cos(t) * m[0], y + r * Math.sin(t), z + r * Math.cos(t) * m[1]]); }
+  });
+  const last = (path.length - 1) * n;
+  faces.push(Array.from({ length: n }, (_, j) => j));
+  faces.push(Array.from({ length: n }, (_, j) => last + n - 1 - j));
+  for (let k = 0; k + 1 < path.length; k++) for (let j = 0; j < n; j++) { const i = (j + 1) % n, a = k * n, b = a + n; faces.push([a + j, b + j, b + i, a + i]); }
+  return { pts, faces };
+}
+
+function entryStair(p) {
+  const { treads: T, rise: r, run, length: L } = stairPlan(p);
+  const g = p.tread, H = p.height, w = p.width / 2, s = r / g, open = p.style === 1;
+  const sw = Math.min(0.05, p.width * 0.1);   // stringer thickness
+  const lip = Math.min(0.02, r * 0.15);       // the stringer's top edge above the treads' front corners
+  const parts = [];
+  if (!open) {
+    parts.push(stairSolid([...Array.from({ length: T + 1 }, (_, i) => i * g), L], [...Array.from({ length: T }, (_, i) => (i + 1) * r), H], w));
+  } else {
+    const thick = Math.min(0.04, r * 0.5), deep = r + thick + lip + 0.03, under = H + lip - deep;
+    const side = [[0, 0], [0, T ? r + lip : H + lip], [run, H + lip], [L, H + lip]];
+    if (under > 1e-9) side.push([L, under], [run, under], [(deep - r - lip) / s, 0]);
+    else side.push([L, 0]);
+    parts.push(slab(side, w - sw, w), slab(side, -w, -w + sw));
+    const e = sw * 0.1, in_ = w - sw / 2;   // treads run half way into the stringers
+    for (let i = 1; i <= T; i++) parts.push(block((i - 1) * g + e, i * g + e, -in_, in_, i * r - thick, i * r));
+    parts.push(block(run + e, L - e, -in_, in_, H - thick, H));
+    if (under > 1e-9) {
+      const leg = sw * 0.8, x1 = L - sw * 0.15;
+      for (const y of [w - sw / 2, -w + sw / 2]) parts.push(block(x1 - leg, x1, y - leg / 2, y + leg / 2, 0, under + deep / 2));
+    }
+  }
+  if (p.rails) {
+    const dia = Math.min(p.raildia, p.width / 4), pr = dia * 0.4, hr = p.handrail;
+    const a = Math.min(Math.max(dia, 0.06), p.deck / 4), first = T ? Math.min(a, g / 2) : a;
+    const axis = (x) => (x < run ? s * x + r : H) + hr;
+    const foot = (x) => {   // where a post starts: a little inside what it stands on
+      const top = x < run ? (open ? s * x + r + lip : (Math.floor(x / g) + 1) * r) : open ? H + lip : H;
+      return top - Math.min(0.03, r / 2);
+    };
+    const marks = T ? [first, run + a, L - a] : [first, L - a], at = [marks[0]];
+    for (let k = 1; k < marks.length; k++) {
+      const from = marks[k - 1], gap = marks[k] - from, n = Math.max(1, Math.ceil(gap / 1.2));
+      for (let i = 1; i <= n; i++) at.push(from + (gap * i) / n);
+    }
+    const path = [[first - pr * 1.6, axis(first - pr * 1.6)], ...(T ? [[run, H + hr]] : []), [L - a + pr * 1.6, H + hr]];
+    const yc = w - Math.max(sw, dia) / 2;
+    const sides = [p.rails === 1 || p.rails === 3 ? yc : null, p.rails === 2 || p.rails === 3 ? -yc : null].filter((y) => y !== null);
+    for (const y of sides) {
+      parts.push(bar(path, y, dia / 2));
+      for (const x of at) { const z = foot(x); parts.push(moved(extrude(circle(pr, 12).map(([u, v]) => [u + x, v + y]), axis(x) - z), 0, 0, z)); }
+    }
+  }
+  return moved(joined(parts), -L / 2, 0, 0);
+}
+
+/* A handle sits where `at` says (in the shape's own axes); `half`: the edge moves half as far as the size changes. */
+const deckCentre = (p) => { const q = stairPlan(p); return q.length / 2 - p.deck / 2; };
+const M = (k, def, min, max) => ({ k, def, min, max, len: true });   // a length that may stay under 1
+const C = (k, def, choices) => ({ k, def, min: 0, max: choices.length - 1, int: true, choices });
+add('entryStair', 'building', [
+  { ...L('height', 0.6, 0.02, 20), dir: 'z', at: (p) => [deckCentre(p), 0, p.height] },
+  { ...L('width', 1.2, 0.3, 20), dir: 'y', half: true, at: (p) => [deckCentre(p), p.width / 2, p.height] },
+  { ...L('deck', 1.2, 0.2, 20), dir: 'x', half: true, at: (p) => [stairPlan(p).length / 2, 0, p.height] },
+  M('rise', 0.175, 0.05, 0.5), { ...N('steps', 0, 0, STAIR_MAX_STEPS), auto: true }, M('tread', 0.28, 0.1, 1),
+  C('style', 0, STAIR_STYLES), C('rails', 3, STAIR_RAILS), M('handrail', 0.9, 0.3, 1.5), M('raildia', 0.05, 0.02, 0.2),
+], entryStair);
+
 add('arch', 'building', [L('width', 2), L('height', 2.5), L('depth', 0.4), R('opening', 0.5, 0.1, 0.9)], (p) => {
   const ri = Math.min((p.width * p.opening) / 2, p.height * 0.8), c = p.height * 0.8 - ri;   // the opening's crown stays under the top
   const loop = [[-p.width / 2, 0], [-ri, 0], [-ri, c], ...arc(0, c, ri, ri, Math.PI, 0, 20).slice(1, -1), [ri, c], [ri, 0], [p.width / 2, 0], [p.width / 2, p.height], [-p.width / 2, p.height]];
@@ -268,6 +395,28 @@ flatIn('flat', 'arcBand', [L('size', 1.4), R('wall', 0.25, 0.05, 0.9), N('angle'
 add('ramp', 'building', [L('width', 1), L('run', 2), L('height', 0.8), R('landing', 0.25, 0.05, 0.6)], (p) => extrudeXZ([[-p.run / 2, 0], [p.run / 2, 0], [p.run / 2, p.height], [p.run / 2 - p.run * p.landing, p.height]], p.width));
 add('gable', 'building', [L('width', 1.5), L('length', 2), L('height', 1.6), R('wall', 0.6, 0.1, 0.9)], (p) => extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], [p.width / 2, p.height * p.wall], [0, p.height], [-p.width / 2, p.height * p.wall]], p.length));
 add('quarterPipe', 'building', [L('width', 1.5), L('depth', 1), L('height', 1)], (p) => extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], [p.width / 2, p.height], ...arc(-p.width / 2, p.height, p.width, p.height, 0, -Math.PI / 2, 16).slice(1, -1)], p.depth));
+
+/* ---------- 0.15 MW.865: a grated deck with railings, toe plates and a ladder opening (shapes-shelf-deck.js) ---------- */
+
+export const DECK_DIRS = ['along', 'across'];
+export const DECK_STYLES = ['grating', 'relief'];
+export const DECK_LADDER = ['noladder', 'front', 'back', 'leftside', 'rightside'];
+const Y = (k, on) => C(k, on, ['no', 'yes']);
+const F = (k, def, min, max) => ({ ...M(k, def, min, max), fine: true });   // shown in mm when the model's unit would round it
+add('gratedDeck', 'building', [
+  { ...L('length', 2, 0.05, 100), dir: 'x', half: true, at: (p) => [p.length / 2, 0, p.thickness] },
+  { ...L('width', 1, 0.05, 100), dir: 'y', half: true, at: (p) => [0, p.width / 2, p.thickness] },
+  F('thickness', 0.03, 0.001, 1), F('frame', 0.05, 0.001, 1), F('bar', 0.008, 0.0001, 1), F('gap', 0.03, 0.0001, 1),
+  C('bars', 0, DECK_DIRS), C('deckstyle', 0, DECK_STYLES),
+  Y('railfront', 1), Y('railback', 0), Y('railleft', 1), Y('railright', 1),
+  M('railh', 1, 0.02, 3), M('spacing', 1, 0.05, 10), F('railsize', 0.04, 0.0001, 0.5),
+  Y('toefront', 1), Y('toeback', 0), Y('toeleft', 1), Y('toeright', 1), M('toeh', 0.1, 0.001, 0.5),
+  C('ladder', 1, DECK_LADDER), M('ladderw', 0.6, 0.02, 20), F('minprint', 0.0008, 0.00001, 0.1),
+], deckSolid);
+/** The bars a grated deck of these sizes has: {bars, gap, capped, frame, span}. */
+export const gratedDeckPlan = (sizes) => deckPlan(clampSizes('gratedDeck', sizes));
+/** The parts of it thinner than its smallest printable size: [{part, size}]. */
+export const gratedDeckThin = (sizes) => deckThin(clampSizes('gratedDeck', sizes));
 
 /** Stacked square slabs, each smaller than the one under it, as one closed solid (side faces, a ledge at each step). */
 function steppedPyramid(levels, width, height) {

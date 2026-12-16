@@ -9075,6 +9075,10 @@
   "sh.group.letters": "字母與數字",
   "sh.group.starters": "入門模型",
   "sh.group.mine": "我的形狀",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "名牌",
   "sh.start.key-ring": "鑰匙圈",
   "sh.start.phone-stand": "手機架",
@@ -9408,5 +9412,12 @@
   "mc379.flash": "{name}：{n}個已亮顯。",
   "mc379.same": "已是此狀態。",
   "mc379.shown": "{name}：已顯示{n}個。",
-  "mc379.hid": "{name}：已隱藏{n}個。"
+  "mc379.hid": "{name}：已隱藏{n}個。",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

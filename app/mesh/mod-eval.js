@@ -39,16 +39,22 @@ export function worldOf(model, id) {
   model.walk((d, m) => { if (!found && d.id === id) { found = m; return false; } return undefined; });
   return found;
 }
-/** Triangles of a definition (what shows: a mesh with its modifiers, a group's faces and what is placed in it), in `into`'s space. */
-function trisOf(model, def, toLocal) {
-  const pos = [], tri = [];
+/**
+ * Triangles of a definition (what shows: a mesh with its modifiers, a group's faces and what is placed in it), in `into`'s space.
+ * `parts`: the triangle count at the end of each mesh, for who must tell them apart (a mask); `skip` leaves one definition out.
+ */
+function trisOf(model, def, toLocal, skip = null) {
+  const pos = [], tri = [], parts = [];
+  const end = () => { if (tri.length / 3 > (parts.at(-1) || 0)) parts.push(tri.length / 3); };
   model.walk((d, m) => {
+    if (skip && d === skip) return false;
     const M = mmul(toLocal, m);
     if (d.mesh) {
       const s = d.shown, T = s.triangulate(), base = pos.length / 3, map = new Int32Array(s.nv).fill(-1);
       let k = 0;
       for (let v = 0; v < s.nv; v++) if (!s.vertDead(v)) { map[v] = base + k++; const q = apply(M, [s.P[v * 3], s.P[v * 3 + 1], s.P[v * 3 + 2]]); pos.push(q[0], q[1], q[2]); }
       for (let i = 0; i < T.n * 3; i++) tri.push(map[s.hV[T.tri[i]]]);
+      end();
       return;
     }
     // push/pull faces through the kernel's own triangles (holes handled there)
@@ -56,8 +62,9 @@ function trisOf(model, def, toLocal) {
       if (f.hidden) continue;
       for (const t of faceTris(d, f)) { const b = pos.length / 3; for (const v of t) { const q = apply(M, d.verts.get(v)); pos.push(q[0], q[1], q[2]); } tri.push(b, b + 1, b + 2); }
     }
+    end();
   }, def, ident());
-  return { pos: Float64Array.from(pos), tri: Uint32Array.from(tri) };
+  return { pos: Float64Array.from(pos), tri: Uint32Array.from(tri), parts };
 }
 
 /** A reference of the stack of `def` resolved into def's own space. */
@@ -72,6 +79,7 @@ export function resolveRef(model, def, r) {
   if (!tW) return null;
   const M = mmul(toLocal, tW);
   if (r.kind === 'object') return { tris: trisOf(model, target, M) };
+  if (r.kind === 'mask') return { mask: trisOf(model, target, M, def) };   // MW.843: never the object itself
   if (r.kind === 'curve') {
     const ci = curve ? curveInfo(target, curve) : null;
     if (!ci) return null;
@@ -160,6 +168,7 @@ export class ModEval {
     this.bases = new Map();   // def id → {key, mesh, lines}: curve objects' made meshes (MD.6)
     this.busy = new Map();    // def id → key being worked out
     this.manifold = null; this.loadingManifold = false; this.said = new Set();
+    this.resolving = new Set();   // def ids whose references are being read: two objects that refer to each other must not loop
   }
   /**
    * The mesh the modifiers start from: a curve object's made from its curve (cached), else the definition's own; deformed by
@@ -196,10 +205,15 @@ export class ModEval {
   infoOf(def) { return this.cache.get(def.id)?.info || []; }
   refsFor(def) {
     const out = new Map();
-    for (const r of refsOf(def.mods)) {
-      if (r.kind === 'picture') { const image = this.picture(r.ref); out.set(r.index, image ? { image } : { loading: this.pictures.get(r.ref) === 'loading' }); continue; }
-      const d = resolveRef(this.model, def, r); if (d) out.set(r.index, d);
-    }
+    const add = (i, d) => out.set(i, { ...out.get(i), ...d });   // a Relief can have a picture and a mask
+    const first = !this.resolving.has(def.id);
+    this.resolving.add(def.id);
+    try {
+      for (const r of refsOf(def.mods)) {
+        if (r.kind === 'picture') { const image = this.picture(r.ref); add(r.index, image ? { image } : { loading: this.pictures.get(r.ref) === 'loading' }); continue; }
+        const d = resolveRef(this.model, def, r); if (d) add(r.index, d);
+      }
+    } finally { if (first) this.resolving.delete(def.id); }
     return out;
   }
   picture(id) {
@@ -228,10 +242,12 @@ export class ModEval {
   /** What shows for def (MESH_HOOKS.shown): the evaluated mesh, the last one while a new one is worked out, or null. */
   shown(def) {
     if (!def.mods.some((m) => m.on && m.view)) { const b = this.base(def); return b !== def.mesh ? b : null; }
+    if (this.resolving.has(def.id)) return this.cache.get(def.id)?.mesh || null;
     const key = this.keyOf(def), c = this.cache.get(def.id);
     if (c && c.key === key) return c.mesh;
     if (def.mesh.recording) return c?.mesh || null;   // mid-edit: the mesh is half done
-    const work = this.base(def).faceCount * def.mods.reduce((k, m) => k * (m.on && m.type === 'subsurf' ? 4 ** m.params.levels : m.on && m.type === 'array' ? m.params.count : 1), 1);
+    // (a Decimate to a count tests every collapse against its surroundings: ten times the work, so from 4,000 faces it runs in the pool)
+    const work = this.base(def).faceCount * def.mods.reduce((k, m) => k * (m.on && m.type === 'subsurf' ? 4 ** m.params.levels : m.on && m.type === 'array' ? m.params.count : m.on && m.type === 'decimate' && m.params.mode === 'count' ? 10 : 1), 1);
     if (work <= INLINE_FACES || !this.poolFn || !this.jobUrl) {
       const r = this.now(def, { budget: this.faceBudget });
       this.note(r.notes);
@@ -240,6 +256,11 @@ export class ModEval {
     }
     if (this.busy.get(def.id) !== key) this.runAsync(def, key);
     return c?.mesh || null;
+  }
+  /** What shows already, when it is what applying the stack up to `upTo` would make (all of it, on, nothing lowered for the view), else null. */
+  done(def, upTo) {
+    const c = this.cache.get(def.id);
+    return c && upTo === def.mods.length - 1 && def.mods.every((m) => m.on && m.view && m.render && m.type !== 'subsurf') && c.key === this.keyOf(def) ? c.mesh : null;
   }
   /** What renders (MESH_HOOKS.rendered): worked out at once on the page, kept until the mesh or stack changes. */
   rendered(def) {

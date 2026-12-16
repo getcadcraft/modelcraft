@@ -90,3 +90,24 @@ export const LESSON_POINTS = Object.freeze({
   'modelcraft.ready-to-print/check': EXPORT,
   'modelcraft.ready-to-print/export': EXPORT,
 });
+
+/**
+ * MW.780 "Show me": the rule for each step (lessons-show.js reads it, then LESSON_POINTS).
+ *   { tool: name, view?: 'face' | 'inner' | 'ground' }   the tool's button; once that tool is on, the place in the view it works on
+ *   { buttons: [selector] }                              point at the first that is there (closed menus are opened)
+ *   { group: true }                                      the Group button once something is selected, else a face to select
+ */
+const PRINT = ['[data-export-menu] [data-export="print3d"]'];
+export const LESSON_SHOW = Object.freeze({
+  'modelcraft.first-model/face': { tool: 'rect', view: 'ground' },
+  'modelcraft.first-model/solid': { tool: 'push', view: 'face' },
+  'modelcraft.first-model/group': { group: true },
+  'modelcraft.first-model/print': { buttons: PRINT },
+  'modelcraft.cut-a-hole/solid': { tool: 'push', view: 'face', first: 'rect' },
+  'modelcraft.cut-a-hole/circle': { tool: 'circle', view: 'face' },
+  'modelcraft.cut-a-hole/through': { tool: 'push', view: 'inner' },
+  'modelcraft.ready-to-print/solid': { tool: 'push', view: 'face', first: 'rect' },
+  'modelcraft.ready-to-print/check': { buttons: PRINT },
+  'modelcraft.ready-to-print/read': { buttons: PRINT },
+  'modelcraft.ready-to-print/export': { buttons: ['[data-export-menu] [data-export="stl"]', ...PRINT] },
+});

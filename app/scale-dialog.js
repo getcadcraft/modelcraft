@@ -77,7 +77,7 @@ export function openScaleDialog(ctx) {
     dlg.remove();
     let n = 0;
     if (go) {
-      try { n = scaleSelection(model, path, sel, go, anchorPoint(box, anchor.value), ctx.label); } catch (e) { ctx.say?.(e.message); }
+      try { n = scaleSelection(model, path, sel, go, anchorPoint(box, anchor.value), ctx.label); } catch (e) { ctx.say?.(e.message); go = null; }
     }
     ctx.done(go ? { n, factors: go } : null);
   });

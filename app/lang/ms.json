@@ -9082,6 +9082,10 @@
   "sh.group.letters": "Huruf dan digit",
   "sh.group.starters": "Model permulaan",
   "sh.group.mine": "Bentuk saya",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Tag nama",
   "sh.start.key-ring": "Gelang kunci",
   "sh.start.phone-stand": "Penyangga telefon",
@@ -9426,5 +9430,12 @@
   "nurbs.ui.patch.edge": "Tepi {n}, diminta {want}: dicapai {got} (jurang {gap} mm, sudut tangen {angle}°, beza kelengkungan {dk}).",
   "nurbs.ui.patch.none": "Tepi {n}, diminta {want}: tiada permukaan dijumpai di sepanjangnya, jadi ia kekal sebagai Kedudukan.",
   "nurbs.ui.patch.g0": "Tepi {n}: Kedudukan.",
-  "nurbs.ui.patch.short": "Kurang daripada yang diminta."
+  "nurbs.ui.patch.short": "Kurang daripada yang diminta.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

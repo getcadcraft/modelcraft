@@ -193,6 +193,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-act="solid-split"><?= Lang::e('ui.solids.split') ?></button>
                 <button type="button" role="menuitem" data-act="solid-split-keep"><?= Lang::e('ui.solids.splitkeep') ?></button>
                 <button type="button" role="menuitem" data-act="solid-shell"><?= Lang::e('ui.solids.shell') ?></button>
+                <button type="button" role="menuitem" data-act="solid-stretch"><?= Lang::e('ui.solids.stretch') ?></button>
                 <button type="button" role="menuitem" data-act="woodjoint"><?= Lang::e('wj.open') ?></button>
                 <button type="button" role="menuitem" data-act="mold"><?= Lang::e('mold.open') ?></button>
                 <button type="button" role="menuitem" data-act="swept-solid"><?= Lang::e('sw.open') ?></button>
@@ -208,6 +209,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-act="repeat-last"><?= Lang::e('restore.repeat') ?> <kbd>Ctrl+Shift+Y</kbd></button>
                 <button type="button" role="menuitem" data-act="restore-point-save"><?= Lang::e('restore.menu.save') ?></button>
                 <button type="button" role="menuitem" data-act="restore-points"><?= Lang::e('restore.menu.list') ?></button>
+                <button type="button" role="menuitem" data-act="open-no-points"><?= Lang::e('restore.menu.open_no_points') ?></button><?php /* 0.15 MW.731 */ ?>
                 <button type="button" role="menuitem" data-act="revert-saved"><?= Lang::e('restore.menu.revert') ?></button>
                 <hr>
                 <button type="button" role="menuitem" data-act="cut"><?= Lang::e('ui.editmenu.cut') ?> <kbd>Ctrl+X</kbd></button>
@@ -220,9 +222,12 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-act="hide"><?= Lang::e('ui.editmenu.hide') ?> <kbd data-keys-kbd="hide"></kbd></button>
                 <button type="button" role="menuitem" data-act="isolate"><?= Lang::e('ui.editmenu.isolate') ?> <kbd data-keys-kbd="isolate"></kbd></button>
                 <button type="button" role="menuitem" data-act="unhide-all"><?= Lang::e('ui.editmenu.unhide_all') ?> <kbd data-keys-kbd="unhide"></kbd></button>
+                <button type="button" role="menuitem" data-act="invert-hidden" title="<?= Lang::e('ui.editmenu.invert_hidden.title') ?>"><?= Lang::e('ui.editmenu.invert_hidden') ?></button>
                 <button type="button" role="menuitem" data-act="soften-edges"><?= Lang::e('ui.editmenu.soften') ?></button>
                 <button type="button" role="menuitem" data-act="weld-edges"><?= Lang::e('ui.editmenu.weld') ?></button>
                 <button type="button" role="menuitem" data-act="explode-curve"><?= Lang::e('ui.editmenu.explode_curve') ?></button>
+                <button type="button" role="menuitem" data-act="mesh-separate"><?= Lang::e('ui.editmenu.separate') ?></button>
+                <button type="button" role="menuitem" data-act="mesh-combine"><?= Lang::e('ui.editmenu.combine') ?></button>
                 <button type="button" role="menuitem" data-act="del-guides"><?= Lang::e('ui.editmenu.delete_guides') ?></button>
                 <hr>
                 <button type="button" role="menuitem" data-act="flip-x"><?= Lang::e('ui.editmenu.flip_x') ?></button>
@@ -240,6 +245,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-act="block-build" title="<?= Lang::e('bb.open.title') ?>"><?= Lang::e('bb.open') ?></button>
                 <button type="button" role="menuitem" data-act="terrain-contours"><?= Lang::e('ui.editmenu.terrain_contours') ?></button>
                 <button type="button" role="menuitem" data-act="terrain-grid"><?= Lang::e('ui.editmenu.terrain_grid') ?></button>
+                <button type="button" role="menuitem" data-act="map-under"><?= Lang::e('mapunder.menu') ?></button>
                 <button type="button" role="menuitem" data-act="sculpt"><?= Lang::e('ui.editmenu.sculpt') ?></button>
                 <hr>
                 <button type="button" role="menuitem" data-act="axes-place"><?= Lang::e('ui.editmenu.axes_place') ?></button>
@@ -315,7 +321,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
     <input type="file" class="visually-hidden" accept=".modelcraft,.json,.usd,.usda,.usdc,.usdz" tabindex="-1" aria-hidden="true" data-file-open>
     <input type="file" class="visually-hidden" accept=".skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm,.sc,.solidcraft,.igs,.iges,.fcstd,.sldprt,.f3d,.f3z,.ipt,.iam,.catpart,.prt,.ics,.sat,.sab,.smt,.smb,.ad_prt,.par,.psm,.asm,.pvz,.eprt,.easm,.stpz,.3dxml,.x_t,.x_b,.xmt_txt,.xmt_bin,.3ds,.wrl,.x3d,.off,.amf,.vtk,.vtu,.vtp,.splat,.spz,.wrz,.blend,.scad,.u3d,.pdf,.unitypackage,.ksplat,.b3d,.rlf,.prisma" tabindex="-1" aria-hidden="true" data-file-import>
     <?php /* 0.7 LC.21 (session print-07): the Beginner menu style's own commands (input-modelcraft.js, beginner-mc.js) — clicked by that style only */ ?>
-    <?php foreach (['box', 'cylinder', 'sphere', 'cone', 'roof', 'hole-box', 'hole-cylinder', 'hole', 'solid', 'group', 'align-left', 'align-centerx', 'align-right', 'align-front', 'align-centery', 'align-back', 'align-bottom', 'align-centerz', 'align-top', 'drop', 'alignto', 'stack-center', 'stack-keep', 'beside-left', 'beside-right', 'beside-front', 'beside-back'] as $__b): ?>
+    <?php foreach (['box', 'cylinder', 'sphere', 'cone', 'roof', 'hole-box', 'hole-cylinder', 'hole', 'solid', 'group', 'align-left', 'align-centerx', 'align-right', 'align-front', 'align-centery', 'align-back', 'align-bottom', 'align-centerz', 'align-top', 'distribute-x', 'distribute-y', 'distribute-z', 'drop', 'alignto', 'mirrorto', 'stack-center', 'stack-keep', 'beside-left', 'beside-right', 'beside-front', 'beside-back'] as $__b): ?>
       <button type="button" hidden data-input-only data-beginner="<?= e($__b) ?>"><?= Lang::e('input.cmd.beginner.' . $__b) ?></button>
     <?php endforeach; ?>
     <?php /* 0.7.1 MC-KEYS-META: what Esc and the arrow keys do, as commands a style can give other keys (clicked by the input engine only) */ ?>
@@ -499,6 +505,11 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
       <ul class="mc-list mc-issues" data-issues-list aria-labelledby="mc-issues-h"></ul>
       <p class="mc-note" data-issues-empty><?= Lang::e('ui.issues.empty') ?></p>
       <button type="button" class="btn-line btn-sm-cc btn-xs-cc" data-issues-bcf disabled><?= Lang::e('ui.issues.bcf') ?></button>
+    </section>
+    <?php /* 0.15 MW.691: files attached to the model (attachments-ui.js draws the list). */ ?>
+    <section class="mc-sec" data-attach-sec data-af-id="attachments">
+      <h2 class="mc-h"><?= Lang::e('attach.title') ?></h2>
+      <div data-attach></div>
     </section>
     <section class="mc-sec" data-af-id="scenes">
       <div class="mc-sec-head">

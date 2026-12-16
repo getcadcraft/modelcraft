@@ -9598,6 +9598,10 @@
   "sh.group.letters": "אותיות וספרות",
   "sh.group.starters": "מודלי התחלה",
   "sh.group.mine": "הצורות שלי",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "תג שם",
   "sh.start.key-ring": "מחזיק מפתחות",
   "sh.start.phone-stand": "מעמד לטלפון",
@@ -9944,5 +9948,12 @@
   "nurbs.ui.patch.edge": "קצה {n}, התבקש {want}: הגיע ל-{got} (פער {gap} mm, זווית משיק {angle}°, הפרש עקמומיות {dk}).",
   "nurbs.ui.patch.none": "קצה {n}, התבקש {want}: לא נמצאה משטח לאורכו, ולכן הוא נשאר מיקום.",
   "nurbs.ui.patch.g0": "קצה {n}: מיקום.",
-  "nurbs.ui.patch.short": "פחות ממה שהתבקש."
+  "nurbs.ui.patch.short": "פחות ממה שהתבקש.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

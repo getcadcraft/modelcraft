@@ -9339,6 +9339,10 @@
   "sh.group.letters": "Bókstafi og tölustafi",
   "sh.group.starters": "Byrjunarlíkön",
   "sh.group.mine": "Mín form",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Nafnspjald",
   "sh.start.key-ring": "Lyklakippa",
   "sh.start.phone-stand": "Símastandur",
@@ -9712,5 +9716,12 @@
   "sh.size.bore": "Gatstærð",
   "sh.size.skew": "Halli",
   "sh.size.landing": "Flatur toppur",
-  "sh.size.angle": "Horn"
+  "sh.size.angle": "Horn",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

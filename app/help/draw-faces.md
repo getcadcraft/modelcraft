@@ -14,7 +14,7 @@ Everything in ModelCraft starts as a flat **face**: a surface closed by edges. Y
 2. Click the first corner: on the ground, or on any face of the model.
 3. Move the pointer. The rectangle stays on the ground (or on the face you started on), and the value box ({{ui:Dimensions}}) shows its width and depth. The tip says "Square" when the sides are equal.
 
-   To draw on another plane, point at it: a face that runs through the first corner puts the rectangle on that face, and snapping to a point off the plane (an endpoint, an edge, the blue axis) stands the rectangle up through both corners. Snap back to a point on the first plane and it lies down again. To keep one plane, press an arrow key: {{key:Up}} keeps the rectangle level (the blue plane), {{key:Right}} on the red plane, {{key:Left}} on the green plane. Press the same key again to unlock.
+   To draw on another plane, point at it: a face that runs through the first corner puts the rectangle on that face, and snapping to a point off the plane (an endpoint, an edge, the blue axis) stands the rectangle up through both corners. Snap back to a point on the first plane and it lies down again. To keep one plane, press an arrow key, before the first click or after it: {{key:Up}} keeps the rectangle level (the blue plane), {{key:Right}} on the red plane, {{key:Left}} on the green plane. Press the same key again to release it. See "Choose the plane with an arrow key" below.
 4. Click the opposite corner, or type the two sizes separated by a comma and press {{key:Enter}}: `4m,3m`, `4000,3000` in a millimeter model, or `12',10'6"` in feet and inches.
 
    A face appears with four edges around it.
@@ -33,6 +33,24 @@ The comma separates the two sizes, so it cannot be a decimal mark. Type `2.5m,3m
 4. Click to set the radius, or type it ({{ui:Radius}} in the value box) and press {{key:Enter}}.
 
 A circle is a polygon with many sides. When you pull a circle up with Push/pull, its sides are softened so the cylinder reads as one smooth surface.
+
+## Choose the plane with an arrow key
+
+With {{ui:Rectangle}}, {{ui:Circle}} or {{ui:Polygon}} active, press an arrow key before the first click to choose which way the shape faces, then draw it anywhere, including standing upright in empty space.
+
+| Key | The shape faces |
+|---|---|
+| {{key:Right}} | Red (the shape lies in the green-blue plane, standing upright) |
+| {{key:Left}} | Green (standing upright, the other way round) |
+| {{key:Up}} | Blue (level) |
+
+- A small square or circle at the pointer shows the plane, in the color of its axis, and the status bar names it: "Plane: facing red. Press Right again to release."
+- Press the same arrow again to release the plane. Press a different arrow to replace it.
+- After the first click, the arrow keys keep changing the plane through the first point (the center of a circle). Hold {{key:Shift}} to hold a direction you are snapped to for the radius.
+- The plane you chose stays for the next shapes you draw with the same tool. Switching tools, or {{key:Esc}} with nothing in progress, lets it go.
+- A plane you chose wins over the face under the pointer. With none chosen, the shape lies on the face or on the ground as before.
+- Inside a rotated or moved group, component or axes, red, green and blue are those of the open group or of the moved axes.
+- {{key:Down}} still orbits the view before the first click.
 
 ## Draw an arc
 

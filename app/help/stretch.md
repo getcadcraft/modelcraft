@@ -3,12 +3,29 @@ title: Components that stretch
 summary: Make one copy of a component wider, deeper or taller while its parts keep their sizes: a longer table with the same legs, a taller bookshelf with its shelves spread out, a railing whose posts repeat.
 section: tasks
 order: 41
-keywords: dynamic component, stretch, resize component, parametric, named sizes, repeat, array, legs, shelves, railing, rules, variables
+keywords: protected zone, keep size, scale, hole, dynamic component, stretch, resize component, parametric, named sizes, repeat, array, legs, shelves, railing, rules, variables
 ---
 
 Scaling a component makes everything in it bigger, legs and rails too. **Stretch this copy** changes a component's width, depth or height while each part follows a rule: a table top grows, its legs keep their thickness and stay at the ends.
 
 It works on components made of parts, that is, groups or components inside the component, as every [starter library](topic:starter) thing is.
+
+## Protected zones: keep a region's size while scaling
+
+A protected zone is a box you draw round a part of an object that must not change size, for example a screw hole in a plate. The rest of the object is scaled as usual.
+
+1. Draw a box round the region, high and wide enough to hold all of it.
+2. Select the box and make it a group.
+3. With the group selected, tick {{ui:Keep this region's size}} under {{ui:Protected zone}} in {{ui:Entity info}}.
+4. Select the object and scale it with the {{ui:Scale}} tool (drag a grip, or type a factor) or with {{ui:Scale by factors}}.
+
+What is inside the box moves as one block, by where the middle of the box goes, so a hole stays round and keeps its diameter. The box moves along and keeps its size. Untick the box to scale everything again. One {{ui:Undo}} takes a scale back, and the zone is saved with the file.
+
+- Edges that cross the box are cut where they cross it, and a face that would no longer be flat is split into triangles. The area between the box and the rest of the object is what stretches.
+- The box is measured along the axes of the open group. It can be hidden and still works. A zone that the object does not reach changes nothing.
+- Nothing is scaled, and a message says why, when zones overlap or touch, when the object would shrink into a zone, or when a zone reaches a mesh or a shape worked out from another object.
+- Scaling a group or component with a zone changes its own shape; other copies of a component stay as they were.
+- Selecting only the zone's box and scaling it resizes the zone.
 
 ## Stretch a copy
 

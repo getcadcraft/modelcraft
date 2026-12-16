@@ -10,7 +10,8 @@
  *   edgeLengths(mesh) → {mean, longest}
  *   coarseLimit(pattern, size)                    the mean edge length above which the mesh is too coarse for the pattern
  *   levelsFor(longest, pattern, size, corners)    levels of flat subdivision that make the mesh fine enough (1…8)
- *   relief(mesh, params, image) → {mesh, edge, longest, noUV}      params: modifiers.js MODS.relief
+ *   relief(mesh, params, image, weights) → {mesh, edge, longest, noUV}      params: modifiers.js MODS.relief
+ *        weights(mesh) → 0…1 per vertex, multiplied into the depth (a mask, mask.js); left out: all of the surface
  *
  * Lays: 'box' projects along red, green and blue from the mesh's bounds and blends the three by the normal (a picture reads
  * the right way round from outside on every side); 'uv' follows the mesh's UVs, scaled by their average size on the surface;
@@ -148,7 +149,7 @@ function uvScale(m, uv) {
   return a2 > 0 ? Math.sqrt(a3 / a2) : 0;
 }
 
-export function relief(mesh, p, image = null) {
+export function relief(mesh, p, image = null, weights = null) {
   const m = mesh.clone(), { mean, longest } = edgeLengths(m);
   const out = { mesh: m, edge: mean, longest, noUV: false };
   const b = m.bounds();
@@ -200,9 +201,10 @@ export function relief(mesh, p, image = null) {
       H[v] = s / ((wx > 1e-3 * all ? wx : 0) + (wy > 1e-3 * all ? wy : 0) + (wz > 1e-3 * all ? wz : 0));
     }
   }
+  const W = weights ? weights(m) : null;   // on the positions before anything moves
   for (let v = 0; v < m.nv; v++) {
     if (m.vertDead(v)) continue;
-    const d = p.depth * H[v];
+    const d = W ? p.depth * H[v] * W[v] : p.depth * H[v];
     P[v * 3] += N[v * 3] * d; P[v * 3 + 1] += N[v * 3 + 1] * d; P[v * 3 + 2] += N[v * 3 + 2] * d;
   }
   if (m.hasAttr('normal')) m.removeAttr('normal');   // stored normals would hide the new shape

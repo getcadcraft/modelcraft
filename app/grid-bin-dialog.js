@@ -4,29 +4,46 @@
  * Open box, Baseplate), the fields of that kind, a Fit page (clearance and hole sizes, with Reset), a turnable grey preview,
  * a line of sizes, and for a baseplate the pieces drawn in plan. OK places each solid as its own group, one undo step.
  * Lengths are typed in the unit the app shows (parseLength), built in millimetres. Last settings kept in localStorage.
- * ctx = {root, t, units, formatLength, parseLength, cutTris, joinTris, placeParts, say, done}.
+ * A bin's label: none, the fixed shelf, or a slot at the front or back with printed label plates beside the bin, one for each
+ * name typed (grid-bin-solid.js labelSolid; the letters are the app's own, ctx.letterTris → triangles from z = 0 to 1).
+ * Compartments of a bin or open box: even (across × along), or drawn from above on a grid of small cells (MW.679): drag joins
+ * cells, a click splits, layouts are saved by name (grid-bin-solid.js evenLayout / joinCells / splitCell / layoutRects).
+ * ctx = {root, t, units, formatLength, parseLength, cutTris, joinTris, letterTris, placeParts, say, done}.
  */
 import { el } from './ui-util.js';
 import { pref as platePref } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
-import { binSolid, baseplateSolids, cleanFit, GRID, MAX_BIN_UNITS, MAX_PLATE_UNITS, GROUP_MAX_TRIS } from './grid-bin-solid.js';
+import { textStrokes } from './strokefont.js';
+import { binSolid, baseplateSolids, labelSolid, labelWords, cleanFit, evenLayout, layoutRects, joinCells, splitCell, resizeLayout, GRID, MAX_BIN_UNITS, MAX_PLATE_UNITS, MAX_LAYOUT_CELLS, GROUP_MAX_TRIS } from './grid-bin-solid.js';
 
 const STORE = 'mc.gridbin.v1';
+const LAYOUTS = 'mc.gridbin.layouts.v1';   // saved layouts by name, kept apart so Save layout stays even when the window is closed
 const KINDS = ['bin', 'open', 'plate'];
 const DEFAULTS = {
-  kind: 'bin', u: 2, v: 1, n: 3, lip: true, nx: 1, ny: 1, wall: GRID.wall, divider: GRID.divider, floor: GRID.floor, scoop: false, shelf: false, holes: 'none',
+  kind: 'bin', u: 2, v: 1, n: 3, lip: true, nx: 1, ny: 1, wall: GRID.wall, divider: GRID.divider, floor: GRID.floor, scoop: false, label: 'shelf', labelText: '', labelStyle: 'raised', textH: GRID.letterH, textWeight: 'regular', holes: 'none',
+  layoutMode: 'even', cols: 4, rows: 3,
   openH: 30, margin: GRID.margin, plateMode: 'plain', plateFloor: GRID.plateFloor, split: false, bedW: 220, bedD: 220, tabs: true, tabGap: GRID.tabGap,
-  clearance: GRID.clearance, magnetD: GRID.magnetD, magnetH: GRID.magnetH, screwD: GRID.screwD, screwH: GRID.screwH,
+  clearance: GRID.clearance, labelGap: GRID.labelGap, magnetD: GRID.magnetD, magnetH: GRID.magnetH, screwD: GRID.screwD, screwH: GRID.screwH,
 };
-const LEN = ['wall', 'divider', 'floor', 'openH', 'margin', 'plateFloor', 'bedW', 'bedD', 'tabGap', 'clearance', 'magnetD', 'magnetH', 'screwD', 'screwH'];
-const FITKEYS = ['clearance', 'magnetD', 'magnetH', 'screwD', 'screwH'];
+const LEN = ['wall', 'divider', 'floor', 'openH', 'margin', 'plateFloor', 'bedW', 'bedD', 'tabGap', 'clearance', 'magnetD', 'magnetH', 'screwD', 'screwH', 'textH', 'labelGap'];
+const FITKEYS = ['clearance', 'labelGap', 'magnetD', 'magnetH', 'screwD', 'screwH'];
 const PIECE_GAP = 15;
+const LABELS = { none: 'none', shelf: 'shelf', slotFront: 'slot-front', slotBack: 'slot-back' };
+const WEIGHTS = { thin: 0.1, regular: 0.14, bold: 0.18 };
+const LABEL_GAP = 8, LABEL_ROW = 4, LABEL_COL = 8;   // label plates beside the bin: from the bin, between each other, plates in one column
 
 export function openGridBinDialog(ctx) {
   const { root, t, units: u, formatLength, parseLength } = ctx;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
   const S = { ...DEFAULTS, ...saved };
+  if (!('label' in saved) && 'shelf' in saved) S.label = saved.shelf ? 'shelf' : 'none';   // settings kept by the shelf tick box
+  delete S.shelf;
   if (!KINDS.includes(S.kind)) S.kind = 'bin';
+  if (!['even', 'drawn'].includes(S.layoutMode)) S.layoutMode = 'even';
+  // the drawing as last edited; on a smaller grid it is shown cut off (resizeLayout), and nothing is lost until the next edit
+  let master = null;
+  try { if (S.layout) { layoutRects(S.layout); master = S.layout; } } catch { master = null; }
+  delete S.layout;
   S.perPlate = platePref.perPlate;   // remembered for the visit, not saved with the sizes
   let built = null, yaw = -0.6, pitch = 0.5, timer = 0, page = 'make';
   // the grid is in millimetres and its fit values need every digit (0.25, 4.65): shown in exact mm, never rounded to the display places
@@ -44,6 +61,9 @@ export function openGridBinDialog(ctx) {
   const kindSel = choice('kind', KINDS, 'gridbin.kind.');
   const holesSel = choice('holes', ['none', 'magnet', 'screw', 'both'], 'gridbin.holes.');
   const plateSel = choice('plateMode', ['plain', 'magnet', 'screw', 'both'], 'gridbin.plate.');
+  const labelSel = choice('label', Object.keys(LABELS), 'gridbin.label.');
+  const styleSel = choice('labelStyle', ['raised', 'cut'], 'gridbin.letters.');
+  const weightSel = choice('textWeight', Object.keys(WEIGHTS), 'gridbin.weight.');
   const prev = el('canvas', { width: 300, height: 260, className: 'mc-gridbin-prev', role: 'img', 'aria-label': t('gridbin.preview'), dataset: { gPreview: '' }, style: 'background:#f4f4f4;border:1px solid #888;touch-action:none;max-width:100%;cursor:grab' });
   const plan = el('canvas', { width: 300, height: 120, className: 'mc-gridbin-plan', role: 'img', 'aria-label': t('gridbin.plan'), dataset: { gPlan: '' }, style: 'background:#fff;border:1px solid #888;max-width:100%' });
   const line = el('p', { className: 'mc-note', role: 'status', dataset: { gLine: '' } });
@@ -55,22 +75,161 @@ export function openGridBinDialog(ctx) {
   const tabMake = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { gPage: 'make' }, 'aria-pressed': 'true' }, t('gridbin.page.make'));
   const tabFit = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { gPage: 'fit' }, 'aria-pressed': 'false' }, t('gridbin.page.fit'));
 
+  /* ---------- the drawing from above ---------- */
+  const modeSel = choice('layoutMode', ['even', 'drawn'], 'gridbin.layout.');
+  const editor = el('canvas', { width: 300, height: 200, className: 'mc-gridbin-layout', role: 'application', tabIndex: 0, 'aria-label': t('gridbin.layout.editor'), dataset: { gEditor: '' }, style: 'background:#fff;border:1px solid #888;touch-action:none;max-width:100%;cursor:crosshair' });
+  const count = el('p', { className: 'mc-note', role: 'status', dataset: { gCount: '' } });
+  const resetEven = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { gEven: '' } }, t('gridbin.layout.reset'));
+  const savedSel = el('select', { className: 'mc-select', 'aria-label': t('gridbin.layout.saved'), dataset: { gSaved: '' } });
+  const delBtn = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { gDelete: '' } }, t('gridbin.layout.delete'));
+  const nameBox = el('input', { type: 'text', className: 'mc-input', maxLength: 40, autocomplete: 'off', 'aria-label': t('gridbin.layout.name'), placeholder: t('gridbin.layout.name'), dataset: { gName: '' } });
+  const saveBtn = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { gSave: '' } }, t('gridbin.layout.save'));
+  const layoutMsg = el('p', { className: 'mc-note', role: 'status', dataset: { gLayoutMsg: '' } });
+
+  const readSaved = () => {
+    try { const o = JSON.parse(localStorage.getItem(LAYOUTS) || '{}'); return new Map(o && typeof o === 'object' ? Object.entries(o) : []); } catch { return new Map(); }
+  };
+  const writeSaved = (map) => { try { localStorage.setItem(LAYOUTS, JSON.stringify(Object.fromEntries(map))); return true; } catch { return false; } };
+  const fillSaved = (pick = '') => {
+    const names = [...readSaved().keys()].sort((a, b) => a.localeCompare(b));
+    savedSel.replaceChildren(el('option', { value: '' }, t(names.length ? 'gridbin.layout.choose' : 'gridbin.layout.nosaved')), ...names.map((n) => el('option', { value: n }, n)));
+    savedSel.value = names.includes(pick) ? pick : '';
+    delBtn.disabled = !savedSel.value;
+  };
+  const gridCount = (key) => Math.round(num(key));
+  /** The layout on the grid typed now (throws when a count is out of range). */
+  const layoutNow = () => {
+    const c = gridCount('cols'), r = gridCount('rows');
+    return master ? resizeLayout(master, c, r) : evenLayout(c, r);
+  };
+  let cur = [0, 0], anchor = null, dragging = false, byPointer = false;   // the keyboard's cell, the other end of a selection, a pointer drag; the pointer hides the keyboard's frame
+  /** The drawing: the inside of the bin seen from above, the back at the top; each compartment with its number. */
+  const geo = () => {
+    let lay;
+    try { lay = layoutNow(); } catch { return null; }
+    const units = (k) => { const v = Number(f[k].value); return v >= 1 && v <= MAX_BIN_UNITS ? v : 1; };
+    const W = 300, H = Math.round(Math.max(90, Math.min(260, (W * units('v')) / units('u'))));
+    return { lay, W, H, cw: (W - 8) / lay.cols, ch: (H - 8) / lay.rows };
+  };
+  const drawEditor = () => {
+    const G2 = geo(), g = editor.getContext('2d');
+    if (!G2) { g.clearRect(0, 0, editor.width, editor.height); count.textContent = ''; return; }
+    const { lay, W, H, cw, ch } = G2;
+    if (editor.width !== W) editor.width = W;
+    if (editor.height !== H) editor.height = H;
+    g.clearRect(0, 0, W, H);
+    cur = [Math.min(cur[0], lay.cols - 1), Math.min(cur[1], lay.rows - 1)];
+    const rects = layoutRects(lay);
+    g.font = '12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    rects.forEach((q, i) => {
+      const x = 4 + q.c0 * cw, y = 4 + q.r0 * ch, w = (q.c1 - q.c0 + 1) * cw, h = (q.r1 - q.r0 + 1) * ch;
+      g.fillStyle = q.c1 > q.c0 || q.r1 > q.r0 ? '#dde3f0' : '#f1f1ee';
+      g.fillRect(x + 2, y + 2, w - 4, h - 4);
+      g.strokeStyle = '#333'; g.lineWidth = 1.5; g.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      g.fillStyle = '#333'; g.fillText(String(i + 1), x + w / 2, y + h / 2);
+    });
+    const box = (a, b) => [4 + Math.min(a[0], b[0]) * cw, 4 + Math.min(a[1], b[1]) * ch, (Math.abs(a[0] - b[0]) + 1) * cw, (Math.abs(a[1] - b[1]) + 1) * ch];
+    if (anchor) { g.fillStyle = 'rgba(30,90,200,0.25)'; g.fillRect(...box(anchor, cur)); }
+    if (document.activeElement === editor && !byPointer) { g.strokeStyle = '#1e5ac8'; g.lineWidth = 2.5; g.strokeRect(...box(cur, cur)); }
+    count.textContent = t('gridbin.layout.count', { n: rects.length });
+  };
+  const cellAt = (ev) => {
+    const G2 = geo(); if (!G2) return null;
+    const r = editor.getBoundingClientRect();
+    const x = ((ev.clientX - r.left - editor.clientLeft) * G2.W) / (editor.clientWidth || G2.W), y = ((ev.clientY - r.top - editor.clientTop) * G2.H) / (editor.clientHeight || G2.H);
+    const at = (v, size, n) => Math.max(0, Math.min(n - 1, Math.floor((v - 4) / size)));
+    return [at(x, G2.cw, G2.lay.cols), at(y, G2.ch, G2.lay.rows)];
+  };
+  const edited = (next) => { master = next; savedSel.value = ''; delBtn.disabled = true; layoutMsg.textContent = ''; drawEditor(); changed(); };
+  /** The end of a drag or of a keyboard selection: two different cells join, one cell alone splits its compartment. */
+  const finish = (a, b) => {
+    const lay = layoutNow();
+    if (a[0] !== b[0] || a[1] !== b[1]) { edited(joinCells(lay, a, b)); return; }
+    const id = lay.cells[a[1]][a[0]];
+    if (lay.cells.flat().filter((v) => v === id).length > 1) edited(splitCell(lay, a)); else drawEditor();
+  };
+  editor.addEventListener('pointerdown', (ev) => {
+    const at = cellAt(ev); if (!at || ev.button > 0) return;
+    ev.preventDefault(); byPointer = true; editor.focus(); editor.setPointerCapture(ev.pointerId);
+    anchor = at; cur = at; dragging = true; drawEditor();
+  });
+  editor.addEventListener('pointermove', (ev) => { if (!dragging) return; const at = cellAt(ev); if (at) { cur = at; drawEditor(); } });
+  editor.addEventListener('pointerup', (ev) => {
+    if (!dragging) return;
+    const from = anchor, to = cellAt(ev) || cur;
+    dragging = false; anchor = null; cur = to;
+    finish(from, to);
+  });
+  editor.addEventListener('pointercancel', () => { dragging = false; anchor = null; drawEditor(); });
+  editor.addEventListener('focus', () => drawEditor());
+  editor.addEventListener('blur', () => { if (!dragging) { anchor = null; byPointer = false; } drawEditor(); });
+  editor.addEventListener('keydown', (ev) => {
+    const G2 = geo(); if (!G2) return;
+    if (ev.key !== 'Tab') byPointer = false;
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (step) {
+      if (ev.shiftKey) anchor = anchor || cur; else anchor = null;
+      cur = [Math.max(0, Math.min(G2.lay.cols - 1, cur[0] + step[0])), Math.max(0, Math.min(G2.lay.rows - 1, cur[1] + step[1]))];
+      drawEditor();
+    } else if (ev.key === 'Enter' || ev.key === ' ') {
+      const from = anchor || cur; anchor = null; finish(from, cur);
+    } else if (ev.key === 'Escape' && anchor) { anchor = null; drawEditor(); }
+    else return;
+    ev.preventDefault(); ev.stopPropagation();
+  });
+  resetEven.addEventListener('click', () => { try { edited(evenLayout(gridCount('cols'), gridCount('rows'))); } catch { refresh(); } });
+  savedSel.addEventListener('change', () => {
+    const name = savedSel.value;
+    delBtn.disabled = !name;
+    if (!name) return;
+    const lay = readSaved().get(name);
+    try { layoutRects(lay); } catch (e) { layoutMsg.textContent = say(e); return; }
+    master = lay; f.cols.value = String(lay.cols); f.rows.value = String(lay.rows); nameBox.value = name; layoutMsg.textContent = ''; anchor = null;
+    refresh();
+  });
+  const saveLayout = () => {
+    const name = nameBox.value.trim();
+    if (!name) { layoutMsg.textContent = t('gridbin.layout.needname'); nameBox.focus(); return; }
+    let lay;
+    try { lay = layoutNow(); } catch (e) { layoutMsg.textContent = e.code === 'num' ? t('gridbin.err.num', { what: t('gridbin.f.' + e.what) }) : say(e); return; }
+    const map = readSaved(), was = map.has(name);
+    map.set(name, lay);
+    if (!writeSaved(map)) { layoutMsg.textContent = t('gridbin.layout.nostore'); return; }
+    fillSaved(name);
+    layoutMsg.textContent = t(was ? 'gridbin.layout.replaced' : 'gridbin.layout.kept', { name });
+  };
+  saveBtn.addEventListener('click', saveLayout);
+  nameBox.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); saveLayout(); } });   // not Make
+  delBtn.addEventListener('click', () => {
+    const name = savedSel.value, map = readSaved();
+    if (!name || !map.delete(name)) return;
+    writeSaved(map); fillSaved(); layoutMsg.textContent = t('gridbin.layout.deleted', { name });
+  });
+
   const sections = [
     el('div', { className: 'mc-row', dataset: { gRow: 'pages' } }, tabMake, tabFit),
     row('kind', t('gridbin.kind'), kindSel),
     row('u', t('gridbin.u', { max: MAX_BIN_UNITS }), input('u', cnt)), row('v', t('gridbin.v', { max: MAX_BIN_UNITS }), input('v', cnt)),
     row('n', t('gridbin.n'), input('n', cnt)), row('openH', t('gridbin.openh'), input('openH')),
     row('lip', t('gridbin.lip'), check('lip')),
+    row('layoutMode', t('gridbin.layout'), modeSel),
     row('nx', t('gridbin.nx'), input('nx', cnt)), row('ny', t('gridbin.ny'), input('ny', cnt)),
+    row('cols', t('gridbin.cols', { max: MAX_LAYOUT_CELLS }), input('cols', cnt)), row('rows', t('gridbin.rows', { max: MAX_LAYOUT_CELLS }), input('rows', cnt)),
+    // i18n-ignore: CSS style text
+    (f['row.layout'] = el('div', { className: 'span', dataset: { gRow: 'layout' } }, el('p', { className: 'mc-note' }, t('gridbin.layout.how')), editor, count,
+      el('div', { className: 'mc-row' }, resetEven), el('div', { className: 'mc-row' }, savedSel, delBtn), el('div', { className: 'mc-row' }, nameBox, saveBtn), layoutMsg)),
     row('wall', t('gridbin.wall'), input('wall')), row('divider', t('gridbin.divider'), input('divider')), row('floor', t('gridbin.floor'), input('floor')),
-    row('scoop', t('gridbin.scoop'), check('scoop')), row('shelf', t('gridbin.shelf'), check('shelf')),
+    row('scoop', t('gridbin.scoop'), check('scoop')), row('label', t('gridbin.label'), labelSel),
+    row('labelText', t('gridbin.labeltext'), input('labelText')), row('labelStyle', t('gridbin.letters'), styleSel),
+    row('textH', t('gridbin.texth'), input('textH')), row('textWeight', t('gridbin.weight'), weightSel),
+    (f['row.slotnote'] = el('p', { className: 'mc-note', dataset: { gRow: 'slotnote' } }, t('gridbin.slot.note'))),
     row('holes', t('gridbin.holes'), holesSel),
     row('plateMode', t('gridbin.platemode'), plateSel), row('plateFloor', t('gridbin.platefloor'), input('plateFloor')),
     row('margin', t('gridbin.margin'), input('margin')),
     row('split', t('gridbin.split'), check('split')), row('perPlate', t('ppp.label'), check('perPlate')), row('bedW', t('gridbin.bedw'), input('bedW')), row('bedD', t('gridbin.bedd'), input('bedD')),
     row('tabs', t('gridbin.tabs'), check('tabs')), row('tabGap', t('gridbin.tabgap'), input('tabGap')),
     head('h.fit', t('gridbin.h.fit')), el('p', { className: 'mc-note', dataset: { gRow: 'fitnote' } }, t('gridbin.fit.note')),
-    row('clearance', t('gridbin.clearance'), input('clearance')), row('magnetD', t('gridbin.magnetd'), input('magnetD')), row('magnetH', t('gridbin.magneth'), input('magnetH')),
+    row('clearance', t('gridbin.clearance'), input('clearance')), row('labelGap', t('gridbin.labelgap'), input('labelGap')), row('magnetD', t('gridbin.magnetd'), input('magnetD')), row('magnetH', t('gridbin.magneth'), input('magnetH')),
     row('screwD', t('gridbin.screwd'), input('screwD')), row('screwH', t('gridbin.screwh'), input('screwH')),
     el('div', { className: 'mc-row', dataset: { gRow: 'resetrow' } }, reset),
   ];
@@ -89,8 +248,12 @@ export function openGridBinDialog(ctx) {
       return { kind, o };
     }
     const o = { kind, u: Math.round(num('u')), v: Math.round(num('v')), wall: len('wall'), floor: len('floor'), holes: holesSel.value, fit, join: ctx.joinTris, cut: ctx.cutTris };
-    if (kind === 'bin') Object.assign(o, { n: Math.round(num('n')), lip: f.lip.checked, nx: Math.round(num('nx')), ny: Math.round(num('ny')), divider: len('divider'), scoop: f.scoop.checked, shelf: f.shelf.checked });
+    const drawn = modeSel.value === 'drawn';
+    if (kind === 'bin') Object.assign(o, { n: Math.round(num('n')), lip: f.lip.checked });
     else o.height = len('openH');
+    if (drawn) o.layout = layoutNow();
+    else if (kind === 'bin') Object.assign(o, { nx: Math.round(num('nx')), ny: Math.round(num('ny')) });
+    if (kind === 'bin' || drawn) Object.assign(o, { divider: len('divider'), scoop: f.scoop.checked, label: LABELS[labelSel.value] });
     return { kind, o };
   };
   const saveState = () => {
@@ -99,9 +262,10 @@ export function openGridBinDialog(ctx) {
       const e = f[k]; if (!e) continue;
       if (e.type === 'checkbox') out[k] = e.checked;
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = Math.round(v * 1e9) / 1e6; }
-      else if (e.tagName === 'SELECT') out[k] = e.value;
+      else if (e.tagName === 'SELECT' || k === 'labelText') out[k] = e.value;
       else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
     }
+    try { out.layout = layoutNow(); } catch { if (master) out.layout = master; }
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* storage off */ }
   };
   const say = (e) => {
@@ -159,7 +323,13 @@ export function openGridBinDialog(ctx) {
 
   /** What to place: each solid as its own part, pieces side by side with a gap, flat on z = 0. */
   const makeParts = (b) => {
-    if (b.kind !== 'plate') return [{ tris: b.res.tris, name: t('gridbin.name.' + b.kind), dx: 0, dy: 0, dz: 0 }];
+    if (b.kind !== 'plate') {
+      const parts = [{ tris: b.res.tris, name: t('gridbin.name.' + b.kind), dx: 0, dy: 0, dz: 0 }], s = b.res.stats;
+      const lw = Math.max(0, ...(b.labels || []).map((p) => p.stats.width)), ld = Math.max(0, ...(b.labels || []).map((p) => p.stats.depth));
+      (b.labels || []).forEach((p, i) => parts.push({ tris: p.tris, name: p.words ? t('gridbin.name.label', { text: p.words }) : t('gridbin.name.blank'),
+        dx: s.width / 2 + LABEL_GAP + lw / 2 + Math.floor(i / LABEL_COL) * (lw + LABEL_ROW), dy: -s.depth / 2 + (i % LABEL_COL) * (ld + LABEL_ROW), dz: 0 }));
+      return parts;
+    }
     const n = b.res.length;
     return b.res.map((p, i) => ({ tris: p.tris, name: n === 1 ? t('gridbin.name.plate') : t('gridbin.name.piece', { i: i + 1, n }), dx: p.index[0] * PIECE_GAP, dy: p.index[1] * PIECE_GAP, dz: 0 }));
   };
@@ -167,7 +337,21 @@ export function openGridBinDialog(ctx) {
     const { kind, o } = read();
     if (typeof ctx.cutTris !== 'function') throw Object.assign(new Error('lib'), { code: 'cut' });
     const res = kind === 'plate' ? baseplateSolids(o) : binSolid(o);
-    return { kind, o, res };
+    let labels = null;
+    if (kind !== 'plate' && res.stats.slot) {
+      const height = len('textH'), weight = WEIGHTS[weightSel.value] || WEIGHTS.regular;
+      const font = { strokes: (s, h) => textStrokes(s, { h }), solid: ctx.letterTris };
+      // a drawn layout: name 1, 2, 3 … goes to compartment 1, 2, 3 … (round again when there are more names); no name at all
+      // gives one blank plate of every size of slot
+      const slot = res.stats.slot, sizes = slot.sizes || [[slot.w, slot.d]];
+      let words = labelWords(f.labelText.value), at = words.map((_, i) => sizes[i % sizes.length]);
+      if (words.length === 1 && !words[0].length) {
+        at = [...new Map(sizes.map((z) => [z.map((v) => v.toFixed(3)).join('×'), z])).values()];
+        words = at.map(() => []);
+      }
+      labels = words.map((lines, i) => ({ ...labelSolid({ slot: { ...slot, w: at[i][0], d: at[i][1] }, lines, style: styleSel.value, height, weight, font, join: ctx.joinTris, cut: ctx.cutTris }), words: lines.join(' ') }));
+    }
+    return { kind, o, res, labels };
   };
   const refresh = () => {
     const kind = kindSel.value, plate = kind === 'plate', bin = kind === 'bin', open = kind === 'open', fitPage = page === 'fit';
@@ -177,9 +361,15 @@ export function openGridBinDialog(ctx) {
     on('pages');
     if (fitPage) on('h.fit', 'fitnote', ...FITKEYS, 'resetrow');
     else {
+      const drawn = !plate && modeSel.value === 'drawn';
       on('kind', 'u', 'v');
-      if (bin) on('n', 'lip', 'nx', 'ny', 'wall', 'divider', 'floor', 'scoop', 'shelf', 'holes');
-      if (open) on('openH', 'wall', 'floor', 'holes');
+      if (bin) on('n', 'lip', 'layoutMode', 'wall', 'divider', 'floor', 'scoop', 'label', 'holes');
+      if (open) on('openH', 'layoutMode', 'wall', 'floor', 'holes');
+      if (bin && !drawn) on('nx', 'ny');
+      if (drawn) on('cols', 'rows', 'layout', 'divider', 'scoop', 'label');
+      if ((bin || drawn) && labelSel.value.startsWith('slot')) on('labelText', 'labelStyle', 'textH', 'textWeight', 'slotnote');
+      f['row.slotnote'].textContent = t(drawn ? 'gridbin.slot.note.drawn' : 'gridbin.slot.note');
+      if (drawn) drawEditor();
       if (plate) { on('plateMode', 'margin', 'split', 'tabs'); if (plateSel.value !== 'plain') on('plateFloor'); if (f.split.checked) on('bedW', 'bedD', 'perPlate'); if (f.tabs.checked && f.split.checked) on('tabGap'); }
     }
     void show;
@@ -205,6 +395,15 @@ export function openGridBinDialog(ctx) {
         drawPlan(null);
         const s = b.res.stats;
         line.textContent = t('gridbin.size', { w: mmTxt(s.width), d: mmTxt(s.depth), h: mmTxt(s.height), n: s.triangles, v: s.volume.toFixed(1) }) + ' ' + t(s.triangles > GROUP_MAX_TRIS ? 'gridbin.mesh' : 'gridbin.group');
+        if (b.labels) {
+          const short = (v) => +(+v).toFixed(2) + ' mm';
+          const mixed = (s.slot.sizes || []).some(([w, d]) => Math.abs(w - s.slot.w) > 1e-6 || Math.abs(d - s.slot.d) > 1e-6);
+          pieces.textContent = mixed ? t('gridbin.labels.sizes', { n: b.labels.length, h: short(s.slot.t) }) : t('gridbin.labels', { n: b.labels.length, w: short(s.slot.w), d: short(s.slot.d), h: short(s.slot.t) });
+          const notes = b.labels.filter((p) => p.stats.shrunk).map((p) => t('gridbin.warn.shrunk', { text: p.words, size: short(p.stats.letter) }));
+          if (b.labels.some((p) => p.stats.missing)) notes.push(t('gridbin.warn.glyph'));
+          if (b.labels.some((p) => p.stats.letter > 0 && (p.stats.letter < GRID.letterMin || p.stats.letter * p.stats.weight < 0.4 - 1e-9))) notes.push(t('gridbin.warn.fine'));
+          warn.textContent = notes.join(' ');
+        }
       }
     } catch (e) {
       line.textContent = ''; drawPlan(null);
@@ -243,6 +442,7 @@ export function openGridBinDialog(ctx) {
     try { r = await ctx.placeParts(makeParts(built), built.kind === 'plate' && f.split.checked && f.perPlate.checked ? { perPlate: true, bed: [built.o.bed.w, built.o.bed.d] } : {}); r.stats = built.kind === 'plate' ? built.res[0].stats : built.res.stats; } catch (e) { ctx.say?.(e.code ? say(e) : t('gridbin.err.place', { error: e.message })); }
     ctx.done(r);
   });
+  fillSaved();
   refresh();
   root.append(dlg);
   dlg.showModal();

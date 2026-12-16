@@ -10,6 +10,11 @@
  *                     o.foot width / widest / mouth are o.footW, o.width, o.mouthW (diameters); drawn: o.points
  *                     [[height fraction, radius]…] 3 to 12, the radius relative: the largest becomes the widest. A monotone
  *                     cubic curve (no overshoot); never under wall + 1 mm (`held` says it was held there).
+ *                     o.footStraight, o.mouthStraight (mm, default 0): straight pieces at the ends, within the height. Over a
+ *                     piece the skin is upright (radius, cross-section and twist of that end, no pattern); body, blend, twist
+ *                     and pattern run over what is left. profileFn holds the one height remap; levelsOf, makeRing and the
+ *                     inner offset read it.
+ *   straightFacts(o) → {foot, mouth} each null or {length, outside, inside, fits} (mm) for the line under the two lengths
  *   section(kind, n, o) → Float64Array(n) radii at equal angles, the largest 1. round, polygon {sides, rounding},
  *                     star {points, depth}, wave {count, depth}, outline {points} (plan points, any units; throws
  *                     code 'outline' when a ray from the centroid crosses the outline twice).
@@ -18,7 +23,7 @@
  *   saucerSolid(vase, o) → {tris, stats} a dish whose floor is `gap` wider than the foot all round
  *   lidSolid(vase, o)    → {tris, stats} a cap with a lip going into the mouth `gap` smaller than the inner mouth
  *   maxRows(n, hollow)   → the most levels that stay within MAX_TRIS
- *   Refusals throw an Error with .code: wall, mouth, twist, holes, cut, lid, size, profile, outline, section, pattern, foot.
+ *   Refusals throw an Error with .code: wall, mouth, twist, holes, cut, lid, size, profile, outline, section, pattern, foot, straight.
  */
 export const MAX_TRIS = 100000;   // = SOLID_MAX_TRIS in print-solid.js
 export const GROUP_MAX_TRIS = 8000;   // as picture-solid.js: above it the result goes straight to a mesh
@@ -79,23 +84,65 @@ function controls(o) {
   }
 }
 
-function profileFn(o, wall) {
-  const c = controls(o), minR = wall + 1;
-  const g = monotone(c.map((q) => q[0]), c.map((q) => q[1]));
-  let held = c.some((q) => q[1] < minR);
-  return { r: (f) => { const v = g(f); if (v < minR) { held = true; return minR; } return v; }, c, get held() { return held; }, minR };
+/** The shaped part keeps at least this much of the height: a fifth, and never under 5 mm. */
+export const shapedMin = (height) => Math.max(height / 5, 5);
+
+/** The height fraction of the body (0 foot, 1 mouth) remapped round the two straight pieces. u(f) is the fraction of the
+ *  shaped part (0 over the foot piece, 1 over the mouth piece), at(u) the way back, flat(f) true on a piece (its end ring
+ *  included), cuts the fractions where a ring must sit. With both lengths 0 every function hands f back unchanged. */
+function straightParts(o) {
+  const a = Math.max(0, Number(o.footStraight) || 0), b = Math.max(0, Number(o.mouthStraight) || 0);
+  if (!(a > 0 || b > 0)) return { a: 0, b: 0, cuts: [], u: (f) => f, at: (u) => u, flat: () => false };
+  const H = o.height, footH = o.foot ? Math.max(0, o.foot.height ?? 0) : 0, max = Math.max(0, H - footH - shapedMin(H));
+  if (!(a + b <= max + 1e-9)) throw refuse('straight', 'the two straight pieces together can be at most ' + max + ' mm at this height', { max });
+  const bodyH = H - footH, fa = a / bodyH, fb = b / bodyH, lo = fa, hi = 1 - fb, span = hi - lo, E = 1e-9;
+  const low = (f) => a > 0 && f <= lo + E, high = (f) => b > 0 && f >= hi - E;
+  return {
+    a, b, cuts: [...(a > 0 ? [lo] : []), ...(b > 0 ? [hi] : [])],
+    u: (f) => (low(f) ? 0 : high(f) ? 1 : (f - lo) / span),
+    at: (u) => lo + u * span,
+    flat: (f) => low(f) || high(f),
+  };
 }
 
-function levelsOf(o, rows, c) {
-  const fs = []; for (let k = 0; k <= rows; k++) fs.push(k / rows);
+export function profileFn(o, wall) {
+  const c = controls(o), minR = wall + 1;
+  const g = monotone(c.map((q) => q[0]), c.map((q) => q[1]));
+  const part = straightParts(o);
+  let held = c.some((q) => q[1] < minR);
+  return { r: (f) => { const v = g(part.u(f)); if (v < minR) { held = true; return minR; } return v; }, c, part, get held() { return held; }, minR };
+}
+
+/** The levels a straight piece asks for, the same on the outer and the inner skin: its end, and one row into the shaped part,
+ *  where a pattern has its full depth again (the depth runs to zero over that row). */
+export function pieceLevels(part, rows) {
+  return part.cuts.flatMap((x) => {
+    const next = part.flat(x - 1e-6) ? x + 1 / rows : x - 1 / rows;
+    return part.flat(next) ? [x] : [x, next];
+  });
+}
+
+/** Put those levels in; grid levels within half a row of one make way for it. */
+export function withPieces(fs, part, rows) {
+  if (!part.cuts.length) return fs;
+  const keys = pieceLevels(part, rows), lo = fs[0], hi = fs[fs.length - 1], near = 0.5 / rows - 1e-9;
+  const out = fs.filter((f, k) => k === 0 || k === fs.length - 1 || !keys.some((x) => Math.abs(x - f) < near));
+  for (const x of keys) if (x > lo + 1e-6 && x < hi - 1e-6) out.push(x);
+  return out.sort((a, b) => a - b);
+}
+
+export function levelsOf(o, rows, c, part = straightParts(o)) {
+  let fs = []; for (let k = 0; k <= rows; k++) fs.push(k / rows);
+  fs = withPieces(fs, part, rows);
   let top = c[0]; for (const q of c) if (q[1] > top[1] + 1e-9) top = q;
-  if (!fs.some((f) => Math.abs(f - top[0]) < 1e-6)) { fs.push(top[0]); fs.sort((a, b) => a - b); }
+  const wide = part.at(top[0]);
+  if (!fs.some((f) => Math.abs(f - wide) < 1e-6)) { fs.push(wide); fs.sort((a, b) => a - b); }
   return fs;
 }
 
 export function bodyProfile(o) {
   const wall = o.wall ?? 2, rows = o.rows ?? 40, pf = profileFn(o, wall);
-  const f = Float64Array.from(levelsOf(o, rows, pf.c)), r = f.map((x) => pf.r(x));
+  const f = Float64Array.from(levelsOf(o, rows, pf.c, pf.part)), r = f.map((x) => pf.r(x));
   return { f, r, held: pf.held };
 }
 
@@ -177,25 +224,27 @@ export function offsetRing(P, d) {
 
 const smooth = (s) => s * s * (3 - 2 * s);
 
-function checkCommon(o) {
+export function checkCommon(o) {
   const wall = o.wall;
   if (o.hollow !== false && !(wall >= MIN_WALL)) throw refuse('wall', 'the wall must be at least ' + MIN_WALL + ' mm', { min: MIN_WALL });
   if (!(Math.abs(o.twist || 0) <= 720)) throw refuse('twist', 'the twist must be 720 degrees or less', { max: 720 });
 }
 
 /** The plan ring (x, y points) of the outer skin at height fraction f (twist applied), with the radius held at minR. */
-function makeRing(o, n, pf, secA, secB) {
+export function makeRing(o, n, pf, secA, secB) {
   const twist = ((o.twist || 0) * Math.PI) / 180, depth = Math.max(0, o.patDepth ?? 0), cnt = Math.max(1, Math.round(o.patCount ?? 12));
   const pat = o.pattern || 'none';
   let held = false;
   const ring = (f, shrink = 0) => {
-    const R = pf.r(f), s = smooth(Math.min(1, Math.max(0, f))), ta = twist * f, ca = Math.cos(ta), sa = Math.sin(ta), pts = [];
+    const u = pf.part.u(f), bare = pf.part.flat(f);   // a straight piece carries no pattern
+    const R = pf.r(f), s = smooth(Math.min(1, Math.max(0, u))), ta = twist * u, ca = Math.cos(ta), sa = Math.sin(ta), pts = [];
     for (let j = 0; j < n; j++) {
       const th = (TAU * j) / n;
       let p = 0;
-      if (pat === 'ribs') p = (1 + Math.cos(cnt * th)) / 2;
-      else if (pat === 'rings') p = (1 + Math.cos(TAU * cnt * f)) / 2;
-      else if (pat === 'diamond') { const ph = Math.PI * cnt * f * 0.5; p = ((1 + Math.cos(cnt * th + ph)) / 2) * ((1 + Math.cos(cnt * th - ph)) / 2); }
+      if (bare) p = 0;
+      else if (pat === 'ribs') p = (1 + Math.cos(cnt * th)) / 2;
+      else if (pat === 'rings') p = (1 + Math.cos(TAU * cnt * u)) / 2;
+      else if (pat === 'diamond') { const ph = Math.PI * cnt * u * 0.5; p = ((1 + Math.cos(cnt * th + ph)) / 2) * ((1 + Math.cos(cnt * th - ph)) / 2); }
       let rho = R * (secA[j] * (1 - s) + secB[j] * s) - depth * p - shrink;
       if (rho < pf.minR) { rho = pf.minR; held = true; }
       pts.push([rho * Math.cos(th) * ca - rho * Math.sin(th) * sa, rho * Math.cos(th) * sa + rho * Math.sin(th) * ca]);
@@ -205,8 +254,31 @@ function makeRing(o, n, pf, secA, secB) {
   return { ring, get held() { return held; } };
 }
 
+/** What the straight pieces are, for the words under the two lengths: outside width at that end, inside width (outside less
+ *  two walls; null for a solid) and the widest round part that goes in (under `inside` when the cross-section is not round). */
+export function straightFacts(o) {
+  const hollow = o.hollow !== false, wall = o.wall ?? 2, n = Math.max(24, Math.round((o.n ?? 96) / 4) * 4);
+  const pf = profileFn(o, wall), { a, b } = pf.part;
+  if (!(a > 0 || b > 0)) return { foot: null, mouth: null };
+  const secA = section(o.section || 'round', n, o.sectionOpt || o), secB = o.top && o.top !== 'same' ? section(o.top, n, o.topOpt || {}) : secA;
+  const mk = makeRing(o, n, pf, secA, secB);
+  const end = (f, length) => {
+    if (!(length > 0)) return null;
+    const outside = 2 * pf.r(f), facts = { length, outside, inside: null, fits: null };
+    if (!hollow) return facts;
+    facts.inside = outside - 2 * wall;
+    const ring = offsetRing(mk.ring(f), -wall);
+    let r = Infinity;
+    for (let i = 0; i < ring.length; i++) r = Math.min(r, segDist([0, 0, 0], [...ring[i], 0], [...ring[(i + 1) % ring.length], 0]));
+    const sec = f < 0.5 ? secA : secB, round = sec.every((v) => v > 1 - 1e-9);
+    facts.fits = round ? facts.inside : Math.min(facts.inside, 2 * r);
+    return facts;
+  };
+  return { foot: end(0, a), mouth: end(1, b) };
+}
+
 /* ---------- mesh helper ---------- */
-function builder() {
+export function builder() {
   const V = [], tris = [];
   const add = (pts, z) => pts.map(([x, y], j) => { V.push([x, y, Array.isArray(z) ? z[j] : z]); return V.length - 1; });
   const T = (a, b, c) => { if (a !== b && b !== c && a !== c) tris.push([a, b, c]); };
@@ -227,13 +299,13 @@ export function volume(tris) {
   return v;
 }
 
-function extent(tris) {
+export function extent(tris) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const t of tris) for (const p of t) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
   return { width: hi[0] - lo[0], depth: hi[1] - lo[1], height: hi[2] - lo[2], lo, hi };
 }
 
-const segDist = (p, a, b) => {
+export const segDist = (p, a, b) => {
   const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], L = abx * abx + aby * aby + abz * abz;
   let t = L > 0 ? ((p[0] - a[0]) * abx + (p[1] - a[1]) * aby + (p[2] - a[2]) * abz) / L : 0;
   t = Math.max(0, Math.min(1, t));
@@ -253,7 +325,8 @@ export function vaseSolid(o = {}) {
   const cap = maxRows(n, hollow);
   if (rows > cap) throw refuse('size', 'this makes more than ' + MAX_TRIS + ' triangles: use at most ' + cap + ' levels at ' + n + ' points', { maxRows: cap, rows });
   const pf = profileFn(o, wall);
-  const lv = levelsOf(o, rows, pf.c);
+  if (rows + 2 * pf.part.cuts.length > cap) throw refuse('size', 'this makes more than ' + MAX_TRIS + ' triangles: use at most ' + cap + ' levels at ' + n + ' points', { maxRows: cap, rows });
+  const lv = levelsOf(o, rows, pf.c, pf.part);
   const mouthR = pf.r(1);
   if (hollow && pf.c[pf.c.length - 1][1] < wall) throw refuse('mouth', 'the mouth is narrower than twice the wall');
   const secA = section(o.section || 'round', n, o.sectionOpt || o), secB = o.top && o.top !== 'same' ? section(o.top, n, o.topOpt || {}) : secA;
@@ -289,9 +362,9 @@ export function vaseSolid(o = {}) {
     if (floor < MIN_WALL) throw refuse('wall', 'the floor must be at least ' + MIN_WALL + ' mm', { min: MIN_WALL });
     if (fFloor >= 0.9) throw refuse('wall', 'the floor is too thick for the vase');
     const rowsI = Math.max(2, Math.round(rows * (1 - fFloor)));
-    const slope = (f) => { const e = 1e-3, d = (pf.r(Math.min(1, f + e)) - pf.r(Math.max(0, f - e))) / (Math.min(1, f + e) - Math.max(0, f - e)) / bodyH; return 1 / Math.sqrt(1 + d * d); };
-    for (let m = 0; m <= rowsI; m++) {
-      const f = fFloor + (1 - fFloor) * (m / rowsI);
+    const slope = (f) => { if (pf.part.flat(f)) return 1; const e = 1e-3, d = (pf.r(Math.min(1, f + e)) - pf.r(Math.max(0, f - e))) / (Math.min(1, f + e) - Math.max(0, f - e)) / bodyH; return 1 / Math.sqrt(1 + d * d); };
+    const fI = withPieces([...Array(rowsI + 1)].map((_, m) => fFloor + (1 - fFloor) * (m / rowsI)), pf.part, rows);
+    for (const f of fI) {
       ringsI.push({ f, pts: offsetRing(ringAt(f), -wall / Math.max(0.5, slope(f))) });
     }
     inner = ringsI.map((q) => B.add(q.pts, zOf(q.f)));

@@ -14,6 +14,10 @@
 import { uvIslands } from './uv.js';
 import { PadDetector } from '../wheel-pad.js';   // D7.56: a trackpad's two-finger swipe pans
 
+/** MW.332: texture painting on the flat picture. ws-shading.js (which owns the brush and the pictures) fills in `provider`:
+ *  active() · picture() → {im, version} | null · radius() (texels) · down(uv, face, alt) · move(uv) · up() · panel(host, box, tool) · undo() · reset() */
+export const uvPaint = { provider: null };
+
 const token = (name, fb) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb;
 
 export class UVEditor {
@@ -32,9 +36,10 @@ export class UVEditor {
     on('pointerdown', (e) => this.down(e));
     on('pointermove', (e) => this.move(e));
     on('pointerup', (e) => this.up(e));
+    on('pointercancel', (e) => this.up(e));
     on('pointerenter', () => { this.hover = true; });
-    on('pointerleave', () => { this.hover = false; });
-    on('dblclick', (e) => { const f = this.faceAt(this.local(e)); if (f >= 0) this.selectIsland(f, e.shiftKey); });
+    on('pointerleave', () => { this.hover = false; if (this.ring) { this.ring = null; this.draw(); } });
+    on('dblclick', (e) => { if (this.painter) return; const f = this.faceAt(this.local(e)); if (f >= 0) this.selectIsland(f, e.shiftKey); });
     const pad = new PadDetector();
     on('wheel', (e) => { e.preventDefault(); if (pad.isSwipe(e)) { this.ox -= e.deltaX; this.oy -= e.deltaY; this.draw(); return; }   // D7.56: two fingers pan, a pinch and a mouse wheel zoom
       const p = this.local(e), k = Math.exp(-e.deltaY * 0.0015); this.ox = p[0] - (p[0] - this.ox) * k; this.oy = p[1] - (p[1] - this.oy) * k; this.z *= k; this.draw(); }, { passive: false });
@@ -58,6 +63,22 @@ export class UVEditor {
   toUV(p) { return [(p[0] - this.ox) / this.z, (this.oy - p[1]) / this.z]; }
   toS(u, v) { return [this.ox + u * this.z, this.oy - v * this.z]; }
   get mesh() { return this.tool?.mesh || null; }
+  /** The paint provider while painting is on and the first set is shown. */
+  get painter() { const p = uvPaint.provider; return p && this.layer === 'uv' && this.mesh && p.active() ? p : null; }
+  /** The painted picture as a canvas (rows bottom-up in the picture, top-down on screen), kept until the picture changes. */
+  underlay() {
+    const pic = this.layer === 'uv' ? uvPaint.provider?.picture() : null;
+    if (!pic) return null;
+    const { im, version } = pic, c = this.pic;
+    if (c && c.im === im && c.version === version) return c.cv;
+    const cv = c?.cv || document.createElement('canvas');
+    cv.width = im.w; cv.height = im.h;
+    const g = cv.getContext('2d'), out = g.createImageData(im.w, im.h), row = im.w * 4;
+    for (let y = 0; y < im.h; y++) out.data.set(im.data.subarray((im.h - 1 - y) * row, (im.h - y) * row), y * row);
+    g.putImageData(out, 0, 0);
+    this.pic = { im, version, cv };
+    return cv;
+  }
   draw() { if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this.paint(); }); }
 
   paint() {
@@ -67,9 +88,11 @@ export class UVEditor {
     // the unit square and its tenths
     const [x0, y0] = this.toS(0, 1), s = this.z;
     g.fillStyle = token('--sheet', '#f3f6f8'); g.fillRect(x0, y0, s, s);
+    const under = this.mesh ? this.underlay() : null;
+    if (under) g.drawImage(under, x0, y0, s, s);
     g.strokeStyle = token('--grid', '#d5dde5'); g.lineWidth = 1;
     g.beginPath();
-    for (let i = 1; i < 10; i++) { g.moveTo(x0 + (s * i) / 10, y0); g.lineTo(x0 + (s * i) / 10, y0 + s); g.moveTo(x0, y0 + (s * i) / 10); g.lineTo(x0 + s, y0 + (s * i) / 10); }
+    for (let i = 1; i < 10 && !under; i++) { g.moveTo(x0 + (s * i) / 10, y0); g.lineTo(x0 + (s * i) / 10, y0 + s); g.moveTo(x0, y0 + (s * i) / 10); g.lineTo(x0 + s, y0 + (s * i) / 10); }
     g.stroke();
     g.strokeStyle = token('--ink-2', '#34404e'); g.lineWidth = 1.5; g.strokeRect(x0, y0, s, s);
     const m = this.mesh;
@@ -118,6 +141,11 @@ export class UVEditor {
       const [a, b] = [this.drag.p0, this.drag.p1];
       g.strokeStyle = selC; g.setLineDash([4, 3]); g.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); g.setLineDash([]);
     }
+    const paint = this.painter, pic = paint?.picture();
+    if (paint && this.ring) {   // the brush's size on the picture
+      g.strokeStyle = ink; g.lineWidth = 1; g.beginPath();
+      g.arc(this.ring[0], this.ring[1], Math.max(2, (paint.radius() / (pic?.im.w || 512)) * this.z), 0, Math.PI * 2); g.stroke();
+    }
   }
 
   /** The face whose UV polygon holds screen point p (the last drawn wins), or −1. */
@@ -160,6 +188,7 @@ export class UVEditor {
     this.cv.setPointerCapture(e.pointerId);
     if (this.op) { this.finish(true); return; }
     if (e.button === 1 || e.button === 2) { this.drag = { kind: 'pan', p0: p, o: [this.ox, this.oy] }; return; }
+    if (this.painter) { this.drag = { kind: 'paint' }; this.painter.down(this.toUV(p), this.faceAt(p), e.altKey); this.draw(); return; }
     const f = this.faceAt(p);
     if (f >= 0 && this.tool.sel.f[f] && !e.shiftKey) { this.startOp('move', p, true); return; }
     this.drag = { kind: 'box', p0: p, p1: p, shift: e.shiftKey, face: f };
@@ -168,6 +197,7 @@ export class UVEditor {
     const p = this.local(e);
     this.lastP = p;
     if (this.op) { this.op.p = p; this.preview(); return; }
+    if (this.painter) { this.ring = p; this.draw(); if (this.drag?.kind === 'paint') { this.painter.move(this.toUV(p)); return; } }
     if (!this.drag) return;
     if (this.drag.kind === 'pan') { this.ox = this.drag.o[0] + p[0] - this.drag.p0[0]; this.oy = this.drag.o[1] + p[1] - this.drag.p0[1]; this.draw(); return; }
     this.drag.p1 = p; this.draw();
@@ -175,6 +205,7 @@ export class UVEditor {
   up(e) {
     const d = this.drag;
     this.drag = null;
+    if (d?.kind === 'paint') { uvPaint.provider?.up(); this.draw(); return; }
     if (this.op && this.op.kind === 'move' && this.op.byDrag) { this.finish(true); return; }
     if (!d || d.kind !== 'box') { this.draw(); return; }
     const S = this.tool.sel, m = this.mesh, uv = m.attrArray(this.layer);
@@ -205,6 +236,7 @@ export class UVEditor {
       return true;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    if (this.painter && (l === 'r' || l === 's' || l === 'g')) return false;
     if (l === 'r' || l === 's' || l === 'g') { if (!this.tool.sel.faces().length) { this.h.print(this.h.t('app.uv.need_faces')); return true; } this.startOp({ r: 'rotate', s: 'scale', g: 'move' }[l], this.lastP || [this.w / 2, this.hgt / 2]); return true; }
     if (l === 'l') { const f = this.faceAt(this.lastP || [0, 0]); if (f >= 0) this.selectIsland(f, e.shiftKey); return true; }
     if (l === 'Home' || l === 'f') { this.fit(); this.draw(); return true; }

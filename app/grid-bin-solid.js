@@ -13,14 +13,20 @@
  *   GRID, cleanFit(untrusted)           the table, and clamped copies of the fit values
  *   footRing(level, fit) / socketRing(level, fit)   the outline of a foot / a baseplate socket at each level
  *   footHalf(h, fit) / socketHalf(g, fit) / lipHalf(q, fit)   half widths of a cell at a height (for the fit check)
- *   binSolid(o)                          → {tris, stats}   kind 'bin' | 'open'
+ *   binSolid(o)                          → {tris, stats}   kind 'bin' | 'open'; o.label 'none' | 'shelf' | 'slot-front' | 'slot-back'
+ *                                           (a slot adds stats.slot: the size a label plate must have and where it sits)
+ *   evenLayout / joinCells / splitCell / resizeLayout / layoutRects   compartments drawn from above (MW.679): a grid of small
+ *                                           cells, {cols, rows, cells: rows × cols of compartment ids, the first row at the back}
+ *   labelWords(text)                     the names typed for the labels, one label each, '|' starting a second line
+ *   labelSolid(o)                        → {tris, stats}   a label plate for stats.slot with raised or cut letters
  *   baseplateSolids(o)                   → [{tris, stats, at, index}]
- *   Refusals throw an Error with .code: wall, compartment, height, floor, holes, size, cut, bed, tabs, units, margin
+ *   Refusals throw an Error with .code: wall, compartment, height, floor, holes, size, cut, bed, tabs, units, margin, slot, labels, shape
  */
 export const MAX_TRIS = 100000;   // = SOLID_MAX_TRIS in print-solid.js
 export const GROUP_MAX_TRIS = 8000;   // as picture-solid.js: above it the result goes straight to a mesh
 export const MAX_BIN_UNITS = 8;       // a bin up to 8 × 8 units is about 70 000 triangles with all the holes
 export const MAX_PLATE_UNITS = 12;    // the triangle limit is checked on each piece
+export const MAX_LAYOUT_CELLS = 12;   // a drawn layout has 1 to 12 small cells each way, as the even compartments do
 
 /** The grid, in millimetres. All named; nothing else in this file or the window holds a size of the grid. */
 export const GRID = {
@@ -35,6 +41,9 @@ export const GRID = {
   holeSpacing: 13, magnetD: 6.5, magnetH: 2.4, screwD: 3.0, screwH: 6.0,
   // starting values of ours
   wall: 1.2, divider: 1.2, floor: 7.0, scoopMax: 12, shelfDepth: 12, margin: 0, plateFloor: 3.4, tabGap: 0.15,
+  // label slot and label plate (ours): plate thickness, its play in the slot, the slot's side walls and the lips over the plate
+  labelT: 1.2, labelGap: 0.2, slotDepth: 12, slotRail: 1.6, slotOver: 1.0, slotLip: 0.8, slotBase: 0.6,
+  slotMinD: 6, slotMinW: 10, letterH: 6, letterRise: 0.6, letterMin: 2.5, maxLabels: 24,
   // limits of ours
   seat: 0.1, stackSeat: 0.1,
   minWall: 0.4, minHoleMaterial: 0.6, lipEdge: 0.4, rib: 0.4, tabDepth: 1.6, tabHeight: 2.0, tabNeck: 3.0, tabEnd: 5.0,
@@ -59,6 +68,7 @@ export function cleanFit(u = {}) {
     magnetH: clamp(num(x.magnetH, G.magnetH), 0.5, 6),
     screwD: clamp(num(x.screwD, G.screwD), 1.5, 6),
     screwH: clamp(num(x.screwH, G.screwH), 1, 12),
+    labelGap: clamp(num(x.labelGap, G.labelGap), 0.05, 0.6),
   };
 }
 
@@ -107,6 +117,20 @@ function prismYZ(poly, x0, x1) {
   for (let i = 0; i < n; i++) {
     const p = poly[i], q = poly[(i + 1) % n];
     tris.push([A(x0, p), A(x0, q), A(x1, q)], [A(x0, p), A(x1, q), A(x1, p)]);
+  }
+  return tris;
+}
+
+/** A polygon in the (x, z) plane (counter-clockwise, a fan from its first point must stay inside), run along y from y0 to y1. */
+function prismXZ(poly, y0, y1) {
+  const tris = [], n = poly.length, A = (y, p) => [p[0], y, p[1]];
+  for (let i = 1; i < n - 1; i++) {
+    tris.push([A(y0, poly[0]), A(y0, poly[i]), A(y0, poly[i + 1])]);
+    tris.push([A(y1, poly[0]), A(y1, poly[i + 1]), A(y1, poly[i])]);
+  }
+  for (let i = 0; i < n; i++) {
+    const p = poly[i], q = poly[(i + 1) % n];
+    tris.push([A(y0, p), A(y1, p), A(y1, q)], [A(y0, p), A(y1, q), A(y0, q)]);
   }
   return tris;
 }
@@ -175,6 +199,69 @@ export function fitClearances(fit = cleanFit(), kind = 'socket') {
 
 const ints = (v, lo, hi, what) => { const n = Math.round(num(v, NaN)); if (!Number.isFinite(n) || n < lo || n > hi) throw refuse('units', what + ' must be ' + lo + ' to ' + hi, { min: lo, max: hi, what }); return n; };
 
+/* ---------- compartments drawn from above (MW.679) ----------
+ * A layout is {cols, rows, cells}: cells[r][c] is the id of the compartment that owns that small cell; row 0 is the BACK of the
+ * bin (the top of the drawing), column 0 the left. Every id has to fill a rectangle. The ids are renumbered 0, 1, 2 … in
+ * reading order after every change, so compartment 1 is the back left one. */
+const count = (v, what) => ints(v, 1, MAX_LAYOUT_CELLS, what);
+const renumber = (cells) => { const map = new Map(); return cells.map((row) => row.map((id) => { if (!map.has(id)) map.set(id, map.size); return map.get(id); })); };
+
+/** Every cell its own compartment: the same as even compartments cols across and rows along. */
+export function evenLayout(cols, rows) {
+  const C = count(cols, 'cols'), R = count(rows, 'rows');
+  return { cols: C, rows: R, cells: Array.from({ length: R }, (_, r) => Array.from({ length: C }, (_, c) => r * C + c)) };
+}
+
+/** The compartments of a layout, back left first: [{id, c0, c1, r0, r1}] (cells, ends included). Refuses 'units' for a grid
+ *  out of range and 'shape' for a table of the wrong size or a compartment that is not a rectangle. */
+export function layoutRects(layout) {
+  const C = count(layout?.cols, 'cols'), R = count(layout?.rows, 'rows'), cells = layout.cells;
+  if (!Array.isArray(cells) || cells.length !== R || cells.some((row) => !Array.isArray(row) || row.length !== C || row.some((v) => !Number.isInteger(v)))) throw refuse('shape', 'the layout table does not match its grid');
+  const by = new Map();
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const id = cells[r][c], q = by.get(id);
+    if (!q) by.set(id, { id, c0: c, c1: c, r0: r, r1: r, n: 1 });
+    else { q.c0 = Math.min(q.c0, c); q.c1 = Math.max(q.c1, c); q.r1 = r; q.n++; }
+  }
+  const out = [...by.values()];
+  if (out.some((q) => q.n !== (q.c1 - q.c0 + 1) * (q.r1 - q.r0 + 1))) throw refuse('shape', 'a compartment that is not a rectangle');
+  return out.map(({ n, ...q }) => q);
+}
+
+/** Join everything between two cells [c, r] into one compartment. The box grows until it holds every compartment it touches
+ *  whole, so no compartment is ever left L-shaped. */
+export function joinCells(layout, a, b) {
+  const rects = layoutRects(layout);
+  let c0 = Math.min(a[0], b[0]), c1 = Math.max(a[0], b[0]), r0 = Math.min(a[1], b[1]), r1 = Math.max(a[1], b[1]);
+  for (let grown = true; grown;) {
+    grown = false;
+    for (const q of rects) {
+      if (q.c1 < c0 || q.c0 > c1 || q.r1 < r0 || q.r0 > r1) continue;
+      if (q.c0 < c0) { c0 = q.c0; grown = true; }
+      if (q.c1 > c1) { c1 = q.c1; grown = true; }
+      if (q.r0 < r0) { r0 = q.r0; grown = true; }
+      if (q.r1 > r1) { r1 = q.r1; grown = true; }
+    }
+  }
+  const fresh = -1;
+  return { cols: layout.cols, rows: layout.rows, cells: renumber(layout.cells.map((row, r) => row.map((id, c) => (c >= c0 && c <= c1 && r >= r0 && r <= r1 ? fresh : id)))) };
+}
+
+/** Break the compartment under cell [c, r] back into single cells. */
+export function splitCell(layout, at) {
+  const id = layout.cells[at[1]][at[0]];
+  let next = layout.cols * layout.rows + 1000;
+  return { cols: layout.cols, rows: layout.rows, cells: renumber(layout.cells.map((row) => row.map((v) => (v === id ? next++ : v)))) };
+}
+
+/** The same drawing on a grid of another size: compartments are kept where they still fit (cut off at the edge), new cells are
+ *  single. The layout given is not changed. */
+export function resizeLayout(layout, cols, rows) {
+  const C = count(cols, 'cols'), R = count(rows, 'rows');
+  let next = 1000000;
+  return { cols: C, rows: R, cells: renumber(Array.from({ length: R }, (_, r) => Array.from({ length: C }, (_, c) => (r < layout.rows && c < layout.cols ? layout.cells[r][c] : next++)))) };
+}
+
 /* ---------- a bin ---------- */
 export function binSolid(o = {}) {
   const fit = cleanFit(o.fit), join = need(o, 'join'), cut = need(o, 'cut');
@@ -183,21 +270,40 @@ export function binSolid(o = {}) {
   const wall = num(o.wall, G.wall), div = num(o.divider, G.divider), floor = num(o.floor, G.floor);
   const nx = ints(o.nx ?? 1, 1, 12, 'compartments'), ny = ints(o.ny ?? 1, 1, 12, 'compartments');
   const holes = ['none', 'magnet', 'screw', 'both'].includes(o.holes) ? o.holes : 'none';
-  const lip = kind === 'bin' && o.lip !== false, scoop = kind === 'bin' && !!o.scoop, shelf = kind === 'bin' && !!o.shelf;
+  // a layout drawn from above takes the place of nx and ny; with one, an open box (a tray) has dividers, scoops and labels too
+  const rects = o.layout ? layoutRects(o.layout) : null;
+  const parts = rects ? rects.length : nx * ny;
+  const lip = kind === 'bin' && o.lip !== false, scoop = (kind === 'bin' || !!rects) && !!o.scoop;
+  const label = kind !== 'bin' && !rects ? 'none' : ['none', 'shelf', 'slot-front', 'slot-back'].includes(o.label) ? o.label : o.shelf ? 'shelf' : 'none';
+  const shelf = label === 'shelf', slotted = label.startsWith('slot');
   const nUnits = kind === 'bin' ? ints(o.n ?? 3, 1, 20, 'height') : 0;
   const H = kind === 'bin' ? nUnits * G.unit : num(o.height, 30);
   if (!(wall >= G.minWall)) throw refuse('wall', 'wall under ' + G.minWall, { min: G.minWall });
-  if (kind === 'bin' && (nx * ny > 1) && !(div >= G.minWall)) throw refuse('wall', 'divider under ' + G.minWall, { min: G.minWall });
-  if (kind === 'open' && (nx > 1 || ny > 1)) throw refuse('compartment', 'an open box has no dividers');
+  if ((kind === 'bin' || rects) && parts > 1 && !(div >= G.minWall)) throw refuse('wall', 'divider under ' + G.minWall, { min: G.minWall });
+  if (kind === 'open' && !rects && (nx > 1 || ny > 1)) throw refuse('compartment', 'an open box has no dividers unless a layout is drawn');
   if (!(floor >= FOOT_H + 0.6) || floor > 40) throw refuse('floor', 'floor under ' + (FOOT_H + 0.6), { min: FOOT_H + 0.6 });
   if (kind === 'open' && !(H >= floor + 1)) throw refuse('height', 'height under floor + 1', { min: floor + 1 });
   if (kind === 'open' && H > 300) throw refuse('height', 'height over 300', { max: 300 });
   if (kind === 'bin' && nUnits < 2 && lip && scoop) throw refuse('height', 'a lip and a scoop need 2 units or more', { min: 2 });
-  if (kind === 'bin' && nUnits < 2 && nx * ny > 1) throw refuse('height', 'compartments need 2 units or more', { min: 2 });
+  if (kind === 'bin' && nUnits < 2 && parts > 1) throw refuse('height', 'compartments need 2 units or more', { min: 2 });
   const hasCavity = H - floor >= 0.5;
   if (!hasCavity && !lip) throw refuse('height', 'too low for a hollow', { min: floor + 0.5 });
   const W = G.pitch * U - 2 * fit.clearance, D = G.pitch * V - 2 * fit.clearance;
-  const cw = (W - 2 * wall - (nx - 1) * div) / nx, cd = (D - 2 * wall - (ny - 1) * div) / ny;
+  // every compartment as a box inside the walls: x, y of its low corner, its size, its column (even) and whether it gets a shelf
+  const gx = rects ? o.layout.cols : nx, gy = rects ? o.layout.rows : ny;
+  const sw = (W - 2 * wall - (gx - 1) * div) / gx, sd = (D - 2 * wall - (gy - 1) * div) / gy;   // one small cell
+  const xl0 = -W / 2 + wall, yl0 = -D / 2 + wall;
+  const boxes = [];
+  if (rects) {
+    if (!(sw > 0 && sd > 0)) throw refuse('compartment', 'the grid cells have no room beside the dividers', { min: 2 * wall });
+    for (const q of rects) {
+      const n = q.c1 - q.c0 + 1, m = q.r1 - q.r0 + 1;   // row 0 is at the back (+y)
+      boxes.push({ x: xl0 + q.c0 * (sw + div), y: yl0 + (gy - 1 - q.r1) * (sd + div), w: n * sw + (n - 1) * div, d: m * sd + (m - 1) * div, shelf: true });
+    }
+  } else {
+    for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) boxes.push({ x: xl0 + ix * (sw + div), y: yl0 + iy * (sd + div), w: sw, d: sd, shelf: iy === ny - 1 });
+  }
+  const cw = Math.min(...boxes.map((b) => b.w)), cd = Math.min(...boxes.map((b) => b.d));
   if (cw < 2 * wall || cd < 2 * wall) throw refuse('compartment', 'a compartment thinner than twice the wall', { min: 2 * wall });
   const deep = holes === 'none' ? 0 : holes === 'magnet' ? fit.magnetH : holes === 'screw' ? fit.screwH : Math.max(fit.magnetH, fit.screwH);
   if (holes !== 'none' && floor - deep < G.minHoleMaterial) throw refuse('holes', 'holes leave under ' + G.minHoleMaterial + ' of material', { min: G.minHoleMaterial, max: floor - G.minHoleMaterial });
@@ -228,33 +334,69 @@ export function binSolid(o = {}) {
     tris = cut(tris, loft(rings));
   }
   const cutters = [];
-  const xl0 = -W / 2 + wall, yl0 = -D / 2 + wall;
   const rc = Math.min(1.5, cw / 2 - 0.01, cd / 2 - 0.01);
   if (hasCavity) {
-    for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
-      const xl = xl0 + ix * (cw + div), yl = yl0 + iy * (cd + div);
-      const zt = lip ? H : H + 1;
-      cutters.push(loft([[floor, ringPts(xl + cw / 2, yl + cd / 2, cw / 2, cd / 2, rc)], [zt, ringPts(xl + cw / 2, yl + cd / 2, cw / 2, cd / 2, rc)]]));
+    for (const b of boxes) {
+      // with a lip and dividers the tops go 0.01 into the lip's opening: two cuts ending on the same plane left slivers that could open the placed group
+      const zt = lip ? H + (boxes.length > 1 ? 0.01 : 0) : H + 1, cx = b.x + b.w / 2, cy = b.y + b.d / 2;
+      cutters.push(loft([[floor, ringPts(cx, cy, b.w / 2, b.d / 2, rc)], [zt, ringPts(cx, cy, b.w / 2, b.d / 2, rc)]]));
     }
     tris = cut(tris, cutters.flat());
   }
-  // scoop and label shelf: fill added after the cut, overlapping the walls so the union is clean
+  // the label slot: what a plate must measure, and the height of the floor it lies on (flush under the rim's base). Even
+  // compartments share one slot per column; a drawn layout has one in every compartment, each as wide as its compartment allows
+  let slot = null, slotAt = [];
+  if (slotted) {
+    const gap = fit.labelGap, zf = H - G.slotLip - G.labelT - gap;
+    const inward = lip ? topHalf - lipHalf(0, fit) : 0;   // how far the stacking lip reaches in from the outside face
+    const side = label === 'slot-front' ? 'front' : 'back';
+    const cols = rects ? boxes : Array.from({ length: nx }, (_, ix) => ({ x: xl0 + ix * (cw + div), y: side === 'front' ? yl0 : yl0 + (ny - 1) * (cd + div), w: cw, d: cd }));
+    slotAt = cols.map((b) => {
+      // the plate has to drop through the lip's opening, so it is never wider than that
+      const lw = Math.min(b.w - 2 * G.slotRail - 2 * gap, W - 2 * inward - 0.4);
+      const ld = Math.min(G.slotDepth, b.d * 0.6);
+      if (!(lw >= G.slotMinW) || !(ld >= G.slotMinD) || !(zf - G.slotBase >= floor + 0.4)) {
+        throw refuse('slot', 'a label slot does not fit', { min: floor + G.slotLip + G.labelT + gap + G.slotBase + 0.4 });
+      }
+      // wx: the middle of the compartment, wy: the wall face the plate stops against
+      return { xl: b.x, cw: b.w, w: lw, d: ld, wx: b.x + b.w / 2, wy: side === 'front' ? b.y : b.y + b.d };
+    });
+    slot = { side, w: slotAt[0].w, d: slotAt[0].d, t: G.labelT, gap, z: zf, over: G.slotOver, hidden: Math.max(0, inward - wall), at: slotAt.map((a) => [a.wx, a.wy]), ...(rects ? { sizes: slotAt.map((a) => [a.w, a.d]) } : {}) };
+  }
+  // scoop, label shelf and label slot: fill added after the cut, overlapping the walls so the union is clean
   const fills = [];
+  const Ht = lip && boxes.length > 1 ? H - 0.01 : H;   // off the lip's starting plane, for the same reason
+  if (slot) {
+    const front = slot.side === 'front', under = slot.z - G.slotBase, low = floor - 0.2, ceil = slot.z + slot.t + slot.gap;
+    for (const { xl, cw: bw, w, d: ld, wy } of slotAt) {
+      const d = ld + slot.gap, rail = (bw - w) / 2 - slot.gap, Y = (s) => (front ? wy + s : wy - s);
+      // s runs from the wall into the compartment: a floor with a 45° underside (stopped at the bin's floor), two side walls, two lips
+      const foot = under - d - 0.2 >= low ? [[-0.2, under - d - 0.2]] : [[d - (under - low), low], [-0.2, low]];
+      const sect = [[-0.2, slot.z], ...foot.reverse(), [d, under], [d, slot.z]];
+      let poly = sect.map(([s, z]) => [Y(s), z]);
+      if (!front) poly = [poly[0], ...poly.slice(1).reverse()];
+      fills.push(prismYZ(poly, xl - 0.2, xl + bw + 0.2));
+      const [y0, y1] = [Y(-0.2), Y(d)].sort((a, b) => a - b), z0 = slot.z - 0.1;
+      const L = [[-0.2, Ht], [-0.2, z0], [rail, z0], [rail, ceil], [rail + slot.over, ceil], [rail + slot.over, Ht]];
+      fills.push(prismXZ(L.map(([x, z]) => [xl + x, z]), y0, y1));
+      fills.push(prismXZ([L[0], ...L.slice(1).reverse()].map(([x, z]) => [xl + bw - x, z]), y0, y1));
+    }
+  }
   if (hasCavity && (scoop || shelf)) {
-    const inner = H - floor, R = clamp(Math.min(G.scoopMax, inner / 2), 1, cd / 2);
-    const d = Math.min(G.shelfDepth, Math.max(2, inner - 1), cd * 0.6);
-    for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) {
-      const xl = xl0 + ix * (cw + div), yl = yl0 + iy * (cd + div), yr = yl + cd;
+    const inner = H - floor;
+    for (const { x: xl, y: yl, w: bw, d: bd, shelf: atBack } of boxes) {
+      const yr = yl + bd, R = clamp(Math.min(G.scoopMax, inner / 2), 1, bd / 2);
+      const d = Math.min(G.shelfDepth, Math.max(2, inner - 1), bd * 0.6);
       if (scoop) {
         const poly = [[yl - 0.2, floor - 0.2], [yl + R, floor - 0.2], [yl + R, floor]];
         for (let k = 1; k < 10; k++) { const a = (-90 - 90 * k / 10) * Math.PI / 180; poly.push([yl + R + R * Math.cos(a), floor + R + R * Math.sin(a)]); }
         poly.push([yl, floor + R], [yl - 0.2, floor + R]);
-        fills.push(prismYZ(poly, xl - 0.2, xl + cw + 0.2));
+        fills.push(prismYZ(poly, xl - 0.2, xl + bw + 0.2));
       }
-      if (shelf && iy === ny - 1) fills.push(prismYZ([[yr - d, H], [yr + 0.2, H - d - 0.2], [yr + 0.2, H]], xl - 0.2, xl + cw + 0.2));
+      if (shelf && atBack) fills.push(prismYZ([[yr - d, Ht], [yr + 0.2, H - d - 0.2], [yr + 0.2, Ht]], xl - 0.2, xl + bw + 0.2));
     }
-    if (fills.length) tris = join([tris, ...fills]);
   }
+  if (fills.length) tris = join([tris, ...fills]);
   // holes from below, one stepped skin each (all apart from each other, so one cut)
   if (holes !== 'none') {
     const hs = [];
@@ -265,7 +407,7 @@ export function binSolid(o = {}) {
     tris = cut(tris, hs.flat());
   }
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes ' + tris.length + ' triangles, more than ' + MAX_TRIS + ' allowed', { triangles: tris.length });
-  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V }) };
+  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}) }) };
 }
 
 /** A hole going up from z0: magnet (wide, magnetH deep), screw (narrow, screwH deep) or both stepped; `base` = the z the depth
@@ -278,6 +420,65 @@ function holeSkin(x, y, z0, kind, fit, base) {
   if (zs <= zm) return loft([[z0, circlePts(x, y, rm)], [zm, circlePts(x, y, rm)]]);
   // the magnet's wide hole at the bottom, the screw's narrow one carrying on above it
   return loft([[z0, circlePts(x, y, rm)], [zm, circlePts(x, y, rm)], [zm, circlePts(x, y, rs)], [zs, circlePts(x, y, rs)]]);
+}
+
+/* ---------- label plates ---------- */
+/** The names typed for the labels: ';' or ',' parts them (a comma between two digits is a decimal comma and stays), '|' starts
+ *  a second line. Nothing typed gives one blank label. */
+export function labelWords(text) {
+  const words = String(text ?? '').split(/;|(?<!\d),|,(?!\d)/).map((w) => w.split('|').map((l) => l.trim()).filter(Boolean)).filter((l) => l.length);
+  if (words.length > G.maxLabels) throw refuse('labels', 'more than ' + G.maxLabels + ' labels', { max: G.maxLabels });
+  if (words.some((l) => l.length > 2)) throw refuse('labels', 'a label holds two lines', { max: G.maxLabels });
+  return words.length ? words : [[]];
+}
+
+/** The font's glyphs on a 9-high grid run from −3 (descenders) to 9; lines are 1.6 capital heights apart. */
+const LINE = 1.6;
+
+/**
+ * A label plate for a slot, lying flat: x centred on 0, y from 0 to slot.d, z from 0. The wall end of the plate is y = 0 in a
+ * front slot and y = slot.d in a back one, so the letters read from the front of the bin.
+ * o = {slot, lines, style: 'raised'|'cut', height, weight, font: {strokes(text, h) → {lines, missing}, solid(text, h, weight) →
+ * triangles of the letters from z = 0 to 1}, join, cut}. Letters too wide or too tall are made smaller (stats.shrunk).
+ */
+export function labelSolid(o = {}) {
+  const join = need(o, 'join'), cut = need(o, 'cut'), slot = o.slot;
+  if (!slot) throw refuse('slot', 'a label needs a slot');
+  const lines = (o.lines || []).slice(0, 2), font = o.font, weight = clamp(num(o.weight, 0.14), 0.08, 0.24);
+  const style = o.style === 'cut' ? 'cut' : 'raised';
+  const asked = clamp(num(o.height, G.letterH), 1, 20);
+  const x = slot.w / 2, box = (hw, y0, y1, z0, z1) => loft([[z0, [[-hw, y0], [hw, y0], [hw, y1], [-hw, y1]]], [z1, [[-hw, y0], [hw, y0], [hw, y1], [-hw, y1]]]]);
+  let tris = box(x, 0, slot.d, 0, slot.t);
+  // the room for letters: clear of the lips on both sides, of the stacking lip at the wall end, and of the plate's edges
+  const hid = slot.hidden + slot.gap + 0.4, edge = 0.5;
+  const yLo = slot.side === 'front' ? hid : edge, yHi = slot.side === 'front' ? slot.d - edge : slot.d - hid;
+  const room = [slot.w - 2 * (slot.over - slot.gap + 0.4), yHi - yLo];
+  let height = 0, missing = 0, shrunk = false;
+  if (lines.length) {
+    // measured at capital height 1: the ink box of all lines, the pen included
+    const ink = lines.map((s) => {
+      const r = font.strokes(s, 1); missing += r.missing;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const pl of r.lines) for (const [px, py] of pl) { x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
+      return Number.isFinite(x0) ? { s, x0, x1, y0, y1 } : null;
+    }).map((k, i) => k && { ...k, dy: -i * LINE }).filter(Boolean);
+    if (ink.length) {
+      const wide = Math.max(...ink.map((k) => k.x1 - k.x0)) + weight;
+      const top = Math.max(...ink.map((k) => k.y1 + k.dy)) + weight / 2, bot = Math.min(...ink.map((k) => k.y0 + k.dy)) - weight / 2;
+      height = Math.min(asked, room[0] / wide, room[1] / (top - bot));
+      shrunk = height < asked - 1e-9;
+      const mid = (yLo + yHi) / 2 - ((top + bot) / 2) * height;
+      const z0 = style === 'cut' ? slot.t - G.letterRise : slot.t - 0.05, z1 = style === 'cut' ? slot.t + 0.5 : slot.t + G.letterRise;
+      const letters = ink.map((k) => {
+        const dx = -((k.x0 + k.x1) / 2) * height, dy = mid + k.dy * height;
+        return font.solid(k.s, height, weight).map((t) => t.map((p) => [p[0] + dx, p[1] + dy, z0 + p[2] * (z1 - z0)]));
+      });
+      const all = letters.length > 1 ? join(letters) : letters[0];
+      tris = style === 'cut' ? cut(tris, all) : join([tris, all]);
+    }
+  }
+  if (tris.length > MAX_TRIS) throw refuse('size', 'a label makes ' + tris.length + ' triangles, more than ' + MAX_TRIS + ' allowed', { triangles: tris.length });
+  return { tris, stats: statsOf(tris, { style, letter: height, asked, shrunk, missing, room, weight }) };
 }
 
 /* ---------- a baseplate ---------- */

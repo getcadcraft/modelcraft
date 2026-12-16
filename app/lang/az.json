@@ -9339,6 +9339,10 @@
   "sh.group.letters": "Hərflər və rəqəmlər",
   "sh.group.starters": "Başlanğıc modellər",
   "sh.group.mine": "Mənim fiqurlarım",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Ad etiketi",
   "sh.start.key-ring": "Açar halqası",
   "sh.start.phone-stand": "Telefon altlığı",
@@ -9684,5 +9688,12 @@
   "nurbs.ui.patch.edge": "Kənar {n}, istənilən {want}: çatdı {got} (boşluq {gap} mm, toxunan bucağı {angle}°, əyrilik fərqi {dk}).",
   "nurbs.ui.patch.none": "Kənar {n}, istənilən {want}: boyunca səth tapılmadı, ona görə Mövqe olaraq qalır.",
   "nurbs.ui.patch.g0": "Kənar {n}: Mövqe.",
-  "nurbs.ui.patch.short": "İstəniləndən az."
+  "nurbs.ui.patch.short": "İstəniləndən az.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

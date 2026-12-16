@@ -44,6 +44,26 @@ This is what changed in ModelCraft 0.12.1, a patch release to 0.12. It switches 
 - An add-on that opens its own screen clears the start card.
 - A new version of the Problems panel, one shared pen and stylus handler, About › Report a problem that can add the steps you took, the icon set on every button, and larger icons in the browser tab.
 
+## In the lab build (0.15)
+
+- **Filament numbers stay with the model.** The filament number of each color in {{ui:Check for 3D printing}} is now saved in the model file. See [Check for 3D printing](topic:print-3d).
+- **Print settings saved under a name.** On the Print stage, save quality, infill, supports, brim and the rest as a named set and pick it later. See [Print stage](topic:print-stage).
+- **Lessons: Show me.** On the running step, a drawn pointer glides to what to press next, or to the face to click. It presses nothing. See [Lessons](topic:getting-started#lessons).
+- **Entry stair.** ModelCraft Shapes: an entry stair with a landing, solid or open, with handrails. See [Shapes](topic:shapes#entry-stair).
+- **Thicken both ways (Surfaces).** Thicken into a solid takes a second thickness for the other side, or Symmetric to share the thickness half on each side.
+- **Move surface control points (Surfaces).** With a surface's control net shown, click a point (Shift adds), then drag its U, V or N arrow or type a distance along U, V, N, X, Y or Z. Trims follow, one Undo step, and the result line says how far the surface moved at most.
+- Harness in 3-D: click points on the model to lead a bundle through them and click faces to hold it with clips; move or remove them, with Undo. A turn tighter than the bend radius is opened out where there is room.
+- Harness in 3-D: place a splice or an inline device such as a fuse on a bundle with a slider; the wire list shows each wire in pieces, and the parts list counts them.
+- Harness in 3-D: a route can be a hose, a ribbon cable or a strip with its own size and smallest bend radius; flat ones lie on the faces they follow, and lengths and cut lengths are listed by kind.
+
+- PartCraft and ModelCraft: Open without restore points opens a design as it is now and leaves its kept versions out. See [Open, save, import and export](topic:files#restore-points-revert-and-repeat).
+- PartCraft and ModelCraft: Invert hidden shows what is hidden and hides what is shown, in one step. See [Hide, isolate and unhide](topic:hide-isolate#invert-hidden).
+- ModelCraft: baked normal and occlusion maps show in the 3D view, the Fast render and the High quality (path traced) render, and go out with FBX; Bake maps runs in a worker on the working card with progress and Stop. See [Bake maps](topic:uv#bake-maps).
+- **Colors in a 3MF.** Each group or component goes into the file as an object of its own, and painted patches keep their colors, for multi-color printing. Before the download you can keep the colors (with a name for each, merged down to fewer if you like) or write one color. See [Get a model ready for 3D printing](topic:print-3d).
+- ModelCraft: attach worksheets, pictures and PDFs to a model; they travel inside the file. See [Attach files to a model](topic:files#attach-files-to-a-model).
+- **Find a command finds a command by the word another program uses, opens when you type over the view (an option), and keeps up to six pinned commands.** See [Keyboard](topic:keyboard).
+- **Map under the model.** A street or aerial map from your own tile address lies on the ground at true size, north up, around your site (in the lab). See [Put a map under the model](topic:map-under-the-model).
+
 ## In the 0.14 lab build
 
 - ModelCraft Rotate: an Axis choice (Edge, Two points) turns a body about the point and axis you choose, such as a lid about its hinge edge.

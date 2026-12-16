@@ -12,9 +12,15 @@
  *   recipeOf(id, sizes, mesh)           {id, sizes, sig} for MeshDef.shape
  *   typedSizes(id, fields, parse)       {sizes, errors}: each typed text read by parse(text, param) (null = not a number),
  *                                       the result forced into its limits by clampSizes
+ *   meshMiddle(mesh)                    the middle of a mesh's box in the shape's own axes
+ *   keepMiddle(local, oldMesh, newMesh) the placement matrix that puts the new mesh's middle where the old one's was
+ *                                       ("From the middle": resizing keeps the middle of the shape in place)
+ *   middleRate(id, sizes, k)            how far the handle of size k moves away from the middle per unit of that size
+ *   loadFromMiddle(storage) / saveFromMiddle(storage, on)   the "From the middle" switch, kept in this browser
  */
 import { Mesh } from './mesh.js';
-import { clampSizes, shapeSizes } from './shapes-shelf.js';
+import { clampSizes, shapeSizes, makeShape } from './shapes-shelf.js';
+import { mmul, translation } from './vec.js';
 
 export function shapeMesh(solid) {
   const m = new Mesh();
@@ -86,6 +92,7 @@ export const handleSizes = (id) => (shapeSizes(id) || []).filter((q) => q.dir &&
 export function handlePoint(id, sizes, k) {
   const h = handleSizes(id).find((q) => q.k === k);
   if (!h) return null;
+  if (h.param.at) return h.param.at(clampSizes(id, sizes));
   const v = sizes[k], f = h.half ? v / 2 : v, up = Number.isFinite(sizes.height) && h.dir !== 'z' ? sizes.height / 2 : 0;
   if (h.dir === 'z') return [0, 0, f];
   if (h.dir === 'y') return [0, f, up];
@@ -96,16 +103,49 @@ export function localDrag(drag, M) {
   const c = (i) => [M[i * 4], M[i * 4 + 1], M[i * 4 + 2]], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   return [0, 1, 2].map((i) => { const a = c(i), l = d(a, a) || 1; return d(drag, a) / l; });
 }
+/* ---------- From the middle: resizing that keeps the middle of the shape where it is ---------- */
+
+export const FROM_MIDDLE_KEY = 'cc-mc-size-from-middle';
+export function loadFromMiddle(storage) { try { return storage?.getItem(FROM_MIDDLE_KEY) === '1'; } catch { return false; } }
+export function saveFromMiddle(storage, on) { try { storage.setItem(FROM_MIDDLE_KEY, on ? '1' : '0'); return true; } catch { return false; } }
+
+export function meshMiddle(mesh) {
+  const b = mesh.bounds();
+  return b ? [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2) : [0, 0, 0];
+}
+export function keepMiddle(local, oldMesh, newMesh) {
+  const a = meshMiddle(oldMesh), b = meshMiddle(newMesh);
+  return mmul(local, translation([a[0] - b[0], a[1] - b[1], a[2] - b[2]]));
+}
+export function middleRate(id, sizes, k) {
+  const h = handleSizes(id).find((q) => q.k === k);
+  if (!h) return null;
+  const i = h.dir === 'r' ? 0 : AX[h.dir];
+  const at = (v) => {
+    const s = clampSizes(id, { ...sizes, [k]: v }), solid = makeShape(id, s);
+    if (!solid) return null;
+    let lo = Infinity, hi = -Infinity;
+    for (const p of solid.pts) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); }
+    return { v: s[k], off: handlePoint(id, s, k)[i] - (lo + hi) / 2 };
+  };
+  const v = sizes[k], step = Math.max(Math.abs(v) * 0.01, 1e-6);
+  const a = at(v), up = at(v + step), b = up && up.v !== v ? up : at(v - step);
+  if (!a || !b || a.v === b.v) return null;
+  const rate = (b.off - a.off) / (b.v - a.v);
+  return rate > 0.05 ? rate : null;
+}
+
 /**
  * The size `k` of recipe `id` after the handle is dragged by `drag` (a vector in the shape's own axes) from sizes `from`:
- * moved by the part of the drag along the handle's direction (twice for a size measured across the middle), snapped to
+ * moved by the part of the drag along the handle's direction (twice for a size measured across the middle; with `rate`,
+ * from middleRate, by drag / rate so the handle stays under the pointer while the middle stays put), snapped to
  * `step` (0 = no snap), forced into the limits. → the new value (a number) or null for a size without a direction.
  */
-export function sizeFromDrag(id, k, from, drag, step = 0) {
+export function sizeFromDrag(id, k, from, drag, step = 0, rate = null) {
   const h = handleSizes(id).find((q) => q.k === k);
   if (!h) return null;
   const comp = h.dir === 'r' ? drag[0] : drag[AX[h.dir]];
-  let v = from[k] + comp * (h.half ? 2 : 1);
+  let v = from[k] + comp * (rate ? 1 / rate : h.half ? 2 : 1);
   if (step > 0) v = Math.round(v / step) * step;
   return Math.max(h.param.min, Math.min(h.param.max, v));
 }

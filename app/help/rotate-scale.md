@@ -3,7 +3,7 @@ title: Rotate and scale
 summary: Turn things about a point by clicking or by typing degrees, and resize them evenly by a factor.
 section: tasks
 order: 60
-keywords: scale grips, stretch, non-uniform, per axis, flip, mirror, mirrored copy, flip along, rotate, turn, angle, degrees, protractor, scale, resize, enlarge, shrink, factor, uniform scale, scale each, random size, gradient, vary an array
+keywords: scale grips, stretch, non-uniform, per axis, flip, mirror, mirrored copy, flip along, rotate, turn, angle, degrees, protractor, scale, resize, enlarge, shrink, factor, uniform scale, scale each, random size, gradient, vary an array, pivot, hinge, turn about an edge, turn about a diagonal, axis
 ---
 
 ## Rotate
@@ -39,7 +39,13 @@ Beside the value box, the {{ui:Axis}} choice appears while Rotate is the tool. I
 - {{ui:Edge}}: after the center, click a straight edge. The axis runs along that edge. To swing a lid about its hinge, click the hinge's corner as the center, click the hinge edge, click a starting direction, then type `90`.
 - {{ui:Two points}}: after the center, click a second point. The axis is the line from the center to it, so a turn about a diagonal needs two corners.
 
-Typed angles and the copy key ({{key:Ctrl}}) work the same in every choice. Changing the choice cancels a turn that is under way. The choice stays until you change it, and it is not saved with the model. There is no draggable handle: the center and axis are picked with clicks.
+Typed angles and the copy key ({{key:Ctrl}}) work the same in every choice. Changing the choice cancels a turn that is under way. The choice stays until you change it, and it is not saved with the model.
+
+### Drag the turn ring
+
+Once the center (and, with {{ui:Edge}} or {{ui:Two points}}, the axis) is set, a ring appears in the plane square to the axis, with a small grab point on it. Press on the grab point and drag round the ring: the selection turns about the axis, the value box shows the angle as you go, and letting go finishes the turn as one undo step. The angle moves in 15° steps; hold {{key:Shift}} to turn by any angle. {{key:Ctrl}} or {{key:Alt}} held at the press turns a copy, and `3x` or `/3` afterwards makes more copies, as with the clicks.
+
+The three-click way still works: click a point anywhere else instead of the grab point, then click again or type the angle. Dragging on the ring does not orbit the view. If you look at the ring edge-on, the angle follows the pointer's turn on the screen instead, so the turn stays steady.
 
 ## Scale
 
@@ -98,3 +104,9 @@ A component is resized only where you scaled it: its other placements and the co
 {{ui:Flipped copy along red}} (and green, blue) leaves the original where it is and puts a mirrored copy beside it, across the far side of the selection's box: the other door of a pair, the other wing of a building. Loose geometry touching there joins the original, as touching geometry always does; make the original a group first to keep them apart.
 
 Inside an open group, red, green and blue are the group's own axes.
+
+To mirror shapes across one chosen shape instead of across the middle of the whole selection, use {{ui:Mirror across one shape…}} in the [Beginner style](topic:beginner#mirror-across-one-shape).
+
+:::note
+A ready shape from the Shapes shelf has its own size handles. With {{ui:From the middle}} on in the Shapes panel, they and the typed sizes keep the middle of the shape in place, also up and down. See [Resize from the middle](topic:beginner#resize-from-the-middle).
+:::

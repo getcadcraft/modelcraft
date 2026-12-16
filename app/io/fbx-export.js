@@ -4,7 +4,9 @@
  * fbx-export.js — ModelCraft → FBX binary 7.4 (0.13 ORS5.2, lane mw-fbx). DOM-free; the file itself is written by cc-fbx
  * (./fbx-write.js, canonical copy lib/fbx/fbx-write.js, `node tools/fbx/sync.mjs`).
  *
- *   exportFbx(model, { name, gameSet }) → { bytes: Uint8Array, report }
+ *   exportFbx(model, { name, gameSet }) → { bytes: Uint8Array, report, pictures: [{name, bytes}] }
+ *   pictures (MW.633): the normal, occlusion and colour pictures of meshes with baked maps, also inside the .fbx (NormalMap,
+ *   AmbientColor = occlusion, DiffuseColor), for the caller to save beside it.
  *   gameSet (0.14 MW.149): true writes levels of detail and collision shapes also on hidden tags, false leaves them out.
  *
  * - Hierarchy: one group node for the model (its name), then a node per placement of a group or component, as nested as the model
@@ -13,7 +15,7 @@
  * - Meshes: push/pull faces triangulated with their soft-edge normals; mesh definitions (MD.1) by Mesh.triangulate with their corner
  *   normals and `uv` layer. Vertices are split where a normal or a uv differs. A mesh's `color` layer goes out as vertex colors. Image paints get UVs from the face's placement.
  * - Materials: one per paint; the base colour is the paint's colour as shown (library material → its colour; imported picture → its
- *   average colour, the picture itself is not written). Unpainted faces take "Default".
+ *   average colour; the picture itself is written only on a mesh with baked maps). Unpainted faces take "Default".
  * - Units: the model's own display unit (UnitScaleFactor says how long it is); axes: the model is Z up, the file is Y up.
  */
 import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
@@ -24,20 +26,46 @@ import { cornerColor } from '../mesh/paint.js';   // 0.14 MW.140: painted corner
 
 const hex3 = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return Number.isFinite(n) ? [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255) : [0.8, 0.8, 0.8]; };
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
+const unb64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 
 export function exportFbx(model, { name = 'Model', date = new Date(), gameSet } = {}) {
   const report = { objects: 0, placements: 0, triangles: 0, materials: 0, textures: 0, hidden: 0 };
   const materials = [];            // fbx-write materials
   const matOf = new Map();         // paint ('' = none) → material id
   // colored: a mesh with painted corner colors; its unpainted faces get a white material, so the colors read true
-  const material = (paint, colored = false) => {
-    const k = paint || (colored ? '*' : '');
+  // MW.633: pictures written for meshes with baked maps: image id → {id, name, bytes}
+  const pictures = new Map(), taken = new Set();
+  const picture = (imId) => {
+    let p = pictures.get(imId);
+    if (p) return p;
+    const im = model.images?.get(imId);
+    if (!im?.data) return null;
+    const ext = im.mime === 'image/jpeg' ? '.jpg' : im.mime === 'image/webp' ? '.webp' : '.png';
+    const stem = String(im.name || imId).replace(/\.(png|jpe?g|webp)$/i, '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim() || imId;
+    let file = stem + ext;
+    for (let n = 2; taken.has(file.toLowerCase()); n++) file = stem + ' ' + n + ext;
+    taken.add(file.toLowerCase());
+    p = { id: imId, name: file, bytes: unb64(im.data) };
+    pictures.set(imId, p);
+    return p;
+  };
+  const texturesOf = (paint, maps) => {
+    if (!maps) return [];
+    const out = [], add = (slot, imId, uvSet) => { if (picture(imId)) out.push({ slot, image: imId, uvSet }); };
+    if (paint && isImagePaint(paint)) add('DiffuseColor', imageId(paint), 'UVMap');
+    if (maps.normal) add('NormalMap', maps.normal, maps.uvSet);
+    if (maps.occlusion) add('AmbientColor', maps.occlusion, maps.uvSet);
+    return out;
+  };
+  const material = (paint, colored = false, maps = null) => {
+    const k = (paint || (colored ? '*' : '')) + (maps ? '|bk:' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + maps.uvSet : '');
     if (matOf.has(k)) return matOf.get(k);
     const hex = paint ? paintHex(paint) : null;
     const nm = !paint ? 'Default' : isImagePaint(paint) ? 'Texture ' + (model.images?.get(imageId(paint))?.name || imageId(paint)).replace(/\.[a-z]+$/i, '') : isMaterialPaint(paint) ? 'Material ' + paint.slice(4) : 'Colour ' + paint.slice(1).toLowerCase();
     if (paint && isImagePaint(paint)) report.textures++;
     const id = 'm' + materials.length;
-    materials.push({ id, name: nm, color: hex ? hex3(hex) : colored ? [1, 1, 1] : [0.8, 0.8, 0.8] });
+    const textures = texturesOf(paint, maps);
+    materials.push({ id, name: nm, color: hex ? hex3(hex) : colored ? [1, 1, 1] : [0.8, 0.8, 0.8], ...(textures.length ? { textures } : {}) });
     matOf.set(k, id);
     report.materials++;
     return id;
@@ -100,7 +128,9 @@ export function exportFbx(model, { name = 'Model', date = new Date(), gameSet } 
     if (!indices.length) return null;
     const order = [];
     const slot = new Map();
-    for (const p of triPaint) if (!slot.has(p)) { slot.set(p, order.length); order.push(material(p, !!COL)); }
+    // MW.633: baked maps go on every material of the mesh, naming the UV set they were baked into
+    const maps = d.mesh && d.maps ? { ...d.maps, uvSet: d.maps.set === 'uv.1' && d.mesh.attrArray('uv') ? 'LightMapUV' : 'UVMap' } : null;
+    for (const p of triPaint) if (!slot.has(p)) { slot.set(p, order.length); order.push(material(p, !!COL, maps)); }
     const id = 'g' + meshes.length;
     meshes.push({ id, name: d.name || name, positions, normals, uvs: anyUv ? uvs : undefined, uvs2: UV1 ? uvs2 : undefined, colors: COL ? colors : undefined, indices, triMaterial: order.length > 1 ? triPaint.map((p) => slot.get(p)) : undefined });
     report.triangles += indices.length / 3;
@@ -132,7 +162,7 @@ export function exportFbx(model, { name = 'Model', date = new Date(), gameSet } 
   visit(model.root, -1, ident, name, null, 0);
 
   const out = writeFbx({
-    name, up: 'Z', unit: unitOf(model.units), materials, meshes, nodes,
+    name, up: 'Z', unit: unitOf(model.units), materials, meshes, nodes, images: [...pictures.values()],
   }, { date, creator: 'ModelCraft', outUp: 'Y' });
-  return { bytes: out.bytes, report: { ...report, nodes: out.report.nodes, units: out.report.units, unitScaleFactor: out.report.unitScaleFactor, sheared: out.report.sheared, baked: out.report.baked, mirrored: out.report.mirrored } };
+  return { bytes: out.bytes, pictures: [...pictures.values()].map(({ name: file, bytes }) => ({ name: file, bytes })), report: { ...report, nodes: out.report.nodes, units: out.report.units, unitScaleFactor: out.report.unitScaleFactor, sheared: out.report.sheared, baked: out.report.baked, mirrored: out.report.mirrored } };
 }

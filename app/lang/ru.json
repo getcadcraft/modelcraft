@@ -9852,6 +9852,10 @@
   "sh.group.letters": "Буквы и цифры",
   "sh.group.starters": "Стартовые модели",
   "sh.group.mine": "Мои фигуры",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Бирка с именем",
   "sh.start.key-ring": "Брелок",
   "sh.start.phone-stand": "Подставка для телефона",
@@ -10188,5 +10192,12 @@
   "mc379.flash": "{name}: подсвечено {n}.",
   "mc379.same": "Уже так.",
   "mc379.shown": "{name}: показано {n}.",
-  "mc379.hid": "{name}: скрыто {n}."
+  "mc379.hid": "{name}: скрыто {n}.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

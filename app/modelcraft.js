@@ -61,6 +61,7 @@ import * as i18n from "./i18n.js";
 import { cameraCubeOptions } from './viewcube-camera.js';
 import { getHost } from "./host.js";
 import { installAgents } from './agents.js';
+import { installAddonTools } from './addon-tools-mc.js';   // MW.599: assistant tools from add-ons (api.tools), behind the person's grant
 import { cleanSay } from './scene-say.js';
 import { Autosave } from "./app-autosave.js";
 import { modelJournal, recoverModelText } from "./autosave-journal.js";   // 0.10 PERF.24: autosave that writes what changed
@@ -115,12 +116,15 @@ import { mountScenes } from './scenes-ui.js';
 import { mountScenePictures, SCENE_VIEWS } from './scene-pictures-mc.js';
 import { mountViewMenu } from './view-menu-ui.js';
 import { mountSpeedMeter } from './speed-meter-ui.js';   // 0.13 MW.117
+import { createViewLod } from './view-lod-mc.js';   // MW.716: levels of detail for heavy objects
 import { mountActions } from './actions-ui.js';
 import { mountContextMenu } from './context-menu-ui.js';
+import { mountMeshParts } from './mesh-parts-mc.js';   // 0.15: Separate / Combine meshes
 import { mountGroupBool } from './group-bool-ui.js';   // 0.14 MW.514: Boolean on a group (group-bool.js)
 import { mountPointer } from './pointer-ui.js';
 import { createSelFilter, mountSelFilter } from './selection-filter.js';   // 0.13 MW.10: the selection filter (shared with PartCraft)
 import { mountObjectSets } from './object-sets-ui.js';   // 0.14 MW.379
+import { mountAttachments } from './attachments-ui.js';   // 0.15 MW.691
 import { mountCursor } from './cursor-mc.js';
 import { qualityControls, cleanChoice } from './acis/ui.js';   // MW.88: how finely curved faces of other programs' solids are drawn
 import { installTouchCrosshair } from './touch-crosshair-ui.js';
@@ -373,6 +377,7 @@ function init(root) {
     } };   // 0.7 WS.9: the layouts' adapter (workspace-modelcraft.js)
   ST.layouts = null;   // 0.7 WS.9: the shell's workspace layouts, once mounted (bottom of init)   // Studio Live (0.5 LV.22, live.js): redraw after others' edits, its messages
   // ---- AI assistants and scripts (0.4 part 2 X.7, session agents; agents.js on host.js's control channel): off until Settings › Assistants ----
+  installAddonTools({ getModel: () => model });   // MW.599: before the shell starts the add-on loader
   installAgents({ model, changed: () => host.changed(),
     // 0.14 MW.282: the four-views picture, for the assistant's view_four_views (the Export dialog uses the same drawing)
     fourViews: async (opts) => { const { makeFourViews } = await import('./four-views-gl.js'); const r = await makeFourViews({ view, model, t, formatLength, opts }); return { blob: await r.blob(), width: r.width, height: r.height, software: r.software, seconds: r.seconds }; },
@@ -396,7 +401,7 @@ function init(root) {
       modelSun: () => { const s = view.style.sun || {}; return { month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15, ...(Number.isFinite(s.lat) ? { lat: s.lat } : {}), ...(Number.isFinite(s.lon) ? { lon: s.lon } : {}), ...(Number.isFinite(s.tz) ? { tz: s.tz } : {}) }; } }; } });
 
   // ---- settings (Settings › ModelCraft; per viewer conveniences only) ----
-  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000 };   // 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
+  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000, viewLod: 'balanced' };   // viewLod: MW.716; 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
   const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
   const loadSettings = () => {
@@ -426,6 +431,7 @@ function init(root) {
       if (typeof v.speedMeter === 'boolean') out.speedMeter = v.speedMeter;   // 0.13 MW.117: View › Speed meter, kept on this computer
       if (SCENE_VIEWS.includes(v.sceneView)) out.sceneView = v.sceneView;   // 0.14 MW.267: the Scenes list as names or pictures
       if (Number.isFinite(v.reduceLimit) && v.reduceLimit >= 0 && v.reduceLimit <= 1e9) out.reduceLimit = Math.floor(v.reduceLimit);   // 0.14 MW.512: Heavy files on import
+      if (['off', 'fine', 'balanced', 'fast'].includes(v.viewLod)) out.viewLod = v.viewLod;   // MW.716
       if (['ask', 'keep', 'reduce'].includes(v.reduceMode)) out.reduceMode = v.reduceMode;
       if (v.reduceBy === 'share' || v.reduceBy === 'count') out.reduceBy = v.reduceBy;
       if (Number.isFinite(v.reduceShare) && v.reduceShare >= 1 && v.reduceShare <= 99) out.reduceShare = Math.round(v.reduceShare);
@@ -492,6 +498,8 @@ function init(root) {
     }
     for (const [n, k] of [['mcReduceLimit', 'reduceLimit'], ['mcReduceShare', 'reduceShare']]) { const i = settingsDlg.querySelector(`input[name="${n}"]`); if (i && document.activeElement !== i) i.value = String(settings[k]); }
     const rm = settingsDlg.querySelector('select[name="mcReduceMode"]'); if (rm) rm.value = settings.reduceMode;
+    const vl = settingsDlg?.querySelector('select[name="mcViewLod"]'); if (vl) vl.value = settings.viewLod;   // MW.716
+    view.lod?.set(settings.viewLod);
     acisCtl?.set(settings.acisQuality);
     speedMeterCtl?.set(settings.speedMeter);
     keyTexts();
@@ -521,6 +529,7 @@ function init(root) {
       else if (t.name === 'mcLiveArrays') setSetting('liveArrays', t.checked);
       else if (t.name === 'mcSelectSize') setSetting('selectSizeOnEntry', t.checked);
       else if (t.name === 'mcReduceMode') setSetting('reduceMode', t.value);   // 0.14 MW.512
+      else if (t.name === 'mcViewLod') setSetting('viewLod', t.value);   // MW.716
       else if (t.name === 'mcReduceLimit') { const n = Math.floor(Number(t.value)); if (n >= 0 && n <= 1e9) setSetting('reduceLimit', n); else t.value = String(settings.reduceLimit); }
       else if (t.name === 'mcReduceShare') { const n = Math.round(Number(t.value)); if (n >= 1 && n <= 99) setSetting('reduceShare', n); else t.value = String(settings.reduceShare); setSetting('reduceBy', 'share'); }
       else if (t.name === 'mcViewsRow') setSetting('viewsOnRow', t.checked, t.checked ? tr('app.keys.row.on') : tr('app.keys.row.off'));
@@ -745,6 +754,20 @@ function init(root) {
     get colorLabel() { return colorLabel; },
   });
   host.askText = askText;   // 0.14 MW.416: Leader text asks for its words
+  // 0.15 MW.691: files attached to the model, kept beside it (the file's `attachments`); each change is one undo step (sideStep)
+  ST.attachments = [];
+  ST.attach = mountAttachments({ t, say: (m) => print(m), owner: () => model.uid, list: () => ST.attachments, redraw: () => ST.renderAttach(),
+    change: (label, next) => {
+      const prev = ST.attachments;
+      const set = (l) => () => { ST.attachments = l; model.version++; ST.renderAttach(); };   // the version: the autosave copy follows
+      set(next)();
+      model.sideStep(label, set(prev), set(next));   // no step while a preview or a live session is open: the change itself stays
+      model.dirty = true; scheduleInfo();
+    },
+    download: (bytes, name, type) => getHost({ app: 'modelcraft' }).download(bytes, name, type), get desktop() { return !!getHost({ app: 'modelcraft' }).desktop; },
+    classes: { note: 'mc-note', input: 'mc-input', button: 'btn-line btn-xs-cc', remove: 'btn-line btn-danger btn-xs-cc' } });
+  ST.renderAttach = () => root.querySelector('[data-attach]')?.replaceChildren(ST.attach.block());
+  ST.renderAttach();
   ST.objSets = mountObjectSets({ ST, model, host, view, print, askText, scheduleInfo, root });   // 0.14 MW.379: objects kept by name
   // 0.14 MW.274: the model's variables (value box and size fields, Model › Variables…)
   const variables = mountVariables({ ui, model, host, tools, view, print, t, focusView, changed: () => host.changed() });
@@ -756,6 +779,7 @@ function init(root) {
     get fileHost() { return fileHost; },
     get OPEN_TYPES() { return withAddonTypes(OPEN_TYPES); },   // 0.14 CVT.3: plus the kinds of file add-ons open (api.files.importer)
     get openFromHost() { return openFromHost; },
+    get openWithoutPoints() { return openWithoutPoints; },   // MW.731
     get saveModel() { return saveModel; },
     get saveAs() { return saveAs; },
     get importSketchPhoto() { return importSketchPhoto; },
@@ -766,6 +790,7 @@ function init(root) {
   });
   ST.groupBool = mountGroupBool({ model, host, solidsLib, print, t, afterHistory });   // 0.14 MW.514
   setMeshHooks(ST.groupBool.hooks);
+  host.meshParts = mountMeshParts({ model, host, print, ask, settle: () => view.settle(), refresh: () => { scheduleInfo(); view.invalidate(); } });   // 0.15: Separate / Combine meshes
   /** Open workspace `id` (Model's own groups hide in the others; the workspace's show). → false when it refused. */
   function setWorkspace(id) {
     const to = getWorkspace(id);
@@ -827,6 +852,7 @@ function init(root) {
       host.setSel([{ t: 'i', id: iid }]);
       const d = model.def(ctxDef().insts.get(iid).def);
       print(t(kind === 'group' ? 'app.group.done' : 'app.component.done', { name: d.name }));
+      host.changed();   // MW.780: a running lesson ticks its group step at once
     }
   }
   // ---- meshes (0.7 MD.1) ----
@@ -853,6 +879,7 @@ function init(root) {
       scheduleInfo(); view.invalidate();
     });
     btn(t('app.info.explode'), explodeSel);
+    if (!d.curve && !d.lattice) btn(t('app.mesh.parts.separate'), () => host.meshParts.separate());
     if ((counts.get(d.id) || 0) > 1) btn(t('app.info.make_unique'), () => { model.change(t('app.info.make_unique'), (mm) => mm.makeUnique(mm.context(host.path).def, iid), [model.context(host.path).def.id]); scheduleInfo(); });
     if (d.curve) notes.push(curvePanel(curveCtx(d.id)));   // 0.7 MD.6
     if (!d.lattice) notes.push(modPanel(modCtx(d.id)));   // 0.7 MD.3
@@ -904,6 +931,8 @@ function init(root) {
     get t() { return t; },
   });
   // 0.13 MW.117: Speed meter (speed-meter-ui.js): off to start, the choice kept in the settings store on this computer
+  view.lod = createViewLod({ view, t: (k, v) => t(k, v), print });   // MW.716
+  view.lod.set(settings.viewLod);
   speedMeterCtl = mountSpeedMeter({ view, stage: ui.stage, t: (k, v) => t(k, v), print, button: $('[data-speed-meter]'), on: settings.speedMeter, onChange: (on) => { settings.speedMeter = on; persist(); } });
   // 0.14 MW.156: View > Float a view (float-view-mc.js). The views' cameras, names and styles are kept in the file's `view.floats`.
   ST.floats = mountFloatViews({ view, cam, bbox: () => model.bbox(), t: (k, v) => t(k, v), popout, say: print, button: $('[data-float-view]'), list: $('[data-float-list]'), stage: ui.stage, closeMenus: () => closeMenus(),
@@ -1013,6 +1042,17 @@ function init(root) {
   root.querySelector('[data-refpic-open]')?.addEventListener('click', () => openRefPics());
   root.querySelector('[data-refpic-menu]')?.addEventListener('click', () => { closeMenus(); openRefPics().then(() => { const s = root.querySelector('[data-refpic-sec]'); try { window.ccAutoFocus?.get('auto-modelcraft-right')?.reveal('refpic', true); } catch { /* folding is a convenience */ } s?.scrollIntoView({ block: 'nearest' }); }); });
   { const rd = docData.forAddon('refpics'); rd.onOpen(() => { if (!ST.refpics && rd.data('list')) openRefPics(); }); }
+  // ---- MW.534: Map under the model (map-under-mc.js). Loaded on first use, or at once when an opened file carries a map (`mapUnder`). ----
+  ST.mapUnder = null; ST.mapUnderRaw = null; ST.mapUnderLoading = null;
+  ST.loadMapUnder = () => {
+    ST.mapUnderLoading ??= import('./map-under-mc.js').then(({ mountMapUnder }) => {
+      const mu = mountMapUnder({ root, stage: ui.stage, model, view, t, print, origin: () => ST.modelSite?.origin || null, afterHistory, focusView, afterPlace: ({ empty }) => { if (empty) zoomExtents(); view.invalidate(); } });
+      mu.load(ST.mapUnderRaw);
+      ST.mapUnder = mu; view.underlay = mu.sync; window.modelcraft.mapUnder = mu; view.invalidate();
+      return mu;
+    });
+    return ST.mapUnderLoading;
+  };
   // ---- 0.8 DC.54 (round 3, nodes_PART_3): the node editor — wire numbers into points, curves and surfaces; every node is also a line of script.
   // The shared window (assets/js/app-nodes.js) over cc-nodes (nodes/), ModelCraft's adapter nodes-mc.js. Loaded on first use, or at once when an
   // opened file carries a graph (addons.nodes). ----
@@ -1063,7 +1103,7 @@ function init(root) {
     get lx() { return lx; },
   });
 
-  const { bytesOf, openFromHost, firstOf, openFile } = mountFileOpen({
+  const { bytesOf, openFromHost, firstOf, openFile, openWithoutPoints } = mountFileOpen({
     ST, ui, model, cam, docData, applyFormat, host, view, tools, print, setTool, texMats, hideHint, afterHistory, zoomExtents, perspBtn, styleToUi, renderScenes, scheduleInfo, showUnits, fileHost, offerAddons, confirmDiscard,
     get importFile() { return importFile; },
     get adoc() { return adoc; },
@@ -1084,6 +1124,8 @@ function init(root) {
     window.ccAddonModel = {
       current: () => ({ name: ST.fileName }),
       read: (fn) => fn(model),
+      // add-on API 1.7 (0.14 MW.507): one click on the model (addon-pick-mc.js), back to the Select tool afterwards
+      async pickPoint(opts) { const P = await import('./addon-pick-mc.js'); return P.pickOnModel(tools, opts); },
       async addBodies(owner, group, bodies, opts = {}) {
         const AB = await import('./addon-bodies-mc.js');
         const r = AB.placeBodies(model, { owner, ownerName: opts.ownerName, group, bodies, name: opts.name, label: opts.label || (opts.ownerName || owner), at: opts.at || [0, 0, 0] });
@@ -1136,7 +1178,7 @@ function init(root) {
 
   // ---- dialogs ----
   function focusView() { if (document.activeElement === ui.over) ui.over.blur(); ui.over.focus({ preventScroll: true }); }
-  function ask({ title, text, body, buttons, cls }) {   // cls: an extra class for the dialog (FX.641: the print check's wide, scrolling one)
+  function ask({ title, text, body, buttons, cls, focus = 'cancel' }) {   // cls: an extra class for the dialog (FX.641: the print check's wide, scrolling one); focus: the button that has it at first
     return new Promise((done) => {
       const dlg = el('dialog', { className: 'mc-dialog' + (cls ? ' ' + cls : ''), 'aria-labelledby': 'mc-ask-h' },
         el('div', { className: 'mc-dialog-head' }, el('h2', { className: 'mc-h', id: 'mc-ask-h' }, title)),
@@ -1147,7 +1189,7 @@ function init(root) {
       dlg.addEventListener('close', () => { dlg.remove(); focusView(); done(result); });
       root.append(dlg);
       dlg.showModal();
-      dlg.querySelector('button[data-key="cancel"]')?.focus();
+      dlg.querySelector(`button[data-key="${focus}"]`)?.focus();
     });
   }
   // ---- Starter library (0.4 M25): about thirty everyday things, built when picked, then placed on the face you click ----
@@ -1263,7 +1305,7 @@ function init(root) {
   const journal = modelJournal({ model, baseText: baseTextChecked, head: () => modelData({ raw: true, noDefs: true }), meta: () => ({ name: base() + '.modelcraft' }) });
   const adoc = autosave.doc({ id: 'open', name: base(), journal });
   // 0.13 ORS4.35: restore points, Revert to saved, Repeat the last command; the file is "as saved" whenever the document is made clean (save, open, new)
-  ST.restore = mountRestore({ root, model, docData, t, print, askText, ST, afterHistory });
+  ST.restore = mountRestore({ root, model, docData, t, print, ask, askText, ST, afterHistory });
   window.modelcraft.restore = ST.restore; window.modelcraft.renderFrameShown = () => ST.renderFrameShown;   // tests read these
   { const clean0 = adoc.clean.bind(adoc); adoc.clean = (...a) => { const r = clean0(...a); ST.restore.noteSaved(); if (keepCopy.forBase === base()) keepCopy.noteSaved(); return r; }; }   // 0.14 MW.362: a save writes the kept copy again
   ST.seenVersion = model.version; ST.copyPending = false;
@@ -1322,6 +1364,8 @@ function init(root) {
     window.modelcraftBimLink = ST.bimLink;
     return ST.bimLink.receive();
   }).catch((err) => console.warn('part link:', err));   // i18n-ignore: a developer message
+  // FX.1296: a whole building handed over by the host window (SuperCad Studio) is shown beside the model as a read-only reference (building-ref-mc.js)
+  Promise.all([import('./building-ref-mc.js'), import('three')]).then(([BR, THREE]) => { window.modelcraft.buildingRef = BR.mountBuildingRef({ view, THREE }); }).catch((err) => console.warn('building reference:', err));   // i18n-ignore: a developer message
   // 0.8 EG.78 (studio_PART_2): a mesh dragged here from another app (PartCraft's part as an OBJ, in metres) through Studio's drag
   // module (window.cadcraftStudio.drag, hub/drag.js): it comes in as a group at the model's origin, one undo step, like a dropped file
   window.cadcraftStudio?.drag?.accept({ mesh: async ({ file, name }) => { await importFile(file); return t('app.drop.mesh', { name }); } });

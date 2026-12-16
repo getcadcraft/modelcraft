@@ -3,7 +3,7 @@ title: Get a model ready for 3D printing
 summary: Check that a model is closed and faces the right way, see its size, base and overhangs, fix what is wrong, and download it as STL or 3MF for your slicer.
 section: tasks
 order: 102
-keywords: 3d print, 3d printing, printer, print, slicer, stl, 3mf, watertight, closed, manifold, solid, holes, inside out, overhang, supports, base, bed, millimeters, export, fix, repair, hollow, bed size, beginner, wall thickness, print tools
+keywords: 3d print, 3d printing, printer, print, slicer, stl, 3mf, colors in 3mf, multi color print, multicolor, filament, one color, merge colors, watertight, closed, manifold, solid, holes, inside out, overhang, supports, base, bed, millimeters, export, fix, repair, hollow, bed size, beginner, wall thickness, print tools
 ---
 
 A 3D printer's slicer needs a closed shape: no holes, every face pointing out, nothing passing through itself. {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}} looks for exactly that before you download the file.
@@ -24,7 +24,11 @@ What prints is what you see: hidden faces, hidden groups and components, and any
 Prefer 3MF when your slicer reads it: it keeps the colors and the units. STL has neither, and slicers assume millimeters.
 :::
 
-A 3MF puts each top-level group or component in as an object of its own, with its name, and loose geometry as one more object. Every color of the file is in one color list. Above the download buttons, **Colors: keep** shows each color with a swatch, a name box (the name goes into the file) and its triangle count; **Merge close colors down to** joins the closest colors, the smaller group into the nearer one, until that many are left; **one color** writes no color at all. The choice is remembered in this browser. Some slicers ask you to assign a filament to each object or color; the objects arrive named and separate. A slicer project file with filament settings is not written.
+A 3MF puts each top-level group or component in as an object of its own, with its name, and loose geometry as one more object. Every color of the file is in one color list. Above the download buttons, **Colors: keep** shows each color with a swatch, a name box (the name goes into the file) and its triangle count; **Merge close colors down to** (2 to 16) takes the color on the fewest triangles and joins it to the color nearest to it, again and again until that many are left; **one color** writes no color at all. The choice is remembered in this browser. Some slicers ask you to assign a filament to each object or color; the objects arrive named and separate. A slicer project file with filament settings is not written.
+
+Colors brushed with [Paint colors](topic:paint-colors) are in the list too, one color per triangle, at most 16 of them; the line above the list says how many colors the file will hold.
+
+**Filament numbers.** Each color has a {{ui:Filament}} box (1 to 32). The file lists its colors in that order, and a number nothing uses is written as a gray placeholder, so later ones keep their place: give red 3 with 1 and 2 unused and red is listed third. Colors without a number take the lowest free ones (shown gray in their boxes), and two colors with one number print as one. Numbers are remembered in this browser for the same colors. The model also keeps them in its own file (lab build): they are written when you close {{ui:Check for 3D printing}} after changing one, or when you download the 3MF, and they are outside Undo. Save the model to keep them. When you open the model elsewhere the file's numbers show first; a color the file does not name takes the number this browser remembers, if the file does not use it. An older ModelCraft cannot open a model that holds filament numbers ({{ui:Save as}} has a copy for 0.10 and older, without them). A worked example with pictures: [Paint a block in three colors](topic:color-print). The 3MF itself only holds the order: whether your slicer matches it to its filaments depends on the slicer, so check the assignment there.
 
 ## What the check looks for
 

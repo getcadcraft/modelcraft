@@ -17,6 +17,20 @@
 import { MAX_POINTS, MAX_TOTAL, packSnapshot, unpackSnapshot, pointsBytes, addPoint, removePoint, renamePoint, stampText, cleanList } from './restore-core.js';   // 0.14 MW.357: the host-free half is shared with PartCraft (cadcraft/dev/restore-core.js)
 export { MAX_POINTS, MAX_TOTAL, packSnapshot, unpackSnapshot, pointsBytes, addPoint, removePoint, renamePoint, stampText, cleanList };
 
+/** 0.15 MW.731: take the restore points out of a model file's data before the model is built (nothing is unpacked).
+ *  Changes j.addons only. → { n, size } (n points, size = the characters their list took). */
+export function stripPoints(j) {
+  const a = j && typeof j === 'object' ? j.addons : null;
+  if (!a || typeof a !== 'object' || !Object.prototype.hasOwnProperty.call(a, 'restorepoints')) return { n: 0, size: 0 };
+  const list = a.restorepoints?.list;
+  const n = Array.isArray(list) ? list.length : 0;
+  const size = n ? JSON.stringify(list).length : 0;
+  delete a.restorepoints;
+  if (!Object.keys(a).length) delete j.addons;
+  return { n, size };
+}
+export const sizeText = (n) => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+
 /** Repeat the last command: the app's commands are buttons (data-act, data-tool), so the last one is the element clicked again. */
 export function createRepeat({ skip = [] } = {}) {
   const no = new Set(skip);
@@ -81,7 +95,7 @@ export function mountRestore(ctx) {
     return true;
   }
 
-  const rep = createRepeat({ skip: ['undo', 'redo', 'repeat-last', 'restore-point-save', 'restore-points', 'revert-saved', 'keys-sketchup', 'keys-blender', 'preferences', 'model-info', 'my-objects', 'extents', 'select-all', 'select-none', 'cancel'] });
+  const rep = createRepeat({ skip: ['undo', 'redo', 'repeat-last', 'restore-point-save', 'restore-points', 'open-no-points', 'revert-saved', 'keys-sketchup', 'keys-blender', 'preferences', 'model-info', 'my-objects', 'extents', 'select-all', 'select-none', 'cancel'] });
   ctx.root.querySelector('.mc-tools')?.addEventListener('click', (e) => { rep.note(e.target); }, true);
   function repeat() { if (!rep.run()) print(t('restore.repeat.none')); }
 
@@ -95,10 +109,12 @@ export function mountRestore(ctx) {
     const foot = document.createElement('div'); foot.className = 'mc-dialog-foot';
     const add = document.createElement('button'); add.type = 'button'; add.className = 'btn-plot btn-sm-cc'; add.dataset.restoreAdd = ''; add.textContent = t('restore.add');
     const close = document.createElement('button'); close.type = 'button'; close.className = 'btn-line btn-sm-cc'; close.textContent = t('app.btn.close');
-    foot.append(add, close);
+    const wipe = document.createElement('button'); wipe.type = 'button'; wipe.className = 'btn-line btn-danger btn-sm-cc'; wipe.dataset.restoreRemoveAll = ''; wipe.textContent = t('restore.remove_all');
+    foot.append(wipe, add, close);
     dlg.append(head, body, foot);
     const draw = () => {
       const list = load();
+      wipe.hidden = !list.length;
       body.replaceChildren();
       const note = document.createElement('p'); note.className = 'mc-note';
       note.textContent = list.length ? t('restore.note', { n: list.length, max: MAX_POINTS, size: fmtSize(pointsBytes(list)) }) : t('restore.empty');
@@ -116,6 +132,14 @@ export function mountRestore(ctx) {
     dlg.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b === close) { dlg.close(); return; }
+      if (b === wipe) {   // 0.15 MW.731: all points away, after asking
+        const n = load().length;
+        const ch = await ctx.ask({ title: t('restore.remove_all.h'), text: t('restore.remove_all.ask', { n }), buttons: [['cancel', t('app.btn.cancel'), 'btn-line'], ['remove', t('restore.remove_all.go'), 'btn-line btn-danger']] });
+        if (ch !== 'remove') return;
+        store.setData('list', null);
+        print(t('restore.removed_all', { n }));
+        draw(); return;
+      }
       if (b === add) { dlg.close(); await create(); open(); return; }
       if (b.dataset.restoreBring) { const ok = await bring(b.dataset.restoreBring); if (ok) dlg.close(); return; }
       if (b.dataset.restoreDelete) { store.setData('list', removePoint(load(), b.dataset.restoreDelete)); const l = load(); if (!l.length) store.setData('list', null); draw(); return; }

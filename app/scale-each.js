@@ -16,7 +16,7 @@
  * A placement is resized by its placement transform; its definition is not touched, so the other placements stay as they are.
  */
 import { mmul, translation } from './vec.js';
-import { transformSel } from './model.js';
+import { scaleSel, zoneScope } from './scale-zones.js';
 import { parseFactor, anchorPoint, selectionBox } from './scale-nu.js';
 
 /** A seeded generator (mulberry32): the same seed always gives the same row of numbers. */
@@ -78,6 +78,9 @@ export function eachObjects(model, path, sel) {
     const inst = def.insts.get(s.id), d = inst && model.def(inst.def), b = d && model.bbox(d, inst.m);
     if (b) objects.push({ id: 'i' + s.id, kind: 'i', sel: [{ t: 'i', id: s.id }], box: { min: b.min, max: b.max }, origin: [inst.m[12], inst.m[13], inst.m[14]] });
   }
+  // protected zones are not objects to resize while there is anything else (scale-zones.js moves them with what they reach)
+  const zoned = new Set(objects.filter((o) => def.insts.get(o.sel[0].id).zone).map((o) => o.id));
+  if (zoned.size && (zoned.size < objects.length || sel.some((s) => s.t === 'f'))) objects.splice(0, objects.length, ...objects.filter((o) => !zoned.has(o.id)));
   const fids = sel.filter((s) => s.t === 'f' && def.faces.has(s.id)).map((s) => s.id);
   // faces that share an edge belong to one piece; a piece is a solid when every edge of it is used by exactly two of its faces
   const parent = new Map(fids.map((id) => [id, id]));
@@ -108,11 +111,14 @@ function apply(model, path, objects, plan, label, how) {
     for (const p of plan) {
       const a = p.anchor, fs = p.factors;
       const S = [fs[0], 0, 0, 0, 0, fs[1], 0, 0, 0, 0, fs[2], 0, 0, 0, 0, 1];
-      transformSel(def, byId.get(p.id).sel, mmul(translation(a), mmul(S, translation([-a[0], -a[1], -a[2]]))));
+      scaleSel(m, def, byId.get(p.id).sel, mmul(translation(a), mmul(S, translation([-a[0], -a[1], -a[2]]))));
     }
   };
-  if (how === 'preview') model.preview(fn, [ctx.def.id]);
-  else model.change(label, fn, [ctx.def.id]);
+  const scope = zoneScope(model, ctx.def, objects.flatMap((o) => o.sel));
+  if (how !== 'preview') { model.change(label, fn, scope); return; }
+  let why = null;   // preview() keeps the model as it was on an error: pass the words on
+  model.preview((m) => { try { fn(m); } catch (e) { why = e; throw e; } }, scope);
+  if (why?.zone) throw why;
 }
 
 /** Resize each object once, inside one undo step. */

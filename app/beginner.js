@@ -17,16 +17,20 @@
  *                                  as well (it is one thing). → how many changed
  *   solidsAndHoles(model, ctxDef, iids) → {solids: [iid], holes: [iid]}
  *   placementBox(model, ctxDef, iid) → {min, max} in the open context's coordinates
- *   align(m, ctxDef, iids, axis, where, {anchor}?)   axis 0 | 1 | 2 (x red, y green, z blue), where 'min' | 'mid' | 'max':
+ *   align(m, ctxDef, iids, axis, where, {anchor, centres}?)   axis 0 | 1 | 2 (x red, y green, z blue), where 'min' | 'mid' | 'max':
  *                                  every placement moved so its box's min / middle / max meets the selection box's, or,
- *                                  with `anchor` (an id among iids), the anchor's; the anchor stays put. → moved count
+ *                                  with `anchor` (an id among iids), the anchor's; the anchor stays put. With `centres` (Ctrl or Cmd held on the
+ *                                  button) each moving box's MIDDLE goes to that side or middle instead. → moved count
+ *   mirrorAcross(m, ctxDef, iids, axis, {anchor, copy})   every other placement mirrored (copy: a mirrored copy added) across
+ *                                  the plane through the middle of the anchor's box, square to `axis`, with Flip's own code;
+ *                                  the anchor does not change. → the selection of what was mirrored [{t: 'i', id}]
  *   stack(m, ctxDef, iids, {anchor, plan: 'keep' | 'center'})   each other placement moved so its bottom is on the anchor's
  *                                  top ('center': also centred on it in red and green). → moved count
  *   beside(m, ctxDef, iids, {anchor, axis: 0 | 1, side: -1 | 1, gap})   the others set in a row on that side of the anchor,
  *                                  in the order they stand now, `gap` metres between; other axes unchanged. → moved count
  *   dropToGround(m, ctxDef, iids)  each placement moved down (or up) so it stands on z = 0. → moved count
  */
-import { addPolygon, pushPull, rectPts, ngonPts, paintFaces, meshDef, softenEdges } from './model.js';
+import { addPolygon, pushPull, rectPts, ngonPts, paintFaces, meshDef, softenEdges, flipSel } from './model.js';
 
 export const SIZE = 0.02;
 export const HOLE = 'beginner-hole';
@@ -127,7 +131,7 @@ function nudge(ctxDef, iid, d) {
   return 1;
 }
 
-export function align(m, ctxDef, iids, axis, where, { anchor = null } = {}) {
+export function align(m, ctxDef, iids, axis, where, { anchor = null, centres = false } = {}) {
   const boxes = boxesOf(m, ctxDef, iids);
   if (boxes.length < 2) return 0;
   const fixed = anchor == null ? null : boxes.find(([iid]) => iid === anchor);
@@ -138,9 +142,26 @@ export function align(m, ctxDef, iids, axis, where, { anchor = null } = {}) {
   let n = 0;
   for (const [iid, b] of boxes) {
     if (iid === anchor) continue;
-    const at = where === 'min' ? b.min[axis] : where === 'max' ? b.max[axis] : mid(b, axis);
+    const at = !centres && where === 'min' ? b.min[axis] : !centres && where === 'max' ? b.max[axis] : mid(b, axis);
     const v = [0, 0, 0]; v[axis] = target - at;
     n += nudge(ctxDef, iid, v);
+  }
+  return n;
+}
+
+/** Distribute (owner 2026-12-13): spread three or more shapes along one axis with equal gaps between them. The two outermost
+ *  stay where they are; the ones between keep their order (by their near edge) and move along that axis only. → how many moved */
+export function distribute(m, ctxDef, iids, axis) {
+  const boxes = boxesOf(m, ctxDef, iids).sort((p, q) => p[1].min[axis] - q[1].min[axis] || mid(p[1], axis) - mid(q[1], axis));
+  if (boxes.length < 3) return 0;
+  const first = boxes[0][1], last = boxes[boxes.length - 1][1];
+  const sizes = boxes.reduce((s, [, b]) => s + (b.max[axis] - b.min[axis]), 0);
+  const gap = (Math.max(last.max[axis], first.max[axis]) - first.min[axis] - sizes) / (boxes.length - 1);
+  let edge = first.max[axis] + gap, n = 0;
+  for (const [iid, b] of boxes.slice(1, -1)) {
+    const v = [0, 0, 0]; v[axis] = edge - b.min[axis];
+    n += nudge(ctxDef, iid, v);
+    edge += b.max[axis] - b.min[axis] + gap;
   }
   return n;
 }
@@ -171,6 +192,15 @@ export function beside(m, ctxDef, iids, { anchor, axis, side, gap = 0 }) {
     edge += s * (gap + b.max[axis] - b.min[axis]);
   }
   return n;
+}
+
+export function mirrorAcross(m, ctxDef, iids, axis, { anchor, copy = false }) {
+  const fixed = placementBox(m, ctxDef, anchor);
+  const others = iids.filter((iid) => iid !== anchor && ctxDef.insts.has(iid));
+  if (!fixed || !iids.includes(anchor) || !others.length) return [];
+  const c = [0, 1, 2].map((a) => mid(fixed, a)), n = [0, 0, 0];
+  n[axis] = 1;
+  return flipSel(ctxDef, others.map((id) => ({ t: 'i', id })), c, n, copy);
 }
 
 export function dropToGround(m, ctxDef, iids) {

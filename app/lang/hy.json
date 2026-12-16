@@ -9339,6 +9339,10 @@
   "sh.group.letters": "Տառեր և թվեր",
   "sh.group.starters": "Սկզբնական մոդելներ",
   "sh.group.mine": "Իմ ձևերը",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Անվանական պիտակ",
   "sh.start.key-ring": "Բանալիների օղ",
   "sh.start.phone-stand": "Հեռախոսի կանգնակ",
@@ -9684,5 +9688,12 @@
   "nurbs.ui.patch.edge": "Եզր {n}, պահանջված՝ {want}. հասել է՝ {got} (բաց՝ {gap} mm, շոշափողի անկյուն՝ {angle}°, կորության տարբերություն՝ {dk})։",
   "nurbs.ui.patch.none": "Եզր {n}, պահանջված՝ {want}. դրա երկայնքով մակերես չի գտնվել, ուստի մնում է Դիրք։",
   "nurbs.ui.patch.g0": "Եզր {n}՝ Դիրք։",
-  "nurbs.ui.patch.short": "Ավելի քիչ, քան պահանջված է։"
+  "nurbs.ui.patch.short": "Ավելի քիչ, քան պահանջված է։",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

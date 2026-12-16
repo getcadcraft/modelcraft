@@ -1,9 +1,9 @@
 ---
 title: Split a big model for printing
-summary: Cut a model too big for your printer into pieces that fit the bed, with pegs, keys, dovetails, dowel or magnet holes and the joint's number on both faces, and download every piece and an assembly sheet in one zip.
+summary: Cut a model too big for your printer into pieces that fit the bed, with pegs, keys, dovetails, dowel or magnet holes or jigsaw tabs and the joint's number on both faces, and download every piece and an assembly sheet in one zip.
 section: tasks
 order: 104
-keywords: 3d print, split, slant, slanted cut, angled cut, oblique, splitter, cut, too big, bed size, build volume, pieces, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, licence, license, usb key, dongle
+keywords: 3d print, jigsaw, puzzle, interlocking tabs, split, slant, slanted cut, angled cut, oblique, splitter, cut, too big, bed size, build volume, pieces, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, licence, license, usb key, dongle
 ---
 
 When a model is bigger than your printer's bed, **Split for printing** cuts it into pieces that fit, adds connectors so the pieces line up when you put them together, and engraves the same number on both faces of every joint. Open {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; the dialog's **Print tools** line has {{ui:Split for printing}}. It opens as a card over the view.
@@ -20,6 +20,8 @@ It runs in ModelCraft, on your computer: no license server, no USB key, nothing 
 
 The cut planes are drawn round the model as dashed lines while the card is open.
 
+Tick {{ui:See-through}} (0.15, in the lab) to look inside while you set up the cut: what is being cut is drawn see-through, so inner walls, a pin inside a hollow part, the cut planes and the connector rings all show. The tick is off until you set it and this browser remembers it. It only changes the view: nothing is saved in the file and there is no undo step. Closing the card, opening another print tool or {{ui:Split the model}} puts the normal look back.
+
 ## Connectors
 
 Each place where two pieces touch gets connectors, placed by themselves where there is the most room: at least the **least wall** plus the **clearance** plus their own size away from the outside, and far enough from every other cut that two holes never meet. On a long face two connectors are spread along it, so the pieces can't turn.
@@ -29,6 +31,7 @@ Each place where two pieces touch gets connectors, placed by themselves where th
 - **Dovetails**: a tongue that slides into a slot from the side. Where one end of the slot would meet another cut, the dovetail stops short and slides in from the open end. Dovetails suit cuts in one direction (a row of slices); in a grid, use pegs or dowels.
 - **Dowel holes**: a hole on each side; the pins are printed too (in the zip).
 - **Magnet pockets**: a pocket on each side for a round magnet of the diameter and thickness you give. Check the poles before gluing them in.
+- **Jigsaw tabs** (0.15, in the lab): a rounded tab (a neck and a round head) on one piece and the matching pocket in the other, cut straight through the thickness of a flat part. The pieces slide together from the face and then lie locked flat: they can't be pulled apart sideways. Give the **head diameter** (8 mm to start), the **neck width** (0.55 × the head until you type one), the **tab length** across the cut (head plus neck until you type one), how many **tabs per joint** (2 to start) and the **depth**: 0 goes all the way through; a number makes the tab that deep, sliding in from the top face and stopping. The **clearance** is the gap all round the tab. A joint too narrow or a piece too short for the head with the least wall round it gets no tab, and the card says so. Jigsaw tabs are made for plates; on thick or round shapes use pegs or dowels. Where a model's cuts give different slide directions the card warns that the pieces may not all go together.
 - **None (glue)**.
 
 The **clearance** is the gap on each side between a peg and its hole (0.2 mm to start). It is true to the number you give: round holes are made a little larger so their flat sides, not their corners, keep that gap. Raise it if your printer's parts come out tight.

@@ -113,6 +113,9 @@ function b64(s) {
 
 // ------------------------------------------------------------------------------------------------- matrices
 
+/** The baked map a material property takes: 'normal' | 'occlusion' | null (MW.633; our exporter writes NormalMap and AmbientColor). */
+const mapSlot = (prop) => (/^(Maya\|)?(NormalMap|normalCamera)$/i.test(prop) ? 'normal' : /^(Maya\|)?(AmbientColor|AmbientOcclusion|occlusion)/i.test(prop) ? 'occlusion' : null);
+
 const D2R = Math.PI / 180;
 const T = (v) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v[0], v[1], v[2], 1];
 const S = (v) => [v[0], 0, 0, 0, 0, v[1], 0, 0, 0, 0, v[2], 0, 0, 0, 0, 1];
@@ -180,7 +183,7 @@ export function importFbx(model, scene, name) {
     const col = vec3(p, 'DiffuseColor', vec3(p, 'Diffuse', null)) || vec3(p, 'Maya|baseColor', null) || [0.8, 0.8, 0.8];
     const hex = '#' + col.map((c) => Math.round(Math.min(1, Math.max(0, c)) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
     let paint = hex;
-    const link = (mat.links || []).find((l) => /DiffuseColor|Diffuse|baseColor|base_color/i.test(l.prop) && l.obj.type === 'Texture') || (mat.links || []).find((l) => l.obj.type === 'Texture');
+    const link = (mat.links || []).find((l) => /DiffuseColor|Diffuse|baseColor|base_color/i.test(l.prop) && l.obj.type === 'Texture') || (mat.links || []).find((l) => l.obj.type === 'Texture' && !mapSlot(l.prop) && !/Bump/i.test(l.prop));
     const video = link ? link.obj.children.find((c) => c.type === 'Video' && c.image) : null;
     if (video && model.addImage) {
       if (!imgIds.has(video.id)) {
@@ -197,6 +200,24 @@ export function importFbx(model, scene, name) {
     return paint;
   };
 
+  // MW.633: normal and occlusion pictures connected to a material → the mesh's baked maps
+  const mapsFor = (mats) => {
+    const out = {};
+    for (const mat of mats) for (const l of mat.links || []) {
+      const kind = l.obj.type === 'Texture' && mapSlot(l.prop);
+      if (!kind || out[kind] || !model.addImage) continue;
+      const video = l.obj.children.find((c) => c.type === 'Video' && c.image);
+      if (!video) continue;
+      if (!imgIds.has(video.id)) {
+        let id = null;
+        try { id = model.addImage({ name: video.image.name, mime: video.image.mime, data: toBase64(video.image.bytes), avg: null }); report.textures++; } catch { id = null; }
+        imgIds.set(video.id, id);
+      }
+      if (imgIds.get(video.id)) { out[kind] = imgIds.get(video.id); if (l.obj.props?.UVSet?.[0] === 'LightMapUV') out.set = 'uv.1'; }
+    }
+    return out.normal || out.occlusion ? out : null;
+  };
+
   // meshes: one per Geometry (and the materials order of its model)
   const meshOf = new Map();
   const uses = new Map();
@@ -206,6 +227,8 @@ export function importFbx(model, scene, name) {
     if (meshOf.has(key)) return meshOf.get(key);
     const mesh = buildMesh(geo, mats.map(materialPaint), A, report, skip);
     const def = mesh ? model.newMeshDef(mesh, cleanName(modelObj.name, t('fbx.mesh'))) : null;
+    const maps = def && mapsFor(mats);
+    if (maps) { if (maps.set && !mesh.hasAttr(maps.set)) delete maps.set; def.maps = maps; }
     if (def) { report.meshes++; report.faces += mesh.faceCount; report.vertices += mesh.vertexCount; }
     meshOf.set(key, def);
     return def;

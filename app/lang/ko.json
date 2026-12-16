@@ -9079,6 +9079,10 @@
   "sh.group.letters": "문자와 숫자",
   "sh.group.starters": "시작 모델",
   "sh.group.mine": "내 도형",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "이름표",
   "sh.start.key-ring": "열쇠고리",
   "sh.start.phone-stand": "휴대폰 거치대",
@@ -9412,5 +9416,12 @@
   "mc379.flash": "{name}: {n}개 강조 표시 중.",
   "mc379.same": "이미 그렇습니다.",
   "mc379.shown": "{name}: {n}개 표시됨.",
-  "mc379.hid": "{name}: {n}개 숨겨짐."
+  "mc379.hid": "{name}: {n}개 숨겨짐.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import * as N from './nurbs/index.js';
 import { Session } from './nurbs-ui/session.js';
-import { NurbsDisplay } from './nurbs-ui/display.js';
+import { NurbsDisplay, polePress } from './nurbs-ui/display.js';
 import { mountSurfacesPanel } from './nurbs-ui/panel.js';
 import { Tool, registerTool } from './tools.js';
 
@@ -84,17 +84,30 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     try { session.load(j && typeof j === 'object' ? j : null); } catch (e) { session.load(null); print(t(e && e.code ? e.code : 'nurbs.ui.err.failed', (e && e.vars) || { error: String(e?.message || e) })); }
     finally { quiet = false; }
   };
-  function draw() {
+  // MW.772: where a place in mm shows, and the pointer, both in the camera's pixels
+  const poleProject = (p) => cam.project([p[0] / MM, p[1] / MM, p[2] / MM]);
+  const pointerAt = (ev) => { const r = over.getBoundingClientRect(); return [(ev.clientX - r.left) * (cam.w / r.width), (ev.clientY - r.top) * (cam.h / r.height)]; };
+  const shown = () => over.getClientRects().length > 0 && box.getClientRects().length > 0;   // the handle and picks only while the panel shows
+  function draw(doc = null) {
     const picks = session.cmd ? session.picks : [];
-    display.draw(session.doc, { ...viewOpts, picks, tol: 0.05, marks: session.marks(), sides: session.sides() });
+    display.draw(doc || session.doc, { ...viewOpts, poles: session.cmd ? null : session.poles, picks, tol: 0.05, marks: session.marks(), sides: session.sides() });
+    display.fitHandle(poleProject);
     display.view(cam.eye.slice());
     view.invalidate();
   }
-  afterDraw.add(() => { if (display.view(cam.eye.slice())) view.invalidate(); });
+  let handleAt = '';
+  afterDraw.add(() => {
+    const zebra = display.view(cam.eye.slice()), key = JSON.stringify([cam.eye, cam.target, cam.height, cam.w, cam.h]), turned = display.handle && key !== handleAt;
+    handleAt = key;
+    if (turned) display.fitHandle(poleProject);
+    if (zebra || turned) view.invalidate();
+  });
 
   // ---- picking in the view while a command waits (capture phase: the tools never see the click) ----
   const ray = new THREE.Raycaster();
   const onDown = (ev) => {
+    if (ev.button === 0 && !session.cmd && tools.name === 'select' && shown() && polePress(ev, {
+      session, display, project: poleProject, at: pointerAt, label: t('nurbs.cmd.move_poles'), hold: () => {}, preview: (doc) => { draw(doc); }, moved: (r) => panel.poleMoved(r) })) return;
     if (!collecting || ev.button !== 0 || tools.name === 'nurbspts') return;
     const r = over.getBoundingClientRect(), x = (ev.clientX - r.left) * (cam.w / r.width), y = (ev.clientY - r.top) * (cam.h / r.height);
     const q = cam.ray(x, y);
@@ -109,7 +122,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
 
   const host = {
     groups: () => { const X = xs(); return X && X.surfaces.groups ? X.surfaces.groups() : []; },   // 0.12: the Exact Solids add-on's buttons (Chamfer edges, Shell)
-    t: tx, session, get view() { return viewOpts; },
+    t: tx, poles: true, session, get view() { return viewOpts; },
     setView: (v) => { viewOpts = { mode: ['shaded', 'zebra', 'curvature'].includes(v.mode) ? v.mode : 'shaded', cvs: !!v.cvs, comb: !!v.comb, iso: [0, 4, 8, 16, 32].includes(v.iso) ? v.iso : 0, net: v.net && typeof v.net === 'object' ? v.net : null }; draw(); panel?.refresh(); },   // 0.13 ORS4.37: the curvature comb and the isocurves
     viewDir: () => { const d = [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]]; return d.some((x) => x) ? d : null; },   // 0.14 MW.409: Project curve along the view
     collecting: (on) => { if (on !== collecting) { collecting = on; if (on) print(t('nurbs.ui.pick.hint')); } },

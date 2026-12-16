@@ -3,7 +3,7 @@ title: Nodes: build a model by wiring
 summary: Wire numbers into points, points into curves, curves into surfaces. Change a number and everything downstream rebuilds. Every node is also a line of CraftScript, and the graph is saved in the file.
 section: tasks
 order: 107
-keywords: nodes, node editor, visual scripting, parametric, graph, wires, ports, free-form, freeform, nurbs, loft, extrude, revolve, circle, curve, surface, series, range, random, list, repeat zone, loop, iterate, iteration, feedback, passes, tolerance, relax, grow, script, craftscript, grasshopper
+keywords: nodes, node editor, drag, handles, arrows, gizmo, move a point, visual scripting, parametric, graph, wires, ports, free-form, freeform, nurbs, loft, extrude, revolve, circle, curve, surface, series, range, random, list, repeat zone, loop, iterate, iteration, feedback, passes, tolerance, relax, grow, script, craftscript, grasshopper, stop, cancel, progress, working out, long solve, cores, frozen
 ---
 
 The **Nodes** editor builds geometry by wiring boxes together. Each box (a node) does one small job: make a number, a point, a circle, a loft. You connect the result of one to the input of the next, and the model follows when you change a number at the start.
@@ -18,6 +18,19 @@ Open it from the right-hand panel: {{ui:Nodes}} › {{ui:Nodes…}}. A file that
 4. The small circle in a node's title bar is its **eye**. A node with the eye on is drawn in the 3D view, as lines for curves, shaded for surfaces, dots for points.
 
 Drag a node by its title bar. Drag the background to pan, turn the wheel to zoom. <kbd>Delete</kbd> removes the selected node. {{ui:Tidy}} arranges the nodes in columns, {{ui:Fit}} brings them all into view, {{ui:Undo}} and {{ui:Redo}} step through your edits.
+
+## Drag in the 3D view
+
+A node with its eye on, once you select it (click its title bar), has arrows in the 3D view for the values you typed:
+
+- A **Point** has three arrows, one for each of x, y and z.
+- A point setting of another node, such as a circle's center or a line's ends, has the same three arrows.
+- A **Circle**, **Arc**, **Point on a circle** or **Sphere solid** has an arrow for its radius; a **Cylinder solid** has one for its radius and one for its height.
+- An **Offset surface** has an arrow for its distance, and a **Box solid** one for each side of its size.
+
+Drag an arrow and the number in the node and everything downstream follow. The value moves in round steps that get finer as you zoom in; hold <kbd>Shift</kbd> to drag freely. A radius or height stops at 0.001 mm. Let go to keep the value, or press <kbd>Esc</kbd> while dragging to put it back. {{ui:Undo}} in the Nodes window takes back a whole drag in one step.
+
+A value that comes in on a wire has no arrow: change it where it starts. Directions, angles and fillet radii have no arrow either: type them in the node. Where a node runs once for each item of a list, or inside a Repeat zone, the arrow stands at the first item. Select nothing (click the background of the Nodes canvas) or close the window and the arrows go away. Turning, panning, zooming and picking work as usual; only a press on an arrow drags it. A solid is not drawn by itself: wire it into **Solid to mesh** and switch that node's eye on to see it change, with the solid node's own eye on for its arrows. An arrow that points straight at you is hidden: turn the view a little.
 
 ## Types and units
 
@@ -59,6 +72,15 @@ In {{ui:Script}} view the zone is a `for` loop. Keep its `% zone` and `% loop` c
 ## Errors
 
 A node that cannot do its job says why under its name, in red ("The radius must be above zero."), and the nodes after it wait. The same message is a Problem in the Problems panel, so you can find it from there.
+
+## Long solves
+
+A graph that takes a while keeps the window free. After a moment a line appears at the bottom of the Nodes window, such as **Working out: 12 of 40 nodes**, with the current pass while a Repeat zone runs, and a {{ui:Stop}} button. <kbd>Esc</kbd> stops too.
+
+- A stopped solve changes nothing: the model and the read-outs stay at the last finished result, and the line says so. Press {{ui:Work out again}}, or make any edit, to start again.
+- Editing while a solve runs stops it and starts with your change. While you drag an arrow in the 3D view, each running solve finishes before the next one starts.
+- {{ui:Cores to use}}, in the window's top bar, sets how many processor cores may share the work. It starts at 4, or at one less than your computer has if that is fewer. With 2 or more, nodes that were slow the last time they ran are worked out in the background, side by side when they sit on separate branches. With 1, everything is worked out in one place. The results and the Problems are the same either way. The setting is remembered on this device; a computer with two cores or fewer does not show it.
+- Stop takes effect between nodes, list items and Repeat passes. A single very large step, such as one Boolean of two solids, finishes before the window can respond. Solid nodes are always worked out in the window itself.
 
 ## Every node is a line of script
 

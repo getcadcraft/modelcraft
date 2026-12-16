@@ -7,6 +7,8 @@
 import { materials as fileMaterials } from './ws-shading.js';
 import { getHost } from "./host.js";
 import { fileIds, olderCopy } from './ids-mc.js';
+import { cleanFilaments } from './filament-keep.js';
+import { FILAMENT_FILE_VERSION } from './model.js';
 import { prettyJson } from './file-text.js';
 import { RAW_B64 } from './mesh.js';
 import * as i18n from "./i18n.js";
@@ -23,13 +25,18 @@ export function mountFileSave(ctx) {
     host.path = []; host.sel = [];
     ST.fileName = ctx.t('app.file.untitled');
     ST.saveTarget = null;
+    ST.leftOut = null;
+    ST.docFile = null;
     ctx.adoc.clean();
     ST.sceneIndex = -1;
     startStyle();
     ST.sayState = null;
     ST.renderSettings = null;
     ST.modelInfo = null;   // 0.7.1 71.13
+    model.filaments = {};   // 0.15 MW.796
     ST.modelSite = null;   // 0.8 EG.63
+    ST.mapUnderRaw = null; ST.mapUnder?.load(null);   // MW.534
+    ST.attachments = []; ST.renderAttach?.();   // 0.15 MW.691
     ST.bimLinksRaw = null; ST.bimLink?.load(null);   // 0.11 SU.1814
     ST.modelFormat = null; applyFormat();   // 0.8 D8.6
     docData.clear();   // 0.8: add-on data
@@ -98,8 +105,11 @@ export function mountFileSave(ctx) {
     if (ST.modelFormat) j.numberFormat = ST.modelFormat;   // 0.8 D8.6: precision + text sizes (an optional key, outside undo)
     { const u = stampAddons(docData.toJSON()); if (u) j.usesAddons = u; }   // 0.8 AL.6 "This file uses …": which add-ons the file's data came from (an optional key)
     if (ST.modelSite) j.site = ST.modelSite;   // 0.8 EG.63 (an optional key with its own v: no new file version)
+    { const mu = ST.mapUnder ? ST.mapUnder.toJSON() : ST.mapUnderRaw; if (mu) j.mapUnder = mu; }   // MW.534: the map under the model (an optional key with its own v)
     { const bl = ST.bimLink ? ST.bimLink.toJSON() : ST.bimLinksRaw; if (bl) j.bimLinks = bl; }   // 0.11 SU.1814: the BimCraft links (an optional key, part-link-mc.js)
+    if (ST.attachments?.length) j.attachments = ST.attachments;   // 0.15 MW.691: files attached to the model (an optional key: no new file version)
     if (ST.modelInfo) j.info = ST.modelInfo;   // 0.7.1 71.13: Model info › About (an optional key: no new file version)
+    { const f = cleanFilaments(model.filaments); if (Object.keys(f).length) { j.filaments = f; j.version = FILAMENT_FILE_VERSION; } }   // 0.15 MW.796: an older ModelCraft refuses the file rather than drop the numbers
     ST.shell?.save(j, { stamp });   // 0.8 round 3: calc sheets + design reasons (`calcs`, `reasons`: optional keys, outside undo)
     if (ST.scatterSets.length) j.view.scatter = ST.scatterSets;   // 0.7 RT.5: scatter sets (cleaned by rt/rt-scatter.js cleanScatter on use)
     { const fl = ST.floats?.toJSON(); if (fl) j.view.floats = fl; }   // 0.14 MW.156: the floating views' cameras, names and styles (optional: older versions ignore it)
@@ -191,8 +201,10 @@ export function mountFileSave(ctx) {
       const r = await fileHost.save({ target: null, data: modelText(true), name, types: MODEL_TYPES });
       if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
       if (r.target?.writable) ST.saveTarget = r.target;
+      ST.leftOut = null;   // 0.15 MW.731: written to a file the person just chose
       model.dirty = false; ctx.adoc.clean();
       followSaved(r);
+      startPicture(r);
       print(r.how === 'written' ? ctx.t('app.save.written', { file: r.path || r.name || name }) : ctx.t('app.save.downloaded', { file: name }));
       return true;
     }
@@ -207,18 +219,40 @@ export function mountFileSave(ctx) {
       return true;
     } catch (err) { print(ctx.t('app.save.failed', { error: String(err?.message || err) })); return false; }
   }
+  /** MW.670: the start screen's picture of the model's file is the view as it is at this save (a browser save writes a new file). */
+  const startPicture = (r) => {
+    if (r.target?.handle || r.path) ST.docFile = r.target;
+    if (!ST.docFile) return;
+    view.draw();
+    fileHost.recentPicture(ST.docFile, [ui.gl, ui.over]);
+  };
+  let asking = false;
   async function saveModel() {
     tools.escape();
-    const name = base() + '.modelcraft';
+    // 0.15 MW.731: the model was opened without its restore points; the first Save asks before the points can be lost
+    const lo = ST.leftOut && ST.leftOut.file === ST.fileName ? ST.leftOut : null;
+    let asNew = false;
+    if (lo) {
+      if (asking) return false;
+      asking = true;
+      const c = await ask({ title: ctx.t('restore.open.save_h'), text: ctx.t('restore.open.save_ask', { n: lo.n }), buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['new', ctx.t('restore.open.save_new'), 'btn-line'], ['without', ctx.t('restore.open.save_without'), 'btn-plot']] });
+      asking = false;
+      if (c !== 'without' && c !== 'new') return false;
+      asNew = c === 'new';
+    }
+    const target = asNew ? null : ST.saveTarget;
+    const name = base() + (asNew ? ' (copy)' : '') + '.modelcraft';   // i18n-ignore: a file name
     // writing the opened file in place: the text comes from the worker pool; a save that may open the browser's dialog keeps
     // the click's activation, so its text is written here first (0.10 PERF.38)
-    const data = ST.saveTarget?.writable ? await modelTextAsync(true) : modelText(true);
-    const r = await fileHost.save({ target: ST.saveTarget, data, name, types: MODEL_TYPES });
+    const data = target?.writable ? await modelTextAsync(true) : modelText(true);
+    const r = await fileHost.save({ target, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    if (r.target?.writable) ST.saveTarget = r.target;
+    if (r.target?.writable) ST.saveTarget = r.target; else if (asNew) ST.saveTarget = null;
+    ST.leftOut = null;   // asked once
     model.dirty = false;
     ctx.adoc.clean();
     followSaved(r);
+    startPicture(r);
     print(r.how === 'written' ? ctx.t('app.save.written', { file: r.path || r.name || name }) : ctx.t('app.save.downloaded', { file: name }));
     return true;
   }

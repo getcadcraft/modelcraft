@@ -3,7 +3,7 @@ title: Reduce a heavy file as it comes in
 summary: When an imported file holds more triangles than a limit, ModelCraft asks whether to bring it in as it is or reduce it to a share or a number of triangles, object by object.
 section: tasks
 order: 103
-keywords: import, reduce, decimate, heavy, triangles, polygons, lighter, simplify, large file, glTF, OBJ, STL, FBX, 3dm, STEP, limit, undo
+keywords: level of detail, frame rate, slow view, zoom out, import, reduce, decimate, heavy, triangles, polygons, lighter, simplify, large file, glTF, OBJ, STL, FBX, 3dm, STEP, limit, undo
 ---
 
 A scan or a CAD export can hold millions of triangles. When a file you import holds more than the limit in Settings (two million to start with), ModelCraft stops after reading it and asks what to do.
@@ -33,3 +33,15 @@ A scan or a CAD export can hold millions of triangles. When a file you import ho
 Reduce is one more undo step called **Reduce import**: Edit > Undo brings the full objects back. Objects with modifiers, a lattice or a curve are left as they are, and so are objects that are not meshes (the SketchUp reader draws its faces as plain geometry, not as meshes). Animated meshes are left as they are.
 
 Settings > Heavy files on import sets the limit, and whether ModelCraft asks, never reduces, or always reduces (with a share you set). A setting that reduces without asking removes triangles for good in what you import from then on, apart from Undo.
+
+## Heavy objects in the 3D view
+
+An object you keep whole can still draw quickly. When an object holds more than 100,000 triangles (and no more than 1,500,000), ModelCraft makes two simpler copies of it in the background, with about a quarter and about a sixteenth of the triangles. The 3D view draws a copy while the object is small on screen and the full object again as you come closer. The status line says when the copies are ready.
+
+- **Only drawing changes.** Picking, snapping, measuring, saving, export and PNG pictures of the view use the full object. The object in the file is not touched.
+- **Setting:** Settings > Heavy objects in the 3D view. **Balanced** is the start. **Late, for the best looks** swaps to a copy only when the object is very small, **Early, for the most speed** swaps sooner, and **Off** always draws every triangle. The choice is kept on this computer.
+- **Memory:** the copies take extra memory. They are never saved, and they are dropped when the object is hidden, deleted or changed, or the setting is off.
+- Every triangle is drawn while a section cut or section box is on, in the Wire look, with soft edges shown dashed, and for the object you are editing.
+- Objects with painted colors, a paint mask or baked pictures, curve objects and lattices are always drawn full.
+- To take triangles out of a file for good as it comes in, use **Reduce** above.
+

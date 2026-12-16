@@ -9345,6 +9345,10 @@
   "sh.group.letters": "Букви и цифри",
   "sh.group.starters": "Стартови модели",
   "sh.group.mine": "Моите форми",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Табелка с име",
   "sh.start.key-ring": "Ключодържател",
   "sh.start.phone-stand": "Стойка за телефон",
@@ -9690,5 +9694,12 @@
   "nurbs.ui.patch.edge": "Ръб {n}, поискан {want}: достигнат {got} (празнина {gap} mm, ъгъл на допиране {angle}°, разлика в кривината {dk}).",
   "nurbs.ui.patch.none": "Ръб {n}, поискан {want}: по него не е намерена повърхнина, затова остава Позиция.",
   "nurbs.ui.patch.g0": "Ръб {n}: Позиция.",
-  "nurbs.ui.patch.short": "По-малко от поисканото."
+  "nurbs.ui.patch.short": "По-малко от поисканото.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

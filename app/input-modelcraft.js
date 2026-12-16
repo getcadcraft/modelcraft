@@ -53,7 +53,7 @@ const WS_TOOLS = [
     ['select', [['mode-vert', 'dot'], ['mode-edge', 'slash-lg'], ['mode-face', 'square-fill'], ['select-all', 'check2-all'], ['select-linked', 'diagram-2'], ['select-loop', 'arrow-repeat'], ['select-ring', 'circle'], ['paint-select', 'brush'], ['lasso-select', 'bounding-box-circles'], ['take-set', 'collection'], ['select-more', 'plus-circle'], ['select-less', 'dash-circle']]],
     ['transform', [['grab', 'arrows-move'], ['rotate', 'arrow-clockwise'], ['scale', 'arrows-angle-expand'], ['edge-slide', 'arrow-left-right'], ['prop-toggle', 'bullseye']]],
     ['shape', [['extrude', 'box-arrow-up'], ['inset', 'bounding-box-circles'], ['bevel', 'bezier'], ['loopcut', 'distribute-vertical'], ['knife', 'scissors'], ['bisect', 'slash-square'], ['spin', 'arrow-counterclockwise'], ['subdivide', 'grid-3x3'], ['crease', 'vector-pen']]],
-    ['join', [['merge', 'intersect'], ['dissolve', 'eraser'], ['fill', 'square'], ['grid-fill', 'grid'], ['bridge', 'bezier2'], ['flip', 'arrow-down-up'], ['smooth', 'droplet'], ['delete', 'trash']]],
+    ['join', [['merge', 'intersect'], ['dissolve', 'eraser'], ['fill', 'square'], ['grid-fill', 'grid'], ['bridge', 'bezier2'], ['flip', 'arrow-down-up'], ['smooth', 'droplet'], ['separate', 'box-arrow-up-right'], ['delete', 'trash']]],
     ['mesh', [['add', 'plus-square'], ['remesh', 'grid-3x3-gap'], ['done', 'box-arrow-left']]],
   ]],
   ['curve', [
@@ -97,6 +97,7 @@ const wsGroups = (ws) => WS_TOOLS.find(([w]) => w === ws)[1].map(([, items]) => 
 export const COMMANDS = [
   C('file.new', 'file', 'bi-file-earmark-plus', A('new')),
   C('file.open', 'file', 'bi-folder2-open', A('open'), { defKeys: ['Ctrl+O'] }),
+  C('file.open-no-points', 'file', 'bi-folder2', A('open-no-points')),   // 0.15 MW.731
   C('file.save', 'file', 'bi-download', A('save'), { defKeys: ['Ctrl+S'] }),
   C('file.import', 'file', 'bi-box-arrow-in-down', A('import')),
   C('file.import-sketch', 'file', 'bi-camera', A('import-sketch')),   // 0.8 EG.36 (round 3): a sketch photo onto the ground (sketch-photo-mc.js)
@@ -192,6 +193,8 @@ export const COMMANDS = [
   C('organize.variables', 'organize', 'bi-braces', A('variables')),   // 0.14 MW.274: variables-ui.js
   C('organize.model-report', 'organize', 'bi-table', A('model-report')),   // 0.14 MW.283: model-report-panel.js
   C('organize.explode', 'organize', 'bi-grid-3x3-gap', A('explode')),
+  C('organize.separate', 'organize', 'bi-box-arrow-up-right', A('mesh-separate')),
+  C('organize.combine', 'organize', 'bi-union', A('mesh-combine')),
   C('organize.union', 'organize', 'bi-union', A('solid-union')),
   C('organize.subtract', 'organize', 'bi-subtract', A('solid-subtract')),
   C('organize.intersect', 'organize', 'bi-intersect', A('solid-intersect')),
@@ -199,6 +202,7 @@ export const COMMANDS = [
   C('organize.split', 'organize', 'bi-exclude', A('solid-split')),
   C('organize.split-keep', 'organize', 'bi-toggles', A('solid-split-keep')),   // 0.15 MW.629
   C('organize.shell', 'organize', 'bi-bounding-box', A('solid-shell')),
+  C('organize.stretch', 'organize', 'bi-arrows-expand', A('solid-stretch')),   // 0.15 MW.893
 
   C('edit.undo', 'edit', 'bi-arrow-counterclockwise', A('undo'), { defKeys: ['Ctrl+Z'] }),
   C('edit.redo', 'edit', 'bi-arrow-clockwise', A('redo'), { defKeys: ['Ctrl+Y', 'Ctrl+Shift+Z'] }),
@@ -219,6 +223,7 @@ export const COMMANDS = [
   C('edit.hide', 'edit', 'bi-eye-slash', A('hide')),
   C('edit.isolate', 'edit', 'bi-bullseye', A('isolate')),
   C('edit.unhide-all', 'edit', 'bi-eye', A('unhide-all')),
+  C('edit.invert-hidden', 'edit', 'bi-arrow-left-right', A('invert-hidden')),   // 0.15 MW.720
   C('edit.flip-x', 'edit', 'bi-symmetry-vertical', A('flip-x')),
   C('edit.flip-y', 'edit', 'bi-symmetry-vertical', A('flip-y')),
   C('edit.flip-z', 'edit', 'bi-symmetry-horizontal', A('flip-z')),
@@ -243,6 +248,7 @@ export const COMMANDS = [
   C('camera.stereo', 'camera', 'bi-badge-3d', '.mc-tools [data-stereo]'),   // 0.13 MW.44: red and cyan 3D view
   C('edit.terrain-contours', 'edit', 'bi-globe', A('terrain-contours')),
   C('edit.terrain-grid', 'edit', 'bi-grid-3x3', A('terrain-grid')),
+  C('edit.map-under', 'edit', 'bi-map', A('map-under')),   // MW.534
   C('edit.sculpt', 'edit', 'bi-brush', A('sculpt')),
   C('edit.axes-place', 'edit', 'bi-plus-lg', A('axes-place')),
   C('edit.axes-face', 'edit', 'bi-bounding-box-circles', A('axes-face')),
@@ -310,8 +316,9 @@ export const COMMANDS = [
     ['hole-box', 'bi-square-half'], ['hole-cylinder', 'bi-circle-half'], ['hole', 'bi-dash-square-dotted'], ['solid', 'bi-square-fill'],
     ['group', 'bi-collection'], ['align-left', 'bi-align-start'], ['align-centerx', 'bi-align-center'], ['align-right', 'bi-align-end'],
     ['align-front', 'bi-align-top'], ['align-centery', 'bi-align-middle'], ['align-back', 'bi-align-bottom'],
-    ['align-bottom', 'bi-arrow-bar-down'], ['align-centerz', 'bi-distribute-vertical'], ['align-top', 'bi-arrow-bar-up'], ['drop', 'bi-download'],
-    ['alignto', 'bi-pin-angle'], ['stack-center', 'bi-stack'], ['stack-keep', 'bi-layers'], ['beside-left', 'bi-box-arrow-left'],
+    ['align-bottom', 'bi-arrow-bar-down'], ['align-centerz', 'bi-distribute-vertical'], ['align-top', 'bi-arrow-bar-up'],
+    ['distribute-x', 'bi-distribute-horizontal'], ['distribute-y', 'bi-distribute-horizontal'], ['distribute-z', 'bi-distribute-vertical'], ['drop', 'bi-download'],
+    ['alignto', 'bi-pin-angle'], ['mirrorto', 'bi-symmetry-vertical'], ['stack-center', 'bi-stack'], ['stack-keep', 'bi-layers'], ['beside-left', 'bi-box-arrow-left'],
     ['beside-right', 'bi-box-arrow-right'], ['beside-front', 'bi-box-arrow-down-left'], ['beside-back', 'bi-box-arrow-up-right']]
     .map(([id, icon]) => C('beginner.' + id, 'beginner', icon, `.mc-tools [data-beginner="${id}"]`, { optional: true })),
 
@@ -372,19 +379,30 @@ const WS_MENUS = WS_IDS.map((ws) => m('ws-' + ws, wsGroups(ws).flatMap((ids, i) 
 const rtab = (label, panels) => ({ label: 'input.m.' + label, panels: panels.map(([l, items, more]) => ({ label: 'input.m.' + l, items, ...(more ? { more } : {}) })) });
 const B = (id) => 'beginner.' + id;
 const BEGINNER_MAKE = [
+  // owner 2026-12-13: the basic drawing, push/pull and solid tools belong on Make, front and center, not under More tools
+  // (anything placed here drops out of More tools by itself: beginnerRest's `placed`)
+  // owner 2026-12-13: every way to draw an arc in one dropdown under Arc (they leave More tools with it)
+  ['b-draw', [...['draw.line', 'draw.rect', 'draw.circle', 'draw.polygon'].map((id) => ({ id, size: 'sm' })),
+    { split: ['draw.arc', 'draw.arcc', 'draw.arc-3p', 'draw.arc-sce', 'draw.arc-sca', 'draw.arc-scl', 'draw.arc-sea', 'draw.arc-sed', 'draw.arc-ser',
+      'draw.arc-cse', 'draw.arc-csa', 'draw.arc-csl'], size: 'sm' }]],
+  ['b-modify', [{ id: 'modify.push', size: 'lg' }, ...['modify.faceangle', 'modify.follow', 'modify.offset', 'modify.paint', 'modify.scale-each'].map((id) => ({ id, size: 'sm' }))]],
   ['b-shapes', [B('box'), B('cylinder'), B('sphere'), B('cone'), B('roof')]],
   ['b-holes', [{ id: B('hole-box'), size: 'lg' }, { id: B('hole-cylinder'), size: 'lg' }, { id: B('hole'), size: 'sm' }, { id: B('solid'), size: 'sm' }]],
   ['b-arrange', [{ id: 'modify.select', size: 'lg' }, { id: 'modify.move', size: 'lg' }, { id: 'modify.rotate', size: 'lg' }, { id: 'modify.scale', size: 'lg' },
-    { split: [B('align-left'), B('align-centerx'), B('align-right')], size: 'sm' }, { split: [B('align-front'), B('align-centery'), B('align-back')], size: 'sm' },
-    { split: [B('align-bottom'), B('align-centerz'), B('align-top')], size: 'sm' }, { id: B('drop'), size: 'sm' },
-    { id: B('alignto'), size: 'sm' }, { split: [B('stack-center'), B('stack-keep')], size: 'sm' }, { split: [B('beside-right'), B('beside-left'), B('beside-front'), B('beside-back')], size: 'sm' }]],
+    // owner 2026-12-13: ONE large Align with every way to line up and spread out in its dropdown (it was three small splits); a menu split:
+    // the button only opens the list (the owner: "Align with no action")
+    { split: ['align-left', 'align-right', 'align-front', 'align-back', 'align-top', 'align-bottom', 'align-centerx', 'align-centery', 'align-centerz',
+      'distribute-x', 'distribute-y', 'distribute-z'].map(B), size: 'lg', menu: { label: 'input.m.b-align' } }, { id: B('drop'), size: 'sm' },
+    { id: B('alignto'), size: 'sm' }, { id: B('mirrorto'), size: 'sm' }, { split: [B('stack-center'), B('stack-keep')], size: 'sm' }, { split: [B('beside-right'), B('beside-left'), B('beside-front'), B('beside-back')], size: 'sm' }]],
+  ['b-organize', ['organize.union', 'organize.subtract', 'organize.intersect', 'organize.trim', 'organize.split', 'organize.split-keep',
+    'organize.separate', 'organize.combine', 'organize.shell', 'organize.stretch'].map((id) => ({ id, size: 'sm' }))],
   ['b-group', [{ id: B('group'), size: 'lg' }, { id: 'organize.explode', size: 'sm' }, { id: 'edit.delete', size: 'sm' }]],
   ['b-check', ['export.print3d']],
 ];
 // 0.7.1: the workspaces' tools on their own tab: a group per workspace, the first tool of each toolbar group shown, the rest
 // under the group's arrow
 const BEGINNER_WS = WS_IDS.map((ws) => { const gs = wsGroups(ws); return ['ws-' + ws, gs.map((ids) => ({ id: ids[0], size: 'sm' })), gs.flatMap((ids) => ids.slice(1))]; });
-const BEGINNER_FILE = ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP];
+const BEGINNER_FILE = ['file.new', 'file.open', 'file.open-no-points', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP];
 const BEGINNER_VIEW = [['b-camera', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents']], ['b-views', [...VIEWS, 'camera.persp'].map((id) => ({ id, size: 'sm' }))]];
 function beginnerRest() {
   // FX.750: the Export items stay in the File menu AND get their own panel (b-export) so a ribbon layout, which has no such menu, carries them
@@ -392,6 +410,7 @@ function beginnerRest() {
   const rest = COMMANDS.filter((c) => !c.keyOnly && !c.optional && !placed.has(c.id));
   return ['draw', 'modify', 'organize', 'edit', 'camera', 'aids', 'export'].map((g) => {
     const ids = rest.filter((c) => c.group === g).map((c) => c.id);
+    if (g === 'edit') { const at = ids.lastIndexOf('edit.flipcopy-z'); ids.splice(at < 0 ? ids.length : at + 1, 0, B('mirrorto')); }   // beside Flip and Flipped copy
     return g === 'export' ? ['b-export', ids.slice(0, 3).map((id) => ({ id, size: 'sm' })), ids.slice(3)]   // the rest under the panel's arrow
       : ['b-' + g, ids.map((id) => ({ id, size: 'sm' }))];
   }).filter(([, items]) => items.length);
@@ -411,12 +430,12 @@ const RHINO_TYPED = {
   'edit.delete': ['Delete', 'Erase'], 'edit.hide': ['Hide'], 'edit.unhide-all': ['Show', 'ShowAll'], 'edit.isolate': ['Isolate'],
   'edit.select-all': ['SelAll'], 'edit.select-none': ['SelNone', 'Unselect'],
   // i18n-ignore: command-search keywords: English words matched against what a person types, not shown
-  'draw.shapes': ['Shapes', 'Shapes shelf', 'Ready shapes', 'Primitives', 'Box', 'Cylinder', 'Sphere', 'Cone', 'Insert shape', 'Library of shapes'], 'draw.freehand': ['Freehand', 'Sketch', 'Scribble', 'Pencil', 'Draw by hand', 'Sketch curve'], 'draw.line': ['Line', 'Polyline'], 'draw.rect': ['Rectangle'], 'draw.circle': ['Circle'], 'draw.arc': ['Arc'], 'draw.polygon': ['Polygon'], 'draw.curve': ['Curve', 'InterpCrv'], 'draw.text3d': ['Text'], 'draw.picture-solid': ['Lithophane', 'Relief', 'Photo'], 'draw.picture-frame': ['Picture frame', 'Frame', 'Moulding', 'Photo frame'], 'draw.vase': ['Vase', 'Pot', 'Planter'], 'edit.scatter-copies': ['Scatter', 'Spread', 'Random copies', 'Sunflower', 'Spiral', 'Phyllotaxis', 'Distribute', 'Seed'], 'view.float': ['Float view', 'Second view', 'New window', 'Second monitor', 'Another screen', 'Viewport'], 'view.speed-meter': ['FPS', 'Frame rate', 'Speed', 'Performance', 'Slow', 'Graphics memory', 'Meter'],
+  'draw.shapes': ['Shapes', 'Shapes shelf', 'Ready shapes', 'Primitives', 'Box', 'Cylinder', 'Sphere', 'Cone', 'Insert shape', 'Library of shapes'], 'draw.freehand': ['Freehand', 'Sketch', 'Scribble', 'Pencil', 'Draw by hand', 'Sketch curve'], 'draw.line': ['Line', 'Polyline'], 'draw.rect': ['Rectangle'], 'draw.circle': ['Circle'], 'draw.arc': ['Arc'], 'draw.polygon': ['Polygon'], 'draw.curve': ['Curve', 'InterpCrv'], 'draw.text3d': ['Text'], 'draw.picture-solid': ['Lithophane', 'Relief', 'Photo'], 'draw.picture-frame': ['Picture frame', 'Frame', 'Moulding', 'Photo frame'], 'draw.vase': ['Vase', 'Pot', 'Planter', 'Lamp shade', 'Lampshade', 'Night light', 'Lamp'], 'edit.scatter-copies': ['Scatter', 'Spread', 'Random copies', 'Sunflower', 'Spiral', 'Phyllotaxis', 'Distribute', 'Seed'], 'view.float': ['Float view', 'Second view', 'New window', 'Second monitor', 'Another screen', 'Viewport'], 'view.speed-meter': ['FPS', 'Frame rate', 'Speed', 'Performance', 'Slow', 'Graphics memory', 'Meter'],
   // i18n-ignore: command-search keywords: English words matched against what a person types, not shown
   'export.four-views': ['Four views', 'Views', 'Elevations', 'Front right top', 'Design review', 'Picture', 'Sheet', 'Orthographic'], 'organize.model-report': ['Model report', 'Report', 'Quantities', 'Areas', 'Volumes', 'Totals by tag', 'Totals by material', 'Component count', 'Schedule', 'CSV'], 'organize.cut-list': ['Cut list', 'Lumber', 'Board feet', 'Parts list', 'Shopping list', 'Boards', 'Bill of materials'], 'organize.variables': ['Variables', 'Parameters', 'Named sizes', 'Values', 'Formulas'], 'edit.select-similar-solids': ['Similar', 'Alike', 'Same shape', 'Same size', 'Select by size', 'Look-alike', 'Duplicates'], 'edit.channel': ['Channel', 'Tunnel', 'Cable', 'Wire', 'Lead', 'Duct', 'Hole along a path'], 'print.support-rib': ['Support', 'Rib', 'Break-off', 'Breakaway', 'Tilted', 'On edge', 'Lean', 'Support rib'], 'print.flexi-links': ['Flexi', 'Articulated', 'Links', 'Chain', 'Print in place', 'Hinge', 'Snake'], 'edit.game-set': ['Game', 'Game engine', 'Level of detail', 'LOD', 'Collision', 'Reduce', 'Low poly'], 'edit.punch': ['Punch', 'Stamp', 'Cut through', 'Cookie cutter', 'Die'], 'edit.swept-solid': ['Sweep', 'Swept volume', 'Slide', 'Turn', 'Swing', 'Clearance', 'Space it passes through'], 'edit.mold': ['Mold', 'Mould', 'Cast', 'Casting', 'Silicone', 'Pour', 'Sprue', 'Vent', 'Two-part mold', 'Pouring frame'], 'edit.woodjoint': ['Joint', 'Joinery', 'Mortise', 'Tenon', 'Housing', 'Dado', 'Rebate', 'Rabbet', 'Wood joint'], 'edit.block-build': ['Blocks', 'Bricks', 'Cubes', 'Voxel', 'Pixel', 'Studs', 'Toy bricks', 'Build from blocks'], 'edit.wrap': ['Wrap', 'Hull', 'Convex', 'Envelope', 'Bounding box', 'Shrink'], 'draw.grid-bin': ['Bin', 'Baseplate', 'Storage', 'Grid', 'Gridfinity', 'Drawer'],
   'modify.move': ['Move'], 'modify.rotate': ['Rotate'], 'modify.scale': ['Scale'], 'modify.offset': ['Offset'], 'modify.push': ['Extrude', 'PushPull', 'ExtrudeSrf'],
   'modify.tape': ['Distance', 'Length'], 'modify.protractor': ['Angle'], 'modify.dim': ['Dim', 'DimAligned'], 'modify.leader': ['Leader', 'MLeader'], 'modify.select': ['Select'], 'modify.paint': ['Paint'],
-  'organize.group': ['Group'], 'organize.explode': ['Ungroup', 'Explode'], 'organize.union': ['BooleanUnion'], 'organize.subtract': ['BooleanDiff'], 'organize.intersect': ['BooleanInter'], 'organize.trim': ['Trim solids', 'BooleanTrim'], 'organize.split': ['BooleanSplit', 'Split solids'], 'organize.shell': ['Outer shell', 'Shell'],   // i18n-ignore: command-search keywords, matched against typing, not shown
+  'organize.group': ['Group'], 'organize.explode': ['Ungroup', 'Explode'], 'organize.union': ['BooleanUnion'], 'organize.subtract': ['BooleanDiff'], 'organize.intersect': ['BooleanInter'], 'organize.trim': ['Trim solids', 'BooleanTrim'], 'organize.stretch': ['Stretch', 'Stretch solid', 'Lengthen', 'Shorten', 'Repeat section'], 'organize.split': ['BooleanSplit', 'Split solids'], 'organize.shell': ['Outer shell', 'Shell'],   // i18n-ignore: command-search keywords, matched against typing, not shown
   'beginner.box': ['Box'], 'beginner.sphere': ['Sphere'], 'beginner.cylinder': ['Cylinder'], 'beginner.cone': ['Cone'],
   'camera.orbit': ['RotateView', 'Orbit'], 'camera.pan': ['Pan'], 'camera.zoom': ['Zoom'], 'camera.extents': ['ZoomExtents', 'ZE'],
   'camera.top': ['Top'], 'camera.front': ['Front'], 'camera.right': ['Right'], 'camera.left': ['Left'], 'camera.back': ['Back'], 'camera.bottom': ['Bottom'], 'camera.persp': ['Perspective'],
@@ -432,12 +451,12 @@ export const STYLES = {
   pushpull: {
     format: 'cadcraft-input', version: 1, id: 'pushpull', name: 'input.style.pushpull', builtin: true, layout: 'menubar',
     menus: [
-      m('file', ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
-      m('edit', ['edit.undo', 'edit.redo', 'edit.repeat-last', 'edit.restore-point-save', 'edit.restore-points', 'edit.revert-saved', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-in-place', 'edit.duplicate', 'edit.scatter-copies', 'edit.game-set', 'edit.delete', '-', 'edit.select-all', 'edit.select-none', 'edit.select-same-look', 'edit.select-similar-solids', 'edit.select-sharp-edges', '-', 'edit.my-objects', '-', 'edit.hide', 'edit.isolate', 'edit.unhide-all', 'edit.soften-edges', 'edit.weld-edges', 'edit.explode-curve', 'edit.delete-guides', 'edit.frame-face', 'edit.frame-reset', '-', 'organize.component', 'organize.group', 'organize.explode', 'organize.furnish', '-', 'edit.intersect-model', 'edit.intersect-sel']),
+      m('file', ['file.new', 'file.open', 'file.open-no-points', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
+      m('edit', ['edit.undo', 'edit.redo', 'edit.repeat-last', 'edit.restore-point-save', 'edit.restore-points', 'edit.revert-saved', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-in-place', 'edit.duplicate', 'edit.scatter-copies', 'edit.game-set', 'edit.delete', '-', 'edit.select-all', 'edit.select-none', 'edit.select-same-look', 'edit.select-similar-solids', 'edit.select-sharp-edges', '-', 'edit.my-objects', '-', 'edit.hide', 'edit.isolate', 'edit.unhide-all', 'edit.invert-hidden', 'edit.soften-edges', 'edit.weld-edges', 'edit.explode-curve', 'edit.delete-guides', 'edit.frame-face', 'edit.frame-reset', '-', 'organize.component', 'organize.group', 'organize.explode', 'organize.separate', 'organize.combine', 'organize.furnish', '-', 'edit.intersect-model', 'edit.intersect-sel']),
       m('view', ['camera.present', '-', 'camera.xray', 'camera.hide-rest', 'camera.hidden-objects', 'camera.soft-dashed', 'camera.scene-tabs', 'camera.pinned-sizes', 'camera.floor-grid', 'camera.render-frame', 'view.speed-meter', 'camera.axes', 'camera.spin', 'camera.refpics', '-', 'camera.sec-planes', 'camera.sec-cuts', '-', 'camera.timeline', 'camera.vr', 'camera.ar', 'camera.guide', '-', 'export.live', 'export.live-window']),
       m('camera', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents', '-', ...VIEWS, '-', 'camera.persp', 'camera.views4', 'view.float', 'camera.match-photo', 'camera.stereo']),
       m('draw', ['draw.line', 'draw.arc', 'draw.arcc', 'draw.arc-3p', 'draw.arc-sce', 'draw.arc-sca', 'draw.arc-scl', 'draw.arc-sea', 'draw.arc-sed', 'draw.arc-ser', 'draw.arc-cse', 'draw.arc-csa', 'draw.arc-csl', 'draw.curve', 'draw.freehand', 'draw.shapes', '-', 'draw.rect', 'draw.circle', 'draw.polygon']),
-      m('tools', ['modify.select', 'modify.erase', 'modify.paint', '-', 'modify.move', 'modify.push', 'modify.rotate', 'modify.follow', 'modify.scale', 'modify.scale-by', 'modify.scale-each', 'modify.offset', 'modify.divide', 'modify.loopcut', 'modify.faceangle', '-', 'organize.union', 'organize.subtract', 'organize.intersect', 'organize.trim', 'organize.split', 'organize.split-keep', 'organize.shell', 'edit.punch', 'edit.channel', 'edit.mold', 'edit.woodjoint', 'edit.swept-solid', 'print.support-rib', 'print.flexi-links', '-', ...FLIPS, '-', 'modify.tape', 'modify.dim', 'modify.leader', 'modify.protractor', 'draw.text3d', 'draw.picture-solid', 'draw.vase', 'draw.picture-frame', 'draw.grid-bin', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset', '-', 'camera.section', 'camera.sectionbox', '-', 'organize.cut-list', 'organize.variables', 'organize.model-report', '-', 'edit.contours', 'edit.wrap', 'edit.inflate', 'edit.block-build', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.sculpt']),
+      m('tools', ['modify.select', 'modify.erase', 'modify.paint', '-', 'modify.move', 'modify.push', 'modify.rotate', 'modify.follow', 'modify.scale', 'modify.scale-by', 'modify.scale-each', 'modify.offset', 'modify.divide', 'modify.loopcut', 'modify.faceangle', '-', 'organize.union', 'organize.subtract', 'organize.intersect', 'organize.trim', 'organize.split', 'organize.split-keep', 'organize.shell', 'edit.punch', 'edit.channel', 'edit.mold', 'edit.woodjoint', 'edit.swept-solid', 'print.support-rib', 'print.flexi-links', '-', ...FLIPS, '-', 'modify.tape', 'modify.dim', 'modify.leader', 'modify.protractor', 'draw.text3d', 'draw.picture-solid', 'draw.vase', 'draw.picture-frame', 'draw.grid-bin', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset', '-', 'camera.section', 'camera.sectionbox', '-', 'organize.cut-list', 'organize.variables', 'organize.model-report', '-', 'edit.contours', 'edit.wrap', 'edit.inflate', 'edit.block-build', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.map-under', 'edit.sculpt']),
       ...WS_MENUS,   // 0.7.1
       m('window', ['aids.snap', 'aids.collide', '-', 'edit.keys-pushpull', 'edit.keys-modeler']),
     ],
@@ -448,13 +467,13 @@ export const STYLES = {
   modeler: {
     format: 'cadcraft-input', version: 1, id: 'modeler', name: 'input.style.modeler', builtin: true, layout: 'menubar',
     menus: [
-      m('file', ['file.new', 'file.open', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
+      m('file', ['file.new', 'file.open', 'file.open-no-points', 'file.save', 'file.saveas', 'file.close', '-', 'file.import', 'file.import-sketch', '-', ...EXPORTS, '-', ...IMAGES, '-', 'file.model-info', 'file.preferences', '-', ...APP]),
       m('edit', ['edit.undo', 'edit.redo', 'edit.repeat-last', 'edit.restore-point-save', 'edit.restore-points', 'edit.revert-saved', '-', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.paste-in-place', '-', 'edit.my-objects', '-', 'aids.snap', 'aids.collide', '-', 'edit.keys-pushpull', 'edit.keys-modeler']),
       m('view', ['camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents', '-', ...VIEWS, '-', 'camera.persp', 'camera.views4', 'view.float', 'camera.match-photo', 'camera.stereo', 'camera.present', '-', 'camera.xray', 'camera.hide-rest', 'camera.hidden-objects', 'camera.soft-dashed', 'camera.scene-tabs', 'camera.pinned-sizes', 'camera.floor-grid', 'camera.render-frame', 'view.speed-meter', 'camera.axes', 'camera.spin', 'camera.refpics', '-', 'camera.sec-planes', 'camera.sec-cuts', '-', 'camera.timeline', 'camera.vr', 'camera.ar', 'camera.guide', '-', 'export.live', 'export.live-window']),
-      m('select', ['modify.select', 'edit.select-all', 'edit.select-none', 'edit.select-same-look', 'edit.select-similar-solids', 'edit.select-sharp-edges', '-', 'edit.hide', 'edit.isolate', 'edit.unhide-all', 'edit.soften-edges', 'edit.weld-edges', 'edit.explode-curve', '-', 'edit.delete-guides']),
+      m('select', ['modify.select', 'edit.select-all', 'edit.select-none', 'edit.select-same-look', 'edit.select-similar-solids', 'edit.select-sharp-edges', '-', 'edit.hide', 'edit.isolate', 'edit.unhide-all', 'edit.invert-hidden', 'edit.soften-edges', 'edit.weld-edges', 'edit.explode-curve', '-', 'edit.delete-guides']),
       m('add', ['draw.line', 'draw.arc', 'draw.arcc', 'draw.arc-3p', 'draw.arc-sce', 'draw.arc-sca', 'draw.arc-scl', 'draw.arc-sea', 'draw.arc-sed', 'draw.arc-ser', 'draw.arc-cse', 'draw.arc-csa', 'draw.arc-csl', 'draw.curve', 'draw.freehand', 'draw.shapes', 'draw.rect', 'draw.circle', 'draw.polygon', 'draw.text3d', 'draw.picture-solid', 'draw.picture-frame', 'draw.vase', 'draw.grid-bin', '-', 'modify.tape', 'modify.protractor', 'modify.dim', 'modify.leader', 'camera.section', 'camera.sectionbox']),
-      m('object', ['modify.move', 'modify.rotate', 'modify.scale', 'modify.scale-by', 'modify.scale-each', '-', 'edit.duplicate', 'edit.scatter-copies', 'edit.game-set', 'edit.delete', '-', ...FLIPS, '-', 'organize.group', 'organize.component', 'organize.explode', 'organize.furnish', '-', 'organize.union', 'organize.subtract', 'organize.intersect', 'organize.trim', 'organize.split', 'organize.split-keep', 'organize.shell', 'edit.punch', 'edit.channel', 'edit.mold', 'edit.woodjoint', 'edit.swept-solid', 'print.support-rib', 'print.flexi-links', '-', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset', 'edit.frame-face', 'edit.frame-reset', '-', 'organize.cut-list', 'organize.variables', 'organize.model-report']),
-      m('mesh', ['modify.push', 'modify.follow', 'modify.offset', 'modify.divide', 'modify.loopcut', 'modify.faceangle', 'modify.erase', 'modify.paint', '-', 'edit.intersect-model', 'edit.intersect-sel', '-', 'edit.contours', 'edit.wrap', 'edit.inflate', 'edit.block-build', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.sculpt']),
+      m('object', ['modify.move', 'modify.rotate', 'modify.scale', 'modify.scale-by', 'modify.scale-each', '-', 'edit.duplicate', 'edit.scatter-copies', 'edit.game-set', 'edit.delete', '-', ...FLIPS, '-', 'organize.group', 'organize.component', 'organize.explode', 'organize.separate', 'organize.combine', 'organize.furnish', '-', 'organize.union', 'organize.subtract', 'organize.intersect', 'organize.trim', 'organize.split', 'organize.split-keep', 'organize.shell', 'edit.punch', 'edit.channel', 'edit.mold', 'edit.woodjoint', 'edit.swept-solid', 'print.support-rib', 'print.flexi-links', '-', 'edit.axes-place', 'edit.axes-face', 'edit.axes-reset', 'edit.frame-face', 'edit.frame-reset', '-', 'organize.cut-list', 'organize.variables', 'organize.model-report']),
+      m('mesh', ['modify.push', 'modify.follow', 'modify.offset', 'modify.divide', 'modify.loopcut', 'modify.faceangle', 'modify.erase', 'modify.paint', '-', 'edit.intersect-model', 'edit.intersect-sel', '-', 'edit.contours', 'edit.wrap', 'edit.inflate', 'edit.block-build', 'edit.terrain-contours', 'edit.terrain-grid', 'edit.map-under', 'edit.sculpt']),
       ...WS_MENUS,   // 0.7.1
     ],
     bar: ['modify.select', 'modify.move', 'modify.rotate', 'modify.scale', '-', 'modify.push', 'draw.line', 'draw.rect', 'draw.circle', '-', 'modify.tape', 'modify.dim', '-', 'camera.orbit', 'camera.pan', 'camera.zoom', 'camera.extents', '-', 'edit.undo', 'edit.redo'],
@@ -509,6 +528,9 @@ export function hooks({ t } = {}) {
     // a key the app's own key set handles, given the same command by the style in use: the app does it (its context
     // keys included); anything else goes through the style
     keepKey(combo) {
+      // 0.15 FX.1271: a digit (or Shift+digit: * and ( start a calculation) while what was just made can still be adjusted by typing
+      // (a dimension just placed, a push/pull just finished, a copy just placed) goes to the value box, not to a docked command line
+      if (/^(Shift\+)?[0-9]$/.test(combo) && window.modelcraft?.tools?.canType?.()) return true;
       const p = window.ccInput?.current();
       if (!p) return false;
       const set = KEYSETS[keySetOf(p)];

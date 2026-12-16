@@ -20,7 +20,10 @@
  *                                    and a decal placed where the next click lands (decals: shading/decal.js, kept in the table)
  *   texture painting, tool 'shadingpaint'   (MT.6) a round brush on the faces wearing one of the file's materials: it paints the
  *                                    picture behind the material's base colour (a material with none gets a new 512 × 512 one), on
- *                                    the face's UVs (meshes) or its own metres (push/pull faces); one stroke = one "Undo stroke"
+ *                                    the face's UVs (meshes) or its own metres (push/pull faces); one stroke = one "Undo stroke".
+ *                                    0.14 MW.332: erase, fill, pick colour, Save PNG; a dab on the model is a ball in 3D, so it
+ *                                    paints every face it touches (across seams); the same brush works on the flat picture in the
+ *                                    UV workspace (uvPaint, mesh/uv-editor.js)
  *
  *   bakeSelection(host, opts) → {map: picture key}   (MT.5) bakes the selected mesh's AO, curvature, normals (from a second selected
  *                                    object, the high-detail one) and lighting into pictures along its UVs (shading/texbake.js through
@@ -56,8 +59,9 @@ import { readMaterialX, writeMaterialX, ident } from './shading/mtlx.js';
 import { zipStored } from './render/webm.js';
 import { Tool, registerTool } from './tools.js';
 import { makeDecal, decalGraph } from './shading/decal.js';
-import { blankPicture, stamp, strokeDabs, pictureRgb, snapshot, restore, pickColor, fillTriangles } from './shading/paint.js';
+import { blankPicture, stamp, strokeDabs, pictureRgb, snapshot, restore, pickColor, fillTriangles, occupancy, stampSurface, closestWeights } from './shading/paint.js';
 import { uvIslands } from './mesh/uv.js';
+import { uvPaint } from './mesh/uv-editor.js';
 import { pngBytes } from './render/pt-output.js';
 import { IMG_SIZE, resample } from './shading/images.js';
 import { bakeTextures } from './shading/texbake.js';
@@ -85,6 +89,7 @@ st.brush = { radius: 12, color: '#3a6ea5', strength: 0.8, hardness: 0.5 };
 st.mode = 'paint';   // MW.332: 'paint' | 'erase' | 'fill' | 'pick' (Alt held = pick)
 st.fillAll = false; st.sessionSnap = new Map();   // fill: this face's island | the whole picture; erase goes back to the picture as it was when painting began
 st.decal = { width: 0.5 };
+st.picVer = 0; st.uv = { on: false, host: null, tool: null, redraw: null, press: null, decoding: '' };   // MW.332: painting in the UV view
 st.strokes = [];
 st.photo = { size: 1, rough: 0.65 };   // 0.8 EG.62: the tile size in metres and the base roughness the panel's "From a photo" uses
 st.bake = { maps: { ao: true, curvature: true, normal: false, light: false }, size: 512, rays: 32, dist: 0, width: 1, cage: 2, busy: null };   // texture painting's undo: [{key, snap}], newest last
@@ -743,12 +748,17 @@ function fillPicture(im, s) {
     const hs = M.faceCorners(f, []), c = hs.map((h) => [U[h * 2], U[h * 2 + 1]]);
     for (let i = 1; i + 1 < c.length; i++) tris.push([c[0], c[i], c[i + 1]]);
   }
-  return fillTriangles(im, tris, { color: st.brush.color, strength: st.brush.strength, margin: 3 });
+  const inIsland = new Set(isl), others = [];
+  for (let f = 0; f < M.nf; f++) if (!M.faceDead(f) && !inIsland.has(f)) {
+    const c = M.faceCorners(f, []).map((h) => [U[h * 2], U[h * 2 + 1]]);
+    for (let i = 1; i + 1 < c.length; i++) others.push({ t: [c[0], c[i], c[i + 1]] });
+  }
+  return fillTriangles(im, tris, { color: st.brush.color, strength: st.brush.strength, margin: 3, occupied: occupancy(im, others) });
 }
 
 /** MW.332: the picture painting works on as a PNG file named after the material. */
-function savePng(host) {
-  const id = st.id, m = id && materials.get(id);
+function savePng(host, id = st.id) {
+  const m = id && materials.get(id);
   const out = m && outputNode(m.graph), link = out && m.graph.links.find((l) => l.to[0] === out.id && l.to[1] === 'base_color');
   const n = link && m.graph.nodes.find((x) => x.id === link.from[0]), key = n && n.type === 'image' ? String(n.params.image) : '';
   const im = key.startsWith('img:') ? materials.images.get(key) : null;
@@ -796,14 +806,83 @@ function savePicture(key) {
   onEdit();
 }
 
+/** The picture key behind material `id`'s base colour (a Picture node linked straight to it) → 'img:…' | ''. */
+function paintedKey(id) {
+  const m = id && materials.get(id), out = m && outputNode(m.graph), link = out && m.graph.links.find((l) => l.to[0] === out.id && l.to[1] === 'base_color');
+  const n = link && m.graph.nodes.find((x) => x.id === link.from[0]);
+  return n && n.type === 'image' && String(n.params.image).startsWith('img:') ? String(n.params.image) : '';
+}
+
 function undoStroke(host) {
   const s = st.strokes.pop();
   if (!s) { host.print(host.t('shading.tp.nothing_to_undo')); return true; }
   const im = materials.images.get(s.key);
   if (im) { restore(im, s.snap); materials.touchImage(s.key); savePicture(s.key); }
+  st.picVer++; uvRedraw();
   host.print(host.t('shading.tp.undone'));
   host.view.invalidate(); host.renderPanel();
   return true;
+}
+
+/** MW.332: the picture painting works on for material `id`, ready in memory (made if there is none) → {key, im} | null (says why). */
+async function openPicture(host, id) {
+  const t = host.t, r = await paintTarget(host, id);
+  if (!r.key) { host.print(t('shading.tp.why.' + r.why)); return null; }
+  if (st.visit && r.key === st.visit.key) { host.print(t('shading.outside.no_paint')); return null; }
+  if (!materials.images.get(r.key)) await materials.prepare(id);
+  const im = materials.images.get(r.key);
+  if (!im) { host.print(t('shading.picture.bad')); return null; }
+  if (!st.sessionSnap.has(r.key)) st.sessionSnap.set(r.key, snapshot(im));
+  return { key: r.key, im };
+}
+/** One stroke = one "Undo stroke": the picture as it was. */
+function keepStroke(key, im) {
+  st.strokes.push({ key, snap: snapshot(im) });
+  if (st.strokes.length > 20) st.strokes.shift();
+}
+const strokeBrush = (key, mode) => (mode === 'erase' ? { ...st.brush, erase: st.sessionSnap.get(key) } : st.brush);
+
+/** MW.332: the triangles of the placement under the pointer that wear `material`, in world coordinates with their places on the
+ *  picture: a dab is measured on these, so it crosses seams. → [{p, t}] */
+function surfaceTriangles(h, path, material) {
+  const ctx = h.model.context(path);
+  if (!ctx) return [];
+  const def = ctx.def, out = [], wears = (p) => isMaterialPaint(p) && p.slice(4) === material;
+  let around = null, d = h.model.root;
+  for (const iid of path) { const inst = d.insts.get(iid); if (!inst) break; if (inst.color) around = inst.color; d = h.model.def(inst.def); }
+  if (def.mesh) {
+    const M = def.shown || def.mesh, T = M.triangulate(), P = M.P, hV = M.hV, U = M.attrArray('uv');
+    if (!U) return [];
+    for (let i = 0; i < T.n; i++) {
+      if (M.fFl[T.face[i]] & 4 || !wears(M.facePaint(T.face[i]) || around)) continue;
+      const hs = [0, 1, 2].map((k) => T.tri[i * 3 + k]);
+      out.push({ p: hs.map((c) => { const v = hV[c] * 3; return apply(ctx.m, [P[v], P[v + 1], P[v + 2]]); }), t: hs.map((c) => [U[c * 2], U[c * 2 + 1]]) });
+    }
+    return out;
+  }
+  const size = libMat(material).size;
+  for (const f of def.faces.values()) {
+    if (!wears(f.color || around)) continue;
+    for (const tri of faceTris(def, f)) {
+      const q = tri.map((v) => def.verts.get(v)), n = norm(cross(sub(q[1], q[0]), sub(q[2], q[0])));
+      out.push({ p: q.map((v) => apply(ctx.m, v)), t: q.map((v) => { const uv = planarUV(v, n); return [uv[0] / size[0], uv[1] / size[1]]; }) });
+    }
+  }
+  return out;
+}
+const unit3 = (p) => norm(cross(sub(p[1], p[0]), sub(p[2], p[0])));
+/** The triangle at world point p, and how many texels a metre of it takes. */
+function densityAt(tris, p, im) {
+  let best = null, dist = Infinity;
+  for (const tr of tris) {
+    const w = closestWeights(p, ...tr.p), q = [0, 1, 2].map((j) => w[0] * tr.p[0][j] + w[1] * tr.p[1][j] + w[2] * tr.p[2][j]);
+    const d = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2;
+    if (d >= dist) continue;
+    const area = Math.hypot(...cross(sub(tr.p[1], tr.p[0]), sub(tr.p[2], tr.p[0])));
+    const [a, b, c] = tr.t, uv = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) * im.w * im.h;
+    if (area > 0 && uv > 0) { best = tr; dist = d; best.k = Math.sqrt(uv / area); }
+  }
+  return best;
 }
 
 class TexturePaintTool extends Tool {
@@ -812,6 +891,7 @@ class TexturePaintTool extends Tool {
     this.pressed = true;
     const s = surfaceAt(this.h, ev);
     if (!s) return;
+    this.lastEv = { x: ev.x, y: ev.y };
     this.begin(s, (ev.alt || ev.altKey) ? 'pick' : st.mode);
   }
   async begin(s, mode = 'paint') {
@@ -819,50 +899,66 @@ class TexturePaintTool extends Tool {
     if (!s.material) { host.print(t(isMaterialPaint(s.paint) ? 'shading.tp.why.library' : 'shading.tp.why.no_material')); this.pressed = false; return; }
     if (!s.tuv) { host.print(t('shading.tp.why.no_uv')); this.pressed = false; return; }
     this.starting = true;
-    const r = await paintTarget(host, s.material);
+    const r = await openPicture(host, s.material);
     this.starting = false;
-    if (!r.key) { host.print(t('shading.tp.why.' + r.why)); this.pressed = false; return; }
-    if (st.visit && r.key === st.visit.key) { host.print(t('shading.outside.no_paint')); this.pressed = false; return; }
-    if (!materials.images.get(r.key)) await materials.prepare(s.material);
-    const im = materials.images.get(r.key);
-    if (!im) { host.print(t('shading.picture.bad')); this.pressed = false; return; }
-    if (!st.sessionSnap.has(r.key)) st.sessionSnap.set(r.key, snapshot(im));
+    if (!r) { this.pressed = false; return; }
+    const { key, im } = r;
     if (mode === 'pick') {
       st.brush.color = pickColor(im, s.tuv[0], s.tuv[1]);
       host.print(t('shading.tp.picked', { color: st.brush.color }));
       this.pressed = false; host.renderPanel(); return;
     }
-    st.strokes.push({ key: r.key, snap: snapshot(im) });
-    if (st.strokes.length > 20) st.strokes.shift();
+    keepStroke(key, im);
     if (mode === 'fill') {
       const n = fillPicture(im, s);
       host.print(t('shading.tp.filled', { n }));
-      this.stroke = { key: r.key, im, material: s.material, last: s.tuv, fill: true };
+      this.stroke = { key, im, material: s.material, fill: true };
       this.pressed = false; this.end(); return;
     }
-    this.brush = mode === 'erase' ? { ...st.brush, erase: st.sessionSnap.get(r.key) } : st.brush;
-    this.stroke = { key: r.key, im, material: s.material, last: s.tuv };
-    stamp(im, s.tuv[0], s.tuv[1], this.brush);
+    this.brush = strokeBrush(key, mode);
+    this.stroke = { key, im, material: s.material, last: s, places: new Map(), R: 0 };
+    this.dab(s);
     this.refresh(false);
     if (!this.pressed) this.end();
+  }
+  /** A ball of the brush's size at the hit, stamped on every face of that placement it touches. */
+  dab(s) {
+    const k = this.stroke, id = s.path.join('/');
+    let at = k.places.get(id);
+    if (!at) { const tris = surfaceTriangles(this.h, s.path, k.material); k.places.set(id, at = { tris, occupied: occupancy(k.im, tris) }); }
+    const here = densityAt(at.tris, s.hit.p, k.im);
+    if (!here) return;
+    k.R = st.brush.radius / here.k;
+    const nh = unit3(here.p);
+    // faces looking the other way (the far side of a thin wall) are left alone
+    const near = at.tris.filter((tr) => { const n = unit3(tr.p); return n[0] * nh[0] + n[1] * nh[1] + n[2] * nh[2] > -0.5; });
+    stampSurface(k.im, near, s.hit.p, k.R, this.brush, { occupied: at.occupied });
   }
   move(ev) {
     this.h.overlay({ brush: { x: ev.x, y: ev.y, r: 10, off: false, invert: false } });
     if (!this.stroke || this.starting) return;
-    const s = surfaceAt(this.h, ev);
+    const s = surfaceAt(this.h, ev), from = this.lastEv;
+    this.lastEv = { x: ev.x, y: ev.y };
     if (!s || s.material !== this.stroke.material || !s.tuv) return;
-    for (const q of strokeDabs(this.stroke.last, s.tuv, (st.brush.radius / IMG_SIZE) * 0.35)) stamp(this.stroke.im, q[0], q[1], this.brush);
-    this.stroke.last = s.tuv;
+    // dabs along the way, found through the screen so they stay on the surface
+    const p0 = this.stroke.last.hit.p, p1 = s.hit.p, gap = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
+    const n = this.stroke.R > 0 ? Math.min(32, Math.max(1, Math.ceil(gap / (this.stroke.R * 0.35)))) : 1;
+    for (let i = 1; i < n; i++) {
+      const q = surfaceAt(this.h, { x: from.x + ((ev.x - from.x) * i) / n, y: from.y + ((ev.y - from.y) * i) / n });
+      if (q && q.material === this.stroke.material && q.tuv) this.dab(q);
+    }
+    this.dab(s);
+    this.stroke.last = s;
     this.refresh(false);
   }
   up() { this.pressed = false; if (this.stroke) this.end(); }
-  end() { const k = this.stroke.key; this.stroke = null; this.refresh(true); savePicture(k); st.host?.renderPanel(); }
+  end() { const k = this.stroke.key; this.stroke = null; this.refresh(true, k); savePicture(k); st.host?.renderPanel(); }
   /** What reads the picture bakes again — at most every 120 ms while the stroke goes on. */
-  refresh(now) {
-    const key = this.stroke?.key || this.lastKey;
+  refresh(now, k = null) {
+    const key = k || this.stroke?.key || this.lastKey;
     this.lastKey = key;
     clearTimeout(this.timer);
-    const go = () => { this.timer = 0; this.lastRefresh = Date.now(); if (materials.touchImage(key)) st.host?.view.invalidate(); };
+    const go = () => { this.timer = 0; this.lastRefresh = Date.now(); st.picVer++; if (materials.touchImage(key)) st.host?.view.invalidate(); };
     if (now || !this.lastRefresh || Date.now() - this.lastRefresh > 120) go(); else this.timer = setTimeout(go, 120);
   }
   cancel() { if (this.stroke) this.end(); this.h.overlay(null); }
@@ -955,31 +1051,140 @@ function decalPanel(host, box) {
 function paintPanel(host, box) {
   const { t, el } = host;
   const on = host.tools?.name === 'shadingpaint';
-  const field = (id, key, input) => [el('label', { for: id }, t(key)), input];
-  const col = el('input', { type: 'color', id: 'mc-shading-tp-color', value: st.brush.color, dataset: { shadingTpColor: '' } });
-  col.addEventListener('input', () => { st.brush.color = col.value.toLowerCase(); });
-  const range = (id, k, min, max, step) => {
-    const r = el('input', { type: 'range', id, min: String(min), max: String(max), step: String(step), value: String(st.brush[k]), dataset: { shadingTp: k } });
-    r.addEventListener('input', () => { st.brush[k] = Number(r.value); });
-    return r;
-  };
   box.append(el('h3', { className: 'mc-h' }, t('shading.tp.h')),
     el('div', { className: 'mc-shading-acts' },
       el('button', { type: 'button', className: on ? 'btn-plot btn-sm-cc btn-xs-cc' : 'btn-line btn-sm-cc btn-xs-cc', 'aria-pressed': String(on), dataset: { shadingTpToggle: '' }, onclick: () => command('texpaint', host) }, t(on ? 'shading.tp.stop' : 'shading.tp.start')),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !st.strokes.length, dataset: { shadingTpUndo: '' }, onclick: () => undoStroke(host) }, t('shading.tp.undo'))),
-    ...field('mc-shading-tp-mode', 'shading.tp.mode', (() => {
-      const sel = el('select', { id: 'mc-shading-tp-mode', dataset: { shadingTpMode: '' } }, ...['paint', 'erase', 'fill', 'pick'].map((k) => el('option', { value: k, selected: st.mode === k }, t('shading.tp.mode.' + k))));
-      sel.addEventListener('change', () => { st.mode = sel.value; });
-      return sel;
-    })()),
+      undoButton(host)),
+    ...brushControls(host, st.id),
+    el('p', { className: 'mc-note' }, t('shading.tp.how')));
+}
+const undoButton = (host) => host.el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !st.strokes.length, dataset: { shadingTpUndo: '' }, onclick: () => undoStroke(host) }, host.t('shading.tp.undo'));
+/** The tool, Save PNG and the brush: the same in the Shading panel and the UV panel. `id` = the material Save PNG writes. */
+function brushControls(host, id) {
+  const { t, el } = host;
+  const field = (fid, key, input) => [el('label', { for: fid }, t(key)), input];
+  const col = el('input', { type: 'color', id: 'mc-shading-tp-color', value: st.brush.color, dataset: { shadingTpColor: '' } });
+  col.addEventListener('input', () => { st.brush.color = col.value.toLowerCase(); });
+  const range = (rid, k, min, max, step) => {
+    const r = el('input', { type: 'range', id: rid, min: String(min), max: String(max), step: String(step), value: String(st.brush[k]), dataset: { shadingTp: k } });
+    r.addEventListener('input', () => { st.brush[k] = Number(r.value); });
+    return r;
+  };
+  const sel = el('select', { id: 'mc-shading-tp-mode', className: 'mc-select', dataset: { shadingTpMode: '' } }, ...['paint', 'erase', 'fill', 'pick'].map((k) => el('option', { value: k, selected: st.mode === k }, t('shading.tp.mode.' + k))));
+  sel.addEventListener('change', () => { st.mode = sel.value; });
+  return [
+    ...field('mc-shading-tp-mode', 'shading.tp.mode', sel),
     el('label', { className: 'mc-check' }, el('input', { type: 'checkbox', checked: st.fillAll, dataset: { shadingTpFillAll: '' }, onchange: (e) => { st.fillAll = e.target.checked; } }), t('shading.tp.fill_all')),
-    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingTpPng: '' }, onclick: () => savePng(host) }, t('shading.tp.png')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingTpPng: '' }, onclick: () => savePng(host, id) }, t('shading.tp.png')),
     ...field('mc-shading-tp-color', 'shading.tp.color', col),
     ...field('mc-shading-tp-radius', 'shading.tp.radius', range('mc-shading-tp-radius', 'radius', 1, 64, 1)),
     ...field('mc-shading-tp-strength', 'shading.tp.strength', range('mc-shading-tp-strength', 'strength', 0.05, 1, 0.05)),
-    ...field('mc-shading-tp-hardness', 'shading.tp.hardness', range('mc-shading-tp-hardness', 'hardness', 0, 1, 0.05)),
-    el('p', { className: 'mc-note' }, t('shading.tp.how')));
+    ...field('mc-shading-tp-hardness', 'shading.tp.hardness', range('mc-shading-tp-hardness', 'hardness', 0, 1, 0.05))];
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// MW.332: painting on the flat picture in the UV workspace (mesh/uv-editor.js calls this through uvPaint)
+
+/** The file material a face of the edited mesh wears → id | null. */
+function meshMaterials(host, tool) {
+  const M = tool.mesh;
+  let around = null, d = host.model.root;
+  for (const iid of tool.path) { const inst = d.insts.get(iid); if (!inst) break; if (inst.color) around = inst.color; d = host.model.def(inst.def); }
+  return (f) => { const p = M.facePaint(f) || around; return isMaterialPaint(p) && materials.has(p.slice(4)) ? p.slice(4) : null; };
+}
+/** The material whose picture the UV view shows: a selected face's, else the first face's that wears one. */
+function uvMaterial(host, tool) {
+  const M = tool.mesh, of = meshMaterials(host, tool);
+  for (const f of tool.sel.faces()) { const id = of(f); if (id) return id; }
+  for (let f = 0; f < M.nf; f++) if (!M.faceDead(f)) { const id = of(f); if (id) return id; }
+  return null;
+}
+const uvRedraw = () => st.uv.redraw?.();
+const uvProvider = {
+  active: () => st.uv.on && !!st.uv.tool?.mesh,
+  radius: () => st.brush.radius,
+  picture() {
+    const { host, tool } = st.uv;
+    if (!host || !tool?.mesh) return null;
+    const id = uvMaterial(host, tool), key = id && paintedKey(id);
+    if (!key) return null;
+    const im = materials.images.get(key);
+    if (!im) {   // decode once (a file just opened), then draw again
+      if (st.uv.decoding !== key) { st.uv.decoding = key; materials.prepare(id).then(() => { st.picVer++; uvRedraw(); }).catch(() => {}); }
+      return null;
+    }
+    return { im, version: st.picVer };
+  },
+  async down(uv, face, alt) {
+    const { host, tool } = st.uv, t = host.t, mode = alt ? 'pick' : st.mode;
+    const id = uvMaterial(host, tool);
+    if (!id) { host.print(t('app.uv.paint.none')); return; }
+    if (mode === 'fill' && face < 0 && !st.fillAll) { host.print(t('app.uv.paint.no_island')); return; }
+    const press = st.uv.press = { down: true, last: uv, stroke: null };
+    const r = await openPicture(host, id);
+    if (!r) return;
+    const { key, im } = r;
+    if (mode === 'pick') {
+      st.brush.color = pickColor(im, uv[0], uv[1]);
+      host.print(t('shading.tp.picked', { color: st.brush.color }));
+      host.renderPanel(); return;
+    }
+    keepStroke(key, im);
+    if (mode === 'fill') {
+      host.print(t('shading.tp.filled', { n: fillPicture(im, { mesh: face < 0 ? null : tool.mesh, face }) }));
+      uvDone(key); return;
+    }
+    press.stroke = { key, im, brush: strokeBrush(key, mode) };
+    stamp(im, uv[0], uv[1], press.stroke.brush);
+    const to = press.last;   // the pointer may have moved while the picture was being made
+    press.last = uv;
+    uvMove(to);
+    if (!press.down) uvDone(key);
+  },
+  move(uv) {
+    const press = st.uv.press;
+    if (!press?.down) return;
+    if (press.stroke) uvMove(uv); else press.last = uv;
+  },
+  up() {
+    const press = st.uv.press;
+    if (!press) return;
+    press.down = false;
+    if (press.stroke) { uvDone(press.stroke.key); press.stroke = null; }
+  },
+  undo: () => undoStroke(st.uv.host),
+  reset() { this.up(); st.uv.on = false; st.uv.press = null; },
+  panel(host, box, tool, redraw) {
+    const { t, el } = host;
+    st.host = st.host || host;
+    st.uv.host = host; st.uv.tool = tool; st.uv.redraw = redraw;
+    const id = uvMaterial(host, tool), on = st.uv.on && !!id;
+    if (!id) st.uv.on = false;
+    box.append(el('h3', { className: 'mc-h' }, t('app.uv.paint.h')));
+    if (!id) { box.append(el('p', { className: 'mc-note', dataset: { uvPaintNone: '' } }, t('app.uv.paint.none'))); redraw(); return; }
+    const name = materials.get(id).graph.name || id;
+    box.append(el('p', { className: 'mc-note', dataset: { uvPaintInfo: '' } }, t(paintedKey(id) ? 'app.uv.paint.showing' : 'app.uv.paint.no_picture', { name })),
+      el('div', { className: 'mc-shading-acts' },
+        el('button', { type: 'button', className: on ? 'btn-plot btn-sm-cc btn-xs-cc' : 'btn-line btn-sm-cc btn-xs-cc', 'aria-pressed': String(on), dataset: { uvPaintToggle: '' }, onclick: () => { st.uv.on = !st.uv.on; host.renderPanel(); } }, t(on ? 'shading.tp.stop' : 'app.uv.paint.start')),
+        undoButton(host)));
+    if (on) box.append(el('div', { className: 'mc-uv-paint' }, ...brushControls(host, id)), el('p', { className: 'mc-note' }, t('app.uv.paint.how')));
+    redraw();
+  },
+};
+function uvMove(uv) {
+  const press = st.uv.press, k = press.stroke, im = k.im;
+  for (const q of strokeDabs(press.last, uv, (st.brush.radius / im.w) * 0.35)) if (q[0] !== press.last[0] || q[1] !== press.last[1]) stamp(im, q[0], q[1], k.brush);
+  press.last = uv;
+  st.picVer++; uvRedraw();
+}
+/** A stroke on the flat picture ends: the model shows it, the file keeps it. */
+function uvDone(key) {
+  st.picVer++;
+  if (materials.touchImage(key)) st.uv.host.view.invalidate();
+  savePicture(key);
+  st.uv.host.renderPanel(); uvRedraw();
+}
+uvPaint.provider = uvProvider;
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // MT.5: texture baking

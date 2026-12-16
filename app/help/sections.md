@@ -26,7 +26,7 @@ Click the plane's outline to select it. In {{ui:Entity info}}:
 - {{ui:Active (cuts the model)}}: one plane cuts at a time. Tick another plane's box, or place a new one, and that one cuts instead.
 - Rename it in {{ui:Name}}; delete it with {{key:Delete}} or the {{ui:Eraser}}.
 
-Where the plane passes through a closed solid, the cut is filled in a dark color. Geometry that is not closed (a single face, an open box) is cut but not filled. To give the cut of some objects a look of their own, see Section styles below.
+Where the plane passes through a closed solid, the cut is filled: with the hatch of what the solid is made of (see Hatch by material below), or in a dark color when it has no material hatch. Geometry that is not closed (a single face, an open box) is cut but not filled. To give the cut of some objects a look of their own, see Section styles below.
 
 ## Section styles
 
@@ -48,7 +48,25 @@ Notes:
 - {{ui:Fill}} off draws the outline alone.
 - The outline weight is a thousandth of the model's size for each step, so it grows as you zoom in, and it is hidden in the [presentation view](topic:styles-shadows#presentation-view).
 - Styles are saved in the ModelCraft file. A file made before styles open unchanged.
-- Only closed solids are filled; a hatch pattern is not part of a style yet.
+- Only closed solids are filled. A section style on an object wins over the material hatch.
+
+## Hatch by material
+
+*(0.15, in the lab)* The cut face of a solid is drawn the way a section drawing shows what it is made of: concrete as speckle, brick as courses, wood as grain, earth, insulation, and plain diagonal or crossed lines.
+
+1. Select a section plane. In {{ui:Entity info}}, under **Section hatch**, {{ui:Cut face fill}} says how the whole model is filled:
+   - **By material**: each cut takes the hatch of its solid's material.
+   - **One color**: every cut is the plane's dark fill, as before.
+   - **One hatch**: every cut gets the same hatch, set below the choice.
+2. Under By material, every material the file uses has a row: the hatch kind, its line color and its scale. Change a row and the cut follows at once. {{ui:Use the material's own}} puts a row back to what the material's kind gives.
+
+Good to know:
+
+- A material with no row takes the hatch of its kind: concrete, brick, wood, earth (ground), insulation; stone and metal get lines. Tile, glass and plain colors keep the dark fill. **None** is the dark fill, **Solid tone** fills in the line color.
+- A solid takes the material that covers most of its face area. Layers inside one solid, a solid inside another solid and your own hatch drawings are not built.
+- The hatch belongs to the drawing: it is saved in the file, so everyone who opens it sees the same cut. A Library material is never changed; the file keeps its own row. A file made before this opens as One color; a new model starts as By material. Changing the setting is one undo step.
+- The pattern keeps its real size on the cut face (a spacing of 5 cm times the scale), turns with the plane and stays put when you zoom or orbit. It is in pictures, the PDF and the print of the view; it is not in vector exports.
+- A hatched cut is drawn light with dark lines, so it reads on screen and on paper.
 
 ## Section box
 

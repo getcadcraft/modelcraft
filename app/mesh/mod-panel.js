@@ -38,14 +38,14 @@ const FIELDS = {
   boolean: [['op', 'select', ['difference', 'union', 'intersect']], ['target', 'object']],
   displace: [['strength', 'len'], ['scale', 'len'], ['seed', 'int', [0, 1e6]], ['dir', 'select', ['normal', 'x', 'y', 'z']]],
   weld: [['dist', 'len']],
-  decimate: [['ratio', 'num', [0.001, 1]]],
+  decimate: [['mode', 'select', ['share', 'count']], ['ratio', 'num', [0.001, 1]], ['count', 'int', [4, 1e8]]],
   smooth: [['factor', 'num', [-2, 2]], ['repeat', 'int', [1, 200]]],
   lattice: [['cage', 'lattice']],
   curve: [['curve', 'curve'], ['axis', 'select', ['x', 'y', 'z']]],
   deform: [['kind', 'select', ['twist', 'bend', 'taper', 'stretch']], ['axis', 'select', ['x', 'y', 'z']], ['angle', 'num', [-3600, 3600]], ['factor', 'num', [-0.95, 100]], ['lo', 'num', [0, 1]], ['hi', 'num', [0, 1]], ['lockA', 'bool'], ['lockB', 'bool']],
   shrinkwrap: [['target', 'object'], ['offset', 'len']],
   pattern: [['kind', 'select', PATTERN_KINDS], ['thickness', 'len'], ['section', 'select', ['round', 'square']], ['detail', 'int', [6, 12]], ['join', 'bool'], ['outline', 'bool'], ['coplanar', 'num', [0, 90]], ['wall', 'len'], ['hole', 'len'], ['dual', 'bool'], ['ball', 'len'], ['struts', 'bool']],
-  relief: [['pattern', 'select', PATTERNS], ['size', 'len'], ['depth', 'len'], ['sharp', 'num', [0, 1]], ['angle', 'num', [-3600, 3600]], ['lay', 'select', ['box', 'uv', 'ball']], ['seed', 'int', [0, 1e6]]],
+  relief: [['pattern', 'select', PATTERNS], ['size', 'len'], ['depth', 'len'], ['sharp', 'num', [0, 1]], ['angle', 'num', [-3600, 3600]], ['lay', 'select', ['box', 'uv', 'ball']], ['seed', 'int', [0, 1e6]], ['mask', 'object'], ['maskSide', 'select', ['inside', 'outside']], ['maskFade', 'len', [0, 1e4]]],
 };
 // 0.14 MW.212: a group's or component's array has two modes of its own (group-mods.js): a row, or around an axis
 const GROUP_MODE = ['mode', 'select', ['linear', 'radial']], COUNT = ['count', 'int', [1, 1000]];
@@ -56,9 +56,9 @@ const GROUP_ARRAY = {
 // 0.14 MW.514: a group's mirror has the three axes only (no merging: the copies are placements)
 const GROUP_MIRROR = [['x', 'bool'], ['y', 'bool'], ['z', 'bool']];
 /** Which settings matter for an array in its mode. */
-const SHOWS = { pattern: (p, k) => ({ wireframe: ['kind', 'thickness', 'section', 'detail', 'join', 'outline', 'coplanar'], perforated: ['kind', 'thickness', 'detail', 'coplanar', 'wall', 'hole'], honeycomb: ['kind', 'thickness', 'coplanar', 'wall', 'dual'],
+const SHOWS = { decimate: (p, k) => k === 'mode' || k === (p.mode === 'count' ? 'count' : 'ratio'), pattern: (p, k) => ({ wireframe: ['kind', 'thickness', 'section', 'detail', 'join', 'outline', 'coplanar'], perforated: ['kind', 'thickness', 'detail', 'coplanar', 'wall', 'hole'], honeycomb: ['kind', 'thickness', 'coplanar', 'wall', 'dual'],
     balls: ['kind', 'ball', 'struts', 'detail', ...(p.struts ? ['thickness', 'section', 'join', 'outline', 'coplanar'] : [])] }[p.kind] || []).includes(k),
-  relief: (p, k) => k !== 'seed' || p.pattern === 'cells', deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
+  relief: (p, k) => (k === 'seed' ? p.pattern === 'cells' : k === 'maskSide' || k === 'maskFade' ? !!p.mask : true), deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
   array: (p, k) => (p.mode === 'radial' ? ['mode', 'count', 'axis', 'angle', 'merge', 'dist'] : p.mode === 'curve' ? ['mode', 'count', 'rel', 'abs', 'curve', 'merge', 'dist'] : ['mode', 'count', 'rel', 'abs', 'merge', 'dist']).includes(k) };
 
 /** Things a modifier can refer to: placed definitions other than def (objects), curves in them, lattice cages. */
@@ -125,6 +125,7 @@ function reliefExtra(ctx, m, i, set) {
     box.append(el('p', { className: 'mc-note' }, name), el('button', { type: 'button', className: 'mc-linkbtn', onclick: () => file.click() }, t('app.mod.relief.choose')), file);
   }
   const info = ctx.info?.[i];
+  if (m.on && p.mask && info?.mask) box.append(el('p', { className: 'mc-note', dataset: { reliefMask: info.mask } }, t('app.mod.relief.mask_' + info.mask)));
   if (m.on && info?.coarse) {
     box.append(el('p', { className: 'mc-note', dataset: { reliefCoarse: '' } }, t('app.mod.relief.coarse')),
       el('button', { type: 'button', className: 'mc-linkbtn', dataset: { reliefSubdivide: String(i) }, disabled: (def.mods.length >= 32), onclick: () => {
@@ -157,6 +158,22 @@ function reliefExtra(ctx, m, i, set) {
   return box;
 }
 
+/** MW.812: what a Decimate came to: working, the count, or where it had to stop and why. */
+function decimateNotes(ctx, m, i) {
+  const { el, t } = ctx, byCount = m.params.mode === 'count', d = ctx.info?.[i]?.decimate, out = [];
+  const note = (key, vars, state) => out.push(el('p', { className: 'mc-note', dataset: { decimateNote: state } }, t(key, vars)));
+  if (byCount) note('app.mod.decimate.walls', {}, 'walls');
+  if (!m.on || !m.view) return out;
+  if (ctx.busy) note('app.mod.decimate.working', {}, 'working');
+  else if (d) {
+    const n = d.got.toLocaleString(), all = d.before.toLocaleString();
+    if (byCount && d.asked >= d.before) note('app.mod.decimate.already', { n: all }, 'already');
+    else if (byCount && d.got > d.asked * 1.01) note('app.mod.decimate.stopped', { n, all }, 'stopped');
+    else note('app.mod.decimate.result', { n, all }, 'result');
+  }
+  return out;
+}
+
 /** MW.300: what the Pattern modifier says about its result: the estimate, closed or not, skipped faces, and the big-run question. */
 function patternExtra(ctx, m, i, set) {
   const { el, t } = ctx, p = m.params, inf = ctx.info?.[i]?.pattern, box = el('div', { className: 'mc-pattern' });
@@ -184,6 +201,11 @@ export function modPanel(ctx) {
   const box = el('section', { className: 'mc-mods', dataset: { mods: def.id } }, el('h3', { className: 'mc-h' }, t('app.mod.h')));
   const set = (label, fn) => ctx.change(label, (d) => { const next = structuredClone(G ? G.list(d) : d.mods); fn(next); if (G) G.write(d, next); else d.mods = next; });
   const cand = candidates(ctx.model, def, t);
+  const add = el('select', { className: 'mc-select', id: 'mc-mod-add', dataset: { modAdd: '' }, 'aria-label': t('app.mod.add') },
+    el('option', { value: '' }, t('app.mod.add')), ...(G ? G.types : MOD_TYPES).map((k) => el('option', { value: k }, t('app.mod.type.' + k))));
+  add.addEventListener('change', () => { const k = add.value; if (!k) return; set(t('app.mod.undo.add'), (L) => { L.push(newMod(k)); }); });
+  if (mods.length >= 32) add.disabled = true;
+  if (G) box.append(add);   // 0.15 FX.1104: a group's or component's stack: Add sits under the head, in view however long the stack is
   mods.forEach((m, i) => {
     const id = 'mc-mod-' + i;
     const head = el('div', { className: 'mc-mod-head' },
@@ -200,8 +222,13 @@ export function modPanel(ctx) {
     for (const [k, kind, extra] of groupArray || FIELDS[m.type]) {
       if (!groupArray && SHOWS[m.type] && !SHOWS[m.type](m.params, k)) continue;
       if (!RENDER_READS_MODS && (k === 'renderLevels' || k === 'limit')) continue;
-      const fid = id + '-' + k, label = el('label', { for: fid, className: 'k' }, m.type === 'deform' && (k === 'lockA' || k === 'lockB') ? t('app.mod.p.lock', { axis: t('app.mod.o.' + 'xyz'[(({ x: 0, y: 1, z: 2 })[m.params.axis] + (k === 'lockA' ? 1 : 2)) % 3]) }) : t('app.mod.p.' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())));
-      const put = (v) => set(t('app.mod.undo.change'), (L) => { L[i].params[k] = v; if (m.type === 'deform' && k === 'kind') L[i].params.factor = v === 'stretch' ? 0 : 1; });
+      const fid = id + '-' + k, label = el('label', { for: fid, className: 'k' }, m.type === 'deform' && (k === 'lockA' || k === 'lockB') ? t('app.mod.p.lock', { axis: t('app.mod.o.' + 'xyz'[(({ x: 0, y: 1, z: 2 })[m.params.axis] + (k === 'lockA' ? 1 : 2)) % 3]) }) : m.type === 'decimate' && k !== 'ratio' ? t('app.mod.decimate.' + k) : t('app.mod.p.' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())));
+      const put = (v) => set(t('app.mod.undo.change'), (L) => {
+        L[i].params[k] = v;
+        if (m.type === 'deform' && k === 'kind') L[i].params.factor = v === 'stretch' ? 0 : 1;
+        // MW.812: going over to a count starts from the triangles shown now, so nothing moves until a number is typed
+        if (m.type === 'decimate' && k === 'mode' && v === 'count' && ctx.info?.[i]?.decimate) L[i].params.count = Math.max(4, ctx.info[i].decimate.got);
+      });
       let input;
       const v = m.params[k];
       if (kind === 'bool') input = el('input', { type: 'checkbox', id: fid, checked: !!v, onchange: (e) => put(e.target.checked) });
@@ -219,7 +246,8 @@ export function modPanel(ctx) {
       } else {
         input = el('input', { type: 'text', id: fid, className: 'mc-input', value: kind === 'len' ? (m.type === 'relief' ? reliefLength(ctx, v) : ctx.formatLength(v, ctx.units)) : String(v), spellcheck: false });
         input.addEventListener('change', () => {
-          let x = kind === 'len' ? ctx.parseLength(input.value, ctx.units) : Number(input.value);
+          // a triangle count may be typed with its thousands marked (2,000)
+          let x = kind === 'len' ? ctx.parseLength(input.value, ctx.units) : Number(m.type === 'decimate' && k === 'count' ? input.value.replace(/[\s,]/g, '') : input.value);
           if (kind === 'int') x = Math.round(x);
           if (x === null || !Number.isFinite(x) || (extra && (x < extra[0] || x > extra[1]))) { ctx.print(extra ? t('app.mod.bad.range', { min: extra[0], max: extra[1] }) : t('app.mod.bad.num')); input.value = kind === 'len' ? ctx.formatLength(v, ctx.units) : String(v); return; }
           put(x);
@@ -235,16 +263,13 @@ export function modPanel(ctx) {
       if (def.open) props.append(el('p', { className: 'mc-note', dataset: { boolPaused: '' } }, t('app.gmod.bool.paused')));
       else if (def.boolNote) props.append(el('p', { className: 'mc-note', dataset: { boolNote: '' } }, t('app.gmod.bool.stale', { reason: def.boolNote })));
     }
+    if (m.type === 'decimate' && !G) props.append(...decimateNotes(ctx, m, i));
     const lowered = ctx.info?.[i]?.level;
     if (lowered !== undefined) props.append(el('p', { className: 'mc-note', dataset: { modLevel: String(lowered) } }, t('app.mod.info.level', { n: lowered, of: m.params.levels })));
     const extraRow = m.type === 'lattice' ? el('button', { type: 'button', className: 'mc-linkbtn', dataset: { modLattice: String(i) }, onclick: () => ctx.addLattice(i) }, t('app.mod.lattice.add')) : null;
     box.append(el('div', { className: 'mc-mod', dataset: { modType: m.type } }, head, props, extraRow, m.type === 'relief' && !G ? reliefExtra(ctx, m, i, set) : null, m.type === 'pattern' && !G ? patternExtra(ctx, m, i, set) : null));
   });
-  const add = el('select', { className: 'mc-select', id: 'mc-mod-add', dataset: { modAdd: '' }, 'aria-label': t('app.mod.add') },
-    el('option', { value: '' }, t('app.mod.add')), ...(G ? G.types : MOD_TYPES).map((k) => el('option', { value: k }, t('app.mod.type.' + k))));
-  add.addEventListener('change', () => { const k = add.value; if (!k) return; set(t('app.mod.undo.add'), (L) => { L.push(newMod(k)); }); });
-  if (mods.length >= 32) add.disabled = true;
-  box.append(add);
+  if (!G) box.append(add);   // a mesh's panel: the list is added to at the end
   if (G?.actions?.length) box.append(el('div', { className: 'mc-actions' }, ...G.actions));
   if (!mods.length) box.append(el('p', { className: 'mc-note' }, t('app.mod.none')));
   else if (G) box.append(el('p', { className: 'mc-note' }, t('app.gmod.note')));

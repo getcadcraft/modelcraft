@@ -18,10 +18,24 @@
  */
 import { Sculptor } from './sculpt.js';
 import { paintFromLinear } from '../io/ply.js';
+import { apply } from '../vec.js';
 
 export const MODES = ['paint', 'blend', 'smooth', 'erase'];
 export const EDGES = ['soft', 'even', 'hard'];
 export const WHITE = Object.freeze([1, 1, 1, 1]);
+/** 0.15 MW.746: what the drag paints: the round brush, every face inside a lasso loop, or every face in a height band. */
+export const SHAPES = ['brush', 'lasso', 'band'];
+
+/** 0.15 MW.746: the faces whose middle is between two heights (world Z, model meters; either order). `world` places the mesh. */
+export function facesInBand(mesh, world, z0, z1) {
+  const lo = Math.min(z0, z1), hi = Math.max(z0, z1), eps = 1e-9 * Math.max(1, Math.abs(lo), Math.abs(hi)), out = [];
+  for (let f = 0; f < mesh.nf; f++) {
+    if (mesh.faceDead(f)) continue;
+    const z = apply(world, mesh.faceCenter(f))[2];
+    if (z >= lo - eps && z <= hi + eps) out.push(f);
+  }
+  return out;
+}
 
 export const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 export const linearToSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);

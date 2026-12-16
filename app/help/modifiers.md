@@ -3,7 +3,7 @@ title: Modifiers on a mesh, a group or a component
 summary: Scale, mirror, array, smooth, bevel, cut and bend a mesh without changing it, and repeat or scale a group or component with the same stack; make it permanent when you are ready.
 section: tasks
 order: 60
-keywords: modifier, modifiers, stack, group, component, scale, bake, edit source, non-destructive, mirror, array, radial array, subdivision, subdivision surface, smooth, bevel, solidify, thickness, boolean, cut, displace, noise, weld, decimate, simplify, lattice, cage, curve deform, bend, shrinkwrap, deform, twist, taper, stretch, pattern, wireframe, struts, perforated, lampshade, balls, dual, relief, knurl, knurling, grip, honeycomb, bumps, cells, bricks, grooves, picture, height map, emboss, texture as shape, apply
+keywords: triangle count, triangles, thin walls, modifier, modifiers, stack, group, component, scale, bake, edit source, non-destructive, mirror, array, radial array, subdivision, subdivision surface, smooth, bevel, solidify, thickness, boolean, cut, displace, noise, weld, decimate, simplify, lattice, cage, curve deform, bend, shrinkwrap, deform, twist, taper, stretch, pattern, wireframe, struts, perforated, lampshade, balls, dual, relief, knurl, knurling, grip, honeycomb, bumps, cells, bricks, grooves, picture, height map, emboss, texture as shape, apply, mask, part of the surface, limit, region, band, texture area, only inside
 ---
 
 A **modifier** changes what a mesh shows without changing the mesh itself. Mirror one half of a part and model only that half; round a box with a subdivision surface and keep editing the box. Modifiers sit in a **stack** and work in order, top to bottom. What you see, export, print and render is the mesh with every modifier that is on.
@@ -38,7 +38,7 @@ Every change is one undo step: {{key:Mod+Z}} takes it back.
 | Boolean | Cuts away, joins or keeps the overlap with another object in the model. Both need to be closed solids. |
 | Displace | Moves the surface in or out by smooth noise. The same seed gives the same bumps every time. |
 | Weld | Joins vertices closer than a distance. |
-| Decimate | Keeps a share of the triangles, removing the ones that change the shape least. To reduce a file as it is imported, see [Reduce a heavy file as it comes in](topic:import-heavy-files). |
+| Decimate | Keeps a share of the triangles, or a number of them, removing the ones that change the shape least (see below). To reduce a file as it is imported, see [Reduce a heavy file as it comes in](topic:import-heavy-files). |
 | Smooth | Relaxes the vertices toward their neighbors. |
 | Lattice | Bends the mesh with a cage: move the cage's points and the mesh follows. |
 | Curve deform | Bends the mesh along a curve in the model, along red, green or blue. |
@@ -46,6 +46,14 @@ Every change is one undo step: {{key:Mod+Z}} takes it back.
 | Deform | Twists, bends, tapers or stretches the mesh along red, green or blue by an angle or a factor you type. See below. |
 | Relief | Raises a pattern or a picture from the surface, or sinks it in, as real shape. See below. |
 | Pattern | Turns the surface into struts, a perforated or honeycomb skin, or balls at its points. See below. |
+
+## Decimate to a triangle count
+
+Set {{ui:Keep by}} to {{ui:Triangle count}} and type the number in {{ui:Triangles}}, for example `2000`. The line below the setting says how many triangles came out. {{ui:Share}} keeps a fraction instead (`0.5` is half).
+
+With a triangle count, walls are kept apart: no step is taken that would open a hole or make two walls cross or touch, so a box or tube with thin walls stays closed with two separate faces to each wall. Where that rules out going any lower, the reduction stops and says the number it reached. It takes longer than a share; a big mesh is worked out in the background and shows {{ui:Reducing…}} meanwhile.
+
+On curved walls much thinner than the triangles are wide, the inner and outer faces can move farther apart than they were: check the wall thickness before printing or machining such a part. A share does not check walls: on thin curved walls a very low share can let them cross.
 
 ## Deform: twist, bend, taper, stretch
 
@@ -71,7 +79,7 @@ A **Relief** moves the points of the surface, so the pattern is part of the shap
 3. Type the **Pattern size** (one repeat: one diamond, one hexagon across, one brick long, one copy of the picture wide) and the **Depth**. A positive depth stands out; a negative one such as `-0.3mm` goes in.
 4. If it says the mesh is too coarse, press {{ui:Add Subdivision above}}. A relief can only move points that are there.
 
-**Try it: a knurled knob.** In a millimeter model, draw a circle of radius `20mm` ({{key:C}}) and push/pull it up `20mm` ({{key:P}}). Triple-click it, press {{key:Shift+G}}, then click {{ui:Convert to mesh}} in {{ui:Entity info}}. Add the Relief, leave the pattern on Knurling, type a size of `2mm` and a depth of `0.5mm`, and press {{ui:Add Subdivision above}}. The result is a closed mesh of about 74,000 triangles with diamonds all over it, the top and bottom too: a Relief works on the whole surface.
+**Try it: a knurled knob.** In a millimeter model, draw a circle of radius `20mm` ({{key:C}}) and push/pull it up `20mm` ({{key:P}}). Triple-click it, press {{key:Shift+G}}, then click {{ui:Convert to mesh}} in {{ui:Entity info}}. Add the Relief, leave the pattern on Knurling, type a size of `2mm` and a depth of `0.5mm`, and press {{ui:Add Subdivision above}}. The result is a closed mesh of about 74,000 triangles with diamonds all over it, the top and bottom too: with no mask a Relief works on the whole surface.
 
 - **Sharpness** goes from soft slopes (0) to steep sides with flat tops (1).
 - **Angle** turns the pattern. **Seed** picks another arrangement of Cells; the same seed gives the same cells every time.
@@ -82,7 +90,16 @@ A **Relief** moves the points of the surface, so the pattern is part of the shap
 
 {{ui:Add Subdivision above}} adds a Subdivision surface with {{ui:Keep the shape (no rounding)}} ticked, which cuts the faces finer without rounding the box or cylinder. Fine meshes are big: a knurl of 2 mm on a small part is tens or hundreds of thousands of triangles. A deep sunk pattern on a thin wall can cut through it; run [Check and download](topic:print-3d) before printing.
 
-Not yet there: a relief on some faces only, on push/pull geometry without converting it to a mesh, as a separate colored part, or a wood grain pattern. Not yet tried: meshes above a million triangles.
+**On part of the surface only.** Make a second object that reaches over the part you want shaped, for example a box round the upper half of the knob. In the Relief, choose it under {{ui:Only inside}}: the pattern is raised only where the surface is inside that shape.
+
+- {{ui:Side}}: {{ui:Inside}} shapes what is inside the mask, {{ui:Outside}} everything else.
+- {{ui:Fade distance}} is a length. With 0 the pattern stops at once; with `3mm` it grows from nothing at the surface of the mask to the full depth 3 mm away from it.
+- The mask must be closed. A group or component counts as all its closed meshes together: inside any of them is inside. A mask that is not closed is not used, and a line under the settings says so.
+- Move or change the mask and the pattern follows. Delete it and the pattern covers the whole surface again; {{ui:Undo}} brings both back.
+- The mask is an ordinary object: it is not hidden for you. Hide it, or leave it out of what you print.
+- The edge of the patterned area follows the points of the mesh, so a coarse mesh gives a ragged edge. A finer {{ui:Add Subdivision above}} (more levels) cures it.
+
+Not yet there: picking faces or painting the area for a relief, a picture as the mask, a relief on push/pull geometry without converting it to a mesh, as a separate colored part, or a wood grain pattern. Not yet tried: meshes above a million triangles.
 
 ## Pattern: struts, holes and balls
 

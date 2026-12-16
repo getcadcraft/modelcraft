@@ -58,6 +58,7 @@ export function olderCopy(j) {
   const [top, inner] = fileNumbers(j);
   const { obj } = narrowIds(j, { ids: [...top, ...[...inner.values()].flat()], limit: OLD_LIMIT_9, numeric: true });
   delete obj.formatVersion;
+  if (obj.filaments) { delete obj.filaments; obj.version = (obj.defs || []).some((d) => d?.mesh) ? 2 : 1; }   // 0.15 MW.796: 0.10 and older read no filament numbers
   const [top2, inner2] = fileNumbers(obj);
   obj.nextId = Math.max(Number.isInteger(j.nextId) && j.nextId <= OLD_LIMIT_9 ? j.nextId : 1, maxOf(top2) + 1);
   (obj.defs || []).forEach((d, i) => {   // the same order as the file's (narrowIds keeps it)

@@ -91,9 +91,9 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Displacement on push/pull faces | Convert the object to a mesh for displacement |
 | Sharing your own materials to the Library from the app, and packed (ARM/ORM) or EXR maps in an imported texture set | Keep them in the file; import the separate maps as PNG or JPEG |
 | Materials of the file in Live TeamWork sessions (they stay on the computer that made them) | Save the file and share it |
-| Decals bending around curved surfaces, decals in Undo, or painting several faces' textures at once across a seam | Place smaller decals on each part; paint each side of a seam on its own |
+| Decals bending around curved surfaces, or decals in Undo | Place smaller decals on each part |
 | Baking onto push/pull faces, baking several objects into one picture, a cage you shape by hand, or baked lighting from lamps | Convert to a mesh and unwrap it; bake each object; raise the search distance; render a picture for lamp light |
-| Painting roughness, metalness or height, painting with pictures (stamps) and texture painting larger than 512 × 512 | Paint the base color here; make other maps in a picture editor and import them as a texture set |
+| Painting roughness, metalness or height, painting with pictures (stamps), texture painting larger than 512 × 512 and resizing a painted picture | Paint the base color here; make other maps in a picture editor and import them as a texture set |
 | Textures in Collada, STL, PLY, 3MF, IFC, DWG and DXF exports, and the node graphs of the file's own materials in exported models | Those formats get each material's color; glTF and OBJ carry imported textures; export a material on its own as [MaterialX](topic:shading#materialx); [USD](topic:usd) keeps the whole model for ModelCraft |
 | Textures in Collada files | They are counted and left out on import; textures in `.skp` and `.glb` files come in |
 

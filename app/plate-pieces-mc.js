@@ -13,7 +13,7 @@
  *       items: [{ tris (world mm), near?: index of the piece a loose item belongs beside }]
  *   keep(docData, layout)                  sets the model's plate count (never lowered)
  */
-import { piecePlates, plateOf, plateOrigin, cleanPlates, MAX_PLATES, DEFAULT_GAP } from './addons/print3d/printstage/ps-plates.js';
+import { piecePlates, plateOf, plateOrigin, cleanPlates, bedsOf, MAX_PLATES, DEFAULT_GAP } from './addons/print3d/printstage/ps-plates.js';
 import { placementTris } from './print-solid.js';
 
 const MM = 1000;
@@ -49,12 +49,14 @@ export function usedPlates(model, bed, skip = []) {
 export function layout(model, items, { docData = null, fallback = [220, 220, 250], skip = [], gap = DEFAULT_GAP } = {}) {
   const { bed, from } = stageBed(docData, fallback);
   const kept = cleanPlates(docData?.data?.('plates'));
-  const first = usedPlates(model, bed, skip);
+  // plates with a printer of their own have that bed (the open stage says so; else what the file keeps)
+  const beds = (typeof window !== 'undefined' && window.ccPrintStageBeds?.()) || bedsOf(kept, bed);
+  const first = usedPlates(model, beds, skip);
   const boxes = items.map((it) => boxOfTris(it.tris));
-  const plan = piecePlates(items.map((it, i) => ({ size: boxes[i].max.map((v, k) => v - boxes[i].min[k]), near: it.near })), bed, { first, gap: kept?.gap ?? gap });
+  const plan = piecePlates(items.map((it, i) => ({ size: boxes[i].max.map((v, k) => v - boxes[i].min[k]), near: it.near })), beds, { first, gap: kept?.gap ?? gap });
   const shift = boxes.map((b, i) => {
     if (plan.plate[i] === null) return null;
-    const o = plateOrigin(plan.plate[i], bed);
+    const o = plateOrigin(plan.plate[i], beds);
     return [o[0] + plan.at[i][0] - b.min[0], o[1] + plan.at[i][1] - b.min[1], -b.min[2]];
   });
   return { shift, first, count: plan.count, bed, from, oversize: plan.oversize, over: plan.over, plan, boxes };

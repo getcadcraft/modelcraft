@@ -40,7 +40,7 @@ export function openScaleEachDialog(ctx) {
     const o = read();
     if (!o) { err.textContent = t('sx.each.bad'); line.textContent = ''; model.abort?.(); return; }
     err.textContent = '';
-    try { scaleEachPreview(model, path, objects, o); } catch (e) { err.textContent = t('sx.each.bad'); return; }
+    try { scaleEachPreview(model, path, objects, o); } catch (e) { err.textContent = e.zone ? e.message : t('sx.each.bad'); return; }
     const sh = (v) => String(+v.toFixed(3));
     line.textContent = t('sx.each.line', { n: objects.length, from: sh(o.from), to: sh(o.mode === 'same' ? o.from : o.to) }) + (loose ? ' ' + t('sx.each.loose', { n: loose }) : '');
     ctx.changed?.();
@@ -58,7 +58,7 @@ export function openScaleEachDialog(ctx) {
   const dlg = el('dialog', { className: 'mc-dialog', 'aria-labelledby': 'mc-se-h', dataset: { dialog: 'scale-each' } }, form);
   let go = false;
   form.addEventListener('submit', (e) => {
-    if (!read() || err.textContent) { e.preventDefault(); err.textContent = t('sx.each.bad'); from.focus(); return; }
+    if (!read() || err.textContent) { e.preventDefault(); err.textContent ||= t('sx.each.bad'); from.focus(); return; }
     go = true;
   });
   dlg.addEventListener('click', (e) => { if (e.target.closest('button[data-key="cancel"]')) dlg.close(); });

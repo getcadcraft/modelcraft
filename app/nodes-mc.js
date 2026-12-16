@@ -31,6 +31,13 @@ export async function mountNodesMc({ parent, view, docData, t, bake = null, stat
     parent, E, N, THREE, scene: view.scene, scale: 0.001, t, problemsId: 'modelcraft.nodes',
     store: { get: () => store.data('graph'), set: (json) => store.setData('graph', json.nodes.length ? json : null) },
     redraw: () => view.invalidate(),
+    // drag handles for the selected node: the overlay canvas takes the pointer, the camera (metres, z up) does the maths
+    view3d: {
+      el: view.over,
+      ray: (x, y) => { const r = view.over.getBoundingClientRect(); return view.cam.ray(x - r.left, y - r.top); },
+      project: (p) => view.cam.project(p),
+      pixelSize: (p) => view.cam.pixelSize(p),
+    },
     status,
     onBake: bake ? (shown) => {
       const r = E.bakeMeshes(N, shown);

@@ -2,16 +2,21 @@
 /**
  * bake-maps-dialog.js — Bake maps… in the UV workspace (0.14 MW.596). One <dialog>: the detailed mesh (any other mesh of the
  * model), the UV set of the simple mesh (the second when it has one), size 512–4096, which maps (normal, occlusion, color),
- * rays for the occlusion, margin. Bake shows progress and Cancel; the pictures (PNG) are kept in the model like imported ones and
- * set on the simple mesh — normal and occlusion as its maps (def.maps), color as the paint of its faces — in one undo step.
- * The sums are mesh/bake-maps.js (on this page's thread, giving the page a moment every few milliseconds).
+ * rays for the occlusion, margin. Bake closes the dialog and runs on the shell's working card (app-busy.js: ring, stage, progress,
+ * Stop) with the sums in a worker of the page's pool (mesh/bake-job.js, 0.15 MW.633: the page stays free); Stop brings the dialog
+ * back as it was. The pictures (PNG) are kept in the model like imported ones and set on the simple mesh — normal and occlusion as
+ * its maps (def.maps), color as the paint of its faces — in one undo step. Color is baked only into the first UV set (the paint of
+ * the faces is read through it). No pool (a browser without workers) = the same sums here, the card kept, Stop between bursts.
  *   openBakeDialog({host, root, defId, tool}) → dialog | null
  */
 import { el } from './ui-util.js';
-import { bakeMaps, bakeError, BAKE } from './mesh/bake-maps.js';
+import { bakePack, bakeCore, bakeError, BAKE } from './mesh/bake-maps.js';
 import { imagePaint } from './model.js';
 
 const SIZES = [512, 1024, 2048, 4096];
+const BAKE_JOB = new URL('./mesh/bake-job.js', import.meta.url).href;
+let poolP = null;
+const jobPool = () => (poolP ||= import('./compute/runtime.js').then((r) => r.pagePool()).catch(() => null));
 const mem = { size: 1024, rays: BAKE.def.rays, margin: BAKE.def.margin, normal: true, ao: true, color: true };
 
 /** RGBA bytes (rows top first) → base64 PNG. */
@@ -51,7 +56,6 @@ export function openBakeDialog({ host, root, defId, tool }) {
   const num = (key, label, [lo, hi]) => { const i = el('input', { type: 'number', className: 'mc-input mc-num', value: String(mem[key]), min: String(lo), max: String(hi), step: '1', dataset: { bk: key }, 'aria-label': t(label) }); return [el('div', { className: 'mc-row' }, el('span', { className: 'k' }, t(label)), i), i]; };
   const [raysRow, raysIn] = num('rays', 'app.bake.rays', BAKE.rays), [marginRow, marginIn] = num('margin', 'app.bake.margin', BAKE.margin);
   const field = (label, ...k) => el('div', { className: 'mc-row' }, el('span', { className: 'k' }, label), ...k);
-  const bar = el('progress', { max: '1', value: '0', hidden: true, dataset: { bkProgress: '' }, 'aria-label': t('app.bake.progress') });
   const line = el('p', { className: 'mc-note', role: 'status', dataset: { bkLine: '' } });
   const go = el('button', { type: 'button', className: 'btn-plot btn-sm-cc', dataset: { bkGo: '' } }, t('app.bake.go'));
   const cancel = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { bkCancel: '' } }, t('app.btn.cancel'));
@@ -60,27 +64,58 @@ export function openBakeDialog({ host, root, defId, tool }) {
     el('div', { className: 'mc-dialog-text mc-props' },
       field(t('app.bake.low'), el('span', { className: 'v' }, lowDef?.name || '')), field(t('app.bake.high'), sel), field(t('app.bake.set'), setSel), field(t('app.bake.size'), sizeSel),
       chk('normal', 'app.bake.map.normal'), chk('ao', 'app.bake.map.ao'), chk('color', 'app.bake.map.color'), raysRow, marginRow,
-      bar, line, el('p', { className: 'mc-note' }, t('app.bake.note'))),
+      line, el('p', { className: 'mc-note' }, t('app.bake.note'))),
     el('div', { className: 'mc-dialog-foot' }, cancel, go));
   const dlg = el('dialog', { className: 'mc-dialog', 'aria-labelledby': 'mc-bk-h', dataset: { dialog: 'bake' } }, form);
-  const sig = { cancelled: false };
-  let busy = false;
+  let working = false, keep = false;
   const maps = () => ({ normal: dlg.querySelector('[data-bk-map="normal"]').checked, ao: dlg.querySelector('[data-bk-map="ao"]').checked, color: dlg.querySelector('[data-bk-map="color"]').checked });
   let last = 0;
   const pause = () => { const now = performance.now(); if (now - last < 30) return Promise.resolve(); return new Promise((res) => setTimeout(() => { last = performance.now(); res(); }, 0)); };
+  // colour is read back through the first UV set (the paint of the faces), so only that set bakes it
+  const colorBox = dlg.querySelector('[data-bk-map="color"]');
+  const syncColor = () => { const off = setSel.value === 'uv.1' && low.hasAttr('uv'); colorBox.disabled = off; colorBox.checked = off ? false : mem.color; };
+  setSel.addEventListener('change', syncColor); syncColor();
+  const fmt = (n) => n.toLocaleString();
   go.addEventListener('click', async () => {
-    if (busy) return;
+    if (working) return;
     const high = model.defs.get(sel.value)?.mesh, want = maps();
     if (!high) return;
     if (!want.normal && !want.ao && !want.color) { line.textContent = t('app.bake.none'); return; }
     const err = bakeError(low, high, { layer: setSel.value });
     if (err) { line.textContent = t('app.bake.err.' + err); return; }
     Object.assign(mem, { size: Number(sizeSel.value), rays: Number(raysIn.value), margin: Number(marginIn.value), ...want });
-    busy = true; sig.cancelled = false; go.disabled = true; bar.hidden = false; bar.value = 0; line.textContent = t('app.bake.running');
+    const layer = setSel.value, opts = { size: mem.size, rays: mem.rays, margin: mem.margin, maps: want };
+    working = true; go.disabled = true; line.textContent = '';
+    keep = true; dlg.close(); keep = false;   // the card sits over the page: a modal dialog would hide it
+    let r = null;
     try {
-      const r = await bakeMaps(low, high, { size: mem.size, rays: mem.rays, margin: mem.margin, maps: want, layer: setSel.value, signal: sig, pause, progress: (f) => { bar.value = f; } });
-      if (r.cancelled) { line.textContent = t('app.bake.cancelled'); busy = false; go.disabled = false; bar.hidden = true; return; }
-      line.textContent = t('app.bake.saving');
+      const { busy } = await import('./app-busy.js');
+      r = await busy({ title: t('app.bake.busy.h'), delayMs: 0 }, async (job) => {
+        job.stage(t('app.bake.busy.stage'));
+        const tris = low.triangulate().n;
+        job.count(t('app.bake.busy.tris', { n: tris, count: fmt(tris) }));
+        job.progress(null);
+        let pack = bakePack(low, high, { layer });
+        const pool = await jobPool();
+        if (pool) {
+          try {
+            return await pool.run(BAKE_JOB, 'bakeJob', { high: pack.high, low: pack.low, ...opts }, { priority: 5, signal: job.signal, transfer: pack.transfer, onProgress: (f) => job.progress(f) });
+          } catch (e) {
+            if (e?.code === 'cancelled' || job.signal.aborted) return { cancelled: true };
+            console.warn('the bake in a worker failed, baking here', e);
+            pack = bakePack(low, high, { layer });   // the first arrays were moved to the worker
+          }
+        }
+        job.canStop(true);
+        return bakeCore({ high: pack.high, low: pack.low }, { ...opts, signal: { get cancelled() { return job.signal.aborted; } }, pause, progress: (f) => job.progress(f) });
+      });
+    } catch (e) {
+      working = false; go.disabled = false; root.append(dlg); dlg.showModal();
+      line.textContent = String(e?.message || '').startsWith('bake:') ? t('app.bake.err.' + e.message.slice(5)) : t('app.bake.err.failed');
+      return;
+    }
+    if (r.cancelled) { working = false; go.disabled = false; root.append(dlg); dlg.showModal(); line.textContent = t('app.bake.cancelled'); host.print(t('app.bake.cancelled')); return; }
+    try {
       const base = lowDef?.name || 'Mesh', ids = {};
       for (const [k, key, label] of [['normal', 'normal', 'normal'], ['ao', 'occlusion', 'occlusion'], ['color', 'color', 'color']]) {
         if (!r[k]) continue;
@@ -91,21 +126,20 @@ export function openBakeDialog({ host, root, defId, tool }) {
         const mp = { ...(d.maps || {}) };
         if (ids.normal) mp.normal = ids.normal;
         if (ids.occlusion) mp.occlusion = ids.occlusion;
-        if (setSel.value === 'uv.1' && (ids.normal || ids.occlusion)) mp.set = 'uv.1'; else if (ids.normal || ids.occlusion) delete mp.set;
+        if (layer === 'uv.1' && (ids.normal || ids.occlusion)) mp.set = 'uv.1'; else if (ids.normal || ids.occlusion) delete mp.set;
         d.maps = Object.keys(mp).length ? mp : null;
         if (ids.color) { const pi = m.paintIndex(imagePaint(ids.color, [1, 0, 0, 0], [0, 1, 0, 0], ids.avg)); for (let f = 0; f < m.nf; f++) if (!m.faceDead(f)) m.setFaceMat(f, pi); }
       });
       host.print(t('app.bake.done', { n: Object.keys(ids).filter((k) => k !== 'avg').length, hits: Math.round(100 * r.hits / Math.max(1, r.texels)) }));
       host.changed?.();
-      busy = false; dlg.close();
+      working = false; dlg.remove();
     } catch (e) {
-      busy = false; go.disabled = false; bar.hidden = true;
-      line.textContent = String(e?.message || '').startsWith('bake:') ? t('app.bake.err.' + e.message.slice(5)) : t('app.bake.err.failed');
+      working = false; go.disabled = false; root.append(dlg); dlg.showModal();
+      line.textContent = t('app.bake.err.failed');
     }
   });
-  cancel.addEventListener('click', () => { if (busy) { sig.cancelled = true; } else dlg.close(); });
-  dlg.addEventListener('cancel', (e) => { if (busy) { e.preventDefault(); sig.cancelled = true; } });
-  dlg.addEventListener('close', () => { sig.cancelled = true; dlg.remove(); });
+  cancel.addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => { if (!keep && !working) dlg.remove(); });
   root.append(dlg);
   dlg.showModal();
   return dlg;

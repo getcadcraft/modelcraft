@@ -110,12 +110,12 @@ Import and export, for meshes with colors (scans, 3D printing in color, other mo
 Import and export. FBX 7 files (from 2011 on), binary or ASCII, are read by ModelCraft's own reader; export writes binary FBX 7.4.
 
 - Meshes come in as [meshes](topic:meshes) with their normals, texture coordinates (every UV set) and vertex colors; a mesh several objects use stays shared. Objects become groups with their transforms (pivots, offsets and pre-rotations included).
-- Materials: the diffuse texture — embedded in the file, or a picture dropped together with the `.fbx` — comes in as a texture (TGA pictures are kept as PNG); otherwise the diffuse color. Other material settings wait for the new material model.
+- Materials: the diffuse texture — embedded in the file, or a picture dropped together with the `.fbx` — comes in as a texture (TGA pictures are kept as PNG); otherwise the diffuse color. A picture connected as normal map or as ambient color comes in as the mesh's normal or occlusion [map](topic:uv#bake-maps). Other material settings wait for the new material model.
 - The file's up axis and unit are applied: everything comes in Z up, in meters.
 - Point and spot lights become [lamps](topic:lights) (an FBX intensity of 100 is ModelCraft's default lamp, 800 lumens: FBX intensities have no unit). Cameras become [scenes](topic:scenes).
 - Skinned characters come in at rest; bones and animations are counted and not kept yet. Directional and area lights, and geometry other than meshes (NURBS, curves), are counted and left out.
 - FBX 6 and older files are refused: save them again as FBX 2011 or newer.
-- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates (a [second UV set](topic:uv#a-second-uv-set-for-baked-light) as a second UV layer), one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. Hidden placements and hidden faces are left out. Pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep pictures. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
+- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates (a [second UV set](topic:uv#a-second-uv-set-for-baked-light) as a second UV layer), one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. Hidden placements and hidden faces are left out. A mesh with [baked maps](topic:uv#bake-maps) takes its pictures with it: the color picture, the normal map and the occlusion map (connected as the material's ambient color) are held inside the `.fbx`, and the download is a `.zip` with the `.fbx` and the pictures beside it. Unzip it before use; ModelCraft opens the `.fbx` with the maps on the mesh. Other pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep them. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
 
 ## Painted colors
 
@@ -124,7 +124,8 @@ Colors brushed onto a mesh with [Paint colors](topic:paint-colors), and the vert
 - **ModelCraft, glTF (.glb) and FBX** keep them, corner by corner. In an FBX file, faces with no material get a white one so the colors read true.
 - **PLY** writes them as point colors, and **USD** as display colors (without transparency).
 - **STL** writes one color per triangle (that of its first corner).
-- **OBJ, Collada, 3MF, DWG and DXF** do not write them.
+- **OBJ** and **3MF** write one color per face or triangle (the average of its corners), at most 16 brushed colors.
+- **Collada, DWG and DXF** do not write them.
 
 ## Alembic (.abc)
 

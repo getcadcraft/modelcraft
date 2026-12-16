@@ -9334,6 +9334,10 @@
   "sh.group.letters": "Γράμματα και ψηφία",
   "sh.group.starters": "Έτοιμα μοντέλα",
   "sh.group.mine": "Τα σχήματά μου",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Ετικέτα ονόματος",
   "sh.start.key-ring": "Μπρελόκ",
   "sh.start.phone-stand": "Βάση τηλεφώνου",
@@ -9668,5 +9672,12 @@
   "mc379.flash": "{name}: φωτίζονται {n}.",
   "mc379.same": "Ήδη έτσι.",
   "mc379.shown": "{name}: εμφανίστηκαν {n}.",
-  "mc379.hid": "{name}: αποκρύφθηκαν {n}."
+  "mc379.hid": "{name}: αποκρύφθηκαν {n}.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

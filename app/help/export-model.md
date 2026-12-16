@@ -32,10 +32,10 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 | You want to | Choose | Notes |
 |---|---|---|
 | Open it in another 3D modeler | {{ui:Collada (.dae)}} | Keeps groups, nested groups, components (shared, not copied), names and colors. Z up, meters. |
-| Use it in an animation or game program | {{ui:FBX with colors (.fbx)}} | Names, nesting, shared components, normals, texture coordinates and one color per paint, in the model's unit, Y up. Pictures are not written. |
-| Render it, or use it in a visualization program | {{ui:OBJ (.obj)}} or {{ui:glTF binary (.glb)}} | OBJ is the most widely read; it writes each group placement as a separate object, but has no colors and no shared components. glTF keeps components and colors. |
+| Use it in an animation or game program | {{ui:FBX with colors (.fbx)}} | Names, nesting, shared components, normals, texture coordinates and one color per paint, in the model's unit, Y up. Pictures are written only for a mesh with [baked maps](topic:uv#bake-maps), and then the download is a `.zip`. |
+| Render it, or use it in a visualization program | {{ui:OBJ (.obj)}} or {{ui:glTF binary (.glb)}} | OBJ is the most widely read; it writes each group placement as a separate object, puts colors in an .mtl file beside it (keep the two together), and has no shared components. glTF keeps components and colors. |
 | Put it on the web, in a game engine or in AR | {{ui:glTF binary (.glb)}} | One file with everything in it. |
-| Print it in 3D | {{ui:Check for 3D printing (STL or 3MF)…}} | Checks the model is closed and faces the right way, then writes STL or 3MF in millimeters. See [Get a model ready for 3D printing](topic:print-3d). {{ui:STL for printing (.stl, millimeters)}} writes the whole model without the check. |
+| Print it in 3D | {{ui:Check for 3D printing (STL or 3MF)…}} | Checks the model is closed and faces the right way, then writes STL or 3MF in millimeters. A 3MF can keep the colors, each group or component an object of its own, for printing in several colors. See [Get a model ready for 3D printing](topic:print-3d). {{ui:STL for printing (.stl, millimeters)}} writes the whole model without the check. |
 | Open it in BimCraft or another BIM program | {{ui:IFC for BimCraft (.ifc)}} or {{ui:IFC 4.3 for BimCraft (.ifc)}} | Each top-level group or component becomes one building element. The first writes IFC4; the second writes the same file as IFC 4.3: it is written as IFC4, then moved to 4.3 with every value checked against the 4.3 schema, and the status bar says how many notes the move had. |
 
 The status bar confirms each export, for example "Exported House.stl (millimeters)." or "Exported House.dae (Collada 1.4.1, Z up, meters; components stay shared)."

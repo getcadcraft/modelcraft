@@ -3,16 +3,20 @@
  * print-mc.js — what ModelCraft hands print3d.js (0.5 SG.4, suggestion #531). DOM-free; ModelCraft's alone (not part
  * of the m3d kernel other apps copy).
  *
- *   printTriangles(model, {path, sel}) → {tris: [{p: [[x,y,z] ×3] mm, color}], what: 'selection' | 'all'}
+ *   printTriangles(model, {path, sel}) → {tris: [{p: [[x,y,z] ×3] mm, color}], what: 'selection' | 'all', brushed (how many
+ *                                      colors the brushed triangles came to, 0 = none)}
  *
  * What prints is what is on screen: hidden faces, hidden placements and placements on hidden tags are left out. With
  * groups, components or faces selected (in the open group `path`) only they print; otherwise everything shown does.
  * Meters → millimeters, Z up as in ModelCraft (a printer's bed is XY too). Colours as the view shows them: a face's
- * own, else the paint of the nearest placement around it.
+ * own, else the paint of the nearest placement around it. 0.15 MW.746: a mesh's brushed colors go in too, one per triangle
+ * (mesh/paint-export.js), at most 16 over the whole selection.
  */
 
 import { faceTris, paintHex } from './model.js';
 import { apply, det3, mmul } from './vec.js';
+import { brushedTriangles, BRUSH_MAX } from './mesh/paint-export.js';
+import { limitColors } from './print3d.js';
 
 const MM = 1000;
 
@@ -46,8 +50,24 @@ export function printTriangles(model, { path = [], sel = [] } = {}) {
   const tris = [], groupNames = [], groupOf = new Map();
   let cur = null;   // 0.14 MW.319: the top-level group or component the triangles being added belong to (null = loose geometry)
   const grp = (key, name) => { if (key == null) return null; if (!groupOf.has(key)) { groupOf.set(key, groupNames.length); groupNames.push(name || ''); } return groupOf.get(key); };
+  const brushedTris = [];
   const add = (def, m, color, onlyFaces = null) => {
     const mirror = det3(m) < 0;
+    // a brushed mesh is read from the mesh itself, where the corner colors are
+    const M = def.mesh && !onlyFaces ? def.shown : null;
+    const paintOfFace = (f) => M.facePaint(f) || color || null;
+    const brushed = M && brushedTriangles(M, (f) => { const c = paintOfFace(f); return c && paintHex(c); });
+    if (brushed) {
+      const { T, hex } = brushed;
+      for (let i = 0; i < T.n; i++) {
+        let p = [0, 1, 2].map((k) => { const v = M.hV[T.tri[i * 3 + k]]; return apply(m, [M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]).map((c) => c * MM); });
+        if (mirror) p = [p[0], p[2], p[1]];
+        const base = paintOfFace(T.face[i]), tri = { p, color: hex[i] || (base && paintHex(base)), group: cur };
+        if (hex[i]) brushedTris.push(tri);
+        tris.push(tri);
+      }
+      return;
+    }
     for (const [fid, f] of def.faces) {
       if (f.hidden || (onlyFaces && !onlyFaces.has(fid))) continue;
       for (const t of faceTris(def, f)) {
@@ -57,6 +77,12 @@ export function printTriangles(model, { path = [], sel = [] } = {}) {
         tris.push({ p, color: c && paintHex(c), group: cur });   // a library material prints as its colour (0.5 RC.7)
       }
     }
+  };
+  /** The brushed triangles' colors brought to at most BRUSH_MAX → how many colors they are. */
+  const settle = () => {
+    const map = limitColors(brushedTris.map((x) => x.color), BRUSH_MAX);
+    for (const x of brushedTris) x.color = map.get(x.color) || x.color;
+    return new Set(brushedTris.map((x) => x.color)).size;
   };
   let rootInsts = ctx.def.insts, pick = null;
   const topGroup = (p, def) => { const id = pick != null ? pick : p[0]; if (id == null) return null; const inst = rootInsts.get(id), d = inst && model.defs.get(inst.def); return grp(id, (inst && inst.name) || (d && d.name) || ''); };
@@ -72,9 +98,9 @@ export function printTriangles(model, { path = [], sel = [] } = {}) {
       pick = s.id; shown(d, mmul(ctx.m, inst.m), inst.color || base); pick = null;
     }
     if (faces.size) { cur = null; add(ctx.def, ctx.m, base, faces); }
-    return { tris, what: 'selection', groupNames };
+    return { tris, what: 'selection', groupNames, brushed: settle() };
   }
   rootInsts = model.root.insts;
   shown(model.root, model.context([]).m, null);
-  return { tris, what: 'all', groupNames };
+  return { tris, what: 'all', groupNames, brushed: settle() };
 }

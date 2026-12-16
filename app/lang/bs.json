@@ -9606,6 +9606,10 @@
   "sh.group.letters": "Slova i cifre",
   "sh.group.starters": "Početni modeli",
   "sh.group.mine": "Moji oblici",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Oznaka za ime",
   "sh.start.key-ring": "Privjesak za ključeve",
   "sh.start.phone-stand": "Postolje za telefon",
@@ -9952,5 +9956,12 @@
   "nurbs.ui.patch.edge": "Ivica {n}, traženo {want}: postignuto {got} (razmak {gap} mm, ugao tangente {angle}°, razlika zakrivljenosti {dk}).",
   "nurbs.ui.patch.none": "Ivica {n}, traženo {want}: duž nje nije pronađena površina, pa ostaje Pozicija.",
   "nurbs.ui.patch.g0": "Ivica {n}: Pozicija.",
-  "nurbs.ui.patch.short": "Manje nego traženo."
+  "nurbs.ui.patch.short": "Manje nego traženo.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

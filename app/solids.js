@@ -207,7 +207,7 @@ export const nothing = (polys) => Math.abs(volume6(polys)) / 6 < 1e-15;
 const LABELS = { union: 'app.solid.union', subtract: 'app.solid.subtract', intersect: 'app.solid.intersect', trim: 'app.solid.trim', split: 'app.solid.split', shell: 'app.solid.shell' };
 
 /** Edges between two triangles of one smooth input surface turn soft (0.15 MW.629); edges where different surfaces meet stay as meshDef left them. */
-function softenSmooth(nd, polys) {
+export function softenSmooth(nd, polys) {
   const all = () => [...nd.edges].filter(([, e]) => e.soft).map(([id]) => id);
   if (!polys.ids) return all();
   const at = (p) => Math.round(p[0] * 1e5) + ',' + Math.round(p[1] * 1e5) + ',' + Math.round(p[2] * 1e5);
@@ -315,7 +315,12 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
       let r;
       if (op === 'union') r = M.Manifold.union(A);
       else if (op === 'intersect') r = M.Manifold.intersection(A);
-      else r = M.Manifold.union(A).subtract(M.Manifold.union(B));
+      else {
+        const UA = track(M.Manifold.union(A)), UB = track(M.Manifold.union(B));
+        // FX.1191: a cutter that shares no volume with the shapes cuts nothing; refuse and keep every shape (like Trim and Split)
+        if (nothing(trisOf(track(M.Manifold.intersection([UA, UB])), o))) throw new Error(t('app.solid.subtract.apart'));
+        r = UA.subtract(UB);
+      }
       made.push(r);
       if (r.isEmpty()) throw new Error(t(op === 'intersect' ? 'app.solid.empty.intersect' : 'app.solid.empty'));
       like(keep[0], trisOf(r, o));

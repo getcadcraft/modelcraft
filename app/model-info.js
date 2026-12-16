@@ -21,7 +21,7 @@
  *
  *   modelStats(model, extra) → counts for Statistics; saveVersion(model) → the file version Save writes.
  */
-import { MESH_FILE_VERSION } from './model.js';
+import { MESH_FILE_VERSION, FILAMENT_FILE_VERSION } from './model.js';
 import { FRACTIONS } from './units.js';
 
 export const INFO_KEYS = ['author', 'org', 'description'];
@@ -87,7 +87,7 @@ export function writeTemplate(tpl) {
 }
 
 /** The file version Save writes (model.toJSON's rule: 2 when a definition is a mesh, else 1). */
-export const saveVersion = (model) => ([...model.defs.values()].some((d) => d.mesh) ? MESH_FILE_VERSION : 1);
+export const saveVersion = (model) => (Object.keys(model.filaments || {}).length ? FILAMENT_FILE_VERSION : [...model.defs.values()].some((d) => d.mesh) ? MESH_FILE_VERSION : 1);
 
 /**
  * Counts for Model info › Statistics. Faces and edges are counted once per definition (as stored: a component placed ten

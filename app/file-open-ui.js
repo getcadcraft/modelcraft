@@ -6,11 +6,14 @@
  */
 import { readJsonFile } from './textin.js';
 import { takeIdBlock } from './ids-mc.js';
+import { clean as cleanAttachments } from './attachments.js';   // 0.15 MW.691
 import { materials as fileMaterials } from './ws-shading.js';
 import { cleanScene } from './model.js';
 import { cleanSay } from './scene-say.js';
 import { cleanInfo, cleanFormat } from './model-info.js';
 import { cleanSite } from './site-context.js';
+import { cleanFilaments } from './filament-keep.js';   // 0.15 MW.796
+import { stripPoints, sizeText } from './restore-mc.js';   // 0.15 MW.731: Open without restore points
 
 export function mountFileOpen(mnt) {
   const { ST, ui, model, cam, docData, applyFormat, host, view, tools, print, setTool, texMats, hideHint, afterHistory, zoomExtents, perspBtn, styleToUi, renderScenes, scheduleInfo, showUnits, fileHost, offerAddons, confirmDiscard } = mnt;
@@ -39,7 +42,7 @@ export function mountFileOpen(mnt) {
   const firstOf = (files) => files.find((f) => /\.(gltf|obj|fbx)$/i.test(f?.name || '')) || files[0];
   fileHost.onOpenFiles(async (files) => { const f = firstOf(files); if (f) await openFromHost(f, { others: files }); });
 
-  async function openFile(file, { recovered = false } = {}) {
+  async function openFile(file, { recovered = false, noPoints = false } = {}) {
     if (!isModelFile(file)) { mnt.importFile(file); return false; }
     try {
       if ((file.size || 0) > 200 * 1048576) throw new Error(mnt.t('app.open.toobig'));
@@ -51,6 +54,7 @@ export function mountFileOpen(mnt) {
         j = r.file;
         ST.usdOpenNote = r.report.foreign ? mnt.t('usd.note.foreign') : r.report.notes.join(' ');
       } else j = await readJsonFile(file);   // 0.10 PERF.20: a project over 32 MB is read in parts (textin.js), never one string
+      const cut = noPoints && j && j.format === 'modelcraft' ? stripPoints(j) : null;   // 0.15 MW.731: before anything is built
       tools.escape();
       model.setImages(j.images);   // 0.5 RC.11 (b): the file's imported textures (untrusted: checked)
       for (const k of [...texMats.keys()]) if (k.startsWith('img:')) texMats.delete(k);
@@ -61,6 +65,8 @@ export function mountFileOpen(mnt) {
       fileMaterials.prepare().catch(() => {});
       host.path = []; host.sel = [];
       ST.saveTarget = null;
+      ST.leftOut = null;
+      ST.docFile = file.handle || file.path ? file : null;   // MW.670: whose start screen picture a save renews
       ST.fileName = file.name;
       ST.sceneIndex = -1;
       const v = j.view && cleanScene({ name: 'v', cam: j.view.cam, style: j.view.style });
@@ -68,7 +74,10 @@ export function mountFileOpen(mnt) {
       ST.sayState = cleanSay(j.view && j.view.say);   // 0.8 EG.61 (untrusted: checked)
       ST.renderSettings = j.view && j.view.render && typeof j.view.render === 'object' ? j.view.render : null;   // cleaned when the dialog opens
       ST.modelInfo = cleanInfo(j.info);   // 0.7.1 71.13 (untrusted: checked)
+      model.filaments = cleanFilaments(j.filaments);   // 0.15 MW.796: filament numbers per color (untrusted: checked)
+      const attached = cleanAttachments(j.attachments); ST.attachments = attached.list; ST.renderAttach?.();   // 0.15 MW.691 (untrusted: checked)
       { const r = j.site === undefined ? null : cleanSite(j.site); ST.modelSite = r?.ok ? r.site : null; if (r && !r.ok) print(mnt.t(r.why === 'newer' ? 'model.sitectx.filenewer' : 'model.sitectx.filebad')); }   // 0.8 EG.63 (untrusted; a newer site block is left out, said so)
+      ST.mapUnderRaw = j.mapUnder || null; ST.mapUnder?.load(ST.mapUnderRaw); if (ST.mapUnderRaw && !ST.mapUnder) ST.loadMapUnder?.();   // MW.534 (untrusted: checked there)
       ST.bimLinksRaw = Array.isArray(j.bimLinks) ? j.bimLinks : null; ST.bimLink?.load(ST.bimLinksRaw);   // 0.11 SU.1814 (untrusted: readRef'd there)
       ST.modelFormat = cleanFormat(j.numberFormat); applyFormat();   // 0.8 D8.6 (untrusted: checked)
       ST.scatterSets = j.view && Array.isArray(j.view.scatter) ? j.view.scatter.slice(0, 64) : [];   // 0.7 RT.5: cleaned on use
@@ -86,7 +95,10 @@ export function mountFileOpen(mnt) {
       scheduleInfo(); view.invalidate();
       if (recovered) { model.dirty = true; print(mnt.t('app.open.recovered', { file: file.name })); }
       else { mnt.adoc.clean(); print(mnt.t('app.open.done', { file: file.name }) + (ST.usdOpenNote ? ' ' + ST.usdOpenNote : '')); }
+      if (attached.dropped) print(mnt.t('attach.open.dropped', { n: attached.dropped }));
       ST.usdOpenNote = '';
+      if (cut?.n) { ST.leftOut = { n: cut.n, file: ST.fileName }; print(mnt.t('restore.open.left', { name: file.name, n: cut.n, size: sizeText(cut.size) })); }
+      else if (cut) print(mnt.t('restore.open.none', { name: file.name }));
       return true;
     } catch (err) {
       if (!recovered) await fileHost.recent.refused(file);   // a file this app could not read leaves its Recent list
@@ -95,5 +107,14 @@ export function mountFileOpen(mnt) {
     }
   }
 
-  return { bytesOf, openFromHost, firstOf, openFile };
+  /** 0.15 MW.731: File > Open without restore points (a ModelCraft model only). The file on disk is only read; the first Save asks. */
+  async function openWithoutPoints() {
+    if (!(await confirmDiscard())) return;
+    const [f] = await fileHost.openFile({ types: [{ description: mnt.t('app.file.type.model'), extensions: ['.modelcraft'] }] }).catch((err) => { print(mnt.t('app.open.failed', { error: err.message })); return []; });
+    if (!f) return;
+    if (!/\.(modelcraft|json)$/i.test(f.name)) { print(mnt.t('restore.open.only', { name: f.name })); return; }
+    if (await openFile(f, { noPoints: true })) ST.saveTarget = f.writable ? f : null;
+  }
+
+  return { bytesOf, openFromHost, firstOf, openFile, openWithoutPoints };
 }

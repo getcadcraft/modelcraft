@@ -4,6 +4,7 @@
  * mountInfoSections(ctx) is called once by mountInfo(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables mountInfo() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { setZone } from './scale-zones.js';
 import { isMaterialPaint, hiddenCount, setCurveRadius, faceArea, reverseFaces, solidInfo, isStacked } from './model.js';
 import { formatLength, formatArea, formatVolume, parseLength } from './units.js';
 import { el } from './ui-util.js';
@@ -14,6 +15,7 @@ import { drawingPanel } from './drawing-data-ui.js';   // 0.14 MW.389
 import { modPanel } from './mesh/mod-panel.js';
 import { angleLayout, formatDeg } from './infer.js';
 import { placementStyleRow, sectionStylesBox } from './section-styles-ui.js';   // 0.14 MW.487
+import { sectionHatchBox } from './section-hatch-ui.js';   // 0.15 MW.417
 import { PIN_AXES, pinsOf, togglePin } from './pinned-sizes.js';   // 0.14 MW.466
 
 export function mountInfoSections(ctx) {
@@ -130,6 +132,13 @@ export function mountInfoSections(ctx) {
       if (host.path.length && def.kind === 'component') partRules(props, def, sel[0].id);
       row(mnt.t('app.info.color'), mnt.colorLabel(inst.color));
       tagPicker(props, [inst]);
+      // a protected zone keeps its size when the object it reaches is scaled (scale-zones.js)
+      if (d && !d.mesh) {
+        const zb = el('input', { type: 'checkbox', id: 'mc-zone', checked: !!inst.zone });
+        zb.addEventListener('change', () => { model.change(mnt.t(zb.checked ? 'app.undo.zone_on' : 'app.undo.zone_off'), (m) => setZone(m.context(host.path).def, [sel[0].id], zb.checked), [model.context(host.path).def.id]); scheduleInfo(); });
+        props.append(el('span', { className: 'k' }, mnt.t('app.info.zone')), el('label', { className: 'mc-check' }, zb, ' ' + mnt.t('app.info.zone.check')));
+        if (inst.zone) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.zone.note')));
+      }
       placementStyleRow(props, { model, host, mnt, afterHistory, scheduleInfo }, def, [sel[0].id]);   // 0.14 MW.487
       props.append(el('label', { for: 'mc-defname' }, mnt.t('app.info.name')));
       const inp = el('input', { type: 'text', id: 'mc-defname', className: 'mc-input', value: d.name, maxLength: 120 });
@@ -275,6 +284,7 @@ export function mountInfoSections(ctx) {
       props.append(inp);
       notes.push(el('p', { className: 'mc-note' }, mnt.t('app.info.section.note')));
       notes.push(sectionStylesBox({ model, host, mnt, afterHistory, scheduleInfo, print }));   // 0.14 MW.487
+      notes.push(sectionHatchBox({ model, mnt, afterHistory, scheduleInfo, print }));   // 0.15 MW.417
       btn(mnt.t('app.info.section.reverse'), () => { model.change(mnt.t('app.undo.sec_reverse'), (m) => { const s = m.sections.get(id); s.n = mul(s.n, -1); }, []); afterHistory(); });
     }
     btn(mnt.t('app.info.delete'), eraseSelection);

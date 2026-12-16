@@ -14,7 +14,7 @@
  * transform; its own contents are not touched (a component's other copies stay as they are).
  */
 import { mmul, translation } from './vec.js';
-import { transformSel } from './model.js';
+import { scaleSel, zoneScope } from './scale-zones.js';
 export { parseFactor, parseFactors, shrinkFactor, SHRINK_MODES } from './scale-factors.js';
 
 const live = (sel) => sel.filter((s) => s.t === 'e' || s.t === 'f' || s.t === 'i');
@@ -50,6 +50,6 @@ export function scaleSelection(model, path, sel, fs, anchor, label) {
   const S = [fs[0], 0, 0, 0, 0, fs[1], 0, 0, 0, 0, fs[2], 0, 0, 0, 0, 1];
   const m4 = mmul(translation(a), mmul(S, translation([-a[0], -a[1], -a[2]])));
   const ctx = model.context(path);
-  model.change(label, (m) => transformSel(m.context(path).def, todo, m4), [ctx.def.id]);
+  model.change(label, (m) => scaleSel(m, m.context(path).def, todo, m4), zoneScope(model, ctx.def, todo));
   return todo.length;
 }

@@ -4,6 +4,7 @@
  * mountPaintLights(ctx) is called once by init(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import * as THREE from 'three';
 import { wholeScope, clearOwnColors, flipSel, isColor, PALETTE, paintFaces, paintInstance, isMaterialPaint, isImagePaint, setMaterialColors, setImageColors } from './model.js';
 import { el } from './ui-util.js';
 import { material as libMat, planarUV, onMaterialsChanged, CATEGORIES, MATERIALS } from './render/materials.js';
@@ -150,15 +151,18 @@ export function mountPaintLights(mnt) {
   // 0.14 MW.596: a mesh's baked maps (def.maps → pictures in model.images): the textured material copied with a normal and an occlusion map
   const mapMats = new Map();
   view.mapMaterial = (base, maps) => {
-    const key = base.uuid + '|' + (maps.normal || '') + '|' + (maps.occlusion || '');
+    const key = (base ? base.uuid : 'plain') + '|' + (maps.normal || '') + '|' + (maps.occlusion || '');
     if (mapMats.has(key)) return mapMats.get(key);
-    const m = base.clone();
+    // MW.633: no base = faces with no picture or material: a white Lambert that takes the corners' colours, like the plain faces
+    const m = base ? base.clone() : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, clippingPlanes: view.clip });
     for (const [k, slot] of [['normal', 'normalMap'], ['occlusion', 'aoMap']]) {
       const im = maps[k] && model.images.get(maps[k]);
       if (!im) continue;
       const tex = imageTexture(im, () => { m.needsUpdate = true; view.invalidate(); });
       tex.colorSpace = '';   // data, not color
+      tex.channel = 1;       // MW.633: the geometry's 'uv1' is the set the bake used (no material tiling on it)
       m[slot] = tex;
+      if (slot === 'normalMap') m.normalScale.set(1, 1);   // the baked slopes as they are, not a material's strength
     }
     mapMats.set(key, m);
     return m;

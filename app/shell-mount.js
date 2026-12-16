@@ -17,6 +17,8 @@ import { assistantPrefs, ASSIST_KEY, getHost } from './host.js';
 import { faceTris } from './model.js';
 import { t as tr } from './i18n.js';
 import { modelLessons, LESSON_POINTS } from './lessons-data.js';   // 0.14 MW.223: the lessons and the questions their steps ask
+import { modelShowMe } from './lessons-show.js';   // MW.780: "Show me" on the running step
+import { screenTour } from './screen-tour-stops.js';   // MW.874: the stops of the Tour of the screen
 import { mountShellModules as mountCore } from './shell-mount-core.js';   // the doc's block, shared (0.11 PERF.74)
 
 /** The doc's block, now the shared shell-mount-core.js (0.11 PERF.74), with this app's words for "a file was opened". */
@@ -59,6 +61,7 @@ export function modelHost(mc, keep) {
     docinfo: docInfoOf(mc),
     selection: () => { const s = mc.selection()[0]; return s ? one(s) : null; },
     onSelection: (fn) => mc.onSelection(fn),
+    selectedIds: () => mc.selection().map((s) => one(s).id),   // 0.14 MW.589
     select: (el) => {
       const m = el && typeof el.id === 'string' && /^([ifedsg]):(.+)$/.exec(el.id);
       if (m) mc.setSel([{ t: m[1], id: /^\d+$/.test(m[2]) ? +m[2] : m[2] }]);
@@ -106,6 +109,10 @@ let pointerOn = false;
 function lessonPointer() {
   if (pointerOn) return;
   pointerOn = true;
+  const show = () => window.ccLessons?.setShowMe?.(modelShowMe(tr));   // MW.780
+  if (window.ccLessons) show(); else document.addEventListener('cc-lessons-ready', show, { once: true });
+  const tour = () => window.ccScreenTour?.set(screenTour(tr));   // MW.874: Help and the start card get "Tour of the screen"
+  if (window.ccScreenTour) tour(); else document.addEventListener('cc-lessons-ready', tour, { once: true });
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-k="hint"]')) pointAtStep(); });
 }
 

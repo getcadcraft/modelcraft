@@ -149,7 +149,12 @@ export function mountInfo(mnt) {
     const one = sel.length === 1 && Object.hasOwn(INFO_ONE, sel[0].t) ? INFO_ONE[sel[0].t] : null;
     if (one) one(P); else infoMany(P, { nF, nE, nI, nG, nD });
     void rows;
-    ui.info.replaceChildren(props, ...notes, actions, ...(sel.every((x) => x.t === 'i' || x.t === 's') ? [sbox()] : []));
+    if (nI > 1 && nI === sel.length && host.meshParts.takes(sel.map((s) => s.id), true)) btn(mnt.t('app.mesh.parts.combine'), () => host.meshParts.combine());   // 0.15
+    // 0.15 FX.1104: a placement with a modifier stack shows the stack first (its head, Add and the first modifier are in view without scrolling, in the
+    // classic layout and in PRO-cad1's short Entity info palette); the identity rows follow it
+    const stack = sel.length === 1 && sel[0].t === 'i' ? notes.find((n) => n?.classList?.contains('mc-mods') && n.querySelector('.mc-mod')) : null;
+    if (stack) notes.splice(notes.indexOf(stack), 1);
+    ui.info.replaceChildren(...(stack ? [stack] : []), props, ...notes, actions, ...(sel.every((x) => x.t === 'i' || x.t === 's') ? [sbox()] : []));
   }
 
   function askText(title, label, value) {
@@ -807,6 +812,7 @@ export function mountInfo(mnt) {
     };
     openVaseDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print, solidsLib: mnt.solidsLib, pickOutline,
       cutTris: (M, keep, cutters) => PS.booleanTris(M, [keep], [cutters], 'subtract'),
+      unionTris: (M, list) => PS.booleanTris(M, list, [], 'union'),
       placeParts: async (parts) => {
         let solids = 0;
         model.change(mnt.t('vase.undo'), (m) => {
@@ -851,12 +857,19 @@ export function mountInfo(mnt) {
   // ---- 0.13 MW.102: Grid bin and baseplate… (grid-bin-solid.js, grid-bin-dialog.js) ----
   async function gridBinDialog() {
     closeMenus(); tools.escape();
-    const [{ openGridBinDialog }, PS, GS, V3, PP] = await Promise.all([import('./grid-bin-dialog.js'), import('./print-solid.js'), import('./grid-bin-solid.js'), import('./vec.js'), import('./plate-pieces-mc.js')]);
+    const [{ openGridBinDialog }, PS, GS, V3, PP, T3] = await Promise.all([import('./grid-bin-dialog.js'), import('./print-solid.js'), import('./grid-bin-solid.js'), import('./vec.js'), import('./plate-pieces-mc.js'), import('./text3d.js')]);
     let M = null;
     try { print(mnt.t('gridbin.loading')); const L = await mnt.solidsLib(); M = await L.manifold(); } catch (e) { print(mnt.t('gridbin.err.lib', { error: e.message })); focusView(); return; }
     openGridBinDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print,
       cutTris: (keep, cutters) => PS.booleanTris(M, [keep], [cutters], 'subtract'),
       joinTris: (list) => PS.booleanTris(M, list, [], 'union'),
+      letterTris: (text, height, weight) => {   // one line of the app's own letters, z 0 to 1, for a bin's label plate
+        const cs = T3.textOutlines(M, text, { height, weight }), man = M.Manifold.extrude(cs, 1), g = man.getMesh(), out = [];
+        const P = (i) => [0, 1, 2].map((k) => Math.round(g.vertProperties[i * g.numProp + k] * 1e5) / 1e5);
+        for (let i = 0; i < g.triVerts.length; i += 3) out.push([P(g.triVerts[i]), P(g.triVerts[i + 1]), P(g.triVerts[i + 2])]);
+        cs.delete?.(); man.delete?.();
+        return out;
+      },
       placeParts: async (parts, { perPlate = false, bed = null } = {}) => {
         let solids = 0, lay = null;
         if (perPlate) {   // 0.14 MW.474: One piece per plate: each piece square in the middle of a plate of its own (the stage's bed decides)

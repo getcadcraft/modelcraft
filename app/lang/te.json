@@ -9339,6 +9339,10 @@
   "sh.group.letters": "అక్షరాలు మరియు అంకెలు",
   "sh.group.starters": "ప్రారంభ మోడల్‌లు",
   "sh.group.mine": "నా ఆకారాలు",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "పేరు ట్యాగ్",
   "sh.start.key-ring": "కీ రింగ్",
   "sh.start.phone-stand": "ఫోన్ స్టాండ్",
@@ -9712,5 +9716,12 @@
   "sh.size.bore": "రంధ్రం పరిమాణం",
   "sh.size.skew": "వంపు",
   "sh.size.landing": "చదునైన పై భాగం",
-  "sh.size.angle": "కోణం"
+  "sh.size.angle": "కోణం",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

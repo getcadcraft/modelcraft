@@ -33,6 +33,31 @@ export function faceAxes(def, fid) {
   return { x, y: cross(n, x), z: n };
 }
 
+/** FX.1190: the axes of a flat face of a mesh (its face number in the mesh edit tool): same rules as faceAxes. */
+export function meshFaceAxes(mesh, f) {
+  if (!(f >= 0 && f < mesh.nf) || mesh.faceDead(f)) throw fail('frame.no_face');
+  const loop = mesh.faceVerts(f).map((v) => mesh.pos(v, [0, 0, 0]));
+  const n = norm(mesh.faceNormal(f));
+  if (!len(n) || loop.length < 3) throw fail('frame.not_flat');
+  for (const p of loop) if (Math.abs(dot(sub(p, loop[0]), n)) > 1e-6) throw fail('frame.not_flat');
+  let best = 0, bl = -1;
+  for (let i = 0; i < loop.length; i++) { const d = dist(loop[i], loop[(i + 1) % loop.length]); if (d > bl + 1e-12) { bl = d; best = i; } }
+  const e0 = sub(loop[(best + 1) % loop.length], loop[best]);
+  const e = sub(e0, mul(n, dot(e0, n)));
+  if (len(e) < EPS) throw fail('frame.not_flat');
+  const x = norm(e);
+  return { x, y: cross(n, x), z: n };
+}
+
+/** FX.1190: align the frame of mesh object `defId` to mesh face `f`. */
+export function alignFrameToMeshFace(model, defId, f) {
+  const def = model.defs.get(defId);
+  if (!def || !def.mesh) throw fail('frame.no_object');
+  const F = frameFor(model, def, meshFaceAxes(def.mesh, f));
+  if (!F) throw fail('frame.empty');
+  return rebase(model, defId, F);
+}
+
 /** The frame (origin at the lowest corner of the box in these axes) for axes {x, y, z} of def `def`; null when it holds nothing. */
 export function frameFor(model, def, ax) {
   const bb = model.bbox(def);

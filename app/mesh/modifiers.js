@@ -6,7 +6,7 @@
  * a time on copies; mesh/mod-job.js runs it in compute's pool, the page keeps the results (mesh/mod-eval.js).
  *
  *   MOD_TYPES, MODS[type].defaults, cleanMods(list) (untrusted: types, numbers, references checked, at most 32)
- *   refsOf(mods) → the other objects a stack needs ({index, kind: 'object' | 'curve' | 'lattice', ref})
+ *   refsOf(mods) → the other objects a stack needs ({index, kind: 'object' | 'mask' | 'curve' | 'lattice' | 'picture', ref})
  *   applyMod(mesh, mod, {render, ref, manifold}) → Mesh         (a new mesh; `ref` = the resolved data for the modifier)
  *   evaluate(mesh, mods, {render, refs, manifold, upTo, budget}) → {mesh, notes, info[i] ({level}: a lowered view level)}
  *
@@ -14,20 +14,23 @@
  * axis, angle (degrees), merge, dist, curve (ref)} · subsurf {levels, renderLevels, adaptive (the view level comes down past `budget` faces),
  * limit (renders on the limit surface), flat (cut finer without rounding)} · bevel {width, segments, profile,
  * angle} · solidify {thickness, offset −1…1, rim} · boolean {op union|difference|intersect, target (ref)} · displace
- * {strength, scale, seed, dir normal|x|y|z} · weld {dist} · decimate {ratio} · smooth {factor, repeat} · lattice {cage
+ * {strength, scale, seed, dir normal|x|y|z} · weld {dist} · decimate {mode share|count, ratio, count} · smooth {factor, repeat} · lattice {cage
  * (ref)} · curve {curve (ref), axis x|y|z} · shrinkwrap {target (ref), offset} · deform {kind twist|bend|taper|stretch, axis x|y|z, angle (degrees,
  * twist and bend), factor (taper: end scale 0…100; stretch: −0.95…100, 0 = none), lo, hi (0…1 along the axis; the rest is carried rigidly), lockA, lockB
  * (leave the first / second other axis alone)} · relief {pattern grooves|knurl|honeycomb|bumps|cells|bricks|picture, size, depth
- * (signed), sharp 0…1, angle (degrees), lay box|uv|ball (an older reader takes ball as box), seed, image (a picture of the file, Model.images)} (relief.js).
+ * (signed), sharp 0…1, angle (degrees), lay box|uv|ball (an older reader takes ball as box), seed, image (a picture of the file, Model.images),
+ * mask (ref: the pattern only inside that object; '' all of the surface), maskSide inside|outside, maskFade (length)} (relief.js, mask.js).
  * pattern {kind wireframe|perforated|honeycomb|balls, thickness, section round|square, detail 6…12, join, outline, coplanar (degrees), wall, hole, dual, ball, struts, allow (run past the face limit)} (pattern-skin.js).
  * References are to other definitions in the model ('d12'; a curve: 'd12/curve:7'); the page resolves them into this
  * mesh's own space (resolveRef in mod-eval.js) and passes plain arrays in `refs`.
  */
 import { Mesh, FL_SHARP } from '../mesh.js';
 import * as O from './ops.js';
+import { wallGuard } from './decimate-guard.js';
 import { subdivide, limitPositions } from './subdiv.js';
 import { BoxTree } from '../bvh.js';
 import { PATTERNS, relief, coarseLimit } from './relief.js';
+import { maskSolid, maskWeights } from './mask.js';
 import { PATTERN_KINDS, pattern as patternSkin } from './pattern-skin.js';
 import { add3 as add, cross3 as cross, dot3 as dot, len3 as len, scale3 as mul, sub3 as sub } from '../geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
@@ -54,7 +57,8 @@ export const MODS = {
   boolean: { defaults: { op: 'difference', target: '' }, clean: (p) => ({ op: one(p.op, ['union', 'difference', 'intersect'], 'difference'), target: ref(p.target) }) },
   displace: { defaults: { strength: 0.05, scale: 1, seed: 1, dir: 'normal' }, clean: (p) => ({ strength: num(p.strength, -1e4, 1e4, 0.05), scale: num(p.scale, 1e-6, 1e6, 1), seed: int(p.seed, 0, 1e6, 1), dir: one(p.dir, ['normal', 'x', 'y', 'z'], 'normal') }) },
   weld: { defaults: { dist: 0.001 }, clean: (p) => ({ dist: num(p.dist, 0, 10, 0.001) }) },
-  decimate: { defaults: { ratio: 0.5 }, clean: (p) => ({ ratio: num(p.ratio, 0.001, 1, 0.5) }) },
+  // MW.812: a share of the triangles, or a triangle count (a file from before has no mode: share)
+  decimate: { defaults: { mode: 'share', ratio: 0.5, count: 5000 }, clean: (p) => ({ mode: one(p.mode, ['share', 'count'], 'share'), ratio: num(p.ratio, 0.001, 1, 0.5), count: int(p.count, 4, 1e8, 5000) }) },
   smooth: { defaults: { factor: 0.5, repeat: 1 }, clean: (p) => ({ factor: num(p.factor, -2, 2, 0.5), repeat: int(p.repeat, 1, 200, 1) }) },
   lattice: { defaults: { cage: '' }, clean: (p) => ({ cage: ref(p.cage) }) },
   curve: { defaults: { curve: '', axis: 'x' }, clean: (p) => ({ curve: ref(p.curve), axis: one(p.axis, ['x', 'y', 'z'], 'x') }) },
@@ -68,8 +72,8 @@ export const MODS = {
     } },
   shrinkwrap: { defaults: { target: '', offset: 0 }, clean: (p) => ({ target: ref(p.target), offset: num(p.offset, -1e4, 1e4, 0) }) },
   // MW.130: a pattern or a picture raised from (or sunk into) the surface, as shape
-  relief: { defaults: { pattern: 'knurl', size: 0.005, depth: 0.0005, sharp: 0, angle: 0, lay: 'box', seed: 1, image: '' },
-    clean: (p) => ({ pattern: one(p.pattern, PATTERNS, 'knurl'), size: num(p.size, 1e-6, 1e4, 0.005), depth: num(p.depth, -1e3, 1e3, 0.0005), sharp: num(p.sharp, 0, 1, 0), angle: num(p.angle, -3600, 3600, 0), lay: one(p.lay, ['box', 'uv', 'ball'], 'box'), seed: int(p.seed, 0, 1e6, 1), image: typeof p.image === 'string' && /^[a-z0-9]{1,24}$/.test(p.image) ? p.image : '' }) },
+  relief: { defaults: { pattern: 'knurl', size: 0.005, depth: 0.0005, sharp: 0, angle: 0, lay: 'box', seed: 1, image: '', mask: '', maskSide: 'inside', maskFade: 0 },
+    clean: (p) => ({ pattern: one(p.pattern, PATTERNS, 'knurl'), size: num(p.size, 1e-6, 1e4, 0.005), depth: num(p.depth, -1e3, 1e3, 0.0005), sharp: num(p.sharp, 0, 1, 0), angle: num(p.angle, -3600, 3600, 0), lay: one(p.lay, ['box', 'uv', 'ball'], 'box'), seed: int(p.seed, 0, 1e6, 1), image: typeof p.image === 'string' && /^[a-z0-9]{1,24}$/.test(p.image) ? p.image : '', mask: ref(p.mask), maskSide: one(p.maskSide, ['inside', 'outside'], 'inside'), maskFade: num(p.maskFade, 0, 1e4, 0) }) },
   // MW.300: the surface as struts, a perforated or honeycomb skin, or balls at its points (pattern-skin.js)
   pattern: { defaults: { kind: 'wireframe', thickness: 0.01, section: 'round', detail: 8, join: true, outline: false, coplanar: 10, wall: 0.01, hole: 0.02, dual: false, ball: 0.03, struts: false, allow: false },
     clean: (p) => ({ kind: one(p.kind, PATTERN_KINDS, 'wireframe'), thickness: num(p.thickness, 1e-9, 1e4, 0.01), section: one(p.section, ['round', 'square'], 'round'), detail: int(p.detail, 6, 12, 8), join: bool(p.join, true), outline: bool(p.outline, false), coplanar: num(p.coplanar, 0, 90, 10), wall: num(p.wall, 1e-9, 1e4, 0.01), hole: num(p.hole, 1e-9, 1e4, 0.02), dual: bool(p.dual, false), ball: num(p.ball, 1e-9, 1e4, 0.03), struts: bool(p.struts, false), allow: bool(p.allow, false) }) },
@@ -95,6 +99,7 @@ export function refsOf(mods) {
     const p = m.params;
     if (m.type === 'boolean' && p.target) out.push({ index: i, kind: 'object', ref: p.target });
     if (m.type === 'shrinkwrap' && p.target) out.push({ index: i, kind: 'object', ref: p.target });
+    if (m.type === 'relief' && p.mask) out.push({ index: i, kind: 'mask', ref: p.mask });
     if (m.type === 'lattice' && p.cage) out.push({ index: i, kind: 'lattice', ref: p.cage });
     if (m.type === 'relief' && p.pattern === 'picture' && p.image) out.push({ index: i, kind: 'picture', ref: p.image });
     if ((m.type === 'curve' || (m.type === 'array' && p.mode === 'curve')) && p.curve) out.push({ index: i, kind: 'curve', ref: p.curve });
@@ -183,7 +188,9 @@ export function noise3(x, y, z, seed = 1) {
 /**
  * opts (MW.512, the import's Reduce; the Decimate modifier passes none): `lock` (Uint8Array per vertex: a locked vertex never moves and is
  * never merged into an unlocked one, two locked ones are never joined: borders, material edges, creases and UV seams stay where they are),
- * `manifold` (a collapse that would pinch a closed surface, the link condition, is skipped). Returns {pos, tri, keep (the input triangle
+ * `manifold` (a collapse that would pinch a closed surface, the link condition, is skipped), `guard` (MW.812, Decimate by triangle count:
+ * a collapse that would let the surface pass through or touch itself is skipped, an end of the edge is tried when its middle will not do, and
+ * the edges are gone over again while any collapse still succeeds; the result can then hold more than `target`). Returns {pos, tri, keep (the input triangle
  * each output triangle came from), vsrc (the input vertex each output vertex stands for)}.
  */
 export function decimateTris(pos, tri, target, opts = {}) {
@@ -218,7 +225,9 @@ export function decimateTris(pos, tri, target, opts = {}) {
     const s = lock && lock[a] ? a : lock && lock[b] ? b : -1;   // a locked end keeps its place
     const x = s >= 0 ? P[s * 3] : (P[a * 3] + P[b * 3]) / 2, y = s >= 0 ? P[s * 3 + 1] : (P[a * 3 + 1] + P[b * 3 + 1]) / 2, z = s >= 0 ? P[s * 3 + 2] : (P[a * 3 + 2] + P[b * 3 + 2]) / 2;
     const e = o[0] * x * x + 2 * o[1] * x * y + 2 * o[2] * x * z + 2 * o[3] * x + o[4] * y * y + 2 * o[5] * y * z + 2 * o[6] * y + o[7] * z * z + 2 * o[8] * z + o[9];
-    return { e: Math.max(0, e), p: [x, y, z] };
+    // guarded: among edges that cost nothing (flat faces) the short ones go first, so no corner gathers hundreds of slivers
+    const tie = opts.guard ? 1e-9 * ((P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2) : 0;
+    return { e: Math.max(0, e) + tie, p: [x, y, z] };
   };
   // a heap of candidate edges (lazy: stale entries are skipped)
   const heap = [];
@@ -236,7 +245,39 @@ export function decimateTris(pos, tri, target, opts = {}) {
     for (const x of A.ns) if (x !== b && B.ns.has(x)) common++;
     return common <= shared && live > 4;
   };
-  while (live > target && heap.length) {
+  const at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], corners = (t) => [find(tri[t * 3]), find(tri[t * 3 + 1]), find(tri[t * 3 + 2])];
+  const guard = opts.guard ? wallGuard(P, nt, corners, alive) : null;
+  let done = 0;
+  // the guard turns collapses down that a later one makes possible: go over the live edges again while that still helps
+  const again = () => {
+    if (!guard || !done) return false;
+    done = 0;
+    const seen = new Set();
+    for (let t = 0; t < nt; t++) if (alive[t]) { const v = corners(t); for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3], key = a < b ? a + ',' + b : b + ',' + a; if (!seen.has(key)) { seen.add(key); push(cost(a, b).e, a, b); } } }
+    return heap.length > 0;
+  };
+  // the triangles that would flip are a reason to skip a collapse
+  const flips = (a, b, p) => {
+    for (const v of [a, b]) for (const t of vt[v]) {
+      if (!alive[t]) continue;
+      const vs = corners(t);
+      if (vs.includes(a) && vs.includes(b)) continue;
+      const q = vs.map((x) => (x === a || x === b ? p : at(x))), before = vs.map(at);
+      if (dot(cross(sub(q[1], q[0]), sub(q[2], q[0])), cross(sub(before[1], before[0]), sub(before[2], before[0]))) <= 0) return true;
+    }
+    return false;
+  };
+  const meetsWall = (a, b, p) => {
+    const ring = new Set(), after = [];
+    for (const v of [a, b]) for (const t of vt[v]) {
+      if (!alive[t] || ring.has(t)) continue;
+      ring.add(t);
+      const vs = corners(t).map((x) => (x === b ? a : x));
+      if (vs[0] !== vs[1] && vs[1] !== vs[2] && vs[0] !== vs[2]) after.push(vs);
+    }
+    return guard.blocks(ring, after, a, b, p);
+  };
+  while (live > target && (heap.length || again())) {
     const [e0, a0, b0] = pop();
     let a = find(a0), b = find(b0);
     if (a === b || !adjacent(a, b)) continue;
@@ -245,19 +286,16 @@ export function decimateTris(pos, tri, target, opts = {}) {
     const { e, p } = cost(a, b);
     if (e > e0 * (1 + 1e-9) + 1e-18) { push(e, a, b); continue; }
     if (opts.manifold && !linkOk(a, b)) continue;
-    // the triangles that would flip are a reason to skip this collapse
-    let flips = false;
-    for (const v of [a, b]) for (const t of vt[v]) {
-      if (!alive[t]) continue;
-      const vs = [0, 1, 2].map((k) => find(tri[t * 3 + k]));
-      if (vs.includes(a) && vs.includes(b)) continue;
-      const q = vs.map((x) => (x === a || x === b ? p : [P[x * 3], P[x * 3 + 1], P[x * 3 + 2]]));
-      const before = vs.map((x) => [P[x * 3], P[x * 3 + 1], P[x * 3 + 2]]);
-      if (dot(cross(sub(q[1], q[0]), sub(q[2], q[0])), cross(sub(before[1], before[0]), sub(before[2], before[0]))) <= 0) { flips = true; break; }
+    let q = flips(a, b, p) ? null : p;
+    if (guard) {
+      // a curved wall shrinks under the middle of an edge; an end of it lies on the surface as it came
+      const spots = lock && (lock[a] || lock[b]) ? [p] : [p, at(a), at(b)];
+      q = spots.find((x) => !flips(a, b, x) && !meetsWall(a, b, x)) || null;
     }
-    if (flips) continue;
+    if (!q) continue;
     parent[b] = a;
-    P[a * 3] = p[0]; P[a * 3 + 1] = p[1]; P[a * 3 + 2] = p[2];
+    P[a * 3] = q[0]; P[a * 3 + 1] = q[1]; P[a * 3 + 2] = q[2];
+    done++;
     for (let i = 0; i < 10; i++) Q[a * 10 + i] += Q[b * 10 + i];
     for (const t of vt[b]) vt[a].push(t);
     for (const t of vt[a]) {
@@ -265,6 +303,7 @@ export function decimateTris(pos, tri, target, opts = {}) {
       const vs = [0, 1, 2].map((k) => find(tri[t * 3 + k]));
       if (vs[0] === vs[1] || vs[1] === vs[2] || vs[0] === vs[2]) { alive[t] = 0; live--; }
     }
+    if (guard) { vt[a] = vt[a].filter((t) => alive[t]); guard.moved(vt[a], a, live); }
     const nb = new Set();
     for (const t of vt[a]) if (alive[t]) for (let k = 0; k < 3; k++) { const x = find(tri[t * 3 + k]); if (x !== a) nb.add(x); }
     for (const x of nb) push(cost(a, x).e, a, x);
@@ -365,7 +404,7 @@ export function nearestOnTris(target) {
   }
   const tree = new BoxTree(boxes);
   const size = tree.min ? len(sub(tree.max, tree.min)) || 1 : 1;
-  return (p) => {
+  const near = (p) => {
     let r = size / 64, best = null;
     for (let tries = 0; tries < 30 && !best; tries++, r *= 2) {
       tree.box(sub(p, [r, r, r]), add(p, [r, r, r]), (t) => {
@@ -377,6 +416,16 @@ export function nearestOnTris(target) {
     }
     return best;
   };
+  // only the distance, and no further than `limit` (MW.843, a mask's fade); the last hit bounds the next, neighbouring, point
+  let last = -1;
+  near.within = (p, limit) => {
+    const far = (t) => len(sub(closestOnTri(p, V(tri[t * 3]), V(tri[t * 3 + 1]), V(tri[t * 3 + 2])), p));
+    let best = last < 0 ? limit : Math.min(limit, far(last));
+    tree.walk((lo, hi) => Math.hypot(Math.max(lo[0] - p[0], 0, p[0] - hi[0]), Math.max(lo[1] - p[1], 0, p[1] - hi[1]), Math.max(lo[2] - p[2], 0, p[2] - hi[2])) < best,
+      (t) => { const d = far(t); if (d < best) { best = d; last = t; } return false; });
+    return best;
+  };
+  return near;
 }
 
 // ---- one modifier ----
@@ -492,7 +541,18 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
     case 'relief': {
       const pic = p.pattern === 'picture';
       if (pic && !ref?.image && !ref?.loading) notes.push('relief_picture');
-      const r = relief(mesh, p, pic ? ref?.image || null : null);
+      // MW.843: the mask; one that is gone or has no closed mesh is not used and the panel says so (info.mask)
+      let weights = null;
+      if (p.mask) {
+        const solid = ref?.mask ? maskSolid(ref.mask) : null;
+        if (!solid) info.mask = 'gone';
+        else if (!solid.parts.length) info.mask = 'open';
+        else {
+          if (solid.open) info.mask = 'part';
+          weights = (m) => maskWeights(solid, m, { side: p.maskSide, fade: p.maskFade, nearest: nearestOnTris });
+        }
+      }
+      const r = relief(mesh, p, pic ? ref?.image || null : null, weights);
       if (r.noUV) notes.push('relief_uv');
       info.ball = r.ball || null;
       info.edge = r.edge; info.longest = r.longest;
@@ -507,8 +567,14 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
     }
     case 'weld': { const m = mesh.clone(); O.mergeByDistance(m, p.dist, null); return m; }
     case 'decimate': {
-      if (p.ratio >= 1) return mesh.clone();
-      const t = trianglesOf(mesh), r = decimateTris(t.pos, t.tri, Math.max(4, Math.round((t.tri.length / 3) * p.ratio)));
+      const byCount = p.mode === 'count';
+      if (!byCount && p.ratio >= 1) return mesh.clone();
+      const t = trianglesOf(mesh), before = t.tri.length / 3;
+      const target = byCount ? p.count : Math.max(4, Math.round(before * p.ratio));
+      info.decimate = { before, asked: target, got: before };
+      if (byCount && target >= before) return mesh.clone();
+      const r = decimateTris(t.pos, t.tri, target, byCount ? { manifold: true, guard: true } : {});
+      info.decimate.got = r.tri.length / 3;
       return fromTris(r.pos, r.tri);
     }
     case 'smooth': { const m = mesh.clone(), vs = []; for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) vs.push(v); O.smoothVerts(m, vs, { factor: p.factor, repeat: p.repeat }); return m; }

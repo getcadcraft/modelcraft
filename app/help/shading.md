@@ -3,7 +3,7 @@ title: Make materials with nodes
 summary: Build a material from textures, pictures and math in the Shading workspace, see it in the view as you go, and paint faces with it.
 section: tasks
 order: 62
-keywords: shading, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr
+keywords: shading, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr, erase texture paint, fill an island, eyedropper, save picture as png, paint across seams
 ---
 
 A material made in the **Shading** workspace belongs to the file. It is a small graph: **nodes** that make textures, pictures and numbers, linked into the **Material output**, whose inputs are the surface's look — base color, roughness, metalness, normal, opacity, emission and the rest of the OpenPBR model. You paint faces with it like any library material, and every change shows in the view at once.
@@ -52,12 +52,14 @@ A decal is a picture laid onto a surface — a logo, a sign, a label, a stain �
 
 - On a mesh it paints along the mesh's UVs (unwrap it in the UV workspace first); on other faces it paints across the face, so the painting repeats with the material's tile.
 - A material whose base color is a plain color gets a new 512 × 512 picture of that color the first time you paint it. A material whose base color comes from other nodes needs a Picture node linked to Base color.
+- One stroke crosses seams: the brush is a ball in space, so it paints every face it touches, also a face whose piece lies somewhere else on the picture. The paint runs a few pixels past the edge of each island into the empty part of the picture, so no line shows there.
 - Set the brush color, size (in picture pixels), strength and hardness in the panel. {{ui:Undo stroke}} or Ctrl+Z (while painting) takes back a stroke, up to the last 20.
 - **Pick a color:** hold Alt and click the painted picture, or choose {{ui:Pick a color}} under **Tool**. The brush takes the color of the painted texel under the pointer (not the lit color on screen).
 - **Erase:** choose {{ui:Erase (back to how it was)}}. The brush paints back toward the picture as it was when you began painting it in this session.
 - **Fill:** choose {{ui:Fill an island}} and click a face. The whole UV island that face belongs to fills with the brush color and strength, a few texels past its edge so no gap shows. Tick **Fill the whole picture** to fill all of it.
 - {{ui:Save picture as PNG}} downloads the painted picture, named after the material.
-- Pictures are 512 × 512. Painting across a seam in one stroke, larger pictures, and painting in the UV workspace are not built yet.
+- The same brush works on the flat picture in the UV workspace: see [Paint in the UV view](topic:uv#paint-in-the-uv-view).
+- Pictures are 512 × 512. Larger pictures and resizing a picture are not built yet.
 - The painted picture is saved in the file. Library materials can't be painted: make an editable copy first.
 
 ## Edit a picture in another program

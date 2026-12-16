@@ -13,6 +13,7 @@ import { formatLength, parseLength } from './units.js';
 import { textCurve } from './ws-curve.js';
 import { GROUP_TYPES, setModifiers, modifierDef } from './group-mods.js';
 import { worldOf, makeLattice } from './mesh/mod-eval.js';
+import { busy, painted } from './app-busy.js';
 
 export function mountContextMenu(mnt) {
   const { ST, ui, model, cam, modEval, host, view, tools, print, hideHint, afterHistory, ctxDef, scheduleInfo, focusView, root } = mnt;
@@ -33,6 +34,11 @@ export function mountContextMenu(mnt) {
     }
     if (one && one.t === 'i') it('edit', 'bi-box-arrow-in-down-right', mnt.t('app.ctx.edit'), () => host.openContext([...host.path, one.id]));
     if (has('i')) it('explode', 'bi-grid-3x3-gap', mnt.t('input.cmd.organize.explode'), () => mnt.act('explode'));
+    if (sel.length && sel.every((x) => x.t === 'i')) {   // 0.15: mesh objects and ready-made hole shapes
+      const ids = sel.map((x) => x.id);
+      if (host.meshParts.takes(ids)) it('separate', 'bi-box-arrow-up-right', mnt.t('input.cmd.organize.separate'), () => mnt.act('mesh-separate'));
+      if (ids.length > 1 && host.meshParts.takes(ids, true)) it('combine', 'bi-union', mnt.t('input.cmd.organize.combine'), () => mnt.act('mesh-combine'));
+    }
     if (has('e', 'f')) { it('group', 'bi-collection', mnt.t('input.cmd.organize.group'), () => mnt.act('group')); it('component', 'bi-boxes', mnt.t('input.cmd.organize.component'), () => mnt.act('component')); }
     if (sel.length) {
       sep();
@@ -41,7 +47,7 @@ export function mountContextMenu(mnt) {
       it('duplicate', 'bi-files', mnt.t('input.cmd.edit.duplicate'), () => mnt.act('duplicate'));
       it('delete', 'bi-trash', mnt.t('input.cmd.edit.delete'), () => mnt.act('delete'));
       sep();
-      if (has('e', 'f', 'i')) { it('hide', 'bi-eye-slash', mnt.t('input.cmd.edit.hide'), () => mnt.act('hide')); it('isolate', 'bi-bullseye', mnt.t('input.cmd.edit.isolate'), () => mnt.act('isolate')); }
+      if (has('e', 'f', 'i')) { it('hide', 'bi-eye-slash', mnt.t('input.cmd.edit.hide'), () => mnt.act('hide')); it('isolate', 'bi-bullseye', mnt.t('input.cmd.edit.isolate'), () => mnt.act('isolate')); it('invert-hidden', 'bi-arrow-left-right', mnt.t('input.cmd.edit.invert-hidden'), () => mnt.act('invert-hidden')); }
       // 0.14 MW.237
       if (has('e', 'f', 'i')) it('soften', 'bi-circle-half', mnt.t('input.cmd.edit.soften-edges'), () => mnt.act('soften-edges'));
       if (sel.filter((x) => x.t === 'e').length > 1) it('weld', 'bi-bezier2', mnt.t('input.cmd.edit.weld-edges'), () => mnt.act('weld-edges'));
@@ -272,19 +278,25 @@ export function mountContextMenu(mnt) {
       apply(i) {
         const d = model.def(id);
         if (!modEval.picturesReady(d, i)) { print(mnt.t('app.mod.relief.loading')); return; }
-        const r = modEval.now(d, { upTo: i });
-        try {
-          model.meshEdit(id, mnt.t('app.mod.undo.apply'), (me, dd) => {
-            const all = [];
-            for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
-            if (all.length) me.removeFaces(all);
-            me.appendMesh(r.mesh);
-            dd.mods = dd.mods.slice(i + 1);
-            dd.curve = null;   // a curve object (MD.6) becomes the mesh it made
-          });
-        } catch (e) { print(e.message); return; }
-        print(mnt.t('app.mod.applied'));
-        redraw();
+        const put = (made) => {
+          try {
+            model.meshEdit(id, mnt.t('app.mod.undo.apply'), (me, dd) => {
+              const all = [];
+              for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
+              if (all.length) me.removeFaces(all);
+              me.appendMesh(made);
+              dd.mods = dd.mods.slice(i + 1);
+              dd.curve = null;   // a curve object (MD.6) becomes the mesh it made
+            });
+          } catch (e) { print(e.message); return; }
+          print(mnt.t('app.mod.applied'));
+          redraw();
+        };
+        const made = modEval.done(d, i);
+        if (made) put(made);
+        // MW.812: a Decimate to a count can take seconds: the busy card paints first, then the page works
+        else if (d.mods.slice(0, i + 1).some((m) => m.on && m.type === 'decimate' && m.params.mode === 'count')) busy({ title: mnt.t('app.mod.decimate.working'), delayMs: 0 }, async () => { await painted(); put(modEval.now(d, { upTo: i }).mesh); }).catch((e) => print(e.message));
+        else put(modEval.now(d, { upTo: i }).mesh);
       },
       addLattice(i) {
         const d = model.def(id), W = worldOf(model, id);

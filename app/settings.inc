@@ -104,6 +104,18 @@
   <label class="shell-check"><input type="checkbox" name="mcSelectSize"> <?= Lang::e('set.sizesel.on') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.sizesel.hint') ?></p>
 </fieldset>
+<?php /* MW.716: heavy objects that are small on screen are drawn with simpler copies (view-lod-mc.js) */ ?>
+<fieldset data-sec-group="keys" class="shell-set" data-mc-view-lod>
+  <legend><?= Lang::e('set.viewlod') ?></legend>
+  <label><?= Lang::e('set.viewlod.mode') ?>
+    <select class="select-cc" name="mcViewLod">
+      <option value="off"><?= Lang::e('set.viewlod.off') ?></option>
+      <option value="fine"><?= Lang::e('set.viewlod.fine') ?></option>
+      <option value="balanced" selected><?= Lang::e('set.viewlod.balanced') ?></option>
+      <option value="fast"><?= Lang::e('set.viewlod.fast') ?></option>
+    </select></label>
+  <p class="shell-hint-text"><?= Lang::e('set.viewlod.hint') ?></p>
+</fieldset>
 <?php /* 0.14 MW.512: a file with more triangles than the limit asks whether to reduce it (or always does, or never) */ ?>
 <fieldset data-sec-group="keys" class="shell-set" data-mc-reduce>
   <legend><?= Lang::e('set.reduce') ?></legend>

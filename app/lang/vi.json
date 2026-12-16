@@ -9083,6 +9083,10 @@
   "sh.group.letters": "Chữ và chữ số",
   "sh.group.starters": "Mô hình mẫu",
   "sh.group.mine": "Hình khối của tôi",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Thẻ tên",
   "sh.start.key-ring": "Móc khóa",
   "sh.start.phone-stand": "Giá đỡ điện thoại",
@@ -9416,5 +9420,12 @@
   "mc379.flash": "{name}: {n} đối tượng được làm sáng.",
   "mc379.same": "Đã như vậy.",
   "mc379.shown": "{name}: đã hiện {n}.",
-  "mc379.hid": "{name}: đã ẩn {n}."
+  "mc379.hid": "{name}: đã ẩn {n}.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

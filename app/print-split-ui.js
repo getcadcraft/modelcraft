@@ -21,13 +21,16 @@ import { printTriangles } from './print-mc.js';
 import { bedSize } from './printprep.js';
 import { manifold } from './solids.js';
 import { apply } from './vec.js';
-import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
+import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, jigsawSizes, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
 import { zipStored } from './print3d.js';
 import { placePieces } from './print-split-mc.js';
+import { seeCutFor } from './split-see-mc.js';   // 0.15 MW.858
 import { pref as platePref, layout as plateLayout, keep as plateKeep } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
 import { cross3 as cr } from './geom-vec.js';   // shared helpers (0.11 PERF.74)
 
 const MM = 1000;
+const SEE_KEY = 'modelcraft.split.seethrough';   // 0.15 MW.858: the See-through tick, this browser's, never in the file
+const seeKept = () => { try { return localStorage.getItem(SEE_KEY) === '1'; } catch { return false; } };
 /** The normal of a cut across `axis`, slanted `deg` degrees by turning it about the axis `about` (0 = straight across). */
 export function slantNormal(axis, about, deg) {
   const n = [0, 0, 0]; n[axis] = 1;
@@ -42,6 +45,7 @@ const SIZES = {   // the fields each connector shows: [option, label key, min, m
   dovetail: [['dovetailW', 'w', 2, 40, 0.5], ['dovetailH', 'depth', 1, 20, 0.5]],
   dowel: [['dowelD', 'd', 2, 20, 0.5], ['dowelL', 'len', 4, 80, 1]],
   magnet: [['magnetD', 'd', 2, 40, 0.5], ['magnetH', 'thick', 0.5, 20, 0.5]],
+  jigsaw: [['jigsawW', 'head', 3, 60, 0.5], ['jigsawNeck', 'neck', 1, 50, 0.1], ['jigsawL', 'reach', 2, 80, 0.1], ['jigsawH', 'tabdepth', 0, 500, 0.5], ['perFace', 'per', 1, 8, 1]],
   none: [],
 };
 
@@ -50,11 +54,26 @@ export function splitTool(h) {
   const { model, view } = ctx;
   const loc = () => { const l = document.documentElement.lang || 'en'; return l === 'en-XA' ? 'en' : l; };
   const n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(loc());
-  const s = { mode: 'bed', bed: null, axis: 0, at: '', tilt: 0, tiltAbout: 1, format: 'stl', ...structuredClone(SPLIT_DEFAULTS), place: null, placeFor: '', hand: null, picked: null, busy: false, result: null, key: '', src: null };
+  const s = { mode: 'bed', bed: null, axis: 0, at: '', tilt: 0, tiltAbout: 1, format: 'stl', ...structuredClone(SPLIT_DEFAULTS), place: null, placeFor: '', hand: null, picked: null, busy: false, result: null, key: '', src: null, see: seeKept(), applied: '' };
 
   const choiceSig = () => model.version + '|' + ctx.host.path.join('/') + '|' + ctx.host.sel.map((x) => x.t + x.id).join(',');
   const optsKey = () => JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout, s.connector, s.clearance, s.wall, s.numbers, s.place, ...Object.values(SIZES).flat().map(([k]) => s[k])]);
   const bed = () => s.bed || bedSize(ctx.settings.bed, ctx.settings.bedOwn) || [220, 220, 250];
+
+  // 0.15 MW.858: See-through: what is being cut draws see-through while this card is open; after Split the model the look is
+  // back until another choice is made or a setting changes
+  function syncSee(on) {
+    const want = on && s.see && s.applied !== choiceSig() ? seeCutFor(model, ctx.host.path, ctx.host.sel) : null;
+    if ((want?.sig || '') === (view.seeCut?.sig || '')) return;
+    view.seeCut = want;
+    view.invalidate();
+  }
+  const leave = () => { s.applied = ''; syncSee(false); };
+  function setSee(on) {
+    s.see = !!on;
+    try { localStorage.setItem(SEE_KEY, s.see ? '1' : '0'); } catch { /* private window: this visit keeps it */ }
+    changed();
+  }
 
   /** The cut places for "At places I give": numbers in mm from the low end, inside the model. 0.8 round 3 (model_PART_3, SU.929): a cut may
    *  slant — turned `tilt` degrees about another axis (`tiltAbout`), through the model's middle line at that place; the core takes any plane. */
@@ -73,7 +92,7 @@ export function splitTool(h) {
     s.src = { tris, what, ok: chk.ok, lo: chk.min, hi: chk.max, size: chk.size, sig: choiceSig() };
     const cutKey = choiceSig() + JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout]);
     if (cutKey !== s.placeFor) { s.placeFor = cutKey; s.place = null; s.picked = null; }   // other cuts: the hand-placed spots mean nothing
-    const grid = s.mode === 'bed' ? gridForBed(chk.size, bed(), { extra: s.connector === 'peg' ? s.pegL : s.connector === 'key' ? s.keyL : s.connector === 'dovetail' ? s.dovetailH : 0 }) : null;
+    const grid = s.mode === 'bed' ? gridForBed(chk.size, bed(), { extra: s.connector === 'peg' ? s.pegL : s.connector === 'key' ? s.keyL : s.connector === 'dovetail' ? s.dovetailH : s.connector === 'jigsaw' ? jigsawSizes(s).len : 0 }) : null;
     const pl = s.mode === 'planes' ? planesFromText(chk.min, chk.max) : null;
     markPlanes(chk.min, chk.max, grid, pl);
     return { what, ok: chk.ok, size: chk.size, grid, pl };
@@ -135,7 +154,7 @@ export function splitTool(h) {
     const src = s.src;
     if (!src || !src.ok) return null;
     const opts = { connector: s.connector, clearance: s.clearance, wall: s.wall, numbers: s.numbers };
-    for (const [k] of Object.values(SIZES).flat()) opts[k] = s[k];
+    for (const [k] of s.connector === 'jigsaw' ? SIZES.jigsaw : Object.values(SIZES).flat().filter(([k]) => k !== 'perFace')) opts[k] = s[k];
     if (s.place) opts.place = s.place;
     if (s.mode === 'bed') opts.bed = bed();
     else { const pl = planesFromText(src.lo, src.hi); if (pl.bad) return null; opts.planes = pl.planes; }
@@ -211,7 +230,7 @@ export function splitTool(h) {
 
   async function act(what) {
     if (s.busy) return;
-    s.busy = true; soon();
+    s.busy = true; if (what !== 'apply') s.applied = ''; soon();
     try {
       const res = await compute();
       if (!res) return;
@@ -291,6 +310,8 @@ export function splitTool(h) {
     ctx.afterHistory();
     ctx.host.setSel(placed.map((p) => ({ t: 'i', id: p.iid })));
     s.result = null;
+    s.applied = choiceSig();   // MW.858: the pieces show as they are
+    syncSee(false);
     const msg = [t('sx.split.done', { n: placed.length })];
     if (lay) {
       const on = lay.plan.plate.filter((x) => x !== null);
@@ -310,9 +331,10 @@ export function splitTool(h) {
       el('h2', { className: 'mc-guide-h', id: 'mc-ptool-h' }, t('sx.split.h')),
     ];
   }
-  const changed = () => { soon(); };
+  const changed = () => { s.applied = ''; soon(); };
 
   function draw(res) {
+    syncSee(!res.empty && res.ok);
     const body = [];
     if (res.empty) body.push(el('p', { dataset: { ptoolResult: 'empty' } }, t('app.ptool.empty')));
     else if (!res.ok) body.push(el('p', { dataset: { ptoolResult: 'open' } }, t('sx.split.notclosed')));
@@ -347,10 +369,15 @@ export function splitTool(h) {
       }
       body.push(el('fieldset', { className: 'mc-ptool-row' }, el('legend', {}, t('sx.split.conn')),
         ...CONNECTORS.map((c) => radio('split-conn', c, t('sx.split.conn.' + c), s.connector === c, () => { s.connector = c; changed(); }))));
-      const sizes = SIZES[s.connector].map(([k, lab, min, max, step]) => number('split-' + k, t('sx.split.' + lab), s[k], min, max, step, (v) => { s[k] = v; changed(); }));
+      // a jigsaw's neck and length follow its head until typed
+      const j = s.connector === 'jigsaw' ? jigsawSizes(s) : null;
+      const shown = (k) => (j && k === 'jigsawNeck' ? Math.round(j.neck * 100) / 100 : j && k === 'jigsawL' ? Math.round(j.len * 100) / 100 : s[k]);
+      const sizes = SIZES[s.connector].map(([k, lab, min, max, step]) => number('split-' + k, t('sx.split.' + lab), shown(k), min, max, step, (v) => { s[k] = v; changed(); }));
       body.push(el('div', { className: 'mc-ptool-row' }, ...sizes,
         number('split-clear', t('sx.split.clear'), s.clearance, 0, 2, 0.05, (v) => { s.clearance = v; changed(); }),
         number('split-wall', t('sx.split.wall'), s.wall, 0.8, 10, 0.1, (v) => { s.wall = v; changed(); })));
+      if (j) body.push(el('p', { className: 'mc-note', dataset: { splitJigsawHow: '' } }, t('sx.split.jigsaw.how')));
+      if (j && j.neck + 2 * s.clearance >= j.head) body.push(el('p', { className: 'mc-note', dataset: { splitJigsawLoose: '' } }, t('sx.split.jigsaw.loose')));
       body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-numbers', checked: s.numbers, onchange: (e) => { s.numbers = e.target.checked; changed(); } }), ' ', t('sx.split.numbers')));
       body.push(el('fieldset', { className: 'mc-ptool-row' }, el('legend', {}, t('sx.split.format')),
         radio('split-format', 'stl', 'STL', s.format === 'stl', () => { s.format = 'stl'; }),
@@ -372,10 +399,12 @@ export function splitTool(h) {
         const notes = [];
         for (const j of r.joints) for (const nt of new Set(j.notes)) notes.push(t({ small: 'sx.split.note.small', 'no-label': 'sx.split.note.nolabel', 'placed-misfit': 'sx.split.note.misfit' }[nt], { label: j.label }));
         if (r.notes.includes('dovetail-directions')) notes.push(t('sx.split.note.dovetail'));
+        if (r.notes.includes('jigsaw-directions')) notes.unshift(t('sx.split.note.jigsaw'));
         for (const nt of notes.slice(0, 8)) body.push(el('p', { className: 'mc-note' }, nt));
       }
       body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-perplate', dataset: { splitPerPlate: '' }, checked: platePref.perPlate, onchange: (e) => { platePref.perPlate = e.target.checked; } }), ' ', t('ppp.label')));
       body.push(el('p', { className: 'mc-note' }, t('ppp.note')));
+      body.push(el('label', { className: 'mc-ptool-opt', title: t('sx.split.see_title') }, el('input', { type: 'checkbox', name: 'mcPtool-split-see', dataset: { splitSee: '' }, checked: s.see, onchange: (e) => setSee(e.target.checked) }), ' ', t('sx.split.see')));
       body.push(el('div', { className: 'mc-actions' },
         el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { ptoolAct: 'split-preview' }, disabled: s.busy, onclick: () => act('preview') }, t(s.busy ? 'sx.split.working' : 'sx.split.preview')),
         el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { ptoolAct: 'split-download' }, disabled: s.busy, onclick: () => act('download') }, t('sx.split.download')),
@@ -388,5 +417,5 @@ export function splitTool(h) {
   }
 
   if (typeof window !== 'undefined' && window.modelcraft) window.modelcraft.splitState = () => s;   // tests: the card's state (result, hand-placed spots)
-  return { run, draw };
+  return { run, draw, leave };
 }

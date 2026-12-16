@@ -3,7 +3,7 @@ title: Lay out a mesh's UVs
 summary: Mark seams, unwrap, project and pack a mesh's texture coordinates in the UV workspace, check them with a checker and the stretch colors, and make a second UV set for baked light.
 section: tasks
 order: 61
-keywords: bake, baking, bake maps, normal map, ambient occlusion, occlusion map, high to low, high poly, low poly, uv, uvs, unwrap, unwrapping, seam, seams, texture, texture coordinates, atlas, pack, packing, island, islands, checker, stretch, distortion, lightmap, lightmap uv, second uv set, baked light, uv2, texcoord_1, overlap, margin, game engine, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf
+keywords: bake, baking, bake maps, normal map, ambient occlusion, occlusion map, high to low, high poly, low poly, uv, uvs, unwrap, unwrapping, seam, seams, texture, texture coordinates, atlas, pack, packing, island, islands, checker, stretch, distortion, lightmap, lightmap uv, second uv set, baked light, uv2, texcoord_1, overlap, margin, game engine, box projection, cylinder projection, sphere projection, conformal, angle based, lscm, abf, paint in the uv view, texture painting, paint on the picture
 ---
 
 A texture is a flat picture; a mesh is not flat. Its **UVs** say where each corner of each face sits on the picture. The UV workspace makes them: you cut the mesh open along **seams**, lay the pieces flat (**unwrap**), and fit them into the square (**pack**).
@@ -68,16 +68,26 @@ The line under the buttons says how much of the square is used and whether anyth
 
 {{ui:Make}} replaces whatever set 2 held; none of these change set 1. Each is one undo step. Set 2 is saved with the model and goes out in [glTF and FBX](topic:formats). Both formats number their sets from the first, so a mesh with only a second set is written with that layout as its first set too. Faces added to the mesh afterwards have no place in the layout: press {{ui:Make}} again.
 
+## Paint in the UV view
+
+Paint straight onto the flat picture, with the UV outline over it. The mesh needs UVs and a face wearing one of the file's materials (give it one in the [Shading workspace](topic:shading)). The view shows that material's picture: the selected face's material, else the first one found on the mesh.
+
+1. In the panel, under **Paint on the picture**, press {{ui:Paint in this view}}.
+2. Drag on the picture. The tools are the ones of [Paint on the texture](topic:shading#paint-on-the-texture): {{ui:Paint}}, {{ui:Erase (back to how it was)}}, {{ui:Fill an island}} and {{ui:Pick a color}} (or hold Alt), with the same size, strength and hardness.
+3. The model shows the stroke when you let go. {{ui:Undo stroke}} or Ctrl+Z takes one stroke back.
+
+While painting, right-drag pans and the wheel zooms; the left button no longer selects. Press {{ui:Stop painting}} or Esc to select again. A material with a plain color gets its picture with the first stroke. Painting uses the first UV set.
+
 ## Bake maps
 
 Baking moves the detail of a heavy mesh onto a simple one, for a game or the web. The simple mesh needs UVs (set 1, or set 2 where it has one that does not overlap); the detailed mesh is any other mesh in the model.
 
 1. Open the simple mesh in the UV workspace and click {{ui:Bake maps…}}.
-2. Choose the {{ui:Detailed mesh}}, the {{ui:UV set}} and the {{ui:Picture size}} (512 to 4096). Tick the maps you want: {{ui:Normal}}, {{ui:Ambient occlusion}} and {{ui:Color}}. {{ui:Rays for occlusion}} sets how smooth the occlusion is (more is slower), and {{ui:Margin (pixels)}} (8 is usual) grows the picture outward past the islands so no seam lines show.
-3. Click {{ui:Bake}}. A bar shows progress and {{ui:Cancel}} stops it, changing nothing.
+2. Choose the {{ui:Detailed mesh}}, the {{ui:UV set}} and the {{ui:Picture size}} (512 to 4096). Tick the maps you want: {{ui:Normal}}, {{ui:Ambient occlusion}} and {{ui:Color}} (color is baked only into the first set, because the paint of the faces reads that one, so its box is off when you pick the second). {{ui:Rays for occlusion}} sets how smooth the occlusion is (more is slower), and {{ui:Margin (pixels)}} (8 is usual) grows the picture outward past the islands so no seam lines show.
+3. Click {{ui:Bake}}. The dialog steps aside and a working card shows what it is doing, how far it has got and the time so far, while the sums run off the page in a worker: the drawing stays free to look around in. {{ui:Stop}} (or Esc) ends the bake, changes nothing and brings the dialog back as you left it.
 
 For each texel a ray is sent along the simple mesh's normal both ways to the detailed mesh; the nearest hit gives its normal (kept in the simple mesh's own tangent space), how open to the sky it is, and its color (the face paint, or its painted colors). The pictures are kept in the model like imported ones. Normal and occlusion belong to the mesh and show on it in the 3D view, and glTF writes them as the material's normal and occlusion textures (a file opened again has them back). Color replaces the paint of the mesh's faces with the picture. The whole bake is one undo step.
 
-The Fast render shows the color map; it does not use the normal or occlusion maps yet. Keep the detailed mesh near the simple one: a ray reaches about a tenth of the detailed mesh's size each way.
+The maps show in the 3D view (shaded style), in the Fast render and in the High quality (path traced) render, and they follow the UV set they were baked in. The normal map tilts the surface shading; occlusion darkens only the light that comes from all round (the sky), not the sun or a lamp. In the High quality render the pictures are used at 512 by 512, and a mesh with a library material keeps that material's own look without the maps. [FBX export](topic:formats#fbx-fbx) takes them with it, and opening that file again puts them back on the mesh. Keep the detailed mesh near the simple one: a ray reaches about a tenth of the detailed mesh's size each way.
 
 See also [Edit a mesh](topic:mesh-edit), [Meshes](topic:meshes) and [Modifiers on a mesh](topic:modifiers).

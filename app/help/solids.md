@@ -1,9 +1,9 @@
 ---
-title: Solid tools: union, subtract, intersect, trim, split, outer shell
+title: Solid tools: union, subtract, intersect, trim, split, outer shell, stretch
 summary: Join closed groups and components, cut one with another, split them where they overlap, or keep one clean outer skin.
 section: tasks
 order: 46
-keywords: solid, solids, solid inspector, not solid, fix solid, hole, stray edge, inside out, union, join, combine, merge, subtract, difference, cut, hole, intersect, intersection, boolean, outer shell, trim, split, mortise, tenon, hollow, cavity, 3D print, overlapping, punch, stamp, cut through, cookie cutter, die, blocks, bricks, cubes, voxel, studs, toy bricks, channel, tunnel, cable, wire, lead, duct
+keywords: solid, solids, solid inspector, not solid, fix solid, hole, stray edge, inside out, union, join, combine, merge, subtract, difference, cut, hole, intersect, intersection, boolean, outer shell, trim, split, mortise, tenon, hollow, cavity, 3D print, overlapping, punch, stamp, cut through, cookie cutter, die, blocks, bricks, cubes, voxel, studs, toy bricks, channel, tunnel, cable, wire, lead, duct, stretch, lengthen, shorten, repeat, longer, shorter
 ---
 
 The solid tools combine **solids**: groups and components whose faces close a volume, with every edge joining exactly two faces. {{ui:Entity info}} says {{ui:Solid}}: {{ui:Yes}} for one, and shows its volume.
@@ -137,6 +137,24 @@ Outer shell joins the selected solids and removes everything closed inside them,
 The result is one group with the name, color and tag of the first one you selected. Hollows inside a solid are filled, and so is a space that is only closed in once the solids are joined. For example, before 3D printing, select a pile of overlapping blocks, some of them hollow, and run Outer shell: the printer gets one body with no walls inside. Solids that do not touch stay separate bodies in the same group, and the status line says how many. One solid with nothing inside is left alone.
 
 Trim, Split and Outer shell work on solids only, not on open surfaces. Solids that only touch along a face count as not overlapping for Trim and Split.
+
+## Stretch
+
+Stretch makes one solid longer or shorter between two cuts, square to an axis.
+
+1. Select one solid (a group or a component).
+2. {{ui:Solids}} › {{ui:Stretch}}.
+3. Choose the {{ui:Axis}}: red, green or blue of the open context, or {{ui:Two points}} (click {{ui:Pick two points}}, then click the two points in the view; the axis runs from the first to the second, so it works on a turned bar).
+4. Type the places of the {{ui:First cut at}} and {{ui:Second cut at}}, and the {{ui:New distance between the cuts}}. Dashed lines in the view show the two cut planes and the outline of the result.
+5. Choose the {{ui:Fill}} and click {{ui:Stretch}}.
+
+The solid is cut at both planes into a start, a slice and an end. The end moves by the new distance less the old one. The three fills:
+
+- **Draw out the section.** The outline at the first cut is drawn out over the new distance; the slice is dropped. Shorter than before works the same way, and a new distance of 0 joins the two ends.
+- **Repeat the slice.** The slice is copied end to end as many whole times as fit in the new distance ("7 repeats and 3.2 mm plain"). What is left, less than one slice, is drawn out as a plain bar from the outline at the second cut, so the plain part sits against the end that moves. It needs the same outline at both cuts, to about 2 µm; otherwise the copies would not join and Stretch says so. A hole, rib or pattern that sits wholly between the cuts is repeated; move a cut if one of them runs through a feature.
+- **Plain (remove the pattern).** The same shape as drawing out, for taking a texture or pattern out of the slice. The new distance starts as the slice length, so the slice keeps its length and everything in it is gone.
+
+The result is one closed solid in the place of the old one, with its name, color and tag, and is one undo step. The solid must come out as one closed piece, or nothing changes. A negative distance, cuts outside the solid, or cuts the wrong way round are refused with the reason. Curved sides stay smooth across the joins. Faces keep their own colors, but the placement of a picture texture is not carried over the new parts. Only the selected placement changes: a component placed more than once becomes its own solid, and the other copies stay as they were. Stretch works on solids only, not on open surfaces.
 
 ## Wood joints
 

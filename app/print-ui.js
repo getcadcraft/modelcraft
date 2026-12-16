@@ -318,6 +318,7 @@ export function mountPrintTools(ctx) {
   function open(name) {
     if (!TOOLS[name]) return;
     if (tool !== name) overlay.clear();
+    if (name !== 'split') TOOLS.split.leave();   // MW.858: See-through ends with the split tool
     ctx.closeGuide?.();
     tool = name; card.hidden = false; card.dataset.ptool = name;
     refresh(true);
@@ -329,6 +330,7 @@ export function mountPrintTools(ctx) {
     state.hollow.placing = false;
     tool = null; card.hidden = true; clearInterval(timer); timer = 0; sig = '';
     overlay.clear();
+    TOOLS.split.leave();   // MW.858
     ctx.focusView?.();
   }
   return { open, close, current: () => tool, overlay };

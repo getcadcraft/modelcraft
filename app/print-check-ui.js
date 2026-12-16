@@ -65,7 +65,7 @@ export function mountPrintCheck(ctx) {
     const choice = { path: host.path, sel: host.sel };
     onStage?.('gather', 0, null);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // paint the card before the gathering holds the page
-    const { tris, what, groupNames } = printTriangles(model, choice);
+    const { tris, what, groupNames, brushed } = printTriangles(model, choice);
     const bed = PP.bedSize(settings.bed, settings.bedOwn);
     const mesh = P.meshFromTriangles(tris);
     const n = mesh.indices.length / 3;
@@ -87,7 +87,7 @@ export function mountPrintCheck(ctx) {
       rep = P.printCheck(mesh, { bed });
     }
     if (ST.printSrc) { const r = printProblems(rep, { t: ctx.t, bed }); ST.printAnchors = r.anchors; ST.printRep = rep; ST.printChoice = choice; ST.printAt = model.version; ST.printSrc.set(r.problems); }
-    return { P, PP, choice, what, bed, rep, groupNames };
+    return { P, PP, choice, what, bed, rep, groupNames, brushed };
   }
   // 0.7 LC.21 (session print-07): Supports preview, Wall thickness, Hollow, Repair — a card over the view (print-ui.js, loaded on first use)
   ST.printTools = null;
@@ -145,7 +145,7 @@ export function mountPrintCheck(ctx) {
       print(ctx.t('app.print3d.stopped'));
       return;
     } finally { checking = false; setChecking(false); }
-    const { P, PP, choice, what, bed, rep, groupNames } = res;
+    const { P, PP, choice, what, bed, rep, groupNames, brushed } = res;
     const plain = PP.plainReport(rep);
     const parts = plain.fix ? PP.partsToFix(model, choice, rep) : [];
     if (rep.ok) ST.printReady = model.version;
@@ -190,13 +190,14 @@ export function mountPrintCheck(ctx) {
         el('button', { type: 'button', className: 'mc-linkbtn', dataset: { printSaveAs: 'pdf' }, onclick: () => printReport(body, head) }, ctx.t('app.print3d.save.pdf'))));
     }
     print(plain.verdict === 'fix' ? ctx.t('app.prep.verdict.fix', { n: plain.fix }) : ctx.t(rep.ok ? 'app.print3d.ready' : 'app.print3d.notready'));
-    const colorSec = rep.triangles ? (await import('./print-colors-ui.js')).colorsSection({ el, t: ctx.t, mesh: rep.mesh }) : null;   // 0.14 MW.319
+    const colorSec = rep.triangles ? (await import('./print-colors-ui.js')).colorsSection({ el, t: ctx.t, mesh: rep.mesh, design: { get: () => model.filaments, set: (m) => { model.filaments = m; model.dirty = true; } } }) : null;   // 0.14 MW.319; 0.15 MW.796: numbers kept in the file, outside undo like Model info
     if (colorSec) body.append(colorSec.node);
     const buttons = !rep.triangles ? [['cancel', ctx.t('app.btn.close'), 'btn-plot']]
       : [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ...(fixable ? [['fix', ctx.t('app.prep.fixall'), 'btn-line']] : []), ['stl', ctx.t('app.print3d.stl'), 'btn-line'], ['3mf', ctx.t('app.print3d.3mf'), rep.ok ? 'btn-plot' : 'btn-line']];
     window.ccLessons?.emit('print.check');   // MW.223: the "Get ready to print" lesson
     const key = await ask({ title: ctx.t('app.print3d.title'), body, buttons, cls: 'mc-dialog-print' });
     window.ccLessons?.emit('print.read');
+    colorSec?.keep(key === '3mf');   // 0.15 MW.796
     if (key.startsWith('tool:')) { await openPrintTool(key.slice(5)); return; }   // 0.7 LC.21 print-07
     if (key.startsWith('show:')) {
       // open the part and select what is wrong in it, as Entity info's Show problems does
@@ -223,7 +224,8 @@ export function mountPrintCheck(ctx) {
       const pieces = P.splitGroups(rep.mesh, groupNames), opt = colorSec ? colorSec.read() : {};
       download(P.threeMF(rep.mesh, { name: base(), app: 'ModelCraft', ...opt, objects: pieces && pieces.length > 1 ? pieces.map((q, i) => ({ name: q.name || ctx.t('app.print3d.loose'), mesh: q.mesh })) : null }), file, 'model/3mf');   // i18n-ignore: an app name in the file
     }
-    print(ctx.t('app.print3d.done', { file, n: rep.mesh.indices.length / 3 }));
+    print(ctx.t('app.print3d.done', { file, n: rep.mesh.indices.length / 3 })
+      + (key === '3mf' && brushed && !(colorSec && colorSec.read().oneColor) ? ' ' + ctx.t('app.print3d.colors.brushed', { n: brushed }) : ''));   // 0.15 MW.746
     window.ccLessons?.emit('print.export');
   }
 

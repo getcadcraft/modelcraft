@@ -30,7 +30,7 @@ export const MESH_WS = registerWorkspace({
     { labelKey: 'app.mesh.group.select', items: [G('mode-vert', 'dot'), G('mode-edge', 'slash-lg'), G('mode-face', 'square-fill'), G('select-all', 'check2-all'), G('select-linked', 'diagram-2'), G('select-loop', 'arrow-repeat'), G('select-ring', 'circle'), G('paint-select', 'brush'), G('lasso-select', 'bounding-box-circles'), G('take-set', 'collection'), G('select-more', 'plus-circle'), G('select-less', 'dash-circle')] },
     { labelKey: 'app.mesh.group.transform', items: [G('grab', 'arrows-move'), G('rotate', 'arrow-clockwise'), G('scale', 'arrows-angle-expand'), G('edge-slide', 'arrow-left-right'), G('prop-toggle', 'bullseye')] },
     { labelKey: 'app.mesh.group.shape', items: [G('extrude', 'box-arrow-up'), G('inset', 'bounding-box-circles'), G('bevel', 'bezier'), G('loopcut', 'distribute-vertical'), G('knife', 'scissors'), G('bisect', 'slash-square'), G('spin', 'arrow-counterclockwise'), G('subdivide', 'grid-3x3'), G('crease', 'vector-pen')] },
-    { labelKey: 'app.mesh.group.join', items: [G('merge', 'intersect'), G('dissolve', 'eraser'), G('fill', 'square'), G('grid-fill', 'grid'), G('bridge', 'bezier2'), G('flip', 'arrow-down-up'), G('smooth', 'droplet'), G('delete', 'trash')] },
+    { labelKey: 'app.mesh.group.join', items: [G('merge', 'intersect'), G('dissolve', 'eraser'), G('fill', 'square'), G('grid-fill', 'grid'), G('bridge', 'bezier2'), G('flip', 'arrow-down-up'), G('smooth', 'droplet'), G('separate', 'box-arrow-up-right'), G('delete', 'trash')] },
     { labelKey: 'app.mesh.group.mesh', items: [G('add', 'plus-square'), G('remesh', 'grid-3x3-gap'), G('paintcolors', 'palette'), G('done', 'box-arrow-left')] },
   ],
   enter(host) { return enter(host); },

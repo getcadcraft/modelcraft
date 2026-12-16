@@ -3,7 +3,7 @@ title: Open, save, import and export
 summary: The ModelCraft file, what you can bring in and send out, where files go, and what changes offline and between browsers.
 section: start
 order: 30
-keywords: file size, big file, size map, what makes the file big, open, save, import, export, file, 3dm, skp, recover, autosave, recent, desktop, open in 3d, handoff, download, modelcraft file, dae, collada, obj, gltf, glb, stl, step, stp, ifc, dwg, dxf, formats, offline, save as
+keywords: file size, big file, size map, what makes the file big, open, save, import, export, file, 3dm, skp, recover, autosave, recent, desktop, open in 3d, handoff, download, modelcraft file, dae, collada, obj, gltf, glb, stl, step, stp, ifc, dwg, dxf, formats, offline, save as, restore points, open without restore points, remove all points
 ---
 
 ModelCraft reads and writes files on your computer. Nothing is uploaded: a file you open is read inside your browser, and a file you save is a download. See [Where your files go](common:your-files).
@@ -98,6 +98,21 @@ A large model is slow to save, and it helps to know why. **Model info**, then **
 
 The sizes are those of the text Save writes, which is not compressed, so the total is the size of the saved file (the File section shows the same number). Very small parts, under 0.2% of the box they sit in, are gathered in one **Other** box. ModelCraft has no picture resize yet, so a large picture cannot be shrunk from here; replace it with a smaller one.
 
+### Attach files to a model
+
+A model can carry other files with it: a lesson worksheet, a data sheet, a picture, a PDF. The list is the {{ui:Attachments}} section of the right panel; click its heading if it is closed. Attached files are new in 0.15 and are in the lab.
+
+1. Click {{ui:Add files…}}, or drop files on the list.
+2. Type in a name box to rename a file.
+3. {{ui:Open a copy}} shows a PDF, a picture or a plain text file in a new tab. For any other kind of file the button reads {{ui:Save to open}}: save it, then open it with the program you use for it.
+4. {{ui:Save a copy}} saves the file as it was attached. The × button takes it out of the model.
+
+Adding, renaming and removing are one {{ui:Undo}} step each. The files travel inside the `.modelcraft` file (and inside ModelCraft's own USD), so anyone you send the model to gets them too.
+
+- One file can be at most 10 MB, and all the files of a model at most 25 MB together, in up to 100 files. The list says which file was refused and why.
+- Other export formats do not carry them.
+- An earlier ModelCraft opens the model but does not keep the attached files when it saves.
+
 ## Import
 
 Importing adds a file to the model you have open; it does not replace it.
@@ -152,6 +167,8 @@ You are using ModelCraft in CadCraft Studio, the desktop app with all eight apps
 
 - {{ui:Save a restore point...}} (Edit menu) keeps a named copy of the whole model inside the open file. {{ui:Restore points...}} lists them with the date, the time and its time zone; {{ui:Bring back}} puts one back as a single step, so {{ui:Undo}} returns to where you were. You can rename or delete a point. A file holds up to 20 points and about 6 MB of them; when a new point does not fit you are told and nothing is thrown away. Points are saved with the file (save it to keep them) and are not part of undo or of exports.
 - {{ui:Revert to the saved file}} puts the model back as it was when you last saved or opened it. It is one step too, so Undo brings your edits back. A model that was never saved has nothing to go back to. It restores the model; the view and the settings stay as they are.
+- {{ui:Open without restore points}} (beside {{ui:Open}} in the File menu; in the toolbar layout, under Edit) opens a model as it is now and leaves its restore points out (in the lab, 0.15). The status line says how many were left out and their size. The file on your disk is not changed by opening it. The first {{ui:Save}} asks whether to save without them, to save as a new file (named with "(copy)"), or to cancel. It takes a ModelCraft model file only. The points are limited to about 6 MB, so this makes a file a few megabytes smaller at most; it does not remove an unlimited history. Models from a cloud folder, autosave copies and very large files have not been tried with it.
+- **Remove all points** (in the lab, 0.15), in the Restore points list, asks first and then removes every point. It cannot be undone, and the file changes only when you save.
 - {{ui:Repeat the last command}} (Edit menu, Ctrl+Shift+Y) runs the last toolbar or menu command again. Undo, Redo, Select all, Cancel and the restore commands are not repeated.
 
 :::web

@@ -3,7 +3,7 @@ title: Freeform surfaces (NURBS)
 summary: Smooth curves and surfaces for product shells, car bodies and boat hulls — loft, sweep, curve networks, four-edge patches, blends, trims — with G0, G1 and G2 continuity measured on the exact surfaces, solids with union, subtract and intersect, zebra and curvature views, faces fitted to a scan with the error measured, and STEP or IGES files.
 section: tasks
 order: 106
-keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, knots, degree, step, iges, class a, isocurve, isoparametric curve, curve on surface, extract curve, u, v, curve from edges, border, boundary curve, rebuild curve, tolerance, simplify curve, fewer control points, project curve, projection, pull curve, curve onto surface, wrap curve
+keywords: tween, in between, curves between two curves, nurbs, scan, reverse engineering, fit, mesh to surface, point cloud, stl, trim, trimmed, hole, cut, solid, solids, boolean, union, subtract, intersect, difference, sew, closed, freeform, free-form, surface, surfaces, b-spline, bspline, curve, spline, loft, sweep, rail, network, coons, patch, blend, match, continuity, g0, g1, g2, tangent, curvature, zebra, control points, move control points, drag points, edit surface shape, pull point, knots, degree, step, iges, class a, isocurve, isoparametric curve, curve on surface, extract curve, u, v, curve from edges, border, boundary curve, rebuild curve, tolerance, simplify curve, fewer control points, project curve, projection, pull curve, curve onto surface, wrap curve
 ---
 
 The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same math other surface modelers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimeters**, whatever unit the model shows.
@@ -23,7 +23,8 @@ Curves from points take the points typed one per line (`x, y, z` in mm), or **Pi
 - **Curve through points** passes through every point. **Curve by control points** follows a cage of points instead.
 - **Insert knot**, **Raise degree** and **Lower degree** change how a curve is described without moving it (lowering refuses when the curve would move more than the tolerance). **Rebuild curve** works **By count** (the number of control points you type) or **To a tolerance** (0.14, in the lab: the fewest control points that stay within that distance, with the ends, their directions and sharp corners kept); the result line says the control points kept and the greatest distance.
 - **Match curve** makes one curve's end meet another's with G0 (touching), G1 (same direction) or G2 (same curvature too). **Blend curve** adds a new curve between two ends, G0 to G4, each end with its own choice; with G3 or G4 the bulge is held between 0.4 and 1.6.
-- **Join curves** and **Split curve**.
+- **Path with corner radii** (0.15, in the lab) joins straight runs through your points with an exact arc at each corner: give the points in order and the **Radius** in mm (0 keeps sharp corners). A radius that does not fit is refused, naming the corner.
+- **Join curves** takes curves that meet, in any order (0.15, in the lab). **Smooth the corners** (off to start with) rounds the sharp ones within the distance you give, and the result line states the greatest distance moved. **Split curve** cuts one in two.
 - **Curve from edges** (0.14, in the lab) copies the border of the surfaces you pick as curves: a curve on each of the four edges, or the outline a surface is trimmed to (tick **Holes too** for its holes). Press **Make**; one Undo takes them all back. The curves do not follow the surface later.
 - **Tween curves** (0.12) makes a number of curves in between two curves you pick: type **how many** (1 to 500) and how points are matched. **Parameter** (the default) makes both curves compatible without changing their shape and blends them exactly, so two circles give circles of the sizes in between. **Arc length** pairs the points at the same share of each curve's length and fits the result within the tolerance. **Refit** fits each new curve again with fewer control points within the tolerance. If the two curves run opposite ways the second is turned round, so there is no twist. The new curves are added as curves and both picked curves stay; the result line says how many were made and the largest fitting error.
 
@@ -81,6 +82,10 @@ Both only change how you look; they are not saved in the file. Hidden items show
 
 **Reverse normal** (in the Surfaces group) turns a surface over: the same shape, with the side that faced you now the back. Pick the surface and press Run. A trim follows the surface. A face of a solid is not turned over (a solid's faces always point out of it), and the panel says so. Undo gives the first side back.
 
+### Fair a surface
+
+**Fair surface** (in the Surfaces group) smooths a wavy surface within a tolerance you type. Pick the surface, type the largest distance it may move (Tolerance, in mm), and press Run. The inner control points move toward the average of their neighbors, pass after pass, while the surface stays within the tolerance of the one you started with; the edges do not move, so the joints with neighboring surfaces stay put. The panel then says how many passes it made, how far the surface moved at most, and the roughness before and after. Roughness here means how fast the bending changes over the surface (in 1/m²): a plane and a sphere are 0, a wavy sheet is large. It is a measured number for comparing a surface with its own faired version, not a surface quality class. It stops when the next pass would leave the tolerance, when another pass gains nothing, or at the number of passes you set (Most passes). A face of a solid is not faired. Undo gives the first surface back.
+
 ### Pull out an isocurve
 
 **Isocurve** (in the Surfaces group) keeps the curve of a surface at a place you type as a curve of its own. Use it as a rail or a section for another command, or to measure along the surface. Pick the surface, choose the options and press Run.
@@ -133,7 +138,7 @@ In the **Solids** list, **Ungroup** keeps the faces as plain surfaces; the bin r
 
 **Fillet several edges** rounds many edges in one step: pick the two faces of the first edge, then the two faces of the next, and so on (a face may be in several pairs, for example the top face of a box in four of them); all edges get the radius you type. Each rounding is worked out on the solid as it was, then they are cut one after the other, so the order does not matter. Where two rounded edges meet at a corner whose other edges stay sharp, the two fillets run into each other along their intersection curve (a crease). Where three rounded outside edges of three flat faces square to each other meet with one radius, the corner is one **sphere patch** tangent to all three fillets (untick **Corners** to get the creased corner instead); an edge must be at least twice the radius long where both its ends are such corners. The result line says how many edges were rounded and how the corners came out. Inside edges can be rounded together as well, but a result that does not close again is only reported (the line says it), so check it.
 
-**Thicken into a solid** gives a surface a thickness: pick it, type the **thickness**, and tick **Other side** to grow it the other way. The offset face is fitted to the surface and measured against it (the result line gives the largest difference from the thickness); walls follow every edge and every trim outline. If the surface curves tighter than the thickness on that side, or another part of it lies closer than the thickness, it is refused, naming the surface and the place, and nothing changes.
+**Thicken into a solid** gives a surface a thickness: pick it, type the **thickness**, and tick **Other side** to grow it the other way. To grow it both ways, type a **second thickness** for the opposite side (0 keeps one side), or tick **Symmetric** to share the thickness equally, half on each side; Symmetric does not use the second thickness or Other side, so their boxes are hidden. Each offset face is fitted to the surface and measured against it (the result line gives the largest difference from the thickness, the worse of the two sides); walls follow every edge and every trim outline. If the surface curves tighter than the thickness on a side that grows, or another part of it lies closer than the offsets reach, it is refused, naming the surface and the place, and nothing changes.
 
 ## Undo, the file, STEP and IGES
 
@@ -187,7 +192,17 @@ The card lists the degree along u and v, the number of control points each way a
 
 Click a line of a list to mark it in the view. **Remove spare knots** takes out every spare knot in one undo step and says how many went and the greatest movement, which is never above the tolerance. The surface changes by that much, so set the tolerance to what you can accept.
 
-Not built: dragging the control points of a surface.
+### Moving control points
+
+(0.15, in the lab) With the net of a surface shown, click a control point in the view to pick it; **Shift** and a click adds a point, or drops one already picked. The card lists the picked points (row, column, x, y, z, weight) and the view shows three arrows.
+
+- **Drag an arrow** (U, V or N) to move the picked points along it, or choose a **Direction** (U, V, N, X, Y or Z), type a **Distance (mm)** and click **Move**. A negative distance goes the other way.
+- **U** and **V** follow the net: from the neighbouring point on one side to the neighbour on the other. **N** is the surface normal where the control point acts. **X**, **Y** and **Z** are the fixed axes. With several points picked, each moves in its own direction, read before anything moves. The arrows show the average.
+- Points that lie on each other, as at the tip of a cone, move together. Weights do not change. A trim stays on the surface and follows it.
+- The result line says how far the surface itself moved at most.
+- One drag or one **Move** is one step of the panel's **Undo**.
+- A face of a solid is refused: ungroup the solid first.
+- Picking waits while a surface command is collecting its picks. Curves drawn on the surface earlier and surfaces that meet it are not rebuilt: check the continuity table afterwards.
 
 ## Not built yet
 

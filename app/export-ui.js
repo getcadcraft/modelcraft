@@ -140,14 +140,21 @@ export function mountExport(ctx) {
           download(zip([{ name: r.mtlName.replace(/\.mtl$/, '.obj'), data: objBytes }, { name: r.mtlName, data: te.encode(r.mtl) }, ...r.images.map((i) => ({ name: i.name, data: i.bytes }))]), base() + '.zip', 'application/zip');
           print(ctx.t('io.export.obj.zip', { file: base() + '.zip', n: r.images.length }));
         }
+        const brushed = w ? r.brushed : r.report.brushed;   // 0.15 MW.746: say how many colors the brushed paint became
+        if (brushed) print(ctx.t('io.export.obj.brushed', { n: brushed }));
       }
       else if (kind === 'stl') download(exportStl(model).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
       else if (kind === 'ply') { const r = exportPly(model); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
       else if (kind === 'fbx') {
         // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up
         const r = exportFbx(model, { name: base(), gameSet });
-        download(r.bytes, base() + '.fbx', 'application/octet-stream');
-        print(ctx.t('io.export.fbx', { file: base() + '.fbx', meshes: r.report.objects, triangles: r.report.triangles.toLocaleString(), nodes: r.report.nodes, materials: r.report.materials, unit: ctx.unitWords(r.report.units === 'in' ? 'in' : r.report.units) }) + (r.report.textures ? ' ' + ctx.t('io.export.fbx.tex', { n: r.report.textures }) : ''));
+        // MW.633: with baked maps, a .zip: the .fbx (pictures inside it too) and the pictures beside it
+        const zipped = r.pictures.length > 0, file = base() + (zipped ? '.zip' : '.fbx');
+        const zip = zipped ? (await import('./bcf.js')).zip : null;
+        if (zipped) download(zip([{ name: base() + '.fbx', data: r.bytes }, ...r.pictures.map((p) => ({ name: p.name, data: p.bytes }))]), file, 'application/zip');
+        else download(r.bytes, file, 'application/octet-stream');
+        print(ctx.t('io.export.fbx', { file, meshes: r.report.objects, triangles: r.report.triangles.toLocaleString(), nodes: r.report.nodes, materials: r.report.materials, unit: ctx.unitWords(r.report.units === 'in' ? 'in' : r.report.units) })
+          + (zipped ? ' ' + ctx.t('io.export.fbx.maps', { n: r.pictures.length }) : r.report.textures ? ' ' + ctx.t('io.export.fbx.tex', { n: r.report.textures }) : ''));
         return;
       }
       else if (kind === 'ifc') {

@@ -30,7 +30,7 @@ export const COMMANDS = [
   'mode-vert', 'mode-edge', 'mode-face', 'select-all', 'select-none', 'select-invert', 'select-linked', 'select-more', 'select-less',
   'select-loop', 'select-ring', 'select-sharp', 'paint-select', 'lasso-select', 'take-set', 'grab', 'rotate', 'scale', 'extrude', 'extrude-individual', 'inset', 'bevel',
   'bevel-verts', 'loopcut', 'knife', 'bisect', 'edge-slide', 'vertex-slide', 'merge', 'merge-distance', 'dissolve', 'delete',
-  'fill', 'grid-fill', 'bridge', 'subdivide', 'spin', 'flip', 'smooth', 'prop-toggle', 'crease', 'crease-clear',
+  'fill', 'grid-fill', 'bridge', 'subdivide', 'spin', 'flip', 'smooth', 'prop-toggle', 'crease', 'crease-clear', 'separate',
 ];
 const sels = new WeakMap();   // mesh → its selection, kept while the mesh lives (going back to it keeps what was selected)
 const DEG = Math.PI / 180;
@@ -330,6 +330,7 @@ export class MeshEditTool extends Tool {
         else S.linked();
         this.selChanged(); return true;
       }
+      case 'separate': return this.h.meshParts.separateSelection(this);   // 0.15: the selected faces become an object
       case 'select-more': S.grow(); this.selChanged(); return true;
       case 'select-less': S.shrink(); this.selChanged(); return true;
       case 'select-loop': case 'select-ring': {

@@ -9334,6 +9334,10 @@
   "sh.group.letters": "Lettres et chiffres",
   "sh.group.starters": "Modèles de départ",
   "sh.group.mine": "Mes formes",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Étiquette de nom",
   "sh.start.key-ring": "Porte-clés",
   "sh.start.phone-stand": "Support de téléphone",
@@ -9668,5 +9672,12 @@
   "mc379.flash": "{name} : {n} mis en surbrillance.",
   "mc379.same": "Déjà le cas.",
   "mc379.shown": "{name} : {n} affiché(s).",
-  "mc379.hid": "{name} : {n} masqué(s)."
+  "mc379.hid": "{name} : {n} masqué(s).",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

@@ -71,7 +71,9 @@ While locked, the point slides along the line toward wherever the pointer is, an
 
 **{{key:Shift}}** locks whatever direction you are snapped to right now (an axis, or parallel), for as long as you hold it. Let go to unlock.
 
-Locks work in {{ui:Line}}, {{ui:Rectangle}}, {{ui:Circle}}, {{ui:Polygon}}, {{ui:Move}}, {{ui:Scale}} and {{ui:Tape}}. Before the first click, the arrow keys orbit the view instead.
+Locks work in {{ui:Line}}, {{ui:Move}}, {{ui:Scale}} and {{ui:Tape}}. Before the first click, the arrow keys orbit the view instead.
+
+{{ui:Rectangle}}, {{ui:Circle}} and {{ui:Polygon}} use the arrow keys for the **plane** the shape lies on, before and after the first click. See [Choose the plane with an arrow key](topic:draw-faces#choose-the-plane-with-an-arrow-key).
 
 ## Inside a group
 

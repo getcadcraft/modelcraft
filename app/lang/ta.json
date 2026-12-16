@@ -9345,6 +9345,10 @@
   "sh.group.letters": "எழுத்துகளும் இலக்கங்களும்",
   "sh.group.starters": "தொடக்க மாதிரிகள்",
   "sh.group.mine": "என் வடிவங்கள்",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "பெயர்ப் பலகை",
   "sh.start.key-ring": "சாவிக்கொத்து",
   "sh.start.phone-stand": "கைபேசி நிலைப்பாடு",
@@ -9718,5 +9722,12 @@
   "sh.size.bore": "துளை அளவு",
   "sh.size.skew": "சாய்வு",
   "sh.size.landing": "தட்டை மேல்பகுதி",
-  "sh.size.angle": "கோணம்"
+  "sh.size.angle": "கோணம்",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

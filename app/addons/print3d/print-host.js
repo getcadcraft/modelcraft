@@ -13,19 +13,31 @@ import { printStagePanel } from './printstage/ps-panel.js';
 import { PrintOverlay } from '../../print-view.js';
 import { printTriangles } from '../../print-mc.js';
 import { meshFromTriangles, weld, threeMF, zipStored } from '../../print3d.js';
-import { cleanPlates, plateLines, plateOrigin, plateMargin } from './printstage/ps-plates.js';
+import { cleanPlates, plateLines, plateOrigin, plateMargin, bedAt } from './printstage/ps-plates.js';
 import { placementTris, meshFromTris } from '../../print-solid.js';
 import { manifold } from '../../solids.js';
 import { translation, mmul, scaling } from '../../vec.js';
 
 const MM = 1000;
+/** A triangle for the stage with its color kept on it (MW.882: the purge estimate reads it), null = nobody colored it. */
+const withColor = (x) => { x.p.color = x.color || null; return x.p; };
 
 export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, fileName, load, save, moreSlicers, moreLinks, docData = null, over = null, tool = () => 'select' }) {
   const overlay = new PrintOverlay(view);
   const card = el('section', { className: 'mc-guide ps-card', dataset: { printStage: '', helper: '' }, hidden: true, 'aria-labelledby': 'ps-h' });
   anchor.parentElement.insertBefore(card, anchor);
   if (!document.querySelector('link[data-ps-css]')) document.head.append(el('link', { rel: 'stylesheet', href: new URL('./printstage/ps-panel.css', import.meta.url).href, dataset: { psCss: '' } }));
-  let bed = null, open = false, small = false;
+  let bed = null, open = false, small = false, regions = [];
+  /** The stronger-region boxes as solid lines in the view, on the current plate. */
+  function drawRegions() {
+    const s = cleanPlates(docData?.data('plates')), dx = s && bed ? plateOrigin(s.current, bed)[0] : 0, lines = [];
+    for (const r of open ? regions : []) {
+      const [a, b] = [r.min, r.max], c = (i, j, k) => [(dx + (i ? b[0] : a[0])) / MM, (j ? b[1] : a[1]) / MM, (k ? b[2] : a[2]) / MM];
+      for (const [p, q] of [[0, 0], [0, 1], [1, 0], [1, 1]]) lines.push(...c(0, p, q), ...c(1, p, q), ...c(p, 0, q), ...c(p, 1, q), ...c(p, q, 0), ...c(p, q, 1));
+    }
+    overlay.set('psregion', lines.length ? { lines: Float32Array.from(lines), color: overlay.token('--layer-blue', '#1e48c8') } : null);
+    view.invalidate();
+  }
 
   const rootDef = () => model.context([]).def;
   const boxOf = (iid) => {
@@ -51,7 +63,9 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
     overlay.set('bed', lines.length ? { lines: Float32Array.from(lines), color: overlay.token('--ink-2', '#34404e'), dashed: true } : null);
     overlay.set('platenum', numbers.length ? { lines: Float32Array.from(numbers), color: overlay.token('--ink-2', '#34404e') } : null);
     overlay.set('plate', mine.length ? { lines: Float32Array.from(mine), color: overlay.token('--layer-blue', '#1e48c8') } : null);
-    if (fit) cam.fit({ min: [0, s ? -plateMargin(b) / MM : 0, 0], max: [(plateOrigin(count - 1, b)[0] + b[0]) / MM, b[1] / MM, Math.min(b[2], Math.max(b[0], b[1]) / 2) / MM] });
+    // plates may have printers of their own, so their beds differ
+    const each = Array.from({ length: count }, (_, i) => bedAt(b, i)), widest = Math.max(...each.map((x) => x[0])), deepest = Math.max(...each.map((x) => x[1]));
+    if (fit) cam.fit({ min: [0, s ? -plateMargin([widest]) / MM : 0, 0], max: [(plateOrigin(count - 1, b)[0] + each[count - 1][0]) / MM, deepest / MM, Math.min(Math.max(...each.map((x) => x[2] ?? 250)), Math.max(widest, deepest) / 2) / MM] });
     // a row of plates is wide: frame it in the part of the view the card (top left) leaves free
     const f = fit && s && !card.hidden ? (card.offsetWidth + 16) / cam.w : 0;
     if (f > 0 && f < 0.6) { cam.zoomAt(1 / (1 - f)); cam.pan(f * cam.w / 2 / (cam.panSpeed || 1), 0); }
@@ -60,11 +74,14 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
   const plates = docData ? {
     get: () => docData.data('plates'),
     set: (v) => { docData.setData('plates', v); },
-    trisOf: (ids) => (ids.length ? printTriangles(model, { path: [], sel: ids.map((id) => ({ t: 'i', id })) }).tris.map((x) => x.p) : []),
-    looseTris: () => { const ids = [...rootDef().faces.keys()]; return ids.length ? printTriangles(model, { path: [], sel: ids.map((id) => ({ t: 'f', id })) }).tris.map((x) => x.p) : []; },
+    trisOf: (ids) => (ids.length ? printTriangles(model, { path: [], sel: ids.map((id) => ({ t: 'i', id })) }).tris.map(withColor) : []),
+    looseTris: () => { const ids = [...rootDef().faces.keys()]; return ids.length ? printTriangles(model, { path: [], sel: ids.map((id) => ({ t: 'f', id })) }).tris.map(withColor) : []; },
     draw: (b, { fit = false } = {}) => { bed = b; if (open) drawBed(b, fit); },
     zip: (files) => zipStored(files),
-    threeMF: (tris, name, extra = []) => threeMF(weld(meshFromTriangles(tris.map((p) => ({ p }))), 1e-4), { name, extra }),
+    threeMF: (tris, name, extra = [], modifiers = null) => {
+      const mesh = (list) => weld(meshFromTriangles(list.map((p) => ({ p }))), 1e-4);
+      return threeMF(mesh(tris), { name, extra, modifiers: modifiers && { family: modifiers.family, list: modifiers.list.map((r) => ({ ...r, mesh: mesh(r.tris) })) } });
+    },
   } : undefined;
 
   const stage = printStagePanel({
@@ -79,7 +96,7 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
       }
       return out;
     },
-    plate: () => printTriangles(model, { path: [], sel: [] }).tris.map((x) => x.p),
+    plate: () => printTriangles(model, { path: [], sel: [] }).tris.map(withColor),
     place: (name, tris, { scale, at }) => edit(t('ps.undo.add'), (m) => {
       const taken = [...m.defs.values()].some((d) => d.name === name);   // the model's "#n" only when the name is already used
       const def = m.newMeshDef(meshFromTris(tris.map((tri) => tri.map((p) => p.map((v) => v / MM)))), taken ? m.uniqueName(name) : name);
@@ -97,8 +114,13 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
     remove: (id) => edit(t('ps.undo.remove'), (m) => { m.context([]).def.insts.delete(id); m.purge?.(); }),
     select: (id) => { host.setSel([{ t: 'i', id }]); },
     batch: (label, fn) => model.change(label, (m) => { pending = m; try { fn(); } finally { pending = null; } }),
-    showBed: (b) => { bed = b; drawBed(b, true); },
+    showBed: () => { bed = stage.beds(); drawBed(bed, true); },
     plates,
+    objectTris: (id) => (plates ? plates.trisOf([id]) : printTriangles(model, { path: [], sel: [{ t: 'i', id }] }).tris.map(withColor)),
+    revision: () => model.version,
+    // vase mode, pauses and stronger regions stay with the model (MW.647)
+    extras: docData ? { get: () => docData.data('print-extras'), set: (v) => { docData.setData('print-extras', v); } } : undefined,
+    showRegions: (list) => { regions = list; drawRegions(); },
     manifold: () => manifold(),
     // CadCraft basic slices on a worker thread when the page can name manifold's file (import maps do not reach a worker); otherwise on the page
     worker: (() => { try { const m = import.meta.resolve?.('manifold-3d'); return m ? { url: new URL('./printstage/ps-worker.js', import.meta.url).href, manifoldUrl: m } : null; } catch { return null; } })(),
@@ -126,7 +148,15 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
     rerender: () => { if (open) draw(); },
   });
 
+  // taking out a field that has focus makes the browser blur it, and a change event on the way out asks for another draw: one at a time, the second after the first
+  let drawing = false, drawAgain = false;
   function draw() {
+    if (drawing) { drawAgain = true; return; }
+    drawing = true;
+    try { drawNow(); } finally { drawing = false; }
+    if (drawAgain) { drawAgain = false; draw(); }
+  }
+  function drawNow() {
     // a redraw keeps the search box's focus and text from being lost mid-typing: the panel holds the query
     const scroll = card.scrollTop;
     card.replaceChildren(
@@ -139,7 +169,7 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
       ...stage.panel({ small }));
     card.scrollTop = scroll;
   }
-  function close() { open = false; card.hidden = true; bed = null; overlay.set('bed', null); overlay.set('plate', null); overlay.set('platenum', null); view.invalidate(); }
+  function close() { open = false; card.hidden = true; bed = null; overlay.set('bed', null); overlay.set('plate', null); overlay.set('platenum', null); overlay.set('psregion', null); view.invalidate(); }
   // a click on a plate's number or outline in the view makes it the current one (with the Select tool; the click still selects as usual)
   let press = null;
   const down = (e) => { press = e.button === 0 ? [e.clientX, e.clientY] : null; };
@@ -150,9 +180,10 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
     const r = over.getBoundingClientRect(), ray = cam.ray(e.clientX - r.left, e.clientY - r.top);
     const k = ray.d[2] ? -ray.o[2] / ray.d[2] : -1;
     if (!(k > 0)) return;
-    const x = (ray.o[0] + ray.d[0] * k) * MM, y = (ray.o[1] + ray.d[1] * k) * MM, b = stage.job().bed, m = plateMargin(b), tol = Math.max(3, b[0] * 0.025);
+    const x = (ray.o[0] + ray.d[0] * k) * MM, y = (ray.o[1] + ray.d[1] * k) * MM, beds = stage.beds();
     for (let i = 0; i < s.count; i++) {
-      const u = x - plateOrigin(i, b)[0];
+      const b = bedAt(beds, i), m = plateMargin(b), tol = Math.max(3, b[0] * 0.025);
+      const u = x - plateOrigin(i, beds)[0];
       const number = Math.abs(u - b[0] / 2) < m * 0.6 && y < 0 && y > -m;
       const edge = u > -tol && u < b[0] + tol && y > -tol && y < b[1] + tol && (u < tol || u > b[0] - tol || y < tol || y > b[1] - tol);
       if (number || edge) { stage.choosePlate(i); return; }
@@ -161,7 +192,7 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
   over?.addEventListener('pointerdown', down);
   over?.addEventListener('pointerup', up);
   // another file, or New: its own plates
-  const offOpen = docData?.onOpen(() => setTimeout(() => { if (open) { drawBed(stage.job().bed, false); draw(); } }, 0));
+  const offOpen = docData?.onOpen(() => setTimeout(() => { if (open) { bed = stage.beds(); drawBed(bed, false); draw(); } }, 0));
   // things move under the usual tools: the list and its off-the-bed marks follow, but never while someone is typing in the card
   addEventListener('cc-print-slicers', () => { if (open) draw(); });
   let seen = -1;
@@ -170,7 +201,7 @@ export function mountPrintStage({ anchor, model, view, cam, host, t, el, print, 
     open() {
       if (!anchor.hidden) anchor.querySelector('[data-guide-close]')?.click();   // the first-model guide uses the same corner of the view
       open = true; card.hidden = false;
-      bed = stage.job().bed;
+      bed = stage.beds();
       drawBed(bed, false);
       draw();
     },

@@ -9075,6 +9075,10 @@
   "sh.group.letters": "英字と数字",
   "sh.group.starters": "スターターモデル",
   "sh.group.mine": "マイ図形",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "名札",
   "sh.start.key-ring": "キーホルダー",
   "sh.start.phone-stand": "スマートフォンスタンド",
@@ -9408,5 +9412,12 @@
   "mc379.flash": "{name}:{n}個をハイライト中。",
   "mc379.same": "すでにこの状態です。",
   "mc379.shown": "{name}:{n}個を表示しました。",
-  "mc379.hid": "{name}:{n}個を非表示にしました。"
+  "mc379.hid": "{name}:{n}個を非表示にしました。",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

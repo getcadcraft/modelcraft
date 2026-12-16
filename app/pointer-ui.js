@@ -467,7 +467,7 @@ export function mountPointer(ctx) {
    *  ↑ blue, ↓ the edge's direction); else orbit that way, or pan with Shift. */
   function arrowStep(k, pan, ev = {}, orbitOnly = false) {
     // an arrow key locks with or without Shift, as before; the Pan commands only pan
-    if (!orbitOnly && (!pan || ev.key) && tools.tool.lockable && tools.tool.busy && tools.key(k, ev)) { ctx.sayLock(); return; }
+    if (!orbitOnly && (!pan || ev.key) && tools.tool.lockable && (tools.tool.busy || tools.tool.planeChoosable) && tools.key(k, ev)) { ctx.sayLock(); return; }
     const s = 18;
     if (pan) cam.pan(k === 'ArrowLeft' ? s : k === 'ArrowRight' ? -s : 0, k === 'ArrowUp' ? s : k === 'ArrowDown' ? -s : 0);
     else cam.orbit(k === 'ArrowLeft' ? -s : k === 'ArrowRight' ? s : 0, k === 'ArrowUp' ? -s : k === 'ArrowDown' ? s : 0, selTurn());

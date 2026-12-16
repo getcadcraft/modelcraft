@@ -9601,6 +9601,10 @@
   "sh.group.letters": "Слова и цифре",
   "sh.group.starters": "Почетни модели",
   "sh.group.mine": "Моји облици",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Ознака за име",
   "sh.start.key-ring": "Привезак за кључеве",
   "sh.start.phone-stand": "Сталак за телефон",
@@ -9975,5 +9979,12 @@
   "sh.size.bore": "Величина отвора",
   "sh.size.skew": "Нагиб",
   "sh.size.landing": "Равни врх",
-  "sh.size.angle": "Угао"
+  "sh.size.angle": "Угао",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

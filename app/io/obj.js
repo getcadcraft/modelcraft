@@ -29,6 +29,8 @@ import { tgaToPng } from './tga.js';
 import { t } from '../i18n.js';
 import { decodeParts, linesOf, isParts, lengthOf } from '../textin.js';   // 0.10 PERF.20: the text is read a line at a time, never as one string
 import { TextChunks } from '../chunks.js';   // 0.11 PERF.26: the export is written in ~1 MB parts (lib/textout), never one array of lines + one join
+import { brushedTriangles, BRUSH_MAX } from '../mesh/paint-export.js';   // 0.15 MW.746
+import { limitColors } from '../print3d.js';
 
 const MAX = 2000000;
 const MAX_TEXT = 64 * 1048576;
@@ -278,8 +280,23 @@ const zy = (p) => [p[0], p[2], -p[1]];
 const extOf = (mime) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[mime] || 'png');
 const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60) || 'texture';
 
+/** 0.15 MW.746: the brushed triangles of every mesh the file holds, keyed mesh + placement color, brought to at most 16 colors. */
+function brushedOf(model) {
+  const out = new Map();
+  model.walk((d, wm, path, pc) => {
+    const M = d.mesh, key = M && M.uid + ':' + (pc || '');
+    if (!M || out.has(key)) return;
+    const b = brushedTriangles(M, (f) => { const c = M.facePaint(f) || pc; return c ? paintHex(c) : null; });
+    if (b) out.set(key, b);
+  });
+  const map = limitColors([...out.values()].flatMap((b) => b.hex), BRUSH_MAX);
+  for (const b of out.values()) b.hex = b.hex.map((c) => c && (map.get(c) || c));
+  return out;
+}
+
 /** Does any face exportObj writes carry a paint (its own or its placement's)? With none it writes no .mtl, no mtllib and no usemtl. */
-function anyPainted(model) {
+function anyPainted(model, brushed) {
+  if (brushed.size) return true;
   let found = false;
   const cs = [];
   model.walk((d, wm, path, pc) => {
@@ -297,11 +314,12 @@ function anyPainted(model) {
  * past that (the host's download takes either). The lines are exactly those of 0.10's join (tools/modelcraft-test/test-writers-11.mjs).
  */
 export function exportObj(model, { base = 'model' } = {}) {
-  const painted = anyPainted(model);
+  const brushed = brushedOf(model);
+  const painted = anyPainted(model, brushed);
   const lines = new TextChunks('\n');
   lines.add('# ModelCraft OBJ export — meters, Y up (converted from the model\'s Z up)');   // i18n-ignore: written into the file
   if (painted) lines.add('mtllib ' + safe(base) + '.mtl');
-  const report = { objects: 0, faces: 0, textures: 0 };
+  const report = { objects: 0, faces: 0, textures: 0, brushed: new Set([...brushed.values()].flatMap((b) => b.hex.filter(Boolean))).size };
   const matNames = new Map();
   const images = [];
   const imageFile = new Map();
@@ -341,22 +359,32 @@ export function exportObj(model, { base = 'model' } = {}) {
       const vmap = new Map();
       const V = (v) => { if (!vmap.has(v)) { vmap.set(v, vBase + vs.length); vs.push(zy(apply(wm, [M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]))); } return vmap.get(v); };
       const corners = [];
+      // 0.15 MW.746: brushed colors are a material per face; a face whose triangles differ is written as its triangles
+      const B = brushed.get(M.uid + ':' + (pc || '')), tris = new Map();
+      if (B) for (let i = 0; i < B.T.n; i++) { let a = tris.get(B.T.face[i]); if (!a) tris.set(B.T.face[i], (a = [])); a.push(i); }
       for (let f = 0; f < M.nf; f++) {
         if (M.fFl[f] & 1) continue;   // a dead face slot
         corners.length = 0;
         M.faceCorners(f, corners);
         if (corners.length < 3) continue;
-        const paint = M.facePaint(f) || pc || null;
-        const img = paint && isImagePaint(paint);
-        const seq = mirror ? corners.slice().reverse() : corners.slice();
-        const ref = seq.map((h) => {
-          const v = M.hV[h];
-          const p = [M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]];
-          const uv = UV ? [UV[h * 2], UV[h * 2 + 1]] : img ? imageUV(paint, p) : null;
-          const n = norm(applyDir(wm, [NC[h * 3], NC[h * 3 + 1], NC[h * 3 + 2]]));
-          return V(v) + '/' + (uv ? T(uv) : '') + '/' + Nn(zy(n));
-        });
-        fl.push({ mat: matName(paint), text: 'f ' + ref.join(' ') });
+        let paint = M.facePaint(f) || pc || null;
+        const own = tris.get(f) || [], colors = own.map((i) => B.hex[i]);
+        const split = colors.some((c) => c !== colors[0]);
+        if (!split && colors[0]) paint = colors[0];
+        const write = (ring, mat) => {
+          const img = mat && isImagePaint(mat);
+          const seq = mirror ? ring.slice().reverse() : ring.slice();
+          const ref = seq.map((h) => {
+            const v = M.hV[h];
+            const p = [M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]];
+            const uv = UV ? [UV[h * 2], UV[h * 2 + 1]] : img ? imageUV(mat, p) : null;
+            const n = norm(applyDir(wm, [NC[h * 3], NC[h * 3 + 1], NC[h * 3 + 2]]));
+            return V(v) + '/' + (uv ? T(uv) : '') + '/' + Nn(zy(n));
+          });
+          fl.push({ mat: matName(mat), text: 'f ' + ref.join(' ') });
+        };
+        if (!split) write(corners, paint);
+        else for (const i of own) write([B.T.tri[i * 3], B.T.tri[i * 3 + 1], B.T.tri[i * 3 + 2]], B.hex[i] || paint);
       }
     } else {
       const vmap = new Map();

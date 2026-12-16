@@ -3,7 +3,7 @@ title: Grid bin and baseplate
 summary: Make storage bins and baseplates that fit the 42 mm storage grid, with compartments, magnet and screw holes, and baseplates split to fit your printer, each as a closed solid.
 section: tasks
 order: 105
-keywords: grid, bin, baseplate, storage, drawer, organizer, compartments, magnets, screw holes, 42 mm, split, puzzle tabs, 3d print
+keywords: grid, bin, baseplate, sorting tray, dividers, draw compartments, compartment layout, saved layout, label, label slot, printed label, storage, drawer, organizer, compartments, magnets, screw holes, 42 mm, split, puzzle tabs, 3d print
 ---
 
 {{ui:Grid bin and baseplate…}} makes storage bins and baseplates that fit the 42 mm storage grid, from a few typed numbers. Each bin and each baseplate piece is one closed solid, so each passes the print check and saves as STL and 3MF.
@@ -20,9 +20,42 @@ The grid is a 42 mm square for every unit. A bin has a stepped foot under each u
 
 ## The three kinds
 
-- **Bin**: units wide and deep (1 to 8), the height in 7 mm units, a stacking lip on or off, compartments across and along with a wall and a divider thickness, a floor height, a scoop at the front of each compartment, a label shelf at the back, and holes in the feet: none, magnets, screws or both. The lip is 4.4 mm high and stands above the height you chose, so a bin 3 units high with a lip is 25.4 mm tall.
-- **Open box**: the same feet and floor, with walls up to a typed outside height in mm. It has no lip and no dividers: it is the floor for a box of your own.
+- **Bin**: units wide and deep (1 to 8), the height in 7 mm units, a stacking lip on or off, compartments (see below) with a wall and a divider thickness, a floor height, a scoop at the front of each compartment, a label (see below), and holes in the feet: none, magnets, screws or both. The lip is 4.4 mm high and stands above the height you chose, so a bin 3 units high with a lip is 25.4 mm tall.
+- **Open box**: the same feet and floor, with walls up to a typed outside height in mm. It has no lip. It is the floor for a box of your own, or a sorting tray when you draw its compartments from above (see below).
 - **Baseplate**: units wide and deep (1 to 12), a margin on every side to fill a drawer, and either a plain frame that is open through the middle, or a floor under the sockets with magnet holes, screw holes or both. The floor under the sockets is 3.4 mm to start (2.4 mm for the magnet and 1 mm of material).
+
+## Compartments drawn from above
+
+In the lab only for now. {{ui:Compartments}} has two choices. {{ui:Equal sizes}} (the starting choice) asks how many compartments across and along, all the same size. {{ui:Drawn from above}} shows the inside of the bin or open box as a grid of small cells, the back at the top, for a sorting tray or an organizer with long and short places.
+
+1. Type {{ui:Grid cells across}} and {{ui:Grid cells along}} (1 to 12 each). Every cell starts as its own compartment.
+2. Drag from one cell to another to join everything between them into one compartment. A compartment is always a rectangle: if the drag touches part of a joined compartment, the whole of it is taken in.
+3. Click a joined compartment to split it into single cells again. {{ui:Reset to even}} splits them all.
+4. With the keyboard: the arrows move from cell to cell, Shift with the arrows selects, and Enter joins the selection or splits the compartment.
+
+Each compartment is numbered, back left first. A divider of the {{ui:Divider}} thickness stands between two compartments. {{ui:Scoop at the front}} and the {{ui:Label}} choice apply to every compartment, in a bin and in an open box: each gets its own scoop, and its own shelf or slot. When you make the grid smaller, the drawing is shown cut off at the edge; nothing is lost until you change it.
+
+**An example: a screw tray with one long place and eight small ones.** Choose {{ui:Bin}} or {{ui:Open box}}, set the width to 3 units and the depth to 2, and set {{ui:Compartments}} to {{ui:Drawn from above}}. Type 4 grid cells across and 3 along. Drag along the top row from the first cell to the last: the count under the drawing reads 9 compartments, one long one at the back and eight small ones. Type "Screws" as the layout name, click {{ui:Save layout}}, then {{ui:Make}}.
+
+**Keep a layout.** Type a {{ui:Layout name}} and click {{ui:Save layout}}. Choose it under {{ui:Saved layouts}} to use it on any other bin or open box: the grid cells come with it, and the compartments stretch to the size of that bin. {{ui:Delete}} removes the chosen one. Layouts are kept in this browser, beside the window's other settings.
+
+Very small compartments have not been tried on a printer. A compartment must be at least twice the wall across inside, a label slot needs much more (see below), and a very large bin with many compartments can reach the triangle limit, which the window says.
+
+## Labels
+
+{{ui:Label}} decides how a bin is named:
+
+- {{ui:None}}: nothing.
+- {{ui:Fixed shelf at the back}} (the starting choice): a slanted shelf in each column of compartments to stick or write a label on.
+- {{ui:Slot at the front}} or {{ui:Slot at the back}}: a ledge just under the rim with two side walls and two small lips. A separately printed label plate slides in toward the wall and can be swapped later. Each column of compartments has its own slot.
+
+With a slot, type the words in {{ui:Label text}}. A plate is made beside the bin for each name, sized to the slot: "M3 screws" makes one, "M3, M4, M5" makes three. Separate names with commas or semicolons (a comma between two digits, as in 1,5, stays part of the name), and type | to start a second line. With the box empty you get one blank plate. Up to 24 plates are made at once. When there are several columns of compartments, the plates are not tied to a particular slot: put each where you want it. In a drawn layout every compartment has its own slot, sized to it: the first name makes the plate for compartment 1, the second for compartment 2 and so on; with the box empty you get one blank plate of each size.
+
+{{ui:Letters}} are {{ui:Raised}} or {{ui:Cut in}}, 0.6 mm either way, on a 1.2 mm plate. Choose the {{ui:Letter height}} (6 mm to start) and the {{ui:Letter weight}}. The letters are the app's own single-line shapes; other fonts are not offered, and a character they do not have shows as a small box. A name that does not fit is made smaller, and the window says which one and how high it came out. It also warns when letters are so small or thin that they may not print.
+
+The {{ui:Label clearance}} on the {{ui:Fit}} page (0.2 mm to start) is the play around the plate and above it. **The fit has not been tried on a printer.** Printers differ: print one bin and one plate first, then make the clearance larger if the plate is tight or smaller if it rattles. Print the bin and the plates upright as they are placed; the lips are a 1 mm overhang.
+
+A slot needs compartments at least 10 mm deep and 14 mm wide inside, and a bin tall enough for the ledge (2 units with the usual floor).
 
 ## Split to fit the printer
 

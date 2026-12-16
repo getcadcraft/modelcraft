@@ -1,8 +1,8 @@
 {
     "app": "modelcraft",
-    "version": "0.14.2",
-    "released_at": "2026-12-12 22:36 UTC",
-    "git": "8c89fe75d (dev had uncommitted changes)",
+    "version": "0.15",
+    "released_at": "2026-12-16 00:47 UTC",
+    "git": "9c00ba58c (dev had uncommitted changes)",
     "libs": {
         "cpython-wasi": "3.14.7",
         "draco": "1.5.9",
@@ -20,5 +20,5 @@
         "three-webgpu": "0.186.1",
         "wasmoon": "1.16.0"
     },
-    "notes": "CadCraft 0.14.2"
+    "notes": "CadCraft 0.15.0"
 }

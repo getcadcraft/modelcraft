@@ -4,21 +4,29 @@
  * Cross-section and Top cross-section, Twist, Pattern, Wall, Drain holes, Foot, Saucer, Lid; a turnable grey preview, a line
  * of sizes, and a warning line. OK places the vase, the saucer (under it) and the lid (beside it) as groups, one undo step.
  * Lengths are typed in the unit the app shows (parseLength), built in millimetres. Last settings kept in localStorage.
- * ctx = {root, t, units, formatLength, parseLength, solidsLib, placeParts, pickOutline, say, done}.
+ * ctx = {root, t, units, formatLength, parseLength, solidsLib, placeParts, pickOutline, cutTris, unionTris, say, done}.
+ * 0.15 MW.806: "Make" at the top also gives a lamp shade (fitter ring on spokes, a bulb drawn for clearance) or a night light
+ * (base and shade; maths in lamp-solid.js). Those two are built at full size for the preview, with the solid library.
+ * 0.15: two straight pieces (at the foot, at the mouth) within the height, with a line saying their inside widths.
  */
 import { el } from './ui-util.js';
-import { vaseSolid, saucerSolid, lidSolid, BODIES, SECTIONS, PATTERNS } from './vase-solid.js';
+import { vaseSolid, saucerSolid, lidSolid, straightFacts, BODIES, SECTIONS, PATTERNS } from './vase-solid.js';
+import { shadeSolid, nightSolids, bulbShape, bulbGap } from './lamp-solid.js';
 
 const STORE = 'mc.vase.v1';
+const KINDS = ['vase', 'lamp', 'night'];
 const DEFAULTS = {
-  body: 'belly', height: 120, width: 90, footW: 60, mouthW: 70,
+  kind: 'vase', ringAt: 'top', hole: 40, ringW: 6, ringT: 3, spokes: 4, spokeW: 4, bulb: true, bulbDia: 60, bulbLen: 90, bulbFrom: 10, least: 10,
+  baseH: 12, lipH: 4, lipGap: 0.3, pocket: 30, pocketD: 8, notchW: 5, notchH: 6,
+  body: 'belly', height: 120, width: 90, footW: 60, mouthW: 70, footStraight: 0, mouthStraight: 0,
   section: 'round', top: 'same', sides: 8, rounding: 0, starPts: 5, starDepth: 0.3, waveN: 6, waveDepth: 0.15,
   twist: 0, pattern: 'none', patCount: 12, patDepth: 2,
   wall: 'hollow', wallT: 2, floor: 2, holes: 0, holeDia: 8, holeMid: false, midDia: 12, circle: 0, start: 0,
   foot: false, footH: 5, inset: 3, saucer: false, sGap: 3, sRim: 12, lid: false, lGap: 0.4, lLip: 8, knob: false,
   points: [[0, 0.65], [0.35, 1], [0.75, 0.8], [1, 0.75]],
 };
-const LEN = ['height', 'width', 'footW', 'mouthW', 'wallT', 'floor', 'holeDia', 'midDia', 'circle', 'footH', 'inset', 'sGap', 'sRim', 'lGap', 'lLip', 'patDepth'];
+const LEN = ['height', 'width', 'footW', 'mouthW', 'wallT', 'floor', 'holeDia', 'midDia', 'circle', 'footH', 'inset', 'sGap', 'sRim', 'lGap', 'lLip', 'patDepth',
+  'hole', 'ringW', 'ringT', 'spokeW', 'bulbDia', 'bulbLen', 'bulbFrom', 'least', 'baseH', 'lipH', 'lipGap', 'pocket', 'pocketD', 'notchW', 'notchH', 'footStraight', 'mouthStraight'];
 
 export function openVaseDialog(ctx) {
   const { root, t, units: u, formatLength, parseLength } = ctx;
@@ -28,7 +36,7 @@ export function openVaseDialog(ctx) {
   // settings kept before the hole layout: 1 hole = the middle one, n holes = n on the automatic circle
   if (saved.holeMid === undefined && saved.holes !== undefined) { const n = Math.round(Number(saved.holes) || 0); S.holeMid = n === 1; S.midDia = S.holeDia; if (n === 1) S.holes = 0; }
   S.points = (Array.isArray(S.points) && S.points.length >= 3 && S.points.length <= 12 ? S.points : DEFAULTS.points).map((p) => [Number(p[0]), Number(p[1])]);
-  let outline = null, outlineN = 0, built = null, yaw = -0.6, pitch = 0.35, timer = 0, verdict = null;
+  let outline = null, outlineN = 0, built = null, yaw = -0.6, pitch = 0.35, timer = 0, verdict = null, lib = null, libAsked = false, closed = false;
   const mmTxt = (v) => formatLength(v / 1000, u);
   const f = {};   // field elements by key
   const input = (key, extra = {}) => { const v = key === 'circle' && !(S.circle > 0) ? '' : LEN.includes(key) ? mmTxt(S[key]) : String(S[key]); return (f[key] = el('input', { type: 'text', className: 'mc-input', value: v, autocomplete: 'off', dataset: { vField: key }, ...extra })); };
@@ -36,7 +44,12 @@ export function openVaseDialog(ctx) {
   const check = (key) => { const c = (f[key] = el('input', { type: 'checkbox', dataset: { vField: key } })); c.checked = !!S[key]; return c; };
   const row = (key, label, ...kids) => { const r = el('div', { className: 'mc-row', dataset: { vRow: key } }, el('span', { className: 'k' }, label), ...kids); (f['row.' + key] = r); return r; };
   // i18n-ignore: CSS style text
-  const head = (txt) => el('h3', { className: 'mc-h', style: 'margin:.6em 0 .2em' }, txt);
+  const head = (txt, key) => { const h = el('h3', { className: 'mc-h', style: 'margin:.6em 0 .2em' }, txt); if (key) f['row.' + key] = h; return h; };
+  const kindSel = choice('kind', KINDS, 'vase.kind.');
+  const ringSel = choice('ringAt', ['top', 'bottom'], 'vase.ringat.');
+  const gapLine = el('p', { className: 'mc-note', role: 'status', dataset: { vGap: '' } });
+  const noteLine = el('p', { className: 'mc-note', dataset: { vNote: '' } }, t('vase.note'));
+  const num1 = (key, label) => row(key, t(label), input(key));
 
   const body = choice('body', BODIES, 'vase.body.');
   const secSel = choice('section', SECTIONS, 'vase.sec.');
@@ -49,12 +62,14 @@ export function openVaseDialog(ctx) {
   const prev = el('canvas', { width: 280, height: 280, className: 'mc-vase-prev', role: 'img', 'aria-label': t('vase.preview'), dataset: { vPreview: '' }, style: 'background:#f4f4f4;border:1px solid #888;touch-action:none;max-width:100%;cursor:grab' });
   const line = el('p', { className: 'mc-note', role: 'status', dataset: { vLine: '' } });
   const warn = el('p', { className: 'mc-note', role: 'status', dataset: { vWarn: '' } });
+  const straightLine = el('p', { className: 'mc-note', role: 'status', dataset: { vStraight: '' } });
   const err = el('p', { className: 'mc-note', role: 'alert', dataset: { vErr: '' } });
   const ok = el('button', { type: 'submit', className: 'btn-plot btn-sm-cc', value: 'ok', dataset: { vApply: '' } }, t('vase.apply'));
 
   const sections = [
     head(t('vase.h.body')), row('body', t('vase.body'), body), row('height', t('vase.height'), input('height')), row('width', t('vase.width'), input('width')),
     row('footW', t('vase.footw'), input('footW')), row('mouthW', t('vase.mouthw'), input('mouthW')),
+    row('footStraight', t('vase.straightfoot'), input('footStraight')), row('mouthStraight', t('vase.straightmouth'), input('mouthStraight')), straightLine,
     row('draw', t('vase.draw'), canvasD), el('p', { className: 'mc-note', dataset: { vRow: 'drawnote' } }, t('vase.draw.note')),
     head(t('vase.h.section')), row('section', t('vase.section'), secSel), row('top', t('vase.top'), topSel),
     row('sides', t('vase.sides'), input('sides', { inputMode: 'numeric' })), row('rounding', t('vase.rounding'), input('rounding')),
@@ -64,12 +79,17 @@ export function openVaseDialog(ctx) {
     head(t('vase.h.twist')), row('twist', t('vase.twist'), input('twist', { inputMode: 'numeric' })),
     head(t('vase.h.pattern')), row('pattern', t('vase.pattern'), patSel), row('patCount', t('vase.patcount'), input('patCount', { inputMode: 'numeric' })), row('patDepth', t('vase.patdepth'), input('patDepth')),
     head(t('vase.h.wall')), row('wall', t('vase.wallkind'), wallSel), row('wallT', t('vase.wallt'), input('wallT')), row('floor', t('vase.floor'), input('floor')),
-    head(t('vase.h.holes')), row('holeMid', t('vase.holemid'), check('holeMid')), row('midDia', t('vase.middia'), input('midDia')),
+    head(t('vase.h.holes'), 'hHoles'), row('holeMid', t('vase.holemid'), check('holeMid')), row('midDia', t('vase.middia'), input('midDia')),
     row('holes', t('vase.holes'), input('holes', { inputMode: 'numeric' })), row('holeDia', t('vase.holedia'), input('holeDia')),
     row('circle', t('vase.circle'), input('circle')), row('start', t('vase.start'), input('start')),
-    head(t('vase.h.foot')), row('foot', t('vase.foot'), check('foot')), row('footH', t('vase.footh'), input('footH')), row('inset', t('vase.inset'), input('inset')),
-    head(t('vase.h.saucer')), row('saucer', t('vase.saucer'), check('saucer')), row('sGap', t('vase.sgap'), input('sGap')), row('sRim', t('vase.srim'), input('sRim')),
-    head(t('vase.h.lid')), row('lid', t('vase.lid'), check('lid')), row('lGap', t('vase.lgap'), input('lGap')), row('lLip', t('vase.llip'), input('lLip')), row('knob', t('vase.knob'), check('knob')),
+    head(t('vase.h.foot'), 'hFoot'), row('foot', t('vase.foot'), check('foot')), row('footH', t('vase.footh'), input('footH')), row('inset', t('vase.inset'), input('inset')),
+    head(t('vase.h.saucer'), 'hSaucer'), row('saucer', t('vase.saucer'), check('saucer')), row('sGap', t('vase.sgap'), input('sGap')), row('sRim', t('vase.srim'), input('sRim')),
+    head(t('vase.h.lid'), 'hLid'), row('lid', t('vase.lid'), check('lid')), row('lGap', t('vase.lgap'), input('lGap')), row('lLip', t('vase.llip'), input('lLip')), row('knob', t('vase.knob'), check('knob')),
+    head(t('vase.h.ring'), 'hRing'), row('ringAt', t('vase.ringat'), ringSel), num1('hole', 'vase.hole'), num1('ringW', 'vase.ringw'), num1('ringT', 'vase.ringt'),
+    row('spokes', t('vase.spokes'), input('spokes', { inputMode: 'numeric' })), num1('spokeW', 'vase.spokew'),
+    head(t('vase.h.bulb'), 'hBulb'), row('bulb', t('vase.bulb'), check('bulb')), num1('bulbDia', 'vase.bulbdia'), num1('bulbLen', 'vase.bulblen'), num1('bulbFrom', 'vase.bulbfrom'), num1('least', 'vase.least'),
+    head(t('vase.h.base'), 'hBase'), num1('pocket', 'vase.pocket'), num1('pocketD', 'vase.pocketd'), num1('notchW', 'vase.notchw'), num1('notchH', 'vase.notchh'),
+    num1('baseH', 'vase.baseh'), num1('lipH', 'vase.liph'), num1('lipGap', 'vase.lipgap'),
   ];
 
   const num = (key, what) => { const v = Number(String(f[key].value).replace(',', '.')); if (!Number.isFinite(v)) throw Object.assign(new Error(what), { code: 'num', what: key }); return v; };
@@ -80,6 +100,7 @@ export function openVaseDialog(ctx) {
       section: secSel.value, top: topSel.value, twist: num('twist'), pattern: patSel.value, patCount: num('patCount'), patDepth: len('patDepth'),
       hollow: wallSel.value === 'hollow', wall: len('wallT'), floor: len('floor'),
     };
+    for (const k of ['footStraight', 'mouthStraight']) o[k] = String(f[k].value).trim() === '' ? 0 : len(k);   // an empty box is no piece
     if (o.body === 'drawn') o.points = S.points;
     const opt = { sides: num('sides'), rounding: Math.min(1, Math.max(0, num('rounding'))), points: num('starPts'), depth: num('starDepth'), count: num('waveN') };
     // star and wave read "depth" differently: give each its own
@@ -87,7 +108,7 @@ export function openVaseDialog(ctx) {
     o.sectionOpt = so(o.section);
     o.topOpt = so(o.top === 'same' ? o.section : o.top);
     if (o.top === 'same') { o.top = o.section; }
-    if (o.hollow) {
+    if (o.hollow && kindSel.value === 'vase') {
       const cnt = Math.round(num('holes')), mid = f.holeMid.checked;
       if (cnt > 25 || cnt < 0) throw Object.assign(new Error('holes'), { code: 'holes25', max: 25 });
       if (mid || cnt > 0) {
@@ -103,24 +124,27 @@ export function openVaseDialog(ctx) {
       if (k === 'points') continue;
       const e = f[k]; if (!e) continue;
       if (e.type === 'checkbox') out[k] = e.checked;
-      else if (k === 'circle' && String(e.value).trim() === '') out[k] = 0;
+      else if ((k === 'circle' || k === 'footStraight' || k === 'mouthStraight') && String(e.value).trim() === '') out[k] = 0;
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = v * 1000; }
       else if (e.tagName === 'SELECT') out[k] = e.value;
       else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
     }
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* storage off */ }
   };
+  /** The longest pair that works, never rounded up by the unit the app shows. */
+  const longest = (max) => { let v = Math.floor(max * 10 + 1e-6) / 10; while (v > 0 && parseLength(mmTxt(v), u) * 1000 > max + 1e-6) v = Math.max(0, v - 0.1); return mmTxt(v); };
   const say = (e) => {
+    if (e.code === 'straight') return e.max >= 0.1 ? t('vase.err.straight', { max: longest(e.max) }) : t('vase.err.straightnone');
     const p = { min: e.min != null ? +(+e.min).toFixed(2) : '', max: e.maxRows ?? (e.max != null ? +(+e.max).toFixed(1) : ''), count: e.count ?? '', triangles: e.triangles ?? '', limit: 100000, angle: e.angle != null ? Math.round(e.angle) : '', what: e.what ? t('vase.f.' + String(e.what).toLowerCase()) : '', error: e.message };
     return t('vase.err.' + (e.code || 'x'), p);
   };
 
   /** A preview of the grey solid: painter's order, flat shading, turned with the pointer. */
-  const draw = (tris) => {
+  const draw = (tris, over) => {
     const g = prev.getContext('2d'), W = prev.width, Hh = prev.height;
     g.clearRect(0, 0, W, Hh);
     let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const tr of tris) for (const p of tr) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    for (const set of [tris, over || []]) for (const tr of set) for (const p of tr) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
     const c = lo.map((v, k) => (v + hi[k]) / 2), size = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), k = (Math.min(W, Hh) * 0.86) / size;
     const proj = (p) => {
@@ -147,6 +171,15 @@ export function openVaseDialog(ctx) {
       const v = Math.round(90 + 140 * sh);
       g.fillStyle = `rgb(${v},${v},${v})`; g.strokeStyle = g.fillStyle; g.lineWidth = 0.6;
       g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill(); g.stroke();
+    }
+    if (over) {   // the bulb: seen through the shade, never part of it
+      g.beginPath();
+      for (const tr of over) {
+        const a = proj(tr[0]), b = proj(tr[1]), d = proj(tr[2]);
+        if ((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0) continue;
+        g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(d[0], d[1]); g.closePath();
+      }
+      g.fillStyle = 'rgba(235,170,0,.55)'; g.fill();
     }
   };
 
@@ -196,7 +229,7 @@ export function openVaseDialog(ctx) {
   });
   let turn = null;
   prev.addEventListener('pointerdown', (ev) => { turn = [ev.clientX, ev.clientY]; prev.setPointerCapture(ev.pointerId); prev.style.cursor = 'grabbing'; });
-  prev.addEventListener('pointermove', (ev) => { if (!turn) return; yaw += (ev.clientX - turn[0]) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (ev.clientY - turn[1]) * 0.01)); turn = [ev.clientX, ev.clientY]; if (built) draw(built.preview); });
+  prev.addEventListener('pointermove', (ev) => { if (!turn) return; yaw += (ev.clientX - turn[0]) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (ev.clientY - turn[1]) * 0.01)); turn = [ev.clientX, ev.clientY]; if (built) draw(built.preview, built.bulbTris); });
   prev.addEventListener('pointerup', () => { turn = null; prev.style.cursor = 'grab'; });
 
   const build = (final, M) => {
@@ -212,9 +245,75 @@ export function openVaseDialog(ctx) {
     if (f.lid.checked && o.hollow) parts.lid = lidSolid(vase, { gap: len('lGap'), lipDepth: len('lLip'), cap: Math.max(o.wall, 2), knob: f.knob.checked, knobDia: Math.min(16, o.mouthW * 0.5), knobHeight: 10 });
     return { o, wantHoles, parts, preview: [...vase.tris, ...(parts.saucer ? parts.saucer.tris.map((tr) => tr.map((p) => [p[0], p[1], p[2] - parts.saucer.stats.floor])) : []).map((tr) => tr.map((p) => [p[0], p[1], p[2] + 0]))] };
   };
+  /** The lamp shade or the night light, at the size it will be made (no coarser preview). */
+  const buildLight = (M) => {
+    const o = read();
+    o.hollow = true; delete o.holes; delete o.foot;
+    o.wall = len('wallT');
+    if ((o.section === 'outline' || o.top === 'outline') && !outline) throw Object.assign(new Error('outline'), { code: 'nooutline' });
+    if (kindSel.value === 'lamp') {
+      o.union = (list) => ctx.unionTris(M, list);
+      o.ring = { at: ringSel.value, hole: len('hole'), width: len('ringW'), thick: len('ringT') };
+      o.spokes = { count: num('spokes'), width: len('spokeW') };
+      const shade = shadeSolid(o);
+      let gap = null, bulbTris = null;
+      if (f.bulb.checked) {
+        const atTop = ringSel.value === 'top', dir = atTop ? -1 : 1, from = len('bulbFrom');
+        const b = { dia: len('bulbDia'), length: len('bulbLen'), dir, z0: atTop ? shade.stats.ringZ[0] - from : shade.stats.ringZ[1] + from };
+        gap = bulbGap(shade.inside, b);
+        const prof = bulbShape(b), N = 32, P = (i, j) => { const [r, tt] = prof[i], a = (2 * Math.PI * j) / N; return [r * Math.cos(a), r * Math.sin(a), b.z0 + dir * tt]; };
+        bulbTris = [];
+        for (let i = 0; i < prof.length - 1; i++) for (let j = 0; j < N; j++) {
+          const q = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)];
+          if (dir < 0) q.reverse();
+          bulbTris.push([q[0], q[1], q[2]], [q[0], q[2], q[3]]);
+        }
+      }
+      return { o, kind: 'lamp', parts: { shade }, preview: shade.tris, bulbTris, gap, least: f.bulb.checked ? len('least') : 0 };
+    }
+    o.cut = (keep, cutters) => ctx.cutTris(M, keep, cutters);
+    o.base = { height: len('baseH'), lip: len('lipH'), gap: len('lipGap'), pocket: len('pocket'), depth: len('pocketD'), notchW: len('notchW'), notchH: len('notchH') };
+    const n = nightSolids(o);
+    const dx = n.shade.stats.width / 2 + n.base.stats.width / 2 + 15;
+    return { o, kind: 'night', parts: { shade: n.shade, base: n.base }, dx, preview: [...n.shade.tris, ...n.base.tris.map((tr) => tr.map((p) => [p[0] + dx, p[1], p[2]]))] };
+  };
+  /** The line under the two lengths: the inside width over each straight piece. */
+  const showStraight = (o) => {
+    const s = straightFacts({ ...o, n: 96 }), out = [];
+    for (const [k, p] of [['foot', s.foot], ['mouth', s.mouth]]) {
+      if (!p || p.inside === null) continue;
+      out.push(t('vase.straight.' + k, { d: mmTxt(p.inside), w: mmTxt(p.outside) }));
+      if (p.fits < p.inside - 0.05) out.push(t('vase.straight.fits', { d: mmTxt(p.fits) }));
+    }
+    if (!o.hollow && (s.foot || s.mouth)) out.push(t('vase.straight.solid'));
+    straightLine.textContent = out.join(' ');
+  };
+  const statsText = (s) => t('vase.size', { w: mmTxt(s.width), d: mmTxt(s.depth), h: mmTxt(s.height), n: s.triangles, v: s.volume.toFixed(1) }) + ' ' + t(s.mesh ? 'vase.mesh' : 'vase.group');
+  const showLight = (b) => {
+    const s = b.parts.shade.stats;
+    let text = (b.kind === 'night' ? t('vase.name.nshade') + ': ' : '') + statsText(s) + ' ' + t('vase.thin', { t: s.thinnest.toFixed(2) }) + ' ' + t('vase.over', { a: Math.round(s.overhang) });
+    const w = [];
+    if (s.thinnest < 0.8) w.push(t('vase.warn.thin', { t: s.thinnest.toFixed(2) }));
+    if (s.overhang > 50) w.push(t('vase.warn.over', { a: Math.round(s.overhang) }));
+    if (s.held) w.push(t('vase.warn.held'));
+    if (b.kind === 'lamp') {
+      text += ' ' + t('vase.lamp.inner', { d: s.inner.toFixed(2) });
+      if (b.gap !== null) {
+        gapLine.textContent = t('vase.lamp.gap', { g: b.gap.toFixed(2) });
+        if (b.gap <= 0) w.push(t('vase.lamp.hit', { g: (-b.gap).toFixed(2) }));
+        else if (b.gap < b.least) w.push(t('vase.lamp.near', { g: b.gap.toFixed(2), least: +b.least.toFixed(2) }));
+      }
+    } else {
+      const bs = b.parts.base.stats;
+      text += ' ' + t('vase.name.base') + ': ' + statsText(bs) + ' ' + t('vase.night.pocket', { p: mmTxt(bs.pocket), d: mmTxt(bs.pocketDepth), g: bs.gap.toFixed(2), w: bs.wall.toFixed(2) });
+    }
+    line.textContent = text;
+    warn.textContent = w.join(' ');
+  };
   const refresh = () => {
+    if (closed) return;
     // what is offered
-    const kind = secSel.value, topK = topSel.value, solid = wallSel.value === 'solid', bd = body.value;
+    const mk = kindSel.value, isVase = mk === 'vase', kind = secSel.value, topK = topSel.value, solid = isVase && wallSel.value === 'solid', bd = body.value;
     const show = (k, v) => { f['row.' + k].hidden = !v; };
     show('footW', bd !== 'straight'); show('mouthW', bd === 'barrel' || bd === 'belly' || bd === 'tulip' || bd === 'bottle');
     show('draw', bd === 'drawn'); root.querySelector('[data-v-row="drawnote"]') && (root.querySelector('[data-v-row="drawnote"]').hidden = bd !== 'drawn');
@@ -226,9 +325,32 @@ export function openVaseDialog(ctx) {
     show('midDia', !solid && f.holeMid.checked); show('lid', !solid);
     show('lGap', !solid && f.lid.checked); show('lLip', !solid && f.lid.checked); show('knob', !solid && f.lid.checked);
     show('footH', f.foot.checked); show('inset', f.foot.checked); show('sGap', f.saucer.checked); show('sRim', f.saucer.checked);
-    err.textContent = ''; warn.textContent = ''; built = null; ok.disabled = true;
+    // what a kind does not use is hidden
+    if (!isVase) for (const k of ['wall', 'floor', 'holeMid', 'midDia', 'holes', 'holeDia', 'circle', 'start', 'foot', 'footH', 'inset', 'saucer', 'sGap', 'sRim', 'lid', 'lGap', 'lLip', 'knob']) show(k, false);
+    for (const k of ['hHoles', 'hFoot', 'hSaucer', 'hLid']) show(k, isVase);
+    for (const k of ['hRing', 'ringAt', 'hole', 'ringW', 'ringT', 'spokes', 'spokeW', 'hBulb', 'bulb', 'bulbDia', 'bulbLen', 'bulbFrom', 'least']) show(k, mk === 'lamp');
+    for (const k of ['bulbDia', 'bulbLen', 'bulbFrom', 'least']) show(k, mk === 'lamp' && f.bulb.checked);
+    for (const k of ['hBase', 'pocket', 'pocketD', 'notchW', 'notchH', 'baseH', 'lipH', 'lipGap']) show(k, mk === 'night');
+    noteLine.textContent = t(isVase ? 'vase.note' : mk === 'lamp' ? 'vase.note.lamp' : 'vase.note.night');
+    err.textContent = ''; warn.textContent = ''; gapLine.textContent = ''; straightLine.textContent = ''; built = null; ok.disabled = true;
     outLine.textContent = outline ? t('vase.outline.have', { n: outlineN }) : t('vase.outline.none');
+    if (!isVase && !lib) {
+      line.textContent = t('vase.lib');
+      if (!libAsked) {
+        libAsked = true;
+        (async () => { const L = await ctx.solidsLib(); lib = await L.manifold(); refresh(); })().catch((e) => { libAsked = false; line.textContent = ''; err.textContent = t('vase.err.place', { error: e.message }); });
+      }
+      return;
+    }
     try {
+      if (!isVase) {
+        const b = buildLight(lib);
+        built = b; ok.disabled = false;
+        draw(b.preview, b.bulbTris);
+        showLight(b);
+        showStraight(b.o);
+        return;
+      }
       const b = build(false);
       built = b; ok.disabled = false;
       draw(b.preview);
@@ -245,15 +367,18 @@ export function openVaseDialog(ctx) {
         line.textContent += ' ' + t('vase.left', { made: hi.made.length, asked: hi.asked, left: hi.left.length, why });
       }
       warn.textContent = w.join(' ');
+      showStraight(b.o);
     } catch (e) {
-      line.textContent = '';
+      line.textContent = ''; gapLine.textContent = '';
+      draw([]);
       err.textContent = e.code === 'num' ? t('vase.err.num', { what: t('vase.f.' + String(e.what).toLowerCase()) }) : e.code === 'nooutline' ? t('vase.err.nooutline') : say(e);
     }
   };
   /** The triangle count the full-size build will have (the preview is coarser): counted from the real sizes, no mesh made. */
   const estimate = (b) => {
     const s = b.parts.vase.stats, n = 96, rows = Math.max(20, Math.min(80, Math.round(b.o.height / 3 / 20) * 20)), hollow = b.o.hollow;
-    const ratio = (n * rows * (hollow ? 4 : 2)) / (48 * 20 * (hollow ? 4 : 2));
+    const cuts = (b.o.footStraight > 0) + (b.o.mouthStraight > 0);   // the extra rings where a straight piece ends
+    const ratio = (n * (rows + cuts) * (hollow ? 4 : 2)) / (48 * (20 + cuts) * (hollow ? 4 : 2));
     return Math.round(s.triangles * ratio);
   };
   const changed = () => { drawProfile(); clearTimeout(timer); timer = setTimeout(refresh, 120); };
@@ -270,7 +395,8 @@ export function openVaseDialog(ctx) {
 
   const form = el('form', { method: 'dialog' },
     el('div', { className: 'mc-dialog-head' }, el('h2', { className: 'mc-h', id: 'mc-vase-h' }, t('vase.h'))),
-    el('div', { className: 'mc-dialog-text mc-props', style: 'max-height:62vh;overflow:auto' }, prev, line, warn, err, ...sections, el('p', { className: 'mc-note' }, t('vase.note'))),
+    // i18n-ignore: CSS style text (one column: each heading stays over its own fields)
+    el('div', { className: 'mc-dialog-text mc-props', style: 'max-height:62vh;overflow:auto;grid-template-columns:minmax(0,1fr)' }, row('kind', t('vase.kind'), kindSel), prev, line, gapLine, warn, err, ...sections, noteLine),
     el('div', { className: 'mc-dialog-foot' },
       el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { key: 'cancel' } }, t('app.btn.cancel')), ok));
   const dlg = el('dialog', { className: 'mc-dialog', 'aria-labelledby': 'mc-vase-h', dataset: { dialog: 'vase' } }, form);
@@ -279,10 +405,20 @@ export function openVaseDialog(ctx) {
   dlg.addEventListener('click', (e) => { if (e.target.closest('button[data-key="cancel"]')) dlg.close(); });
   dlg.addEventListener('close', async () => {
     clearTimeout(timer);
+    closed = true;
     dlg.remove();
     if (!go) { ctx.done(null); return; }
     let r = null;
     try {
+      if (built.kind) {
+        const P = built.parts;
+        const place = built.kind === 'lamp' ? [{ tris: P.shade.tris, name: t('vase.name.shade') }]
+          : [{ tris: P.shade.tris, name: t('vase.name.nshade') }, { tris: P.base.tris, name: t('vase.name.base'), dx: built.dx }];
+        r = await ctx.placeParts(place);
+        r.stats = P.shade.stats; r.parts = place.length;
+        ctx.done(r);
+        return;
+      }
       let M = null;
       const needCut = built.wantHoles;
       if (needCut) { ctx.say?.(t('vase.loading')); const L = await ctx.solidsLib(); M = await L.manifold(); }

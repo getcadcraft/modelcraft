@@ -15,7 +15,7 @@
 import { registerWorkspace } from './workspaces.js';
 import { enterMeshEdit, leaveMeshEdit, meshKeydown, meshEditing } from './ws-mesh.js';
 import * as U from './mesh/uv.js';
-import { UVEditor } from './mesh/uv-editor.js';
+import { UVEditor, uvPaint } from './mesh/uv-editor.js';
 import { apply } from './vec.js';
 import { openBakeDialog } from './bake-maps-dialog.js';
 
@@ -80,6 +80,7 @@ function enter(host) {
   return true;
 }
 function exit(host) {
+  uvPaint.provider?.reset();
   host.view.uvPreview = null; host.view.builtFor = null;
   st.editor?.destroy(); st.editor = null;
   st.box?.remove(); st.box = null;
@@ -192,6 +193,11 @@ function turn(m, faces, rotate, layer) {
 
 function keydown(e, host) {
   const tool = meshEditing(host);
+  const paint = uvPaint.provider;
+  if (paint?.active()) {   // MW.332: painting: Mod+Z takes back the last stroke, Esc stops painting
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') return paint.undo();
+    if (e.key === 'Escape') { paint.reset(); host.renderPanel(); st.editor?.draw(); return true; }
+  }
   if (tool && st.editor?.hover && !tool.op && st.editor.key(e)) return true;
   const k = e.key, l = k.length === 1 ? k.toLowerCase() : k, ctrl = e.ctrlKey || e.metaKey;
   if (tool && !tool.op) {
@@ -223,6 +229,7 @@ function panel(host, box) {
     row(t('app.uv.panel.stretch'), n ? (sum / n).toFixed(3) : '—', 'stretch');
   }
   box.append(props);
+  if (layer === 'uv' && m.hasAttr('uv')) uvPaint.provider?.panel(host, box, tool, () => st.editor?.draw());
   box.append(el('h3', { className: 'mc-h' }, t('app.bake.h')), el('div', { className: 'mc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { uvBake: '' }, onclick: () => command('bake', host) }, t('app.bake.open'))), el('p', { className: 'mc-note' }, t('app.bake.how')));
   secondPanel(host, box, m);
   // margin for packing

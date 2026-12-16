@@ -8,6 +8,7 @@
  *   textOutlines(M, text, {height, weight}) → manifold CrossSection in text coordinates (x along the text from the
  *        left of the first line's baseline, y up; lines below each other). height = capital height; weight = pen
  *        width as a share of it (0.14). The caller deletes it.
+ *   crossDef(M, model, cs, {depth, name}) → the same from any CrossSection (the name tag's logo, 0.15 MW.751)
  *   textDef(M, model, text, {height, depth, weight, name}) → a new component definition: faces facing +z (flat) or a
  *        closed solid from z = 0 to depth, flat sides as single faces. Call it inside model.change.
  */
@@ -37,9 +38,12 @@ export function textOutlines(M, text, { height = 1, weight = 0.14 } = {}) {
   return clean;
 }
 
-export function textDef(M, model, text, { height = 1, depth = 0, weight = 0.14, name = '' } = {}) {
-  const cs = textOutlines(M, text, { height, weight });
-  const made = [cs];
+/**
+ * A CrossSection as a new component definition: depth > 0 a closed solid from z = 0 to depth with flat sides as single
+ * faces, else one flat face per piece. Call it inside model.change. The CrossSection stays the caller's.
+ */
+export function crossDef(M, model, cs, { depth = 0, name = 'Text' } = {}) {
+  const made = [];
   const g6 = (v) => Math.round(v * 1e6) / 1e6;   // back from manifold's 32-bit floats, on a 1 µm grid
   try {
     const polys = [];
@@ -57,10 +61,19 @@ export function textDef(M, model, text, { height = 1, depth = 0, weight = 0.14, 
         if (loops.length) polys.push({ loops });
       }
     }
-    const d = meshDef(model, polys, model.uniqueName(name || String(text).split(/\r?\n/)[0].slice(0, 40) || 'Text'), 'component');   // i18n-ignore: a fallback name
+    const d = meshDef(model, polys, model.uniqueName(name), 'component');
     if (depth > 0) mergeCoplanar(d, [...d.edges].filter(([, e]) => e.soft).map(([id]) => id));
     return d;
   } finally {
     for (const m of made) m.delete?.();
+  }
+}
+
+export function textDef(M, model, text, { height = 1, depth = 0, weight = 0.14, name = '' } = {}) {
+  const cs = textOutlines(M, text, { height, weight });
+  try {
+    return crossDef(M, model, cs, { depth, name: name || String(text).split(/\r?\n/)[0].slice(0, 40) || 'Text' });   // i18n-ignore: a fallback name
+  } finally {
+    cs.delete?.();
   }
 }

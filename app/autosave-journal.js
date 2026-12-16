@@ -31,8 +31,8 @@ const stamp = (model) => { const m = new Map(); for (const d of model.defs.value
 const untouched = (model, d, e) => !!e && e.d === d && e.rev === d.rev && e.v >= model.unsafeVersion && (!d.mesh || e.mv === d.mesh.v);
 
 const split = (j) => {
-  const { view, images, ...rest } = j;
-  return { view, images, rest, restStr: JSON.stringify(encodeRaw(structuredCloneLite(rest))), imagesStr: images ? JSON.stringify(images) : '' };
+  const { view, images, attachments, ...rest } = j;   // attachments (MW.691): a new list on every change, so compared by reference
+  return { view, images, attachments, rest, restStr: JSON.stringify(encodeRaw(structuredCloneLite(rest))), imagesStr: images ? JSON.stringify(images) : '' };
 };
 // the head's own parts are plain JSON (no typed arrays): a JSON round trip is its copy
 const structuredCloneLite = (o) => JSON.parse(JSON.stringify(o));
@@ -84,9 +84,10 @@ export function modelJournal({ model, baseText, head, meta = null }) {
       const out = { kind: 'm3d-delta', v: 1, order, defs, del, view: h.view };
       if (h.restStr !== headMemo.restStr) out.rest = JSON.parse(h.restStr);
       if (h.imagesStr !== headMemo.imagesStr) out.images = h.images || null;
-      const camOnly = !defs.length && !del.length && out.rest === undefined && out.images === undefined;
+      if (h.attachments !== headMemo.attachments) out.attachments = h.attachments || null;
+      const camOnly = !defs.length && !del.length && out.rest === undefined && out.images === undefined && out.attachments === undefined;
       if (camOnly && JSON.stringify(h.view) === JSON.stringify(headMemo.view)) return null;
-      let bytes = (out.rest ? h.restStr.length : 0) + (out.images ? h.imagesStr.length : 0) + 2000;
+      let bytes = (out.rest ? h.restStr.length : 0) + (out.images ? h.imagesStr.length : 0) + (out.attachments || []).reduce((n, a) => n + a.data.length, 0) + 2000;
       for (const j of defs) bytes += j.mesh ? meshBytes(j.mesh) : j.meshSteps ? meshBytes(j.meshSteps) : j.meshSlots ? meshBytes(j.meshSlots) : JSON.stringify(j).length;
       return { data: out, size: bytes, meta: meta ? meta() : undefined, commit: () => { memo = next; headMemo = { ...h, view: h.view }; } };
     },
@@ -126,8 +127,9 @@ export function recoverModelText(rec) {
     }
     for (const k of s.del) { byId.delete(k); meshes.delete(k); }
     order = s.order;
-    if (s.rest) { for (const k of Object.keys(j)) if (k !== 'defs' && k !== 'view' && k !== 'images') delete j[k]; Object.assign(j, s.rest); }
+    if (s.rest) { for (const k of Object.keys(j)) if (k !== 'defs' && k !== 'view' && k !== 'images' && k !== 'attachments') delete j[k]; Object.assign(j, s.rest); }
     if (s.images !== undefined) { if (s.images === null) delete j.images; else j.images = s.images; }
+    if (s.attachments !== undefined) { if (s.attachments === null) delete j.attachments; else j.attachments = s.attachments; }
     if (s.view) j.view = s.view;
   }
   for (const [id, mesh] of meshes) { const x = byId.get(id); if (x) byId.set(id, { ...x, mesh: mesh.toJSON() }); }

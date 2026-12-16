@@ -14,10 +14,12 @@
  *   gridPlanes(lo, hi, counts)           → planes [{n, d, axis}] cutting the box lo–hi into counts cells (n·x = d)
  *   splitForPrint(M, tris, opts)         → the result below. M = the manifold-3d module (solids.js manifold()).
  *       opts: planes [{n, d}] (world mm) | bed [x, y, z] (a grid that fits it) — planes win
- *             connector peg | key | dovetail | dowel | magnet | none; clearance (mm, 0.2, per side); wall (mm, 2: the least
+ *             connector peg | key | dovetail | dowel | magnet | jigsaw | none; clearance (mm, 0.2, per side); wall (mm, 2: the least
  *             material around any connector or hole); perFace (2: connectors per touching area, spread along it)
  *             pegD 5, pegL 6 · keyW 5, keyL 6 · dovetailW 6 (root), dovetailH 4, dovetailAngle 15° · dowelD 5, dowelL 20
  *             (holes dowelL/2 + clearance deep each side, pins made too) · magnetD 6, magnetH 3 (a pocket each side)
+ *             jigsawW 8 (head diameter), jigsawNeck 0 (= 0.55 × head), jigsawL 0 (= head + neck: how far the tab reaches
+ *             across the cut), jigsawH 0 (= through the whole thickness; else that deep from the face it slides in from)
  *             numbers (true: the joint's number engraved on both mating faces), textH 5 (shrinks to textMin 2.5 to fit),
  *             textDepth 0.6 · segments 32 (round connectors) · samples 64 (grid across a cut face)
  *             place {'a-b': [[x, y, z] …]} (world mm): connector points for the joint between pieces a and b instead of the
@@ -31,7 +33,7 @@
  *   hi, size, volume, fits, joints [joint ids]}], pins [{number, tris, mesh, check}], joints [{id, a, b, label, plane, area,
  *   connectors [{kind, at, n, dir? (a dovetail's slide), open? (its open ends: 1 = a stopped dovetail)}], labels [{at, h}],
  *   notes ['small' (no connector fits) | 'no-label' (no room for the number) | 'placed-misfit' (a placed spot didn't fit)]}],
- *   planes, counts, volume (the original's), size, notes ['dovetail-directions'], opts}
+ *   planes, counts, volume (the original's), size, notes ['dovetail-directions' | 'jigsaw-directions'], opts}
  *
  * How it works: the model is cut by each plane (manifold splitByPlane); a cell that falls apart is one piece per part. For
  * each plane the cut through the ORIGINAL model is sampled on a grid in the plane (inside by crossings, distance to the
@@ -41,6 +43,12 @@
  * never meet that plane's, and checked in 3D along their depth (inside the model, wall all round). The male part goes on the
  * piece below the plane (the plane's normal points out of it). Numbers are our stroke font, engraved, reading the right way
  * on each face. Then piece = (cut ∪ male parts) − holes − numbers, in one manifold pass per piece.
+ *
+ * The jigsaw connector is a flat outline (a neck and a round head) on the face of a plate, reaching across the cut and run
+ * straight through the thickness along the slide direction: the thickness is the joint's short axis (or, with cuts in two
+ * directions, the direction both cuts share). The male tab is clipped to the model's shape; the pocket is the same outline
+ * grown by the clearance. A spot is kept only if the grown outline plus the least wall lies inside the model, clear of the
+ * other cuts and tabs.
  */
 import { textStrokes, textWidth } from './strokefont.js';
 import { triMesh, rayNearest, nearestDist } from './print-geom.js';
@@ -51,10 +59,22 @@ export const SPLIT_DEFAULTS = Object.freeze({
   connector: 'peg', clearance: 0.2, wall: 2, perFace: 2,
   pegD: 5, pegL: 6, keyW: 5, keyL: 6, dovetailW: 6, dovetailH: 4, dovetailAngle: 15,
   dowelD: 5, dowelL: 20, magnetD: 6, magnetH: 3,
+  jigsawW: 8, jigsawNeck: 0, jigsawL: 0, jigsawH: 0,
   numbers: true, textH: 5, textMin: 2.5, textDepth: 0.6,
   segments: 32, samples: 64, place: null,
 });
-export const CONNECTORS = ['peg', 'key', 'dovetail', 'dowel', 'magnet', 'none'];
+export const CONNECTORS = ['peg', 'key', 'dovetail', 'dowel', 'magnet', 'jigsaw', 'none'];
+
+/**
+ * The jigsaw tab's sizes (mm) from the options, 0 meaning "from the head": {head, neck, len}. The neck is kept narrower than
+ * the head, and the tab long enough that the head stands clear of the cut with some neck between.
+ */
+export function jigsawSizes(o) {
+  const head = o.jigsawW > 0 ? o.jigsawW : SPLIT_DEFAULTS.jigsawW;
+  const neck = Math.min(0.9 * head, o.jigsawNeck > 0 ? o.jigsawNeck : 0.55 * head);
+  const least = head / 2 + Math.sqrt((head / 2) ** 2 - (neck / 2) ** 2) + 0.5;
+  return { head, neck, len: Math.max(least, o.jigsawL > 0 ? o.jigsawL : head + neck) };
+}
 
 // ---------------------------------------------------------------- small vector helpers (allocation is fine: per joint, not per ray)
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -270,6 +290,7 @@ function connSpec(o) {
     }
     case 'dowel': return { kind: 'dowel', lateral: o.dowelD / 2 + c + w, depthA: o.dowelL / 2 + c, depthB: o.dowelL / 2 + c };
     case 'magnet': return { kind: 'magnet', lateral: o.magnetD / 2 + c + w, depthA: o.magnetH + c, depthB: o.magnetH + c };
+    case 'jigsaw': { const j = jigsawSizes(o); return { kind: 'jigsaw', lateral: j.head / 2 + c + w, depthA: 0, depthB: j.len + c, ...j }; }
     default: return null;
   }
 }
@@ -352,7 +373,7 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
   const size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
   const org = lo.map((v, k) => (v + hi[k]) / 2);
   const spec = connSpec(o);
-  const maleExtra = spec ? (spec.kind === 'peg' ? o.pegL : spec.kind === 'key' ? o.keyL : spec.kind === 'dovetail' ? o.dovetailH : 0) : 0;
+  const maleExtra = spec ? (spec.kind === 'peg' ? o.pegL : spec.kind === 'key' ? o.keyL : spec.kind === 'dovetail' ? o.dovetailH : spec.kind === 'jigsaw' ? spec.len : 0) : 0;
   let planes, counts = null;
   if (o.planes && o.planes.length) planes = o.planes.map((p) => { const n = norm(p.n); const l = Math.hypot(...p.n) || 1; return { n, d: p.d / l }; });
   else if (o.bed) {
@@ -478,6 +499,8 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
       // the face itself: the axis point a hair inside each side
       return ok(add(x, n, 0.05)) && ok(add(x, n, -0.05));
     };
+    const slide = spec && spec.kind === 'jigsaw' ? sharedSlide(lp) : null;
+    const tabs = [];   // jigsaw tabs made so far, so two never meet at a corner
     for (const J of joints) {
       J._regions.sort((p, q) => q.reg.length - p.reg.length);
       const placed = o.place && o.place[J.label] ? o.place[J.label].map((p) => [p[0] - org[0], p[1] - org[1], p[2] - org[2]]) : null;
@@ -485,7 +508,20 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
         const { reg, S, n, others, sign, at, B } = R;
         const xy = (id) => [id % S.nu, (id - (id % S.nu)) / S.nu];
         const occupied = [];   // {x, r} circles and {x, dir, r} strips in the plane, for the numbers to keep clear of
-        if (spec) {
+        if (spec && spec.kind === 'jigsaw') {
+          const W = slideAxis(R, slide), U = norm(cross(n, W));
+          const made = jigsawPicks(R, { W, U, spec, o, T0, tabs, placed, J });
+          if (!made.length && !J.connectors.length) J.notes.push('small');
+          for (const tab of made) {
+            const sol = jigsawSolids(M, o, spec, tab);
+            const F = frameMat(tab.x, U, n, W);
+            const tf = (m) => { const r = keep(m.transform(F)); m.delete?.(); return r; };
+            R.pa.adds.push(keep(tf(sol.male).intersect(O)));   // the tab takes the model's own surface
+            R.pb.cuts.push(tf(sol.holeB));
+            J.connectors.push({ kind: 'jigsaw', at: add(tab.x, org), n: n.slice(), dir: W.slice(), open: tab.open });
+            occupied.push({ x: tab.x, dir: W, r: spec.neck / 2 + o.clearance });
+          }
+        } else if (spec) {
           const lat = spec.lateral;
           const Q = reg.filter((id) => S.dist[id] >= lat && dPl0(R, id) >= lat + Dmax);
           let picks = [];
@@ -598,6 +634,9 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
     // dovetails slide sideways: with cuts in more than one direction a piece may be held by two slides at once
     const notes = [];
     if (spec && spec.kind === 'dovetail' && lp.some((p) => lp.some((q) => Math.abs(dot(p.n, q.n)) < 0.999))) notes.push('dovetail-directions');
+    // jigsaw pieces go together along the slide direction: joints that slide different ways may lock each other out
+    const slides = joints.flatMap((j) => j.connectors).filter((c) => c.kind === 'jigsaw').map((c) => c.dir);
+    if (slides.some((d) => Math.abs(dot(d, slides[0])) < 0.999)) notes.push('jigsaw-directions');
     return { ok, pieces: outPieces, pins: outPins, joints, planes, counts, volume, size, notes, opts: o };
   } finally {
     for (const m of bin) m.delete?.();
@@ -689,6 +728,152 @@ function dovetailRun(R, id, spec, o, Dmax) {
   if (!tries.length) return null;
   tries.sort((a, b) => b.open - a.open || a.span - b.span);
   return tries[0];
+}
+
+// ---------------------------------------------------------------- the jigsaw connector
+
+const upward = (v) => { const k = [2, 1, 0].find((i) => Math.abs(v[i]) > 1e-6); return v[k] < 0 ? v.map((x) => -x) : v; };
+
+/** With cuts in exactly two directions, the direction both share: every tab slides that way. Else null (per joint). */
+function sharedSlide(planes) {
+  const dirs = [];
+  for (const p of planes) if (!dirs.some((d) => Math.abs(dot(d, p.n)) > 0.999)) dirs.push(p.n);
+  return dirs.length === 2 ? upward(norm(cross(dirs[0], dirs[1]))) : null;
+}
+
+/** The direction a joint's tabs slide: the shared one, else the short axis of the touching area (square-ish: the plane's up). */
+function slideAxis(R, shared) {
+  const { reg, S, B } = R;
+  if (shared) return shared;
+  let mu = 0, mv = 0, suu = 0, svv = 0, suv = 0;
+  const uv = (id) => [id % S.nu, (id - (id % S.nu)) / S.nu];
+  for (const id of reg) { const [u, v] = uv(id); mu += u; mv += v; }
+  mu /= reg.length; mv /= reg.length;
+  for (const id of reg) { const [u, v] = uv(id); suu += (u - mu) ** 2; svv += (v - mv) ** 2; suv += (u - mu) * (v - mv); }
+  const mid = (suu + svv) / 2, dev = Math.hypot((suu - svv) / 2, suv);
+  if (mid + dev < 2.25 * (mid - dev)) return B.V;
+  const th = 0.5 * Math.atan2(2 * suv, suu - svv);   // the long axis
+  return upward(add(B.U.map((x) => -x * Math.sin(th)), B.V, Math.cos(th)));
+}
+
+/** Points of the tab's outline grown by g: s across the tab, h across the cut (h < 0 dropped). */
+function tabOutline(spec, g, step = 1) {
+  const r = spec.head / 2, hc = spec.len - r, out = [];
+  const R = r + g, half = spec.neck / 2 + g;
+  const k = Math.max(32, Math.ceil(2 * Math.PI * R / step));
+  for (let i = 0; i < k; i++) {
+    const a = 2 * Math.PI * i / k, s = R * Math.cos(a), h = hc + R * Math.sin(a);
+    if (h >= 0 && !(Math.abs(s) < half && h < hc)) out.push([s, h]);
+  }
+  const yTop = hc - Math.sqrt(Math.max(0, R * R - half * half));
+  for (let h = 0.05; h < yTop; h += step) out.push([half, h], [-half, h]);
+  out.push([half, Math.max(0.05, yTop)], [-half, Math.max(0.05, yTop)]);
+  return out;
+}
+const inTab = (spec, s, h) => (Math.abs(s) <= spec.neck / 2 && h >= 0 && h <= spec.len - spec.head / 2) || Math.hypot(s, h - (spec.len - spec.head / 2)) <= spec.head / 2;
+
+/**
+ * A tab at x (a point of the cut, local mm): moved to the middle of the thickness, then checked. The grown outline plus the
+ * least wall must lie inside the model, on this side of the other cuts and clear of the tabs already made.
+ * → {x, a, b (the tab's extent along W from x), open (ends that leave through a face: 1 | 2)} | null
+ */
+function jigsawTry(R, x0, { W, U, spec, o, T0, tabs }) {
+  const { n, others, sign } = R, c = o.clearance;
+  const exit = (q, dir) => { const d = rayNearest(T0, q[0], q[1], q[2], W[0] * dir, W[1] * dir, W[2] * dir, 0, Infinity, -1, {}); return d >= 0 ? d : null; };
+  if (!insideT(T0, x0)) return null;
+  const up = exit(x0, 1), down = exit(x0, -1);
+  if (up === null || down === null || up + down < 0.8) return null;
+  // the level the outline is checked at: mid-thickness, or the middle of a typed depth
+  const x = add(x0, W, (up - down) / 2), thick = up + down;
+  const level = o.jigsawH > 0 && o.jigsawH < thick ? (thick - o.jigsawH) / 2 : 0;
+  const at = (s, h) => add(add(add(x, U, s), n, h), W, level);
+  const planeSide = (q) => others.every((p) => sign[p.j] * (dot(p.n, q) - p.d) >= 0);
+  const clearTabs = (q) => tabs.every((t) => {
+    const d = [q[0] - t.x[0], q[1] - t.x[1], q[2] - t.x[2]], w = dot(d, t.W);
+    return w < t.a - o.wall || w > t.b + o.wall || !inTab(spec, dot(d, t.U), dot(d, t.n));
+  });
+  const free = (s, h) => { const q = at(s, h); return planeSide(q) && clearTabs(q) && insideT(T0, q); };
+  if (!tabOutline(spec, c + o.wall).every(([s, h]) => free(s, h))) return null;
+  // inside the outline too (a hole through the plate), and the root on this side of the cut
+  const hole = tabOutline(spec, c);
+  const fill = [];
+  for (let h = 0.5; h <= spec.len; h += 1.5) for (let s = -spec.head / 2; s <= spec.head / 2; s += 1.5) if (inTab(spec, s, h)) fill.push([s, h]);
+  if (!fill.every(([s, h]) => free(s, h))) return null;
+  const root = -Math.min(1, o.wall);
+  if (![-spec.neck / 2, 0, spec.neck / 2].every((s) => insideT(T0, at(s, root)))) return null;
+  // the extent along the slide direction: out to the faces under the whole outline, or short of another cut
+  const end = (dir) => {
+    let far = 0, stop = Infinity;
+    for (const [s, h] of [...hole, ...fill]) {
+      const q = at(s, h), e = exit(q, dir);
+      if (e === null) continue;
+      far = Math.max(far, e + dir * level);
+      for (const p of others) {
+        const v = sign[p.j] * dot(p.n, W) * dir;
+        if (v >= -1e-9) continue;
+        const d = sign[p.j] * (dot(p.n, q) - p.d) / -v;
+        if (d < e) stop = Math.min(stop, d + dir * level);
+      }
+    }
+    return stop < Infinity ? { len: stop - o.wall, open: false } : { len: far + 1, open: true };
+  };
+  const top = end(1), bot = end(-1);
+  const typed = o.jigsawH > 0 && o.jigsawH < thick;
+  if ((!top.open && !bot.open) || (typed && !top.open)) return null;   // nothing to slide in through
+  const a = typed ? Math.max(-bot.len, top.len - 1 - o.jigsawH) : -bot.len, b = top.len;
+  if (b - a < 0.8) return null;
+  return { x, a, b, open: (top.open ? 1 : 0) + (bot.open && !typed ? 1 : 0) };
+}
+
+/** Up to perFace tabs spread along the joint (or at the places given by hand). Each made tab joins `tabs`. */
+function jigsawPicks(R, ctx) {
+  const { W, U, spec, o, tabs, placed, J } = ctx;
+  const { reg, S, n, at } = R;
+  const point = (id) => at(id % S.nu, (id - (id % S.nu)) / S.nu);
+  const made = [], take = (tab) => { made.push(tab); tabs.push({ ...tab, W, U, n }); };
+  if (placed) {
+    const inReg = new Set(reg), B = R.B;
+    for (const p of placed) {
+      const x = add(p, n, -(dot(n, p) - R.d));
+      const i = Math.floor((dot(x, B.U) - S.u0) / S.step), j = Math.floor((dot(x, B.V) - S.v0) / S.step);
+      if (i < 0 || j < 0 || i >= S.nu || j >= S.nv || !inReg.has(j * S.nu + i)) continue;
+      const tab = jigsawTry(R, x, ctx);
+      if (tab) take(tab); else J.notes.push('placed-misfit');
+    }
+    return made;
+  }
+  const pts = reg.map((id) => { const p = point(id); return { p, u: dot(p, U), w: dot(p, W) }; });
+  let lo = Infinity, hi = -Infinity;
+  for (const q of pts) { lo = Math.min(lo, q.u); hi = Math.max(hi, q.u); }
+  lo -= S.step / 2; hi += S.step / 2;
+  const k = Math.max(1, o.perFace | 0), share = (hi - lo) / k;
+  for (let i = 0; i < k; i++) {
+    const mid = lo + share * (i + 0.5);
+    for (let off = 0; off <= share / 2; off = off > 0 ? -off : 1 - off) {
+      const u = mid + off;
+      if (made.some((t) => Math.abs(dot(t.x, U) - u) < 2 * spec.lateral)) continue;
+      const col = pts.filter((q) => Math.abs(q.u - u) <= S.step * 0.75).sort((a, b) => a.w - b.w);
+      if (!col.length) continue;
+      const q = col[Math.floor(col.length / 2)];
+      const tab = jigsawTry(R, add(q.p, U, u - q.u), ctx);
+      if (tab) { take(tab); break; }
+    }
+  }
+  return made;
+}
+
+/** The tab and its pocket in frame coordinates (x across the tab, y across the cut, z the slide direction). */
+function jigsawSolids(M, o, spec, tab) {
+  const r = spec.head / 2, hc = spec.len - r, h = spec.neck / 2, root = 0.5, seg = Math.max(64, o.segments), c = o.clearance;
+  const circle = [];
+  for (let i = 0; i < seg; i++) { const a = 2 * Math.PI * i / seg; circle.push([r * Math.cos(a), hc + r * Math.sin(a)]); }
+  const neck = [[-h, -root], [h, -root], [h, hc], [-h, hc]];
+  const male = M.CrossSection.ofPolygons([neck, circle], 'NonZero');
+  const grown = male.offset(c, 'Miter', 2);
+  const prism = (cs, z0, z1) => M.Manifold.extrude(cs, z1 - z0).translate([0, 0, z0]);
+  const out = { male: prism(male, tab.a, tab.b), holeB: prism(grown, tab.a - c, tab.b + c) };
+  male.delete?.(); grown.delete?.();
+  return out;
 }
 
 // ---------------------------------------------------------------- laying pieces on the bed
@@ -803,7 +988,8 @@ export function splitFiles(res, { format = 'stl', name = 'model', bed = null, sh
   for (const p of res.pins) put(`${safe}-pin-${pad2(p.number, res.pins.length)}`, p.mesh);   // i18n-ignore: file names in the zip
   if (sheet) {
     files.push({ name: 'assembly.svg', data: assemblySheet(res) });
-    files.push({ name: 'assembly.txt', data: [t('sx.split.sheet.title', { n: res.pieces.length }), '', ...sheetRows(res), '', t('sx.split.sheet.note')].join('\n') + '\n' });
+    const how = res.opts.connector === 'jigsaw' ? t('sx.split.sheet.note.jigsaw') : t('sx.split.sheet.note');
+    files.push({ name: 'assembly.txt', data: [t('sx.split.sheet.title', { n: res.pieces.length }), '', ...sheetRows(res), '', how].join('\n') + '\n' });
   }
   for (const f of extra) files.push(f);
   return files;

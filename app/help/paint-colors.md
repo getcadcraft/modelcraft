@@ -1,9 +1,9 @@
 ---
 title: Paint colors onto a mesh
-summary: Brush colors straight onto a mesh, with a soft, even or hard edge, fill, smooth, erase and pick, mirrored across X if you like. The colors are saved with the model and go out in glTF and FBX.
+summary: Brush colors straight onto a mesh, fill a lasso loop or a height band, smooth, erase and pick, mirrored across X if you like. The colors are saved with the model and go out in glTF, FBX, OBJ and 3MF.
 section: tasks
 order: 64
-keywords: paint colors, paint colours, vertex colors, vertex colours, vertex paint, color brush, brush color, airbrush, soft edge, fill mesh, pick color, eyedropper, mirror, symmetry, glb, gltf, fbx, texture without uv, unwrap
+keywords: lasso fill, lasso paint, height band, level painting, color by height, multi color print, filament, obj colors, 3mf colors, paint colors, paint colours, vertex colors, vertex colours, vertex paint, color brush, brush color, airbrush, soft edge, fill mesh, pick color, eyedropper, mirror, symmetry, glb, gltf, fbx, texture without uv, unwrap
 ---
 
 **Paint colors** brushes color straight onto a [mesh](topic:meshes), with no unwrapping and no picture: a green creature with a soft yellow belly, a part marked red where it needs work.
@@ -49,6 +49,13 @@ Ten minutes with a sphere shows most of the brush. The steps use the PRO-cad1 Ri
 
 {{ui:Size}} is in pixels on the screen ({{key:[}} and {{key:]}}); {{ui:Strength}} is how far a stroke goes towards the color ({{key:Shift+[}} and {{key:Shift+]}}). {{ui:Mirror across X}} ({{key:X}}) paints both sides across red at once. Each stroke is one undo step.
 
+## Lasso fill and height band
+
+The list {{ui:Drag paints}} at the top of the panel says what a drag does: {{ui:Brush}}, {{ui:Lasso fill}} or {{ui:Height band}}. The last two color **whole faces**, those whose middle is inside, so [subdivide](topic:meshes) a coarse mesh first. Each drag is one undo step, and {{ui:Erase}} takes the color off the same way. A worked example with pictures: [Paint a block in three colors](topic:color-print).
+
+- {{ui:Lasso fill}}: drag a loop on screen and let go. Faces turned away from you, or hidden behind others, are left alone; tick {{ui:Through the model}} to color those too.
+- {{ui:Height band}}: press on the mesh at one height, drag to another and let go. Or type {{ui:From height}} and {{ui:To height}} (measured up from the ground, Z) and press {{ui:Paint band}}. The boxes start at the mesh's lowest and highest points, then keep the last band painted on it.
+
 ## Fill and pick
 
 - {{ui:Fill}} colors the whole mesh with the brush's color. Select some faces before you pick {{ui:Paint colors}} and the button reads {{ui:Fill picked faces}}: it colors just those.
@@ -70,7 +77,8 @@ Colors a file brought in with its meshes show the same way.
 
 - The ModelCraft file keeps the colors.
 - **glTF (.glb)** and **FBX** write them as vertex colors, and importing the file brings them back.
-- **PLY** and **USD** write them too. **STL** writes one color per triangle. **OBJ**, **Collada**, **3MF**, **DWG** and **DXF** do not. See [File formats in detail](topic:formats).
+- **PLY** and **USD** write them too. **STL** writes one color per triangle. **Collada**, **DWG** and **DXF** do not. See [File formats in detail](topic:formats).
+- **3MF** and **OBJ** take one color per triangle or face: the average of its corners, over the material under it. A model is brought down to at most **16 brushed colors** (the most used stay, the others take the nearest), and the status line says how many there are. In OBJ, a face whose triangles differ is written as triangles. In the 3MF colors list you can merge further, name each color and give it a [filament number](topic:print-3d).
 
 :::note
 [Rendered pictures](topic:render) do not show painted colors yet. Modifiers and later mesh edits may need a touch-up where they make new faces.

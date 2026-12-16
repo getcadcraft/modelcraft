@@ -90,6 +90,7 @@ Sets are saved in the ModelCraft file with the mesh. They follow their elements 
 | {{ui:Bridge}} | Joins two selected open edge loops with faces |
 | {{ui:Crease}} | How sharp the selected edges stay when the mesh is smoothed by a Subdivision surface: move away from the center, use the wheel (steps of 0.1) or type 0 to 1. The panel shows the selected edges' crease and takes a typed value too. Creased edges are drawn in magenta |
 | {{ui:Flip}}, {{ui:Smooth}}, {{ui:Delete}} | Turn faces over; smooth vertices toward their neighbors; delete by the select mode |
+| {{ui:Separate}} | Separate selection: the selected faces leave this mesh and become a mesh object of their own, in the same place, with their paint, UVs and modifiers. The rest stays. At least one face must stay behind. Faces taken from a hole become a hole too. See [Meshes](topic:meshes) |
 
 Each is one undo step. Texture coordinates, colors and weights follow onto the new faces and vertices.
 

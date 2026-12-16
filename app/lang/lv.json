@@ -9614,6 +9614,10 @@
   "sh.group.letters": "Burti un cipari",
   "sh.group.starters": "Sākuma modeļi",
   "sh.group.mine": "Manas formas",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "Vārda birka",
   "sh.start.key-ring": "Atslēgu piekariņš",
   "sh.start.phone-stand": "Tālruņa statīvs",
@@ -9960,5 +9964,12 @@
   "nurbs.ui.patch.edge": "Mala {n}, pieprasīts {want}: sasniegts {got} (sprauga {gap} mm, pieskares leņķis {angle}°, izliekuma starpība {dk}).",
   "nurbs.ui.patch.none": "Mala {n}, pieprasīts {want}: gar to virsma nav atrasta, tāpēc tā paliek Pozīcija.",
   "nurbs.ui.patch.g0": "Mala {n}: Pozīcija.",
-  "nurbs.ui.patch.short": "Mazāk nekā pieprasīts."
+  "nurbs.ui.patch.short": "Mazāk nekā pieprasīts.",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

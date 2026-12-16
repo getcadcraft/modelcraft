@@ -10,6 +10,7 @@ import { hideSel, isStacked } from './model.js';
 import { limitSelect, onUnitsChange } from './unit-prefs.js';
 import { treeLevel, SORTS } from './tree-sort.js';
 import { tagStyleSelect } from './section-styles-ui.js';   // 0.14 MW.487
+import { tagColor } from './handles-tag-mc.js';   // 0.15 VX.9
 
 export function mountTree(ctx) {
   const { ST, ui, model, selListeners, host, view, tools, print, setTool, afterHistory, ctxDef, renderScenes, scheduleInfo, root } = ctx;
@@ -427,7 +428,7 @@ export function mountTree(ctx) {
     const counts = model.tagCounts();
     const sig = JSON.stringify([model.tags, [...counts], model.sectionStyles]);
     // not while a name is being typed (a redraw would take the box away); the next change redraws
-    if (sig === ST.tagsDrawn || ui.tags.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    if (sig === ST.tagsDrawn || ui.tags.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'color') return;
     ST.tagsDrawn = sig;
     const rows = [el('li', {}, el('span', { className: 'mc-eye', 'aria-hidden': 'true' }, el('i', { className: 'bi bi-eye' })),
       el('span', { className: 'nm' }, ctx.t('app.tag.untagged')), el('span', { className: 'n' }, String(counts.get('') || 0)), el('span', {}))];
@@ -444,6 +445,8 @@ export function mountTree(ctx) {
       inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { inp.value = name; inp.blur(); } else if (e.key === 'Enter') inp.blur(); });
       rows.push(el('li', { className: on ? '' : 'is-off', dataset: { tag: name } },
         tagEye(name, on),
+        el('input', { type: 'color', className: 'mc-tag-color', value: tagColor(model.tags, name), title: ctx.t('app.tag.color', { name }), 'aria-label': ctx.t('app.tag.color', { name }), dataset: { tagColor: '' },
+          onchange: (e) => { model.change(ctx.t('app.undo.tag_color'), (m) => m.setTagColor(name, e.target.value), []); ST.tagsDrawn = ''; afterHistory(); } }),   // 0.15 VX.9: the browser's own color input
         inp,
         ...(model.sectionStyles.length ? [tagStyleSelect(model, ctx, g, afterHistory)] : []),   // 0.14 MW.487
         el('span', { className: 'n' }, String(counts.get(name) || 0)),

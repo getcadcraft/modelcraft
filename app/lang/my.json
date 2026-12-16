@@ -9092,6 +9092,10 @@
   "sh.group.letters": "စာလုံးနှင့် ဂဏန်းများ",
   "sh.group.starters": "စတင် မော်ဒယ်များ",
   "sh.group.mine": "ကျွန်ုပ်၏ ပုံသဏ္ဍာန်များ",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "နာမည်ပြား",
   "sh.start.key-ring": "သော့ကွင်း",
   "sh.start.phone-stand": "ဖုန်းမှီထောက်",
@@ -9464,5 +9468,12 @@
   "sh.size.bore": "အပေါက် အရွယ်အစား",
   "sh.size.skew": "စောင်း",
   "sh.size.landing": "ပြားသော အထက်ပိုင်း",
-  "sh.size.angle": "ထောင့်"
+  "sh.size.angle": "ထောင့်",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }

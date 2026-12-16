@@ -78,6 +78,9 @@ function heightAt(D, u, v) {   // bilinear, wrapping, texel centres (as the kern
 function buildMeshDef(def, paint) {
   const R = def.rendered, T = R.triangulate(), N = R.cornerNormals(), P = R.P, hV = R.hV, uvA = R.attrArray('uv');
   const by = new Map(), fn = [0, 0, 0];
+  // MW.633: baked normal and occlusion pictures, read through their own UV set ('uv1': as baked, no material tiling)
+  const bakeUv = def.maps ? R.attrArray(def.maps.set || 'uv') : null;
+  const maps = bakeUv ? { ...(def.maps.normal ? { normal: def.maps.normal } : {}), ...(def.maps.occlusion ? { occlusion: def.maps.occlusion } : {}) } : null;
   // per-vertex normals (corner normals averaged) for displacement, so a vertex shared by faces moves once
   let vn = null;
   const disp = new Map();
@@ -85,7 +88,7 @@ function buildMeshDef(def, paint) {
     const f = T.face[i], fp = R.facePaint(f) || paint, k = isMaterialPaint(fp) ? (material(fp.slice(4)) ? fp : 'default') : isImagePaint(fp) ? 'img:' + imageId(fp) : colorKey(fp) || 'default';
     let b = by.get(k);
     if (!b) {
-      b = { pos: [], nor: [], uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null, tile: tileOf(k), own: k.startsWith('img:') ? fp : null };
+      b = { pos: [], nor: [], uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null, uv1: maps ? [] : null, tile: tileOf(k), own: k.startsWith('img:') ? fp : null };
       if (!disp.has(k)) disp.set(k, displacementOf(k));
       by.set(k, b);
     }
@@ -115,6 +118,7 @@ function buildMeshDef(def, paint) {
       }
       b.pos.push(p[0], p[1], p[2]); b.nor.push(N[h * 3], N[h * 3 + 1], N[h * 3 + 2]);
       if (b.uv) b.uv.push(w[0], w[1]);
+      if (b.uv1) b.uv1.push(bakeUv[h * 2], bakeUv[h * 2 + 1]);
     }
   }
   const meshes = [];
@@ -124,7 +128,8 @@ function buildMeshDef(def, paint) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-    meshes.push({ look, geometry: g });
+    if (b.uv1) g.setAttribute('uv1', new THREE.Float32BufferAttribute(b.uv1, 2));
+    meshes.push({ look, geometry: g, ...(b.uv1 ? { maps } : {}) });
   }
   const ep = [];
   for (const e of def.edges.values()) {
@@ -251,7 +256,7 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
       for (const x of b.meshes) geos.push(x.geometry);
       if (b.edges) geos.push(b.edges);
     }
-    for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look, ...(def.name ? { part: def.name } : {}) }); visitOf.push(visit); defOf.push(def.id); }   // `part`: the group's name (LiveFile: click a part)
+    for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look, ...(x.maps ? { maps: x.maps } : {}), ...(def.name ? { part: def.name } : {}) }); visitOf.push(visit); defOf.push(def.id); }   // `part`: the group's name (LiveFile: click a part)
     if (b.edges) { items.push({ geometry: b.edges, matrix: m, lines: true }); visitOf.push(visit); defOf.push(def.id); }
     for (const x of decalItems(model, def, path, m)) { geos.push(x.geometry); items.push(x); visitOf.push(visit); defOf.push(null); }
     visit++;

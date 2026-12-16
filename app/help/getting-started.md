@@ -21,6 +21,8 @@ The screen has a toolbar along the top, the {{ui:Outliner}} and {{ui:Components}
 ModelCraft needs WebGL, the 3D drawing feature of your browser. If the middle of the screen stays empty and the tools do nothing, see [Troubleshooting](topic:troubleshooting#the-3d-view-is-blank).
 :::
 
+**Recent files on the start screen** appear as tiles with a small picture of each file as it looked at its last save; the two buttons beside {{ui:Recent files}} switch to a plain list and back. The pictures stay on this computer, are never sent anywhere, and go when you take a file off the list. {{ui:Add a description}} under a tile or row takes one line of your own words (up to 200 characters); it is kept with that file's entry on this computer only, not written into the file. Files are listed in Chrome, Edge and CadCraft Studio; where saving is a download, the picture goes to the file you opened. Press Enter to keep a description, or Escape to leave it as it was. The start screen shows the six newest files and remembers for each app whether you chose tiles or the list. A file not saved since the pictures arrived shows a plain icon until its next save.
+
 ## Check the units first
 
 Look at the bottom right corner. The units picker shows what lengths are measured in.
@@ -98,6 +100,10 @@ Press {{ui:Lessons}} in the app bar for short guided lessons. Each step ticks it
 - **Get ready to print**: run the check for 3D printing, fix or accept what it finds, and save an STL or 3MF file.
 
 Press {{ui:Start}} on a lesson. Tick {{ui:Mentor mode}} to get a {{ui:Give me a hint}} button that names the tool to use and makes its button pulse for three seconds (a step done by clicking in the view has no button). A finished lesson earns a badge. Your progress stays in this browser.
+
+In the lab build, {{ui:Show me}} on the running step draws a pointer from the panel to what to press next, switching to the Model workspace, ribbon tab or menu that holds it when needed. Once the right tool is on, it points at the face to click, or says what to click. It only points: it presses nothing and leaves your model as it is. Any click or key removes it. When the Lessons panel would cover the spot, the panel moves to the other side. When a floating card lies over the button, Show me says so: close the card and press it again. If your system asks for reduced motion, the pointer appears on the target without gliding.
+
+In the lab build, {{ui:Tour of the screen}} shows you where things are on the screen you have. Open it from {{ui:Help}} or from the quiet link on the start card; it never opens by itself. A card and a pointer go to each area in turn: the tools, the 3D view, the outliner, Properties, command search and Help, saying what each is for. A stop that your layout does not show is skipped, so it follows the layout you chose. {{ui:Next}} and {{ui:Back}} step through it, and so do the right and left arrow keys; {{ui:Close}} or Esc ends it. The card stays clear of what it points at and fits a narrow window. It presses nothing and changes no file, setting or Undo step. If your system asks for reduced motion, the pointer appears without gliding.
 
 ## Where to go next
 

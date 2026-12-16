@@ -9342,6 +9342,10 @@
   "sh.group.letters": "অক্ষর ও সংখ্যা",
   "sh.group.starters": "শুরুর মডেল",
   "sh.group.mine": "আমার আকৃতি",
+  "sh.group.recent": "Recently used",
+  "sh.recent.empty": "Nothing has been placed yet. What you place from the shelf appears here.",
+  "sh.recent.clear": "Clear",
+  "sh.recent.cleared": "The Recently used list is empty now.",
   "sh.start.name-tag": "নামফলক",
   "sh.start.key-ring": "চাবির রিং",
   "sh.start.phone-stand": "ফোন স্ট্যান্ড",
@@ -9715,5 +9719,12 @@
   "sh.size.bore": "ছিদ্রের আকার",
   "sh.size.skew": "ঢাল",
   "sh.size.landing": "সমতল শীর্ষ",
-  "sh.size.angle": "কোণ"
+  "sh.size.angle": "কোণ",
+  "addons.tools.title": "Assistant tools from add-ons",
+  "addons.tools.hint": "An add-on can offer tools to the assistants and scripts you allow in Settings › Assistants. They are offered only for the add-ons you tick here, and only for the version you ticked: an update asks again. Untick to take it back at once.",
+  "addons.tools.allow": "Let assistants use {name} {version}",
+  "addons.tools.unsigned": "(unsigned)",
+  "addons.tools.list": "Its tools: {tools}",
+  "addons.tools.since": "Allowed since {when}",
+  "addons.tools.none": "No add-on offers assistant tools."
 }
