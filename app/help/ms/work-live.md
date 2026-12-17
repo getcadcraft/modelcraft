@@ -1,13 +1,13 @@
 ---
-title: Model bersama Live TeamWork
-summary: Apa yang berubah dalam ModelCraft semasa anda berada dalam sesi Live TeamWork dari CadCraft Studio: kumpulan dan komponen semua orang dalam satu model, siapa yang boleh membentuk semula apa serentak, buat asal sendiri, dan menyertai dari pelayar pada rangkaian yang sama.
+title: Model bersama TeamWork
+summary: Apa yang berubah dalam ModelCraft semasa anda berada dalam sesi TeamWork dari CadCraft Studio: kumpulan dan komponen semua orang dalam satu model, siapa yang boleh membentuk semula apa serentak, buat asal sendiri, dan menyertai dari pelayar pada rangkaian yang sama.
 keywords: langsung, live, live teamwork, studio langsung, bersama, kerjasama, sesi, kongsi langsung, sertai, kumpulan, group, komponen, component, tolak tarik, kursor, cursor, penuding, lihat antara satu sama lain, nama, warna, pilihan, selection, buat asal, hos
 from: 6da85965
 ---
 
 ## Apa yang akan anda pelajari
 
-Apa yang berlaku kepada model semasa beberapa orang bekerja padanya pada masa yang sama. CadCraft Studio memulakan dan menyertai sesi Live TeamWork (Kongsi, Sertai); halaman ini tentang model itu sendiri.
+Apa yang berlaku kepada model semasa beberapa orang bekerja padanya pada masa yang sama. CadCraft Studio memulakan dan menyertai sesi TeamWork (Kongsi, Sertai); halaman ini tentang model itu sendiri.
 
 ## Bekerja dalam kumpulan anda sendiri
 

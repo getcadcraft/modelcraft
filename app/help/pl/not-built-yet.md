@@ -72,7 +72,7 @@ ModelCraft to wczesna wersja. Ta strona wymienia to, czego jeszcze nie robi, aby
 | Dane wejściowe inne niż kolor podstawowy, chropowatość, metaliczność, nieprzezroczystość, normalna i emisja zmieniające się po powierzchni w obrazach wysokiej jakości (używają średniej) | [Twórz materiały węzłami](topic:shading): połącz je mimo to, widok pokaże zmienność |
 | Przemieszczenie na ścianach wypychanych i ciągnionych | Zamień obiekt w siatkę, aby użyć przemieszczenia |
 | Udostępnianie własnych materiałów do Biblioteki z aplikacji oraz spakowane mapy (ARM/ORM) lub EXR w importowanym zestawie tekstur | Zachowaj je w pliku; importuj osobne mapy jako PNG lub JPEG |
-| Materiały pliku w sesjach Live TeamWork (zostają na komputerze, który je utworzył) | Zapisz plik i udostępnij go |
+| Materiały pliku w sesjach TeamWork (zostają na komputerze, który je utworzył) | Zapisz plik i udostępnij go |
 | Naklejki zginające się wokół zakrzywionych powierzchni, naklejki objęte cofaniem albo malowanie tekstur kilku ścian naraz przez szew | Umieszczaj mniejsze naklejki na każdej części; maluj każdą stronę szwu osobno |
 | Zapiekanie na ścianach wypychanych i ciągnionych, zapiekanie kilku obiektów w jeden obraz, klatka, którą kształtujesz ręcznie, albo zapieczone oświetlenie z lamp | Zamień na siatkę i rozwiń ją; zapiecz każdy obiekt osobno; zwiększ odległość wyszukiwania; wyrenderuj obraz dla światła lamp |
 | Malowanie chropowatości, metaliczności lub wysokości, malowanie obrazami (pieczątkami) i malowanie tekstur większych niż 512 × 512 | Maluj kolor podstawowy tutaj; zrób inne mapy w edytorze obrazów i importuj je jako zestaw tekstur |

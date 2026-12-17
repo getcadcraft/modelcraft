@@ -43,7 +43,7 @@ Këto tre janë shtojca, të fikura derisa t'i ndezësh në {{ui:Cilësimet}} �
 - **Titujt e skedave.** Me një dokument të hapur, skeda e shfletuesit fillon me emrin e dokumentit, pastaj ModelCraft dhe CadCraft. Një pikë vjen e para ndërsa nuk është ruajtur.
 - **Paraqitja.** {{ui:Cilësimet}} › {{ui:Të përgjithshme}} › Layout mban paraqitjet në një listë rënëse, me një zgjedhje për të përdorur një paraqitje vetëm për këtë aplikacion dhe një buton për rivendosjen e paraqitjes.
 - **Gjuhët.** Lista e gjuhëve në Cilësimet ndjek skedarët e gjuhës që përmban versioni. Gjuhët e tjera nga anglishtja janë përkthime makinerie.
-- **Live dhe Biblioteka.** Live TeamWork shfaq kursorët dhe emrat në kohë reale, dhe koleksionet e Bibliotekës i japin çdo aplikacioni një koleksion parazgjedhje.
+- **Live dhe Biblioteka.** TeamWork shfaq kursorët dhe emrat në kohë reale, dhe koleksionet e Bibliotekës i japin çdo aplikacioni një koleksion parazgjedhje.
 
 ## Të rregulluara
 
@@ -97,7 +97,7 @@ Ky është ndryshimi në ModelCraft 0.8 (2026-11-01) dhe 0.8.1 (2026-11-02), kra
 - **Rreshtat e shiritit të veglave.** {{ui:Cilësimet}} › {{ui:Të përgjithshme}} › Rreshtat e shiritit të veglave vendos Wrap (si më parë), 2 rreshta ose 1 rresht. Një shirit që nuk përshtatet lëviz anash, në vend që të marrë hapësirë nga vizatimi. Wrap mbetet parazgjedhja.
 - **Rrjeti i vetive.** Fushat e llambave të ModelCraft përdorin rrjetin e përbashkët: kategori të palosshme, kolona etiketash dhe vlerash, dhe dendësi Compact. Aritmetika e shkruar si `2*450` vazhdon të funksionojë.
 - **Problemet.** Paneli Problemet (butoni i paralajmërimit në shiritin e aplikacionit) është i përbashkët për të gjitha aplikacionet. Në ModelCraft mban kontrollin e printimit dhe paralajmërimet e vazhdimësisë së sipërfaqeve.
-- **Live.** Një sesion Live TeamWork tregon kush është ku. Shiko [Modelo së bashku me Live TeamWork](topic:work-live).
+- **Live.** Një sesion TeamWork tregon kush është ku. Shiko [Modelo së bashku me TeamWork](topic:work-live).
 - **Shtojcat.** Shtojcat mund të shtojnë motorë renderimi, siç u tha më lart.
 - **Lidh AI-n tënd.** Kontrata e veglave dhe kontrollet e tetë aplikacioneve kalojnë, me 454 vegla gjithsej. Lidhja me një klik brenda Studio, një lidhës i strehuar për asistentët e shfletuesit, çelësi yt brenda Studio dhe një paketë e botuar nuk janë premtuar ende. Aplikacionet nuk përmbajnë AI të vetat. Shiko [Përdor ModelCraft me asistentë AI](topic:use-with-ai-assistants).
 

@@ -43,7 +43,7 @@ Estes três são suplementos, desligados até os ligar em {{ui:Definições}} �
 - **Títulos dos separadores.** Com um documento aberto, o separador do navegador começa com o nome do documento, depois ModelCraft e CadCraft. Enquanto não estiver guardado, um ponto vem primeiro.
 - **Layout.** {{ui:Definições}} › {{ui:Geral}} › Layout mantém os layouts numa lista pendente, com uma opção para usar um layout apenas nesta aplicação e um botão para repor o layout.
 - **Idiomas.** A lista de idiomas nas Definições segue os ficheiros de idioma que a versão contém. Os idiomas diferentes do inglês são traduções automáticas em rascunho.
-- **Live e Biblioteca.** Live TeamWork mostra cursores e nomes em direto, e as coleções da Biblioteca dão a cada aplicação uma coleção predefinida.
+- **Live e Biblioteca.** TeamWork mostra cursores e nomes em direto, e as coleções da Biblioteca dão a cada aplicação uma coleção predefinida.
 
 ## Corrigido
 
@@ -97,7 +97,7 @@ Esta é a lista do que mudou no ModelCraft 0.8 (2026-11-01) e 0.8.1 (2026-11-02)
 - **Linhas da barra de ferramentas.** {{ui:Definições}} › {{ui:Geral}} › Linhas da barra de ferramentas define Quebrar (como antes), 2 linhas ou 1 linha. Uma barra que não cabe desloca-se lateralmente em vez de tirar espaço ao desenho. Quebrar continua a ser o predefinido.
 - **Grelha de propriedades.** Os campos dos candeeiros do ModelCraft usam a grelha partilhada: categorias recolhíveis, colunas de rótulo e valor, e densidade Compacta. Operações aritméticas digitadas, como `2*450`, continuam a funcionar.
 - **Problemas.** O painel Problemas (o botão de aviso na barra da aplicação) é partilhado por todas as aplicações. No ModelCraft contém a verificação de impressão e os avisos de continuidade das superfícies.
-- **Live.** Uma sessão Live TeamWork mostra quem está onde. Consulte [Modele em conjunto com o Live TeamWork](topic:work-live).
+- **Live.** Uma sessão TeamWork mostra quem está onde. Consulte [Modele em conjunto com o TeamWork](topic:work-live).
 - **Suplementos.** Os suplementos podem acrescentar motores de renderização, como acima.
 - **Ligue a sua IA.** O contrato de ferramentas e as verificações das oito aplicações passam, com 454 ferramentas no total. A ligação com um clique dentro do Studio, um conector alojado para assistentes de navegador, a sua própria chave dentro do Studio e um pacote publicado ainda não estão prometidos. As aplicações não contêm nenhuma IA própria. Consulte [Use o ModelCraft com assistentes de IA](topic:use-with-ai-assistants).
 

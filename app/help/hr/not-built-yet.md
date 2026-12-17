@@ -72,7 +72,7 @@ ModelCraft je rana verzija. Ova stranica navodi što još ne radi, da ne tražit
 | Ulazi osim osnovne boje, hrapavosti, metalnosti, neprozirnosti, normale i emisije koji se mijenjaju po plohi u slikama visoke kvalitete (koriste svoj prosjek) | [Izradite materijale čvorovima](topic:shading): svejedno ih povežite, prikaz ih pokazuje kao promjenjive |
 | Pomak (displacement) na plohama potisni/povuci | Pretvorite objekt u mrežu za pomak |
 | Dijeljenje vlastitih materijala u Knjižnicu iz aplikacije, te spakirane (ARM/ORM) ili EXR karte u uvezenom skupu tekstura | Zadržite ih u datoteci; uvezite zasebne karte kao PNG ili JPEG |
-| Materijali datoteke u sesijama Live TeamWork (ostaju na računalu koje ih je izradilo) | Spremite datoteku i podijelite je |
+| Materijali datoteke u sesijama TeamWork (ostaju na računalu koje ih je izradilo) | Spremite datoteku i podijelite je |
 | Naljepnice koje se savijaju oko zakrivljenih ploha, naljepnice u poništavanju, ili slikanje tekstura više ploha odjednom preko šava | Postavite manje naljepnice na svaki dio; svaku stranu šava slikajte zasebno |
 | Pečenje na plohe potisni/povuci, pečenje više objekata u jednu sliku, ručno oblikovan kavez ili pečeno osvjetljenje od svjetiljki | Pretvorite u mrežu i razvijte je; pecite svaki objekt; povećajte udaljenost pretrage; renderirajte sliku za svjetlo svjetiljki |
 | Slikanje hrapavosti, metalnosti ili visine, slikanje slikama (pečatima) i slikanje tekstura većih od 512 × 512 | Ovdje slikajte osnovnu boju; ostale karte izradite u uređivaču slika i uvezite ih kao skup tekstura |

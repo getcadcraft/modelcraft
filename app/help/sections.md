@@ -65,7 +65,7 @@ Good to know:
 - A material with no row takes the hatch of its kind: concrete, brick, wood, earth (ground), insulation; stone and metal get lines. Tile, glass and plain colors keep the dark fill. **None** is the dark fill, **Solid tone** fills in the line color.
 - A solid takes the material that covers most of its face area. Layers inside one solid, a solid inside another solid and your own hatch drawings are not built.
 - The hatch belongs to the drawing: it is saved in the file, so everyone who opens it sees the same cut. A Library material is never changed; the file keeps its own row. A file made before this opens as One color; a new model starts as By material. Changing the setting is one undo step.
-- The pattern keeps its real size on the cut face (a spacing of 5 cm times the scale), turns with the plane and stays put when you zoom or orbit. It is in pictures, the PDF and the print of the view; it is not in vector exports.
+- The pattern keeps its real size on the cut face (a spacing of 5 cm times the scale), turns with the plane and stays put when you zoom or orbit. It is in pictures, the PDF and the print of the view, and in the [line drawing](topic:export-model#the-view-as-a-line-drawing-svg-pdf-dxf) as lines.
 - A hatched cut is drawn light with dark lines, so it reads on screen and on paper.
 
 ## Section box
@@ -81,7 +81,7 @@ In the Entity info panel, with nothing selected, **Section box** has an on/off t
 - Cut solids are filled, and what lies outside the box cannot be clicked, snapped to or measured.
 - The box is saved in the ModelCraft file, and each scene keeps it (on or off) and the active section plane; click a scene and the cut comes back or goes away. A file made before the box opens unchanged.
 - While the box is on it wins over a section plane: the plane is drawn as off and the status line says so. Several section planes at once are not built.
-- Images, PDF and the print view show the cut. Exported model files (glTF, STL and the rest) always contain the whole model.
+- Images, PDF, the print view and the [line drawing](topic:export-model#the-view-as-a-line-drawing-svg-pdf-dxf) (SVG, PDF, DXF) show the cut. Exported model files (glTF, STL and the rest) always contain the whole model.
 - Every change of the box is one undo step.
 
 ## Show and hide

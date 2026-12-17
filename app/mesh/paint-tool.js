@@ -26,7 +26,7 @@ export class PaintColorsTool extends Tool {
     super(T, name);
     this.path = (arg.path || []).slice();
     const ctx = this.h.model.context(this.path);
-    if (!ctx?.def.mesh || ctx.def.curve) throw new Error(t('m3d.mesh.not_a_mesh'));
+    if (!ctx?.def.mesh || ctx.def.curve || ctx.def.soft || ctx.def.grow) throw new Error(t('m3d.mesh.not_a_mesh'));
     this.defId = ctx.def.id;
     this.set = paintSettings(T);
     this.set.picking = false;

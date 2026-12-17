@@ -66,7 +66,7 @@ function pack(w, r) {
   for (const { d, L } of items) {
     if (L) { out.push({ light: L }); continue; }
     if (d.mesh) {
-      if (d.mods?.length || d.lattice || d.curve) return { pageOnly: 'mods' };
+      if (d.mods?.length || d.lattice || d.curve || d.soft || d.grow) return { pageOnly: 'mods' };
       const m = d.mesh;
       const T = m.triangulate(), N = m.cornerNormals();   // what the view's meshGeometry would ask for first
       const shells = meshShells(m).map((x) => ({ faces: keep(Int32Array.from(x.faces)), closed: x.closed, volume: x.volume }));   // the guide card's

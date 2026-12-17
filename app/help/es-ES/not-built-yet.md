@@ -72,7 +72,7 @@ ModelCraft es una versión inicial. Esta página enumera lo que todavía no hace
 | Entradas distintas del color base, rugosidad, metalicidad, opacidad, normal y emisión que cambian a lo largo de una superficie en imágenes de alta calidad (usan su promedio) | [Cree materiales con nodos](topic:shading): conéctelos igualmente; la vista los muestra variando |
 | Desplazamiento en caras de Empujar/tirar | Convierta el objeto en malla para el desplazamiento |
 | Compartir sus propios materiales en la Biblioteca desde la aplicación, y mapas empaquetados (ARM/ORM) o EXR en un conjunto de texturas importado | Guárdelos en el archivo; importe los mapas separados como PNG o JPEG |
-| Materiales del archivo en sesiones de Live TeamWork (permanecen en el equipo que los creó) | Guarde el archivo y compártalo |
+| Materiales del archivo en sesiones de TeamWork (permanecen en el equipo que los creó) | Guarde el archivo y compártalo |
 | Calcomanías que se doblan alrededor de superficies curvas, calcomanías en Deshacer, o pintar texturas de varias caras a la vez a través de una costura | Coloque calcomanías más pequeñas en cada pieza; pinte cada lado de una costura por separado |
 | Horneado en caras de Empujar/tirar, horneado de varios objetos en una imagen, una jaula que se da forma a mano, o iluminación horneada de lámparas | Convierta a malla y desenvuélvala; hornee cada objeto; aumente la distancia de búsqueda; renderice una imagen para la luz de la lámpara |
 | Pintar rugosidad, metalicidad o altura, pintar con imágenes (sellos) y pintar texturas mayores de 512 × 512 | Pinte aquí el color base; haga los demás mapas en un editor de imágenes e impórtelos como conjunto de texturas |

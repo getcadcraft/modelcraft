@@ -14,6 +14,7 @@ import { textCurve } from './ws-curve.js';
 import { GROUP_TYPES, setModifiers, modifierDef } from './group-mods.js';
 import { worldOf, makeLattice } from './mesh/mod-eval.js';
 import { busy, painted } from './app-busy.js';
+import { addSoftObject } from './soft/soft-mc.js';
 
 export function mountContextMenu(mnt) {
   const { ST, ui, model, cam, modEval, host, view, tools, print, hideHint, afterHistory, ctxDef, scheduleInfo, focusView, root } = mnt;
@@ -52,9 +53,13 @@ export function mountContextMenu(mnt) {
       if (has('e', 'f', 'i')) it('soften', 'bi-circle-half', mnt.t('input.cmd.edit.soften-edges'), () => mnt.act('soften-edges'));
       if (sel.filter((x) => x.t === 'e').length > 1) it('weld', 'bi-bezier2', mnt.t('input.cmd.edit.weld-edges'), () => mnt.act('weld-edges'));
       if (sel.some((x) => x.t === 'e' && mnt.ctxDef().edges.get(x.id)?.curve)) it('explode-curve', 'bi-scissors', mnt.t('input.cmd.edit.explode-curve'), () => mnt.act('explode-curve'));
+      if (has('f')) it('grow-lawn', 'bi-flower1', mnt.t('app.grow.menu.blades', { name: mnt.t('app.grow.preset.lawn') }), () => mnt.act('grow-lawn'));
+      if (has('e')) it('grow-vine', 'bi-flower2', mnt.t('app.grow.menu.vine'), () => mnt.act('grow-vine'));
+      if (sel.length === 1 && has('i')) it('grow-fur', 'bi-brush', mnt.t('app.fur.menu'), () => mnt.act('grow-fur'));
       it('zoom', 'bi-zoom-in', mnt.t('app.ctx.zoom_sel'), () => mnt.frameSelection());
     }
     sep();
+    if (!sel.length) it('soft-new', 'bi-droplet', mnt.t('app.soft.new'), () => addSoftObject());
     it('paste', 'bi-clipboard-plus', mnt.t('input.cmd.edit.paste'), () => mnt.act('paste'), !window.modelcraft.clip());
     if (hiddenCount(model)) it('unhide', 'bi-eye', mnt.t('input.cmd.edit.unhide-all'), () => mnt.act('unhide-all'));
     if (!sel.length) { it('all', 'bi-check2-all', mnt.t('input.cmd.edit.select-all'), () => mnt.act('select-all')); it('extents', 'bi-arrows-fullscreen', mnt.t('input.cmd.camera.extents'), () => mnt.act('extents')); }
@@ -165,12 +170,12 @@ export function mountContextMenu(mnt) {
     focusView();
   }));
   /** Put a mesh in the open group (in front of the view, on the ground there), one undo step. → its placement's path. */
-  function placeMesh(mesh, name, { curve = null, label = null } = {}) {   // MD.6: a curve object carries `curve`
+  function placeMesh(mesh, name, { curve = null, soft = null, label = null } = {}) {   // MD.6: a curve object carries `curve`
     const base = ST.wsHost.parentPath && model.context(ST.wsHost.parentPath) ? ST.wsHost.parentPath : host.path.filter(() => true);
     const ctx = model.context(base) || model.context([]);
     const at = cam.target ? [cam.target[0], cam.target[1], 0] : [0, 0, 0];
     const local = [ctx.inv[0] * at[0] + ctx.inv[4] * at[1] + ctx.inv[8] * at[2] + ctx.inv[12], ctx.inv[1] * at[0] + ctx.inv[5] * at[1] + ctx.inv[9] * at[2] + ctx.inv[13], ctx.inv[2] * at[0] + ctx.inv[6] * at[1] + ctx.inv[10] * at[2] + ctx.inv[14]];
-    const iid = model.change(label || mnt.t('app.mesh.undo.add'), (m) => { const d = m.newMeshDef(mesh, name); if (curve) d.curve = curve; return m.place(m.context(base).def, d.id, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, local[0], local[1], local[2], 1]); });
+    const iid = model.change(label || mnt.t('app.mesh.undo.add'), (m) => { const d = m.newMeshDef(mesh, name); if (curve) d.curve = curve; if (soft) d.soft = soft; return m.place(m.context(base).def, d.id, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, local[0], local[1], local[2], 1]); });
     return [...base, iid];
   }
   /**
@@ -287,6 +292,8 @@ export function mountContextMenu(mnt) {
               me.appendMesh(made);
               dd.mods = dd.mods.slice(i + 1);
               dd.curve = null;   // a curve object (MD.6) becomes the mesh it made
+              dd.soft = null;
+              dd.grow = null;
             });
           } catch (e) { print(e.message); return; }
           print(mnt.t('app.mod.applied'));
@@ -296,7 +303,7 @@ export function mountContextMenu(mnt) {
         if (made) put(made);
         // MW.812: a Decimate to a count can take seconds: the busy card paints first, then the page works
         else if (d.mods.slice(0, i + 1).some((m) => m.on && m.type === 'decimate' && m.params.mode === 'count')) busy({ title: mnt.t('app.mod.decimate.working'), delayMs: 0 }, async () => { await painted(); put(modEval.now(d, { upTo: i }).mesh); }).catch((e) => print(e.message));
-        else put(modEval.now(d, { upTo: i }).mesh);
+        else put(modEval.now(d, { upTo: i, full: true }).mesh);
       },
       addLattice(i) {
         const d = model.def(id), W = worldOf(model, id);

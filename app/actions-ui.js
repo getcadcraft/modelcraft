@@ -4,6 +4,8 @@
  * mountActions(ctx) is called once by init(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { addPlant, addVine, addBlades } from './grow/grow-mc.js';
+import { addFur } from './grow/fur-mc.js';
 import { el } from './ui-util.js';
 import { modPanel } from './mesh/mod-panel.js';
 import { curvePanel } from './mesh/curve-panel.js';
@@ -51,6 +53,7 @@ export function mountActions(ctx) {
     },
     get viewEl() { return ui.over; },
     download,   // 0.7 MT.4: MaterialX export
+    get fileBase() { return base(); }, get info() { return ST.modelInfo; },   // 0.16: the Sheets workspace's title block
   };
 
   wsSelect.addEventListener('change', () => { setWorkspace(wsSelect.value); focusView(); });
@@ -78,6 +81,10 @@ export function mountActions(ctx) {
     'grid-bin': () => { gridBinDialog(); },   // 0.13 MW.102
     'scale-each': () => { scaleEachDialog(); },   // 0.13 MW.66
     'scatter-copies': () => { scatterCopiesDialog(); },   // 0.13 MW.116
+    ...Object.fromEntries(['broadleaf', 'conifer', 'shrub', 'palm'].map((k) => ['grow-' + k, () => { closeMenus(); addPlant(k); }])),   // Grow (grow/)
+    'grow-vine': () => { closeMenus(); addVine(); },
+    'grow-fur': () => { closeMenus(); addFur(); },
+    ...Object.fromEntries(['lawn', 'meadow', 'reeds'].map((k) => ['grow-' + k, () => { closeMenus(); addBlades(k); }])),
     'wrap': () => { wrapDialog(); },   // 0.13 MW.105
     'block-build': () => { blockBuildDialog(); },   // 0.13 MW.112
     'woodjoint': () => { woodJointDialog(); },   // 0.13 MW.106

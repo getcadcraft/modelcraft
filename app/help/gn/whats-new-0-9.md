@@ -43,7 +43,7 @@ Ko'ã mbohapy ha'e complemento, apagado peve emoaktiva {{ui:Configuración}} ›
 - **Títulos de pestaña.** Documento abierto-pe, pestaña navegador oñepyrũ nombre documento-gui, upéi ModelCraft ha CadCraft. Punto oñepyrũ oñeguardáiva.
 - **Diseño.** {{ui:Configuración}} › {{ui:General}} › Diseño oguereko diseños lista-pe, opción ojeporu peteĩ aplicación anive, ha botón restablecer diseño.
 - **Idiomas.** Lista idioma Configuración-pe oñeñangareko archivos idioma buildpe. Idiomas ndaha inglés ha'e borradores automáticos.
-- **En vivo y Biblioteca.** Live TeamWork omoĩ cursores y nombres en vivo, ha colecciones Biblioteca oguereko colección predeterminada peteĩ aplicación-pe.
+- **En vivo y Biblioteca.** TeamWork omoĩ cursores y nombres en vivo, ha colecciones Biblioteca oguereko colección predeterminada peteĩ aplicación-pe.
 
 ## Oñemoañete
 
@@ -97,7 +97,7 @@ Ko'ã mba'e oñemoambue ModelCraft 0.8 (2026-11-01) ha 0.8.1 (2026-11-02) rehe, 
 - **Filas de barra de herramientas.** {{ui:Configuración}} › {{ui:General}} › Filas de barra de herramientas omoĩ Ajustar (ojeikohápe), 2 filas térã 1 fila. Barra ndojeheséva desplázase costadopegua dibujo espacio ndojejokóvo. Ajustar predeterminado oĩ.
 - **Cuadrícula de propiedades.** Campos de lámpara ModelCraft ojeporu cuadrícula compartida: categorías plegables, columnas etiqueta y valor, densidad Compacta. Aritmética escrita `2*450` oñemoĩ ojapo.
 - **Problemas.** Panel Problemas (botón advertencia barra aplicación-pe) oñeñangarekóva opa aplicaciones. ModelCraft-pe oguereko revisión de impresión ha avisos de continuidad superficie.
-- **En vivo.** Sesión Live TeamWork omombe'u máva oĩ mávape. Ehecha [Model together with Live TeamWork](topic:work-live).
+- **En vivo.** Sesión TeamWork omombe'u máva oĩ mávape. Ehecha [Model together with TeamWork](topic:work-live).
 - **Complementos.** Complementos ikatu omoaggrega motores render, upeicha.
 - **Conecta tu IA.** Contrato de herramientas ha revisiones de opa ocho aplicaciones oguereko 454 herramienta. Conexión de un clic dentro Studio-pe, conector alojado navegador asistentes-pe, tu clave propia Studio-pe ha paquete publicado ndaikotevẽi ojeprometéi. Aplicaciones ndoguerekói IA propia. Ehecha [Use ModelCraft with AI assistants](topic:use-with-ai-assistants).
 

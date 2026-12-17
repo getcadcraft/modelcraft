@@ -72,7 +72,7 @@ ModelCraft je rana verzija. Ova stranica navodi šta još ne radi, da ne traži�
 | Ulazi osim osnovne boje, hrapavosti, metalnosti, neprozirnosti, normale i emisije koji se mijenjaju preko plohe u slikama visokog kvaliteta (koriste svoj prosjek) | [Pravi materijale čvorovima](topic:shading): svejedno ih poveži, pogled ih prikazuje kako se mijenjaju |
 | Pomak na plohama guranja/povlačenja | Pretvori objekt u mrežu za pomak |
 | Dijeljenje sopstvenih materijala u Biblioteku iz aplikacije, i spakovane (ARM/ORM) ili EXR mape u uvezenom skupu tekstura | Čuvaj ih u datoteci; uvezi zasebne mape kao PNG ili JPEG |
-| Materijali datoteke u Live TeamWork sesijama (ostaju na računaru koji ih je napravio) | Sačuvaj datoteku i podijeli je |
+| Materijali datoteke u TeamWork sesijama (ostaju na računaru koji ih je napravio) | Sačuvaj datoteku i podijeli je |
 | Oblaganje koje se savija oko zakrivljenih površi, oblaganje u poništavanju, ili bojenje tekstura više ploha istovremeno preko šava | Postavi manja oblaganja na svaki dio; boji svaku stranu šava zasebno |
 | Pečenje na plohe guranja/povlačenja, pečenje više objekata u jednu sliku, kavez koji oblikuješ rukom, ili pečeno osvjetljenje iz svjetiljki | Pretvori u mrežu i razvij je; peci svaki objekt zasebno; povećaj udaljenost pretrage; renderuj sliku za svjetlo svjetiljki |
 | Bojenje hrapavosti, metalnosti ili visine, bojenje slikama (pečatima) i bojenje tekstura većih od 512 × 512 | Boji osnovnu boju ovdje; napravi ostale mape u uređivaču slika i uvezi ih kao skup tekstura |

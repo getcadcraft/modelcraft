@@ -2,7 +2,7 @@
 title: Neues in 0.9 (früher)
 summary: Druckstufe mit eigenem Slicer und Senden über USB, Klipper, OctoPrint und PrusaLink, Harz-Slicing und Dateierweiterungen, Materialfluss, Digitaler Zwilling und Fabrikhalle als Erweiterungen, NURBS-Verrundungen, Verdickung und Scananpassung, AR vor Ort und zehn Bogenmethoden.
 keywords: Neues in 0.9, früheres Release, Neues, Versionshinweise, Changelog, 0.9, Druckstufe, 3D-Druck, an 3D-Drucker senden, Slicer, CadCraft Basic, gcode, USB, Klipper, Moonraker, OctoPrint, PrusaLink, Kiri Moto, PrusaSlicer, OrcaSlicer, Bambu, Harz, Harzdruck, Goo, SL1, CTB, Anycubic, Belichtungstest, Materialfluss, Digitaler Zwilling, Fabrikhalle, SPS, Förderband, NURBS, Verrundung, Verdicken, Scananpassung, AR, vor Ort, Bogenmethoden, Einheiten, Änderungen, 0.8, 0.8.1, Version, neue Funktionen, Render-Engine, Engine, Öffnen in, USD, glTF, Unreal, Add-on-Engine, NURBS, Flächen, Loft, Sweep, Stetigkeit, G0, G1, G2, Zebra, STEP, IGES, Szene beschreiben, Szene, Wetter, Tageszeit, Jahreszeit, Assistent, Material aus einem Foto, Foto, Skizzenfoto, Möblieren, Möblieren eines Raums, schräg, schräger Schnitt, Teilen, Druckprüfung, Probleme, Eigenschaftenraster, Lampen, Sprachen, Eingabegeräte, Werkzeugleisten-Reihen, DWG, live
-from: ae2560ea
+from: 9fd5cf49
 ---
 
 Das ist, was sich in ModelCraft 0.9 gegenüber 0.8.1 geändert hat. ModelCraft erreicht jetzt den Drucker und die Fertigungshalle: Sie können Dinge auf ein Druckbett legen und senden, ohne zu exportieren, für Filament oder Harz slicen und eine Materialfluss-Linie planen. Das ist CadCraft Studio 0.9 und seine acht Apps; die meisten der neuen Funktionen unten sind Erweiterungen.
@@ -43,7 +43,7 @@ Diese drei sind Erweiterungen, aus, bis Sie sie in {{ui:Einstellungen}} › {{ui
 - **Reitertitel.** Mit einem geöffneten Dokument beginnt der Browser-Reiter mit dem Namen des Dokuments, dann ModelCraft und CadCraft. Ein Punkt steht davor, solange es nicht gespeichert ist.
 - **Layout.** {{ui:Einstellungen}} › {{ui:Allgemein}} › Layout enthält die Layouts in einer Auswahlliste, mit einer Option, ein Layout nur für diese App zu verwenden, und einer Schaltfläche, um das Layout zurückzusetzen.
 - **Sprachen.** Die Sprachliste in den Einstellungen folgt den Sprachdateien, die der Build enthält. Andere Sprachen als Englisch sind maschinelle Entwürfe.
-- **Live und Bibliothek.** Live TeamWork zeigt Live-Cursor und Namen, und Bibliothekssammlungen geben jeder App eine Standardsammlung.
+- **Live und Bibliothek.** TeamWork zeigt Live-Cursor und Namen, und Bibliothekssammlungen geben jeder App eine Standardsammlung.
 
 ## Behoben
 
@@ -97,7 +97,7 @@ Das ist, was sich in ModelCraft 0.8 (2026-11-01) und 0.8.1 (2026-11-02) gegenüb
 - **Werkzeugleisten-Reihen.** {{ui:Einstellungen}} › {{ui:Allgemein}} › Werkzeugleisten-Reihen stellt Umbruch (wie bisher), 2 Reihen oder 1 Reihe ein. Eine Leiste, die nicht passt, scrollt seitlich, statt Platz von der Zeichnung zu nehmen. Umbruch bleibt der Standard.
 - **Eigenschaftenraster.** Die Lampenfelder von ModelCraft nutzen das gemeinsame Raster: einklappbare Kategorien, Beschriftungs- und Wertspalten und die Dichte Kompakt. Getippte Rechnungen wie `2*450` funktionieren weiter.
 - **Probleme.** Das Feld Probleme (die Warnschaltfläche in der App-Leiste) wird von allen Apps genutzt. In ModelCraft enthält es die Druckprüfung und die Warnungen zur Flächenkontinuität.
-- **Live.** Eine Live-TeamWork-Sitzung zeigt, wer wo ist. Siehe [Gemeinsam mit Live TeamWork modellieren](topic:work-live).
+- **Live.** Eine Live-TeamWork-Sitzung zeigt, wer wo ist. Siehe [Gemeinsam mit TeamWork modellieren](topic:work-live).
 - **Erweiterungen.** Erweiterungen können Render-Engines hinzufügen, wie oben.
 - **Ihre KI verbinden.** Der Werkzeugvertrag und die Prüfungen der acht Apps bestehen, mit 454 Werkzeugen insgesamt. Eine Ein-Klick-Verbindung in Studio, ein gehosteter Connector für Browser-Assistenten, Ihr eigener Schlüssel in Studio und ein veröffentlichtes Paket sind nicht zugesagt. Die Apps enthalten keine eigene KI. Siehe [ModelCraft mit KI-Assistenten verwenden](topic:use-with-ai-assistants).
 

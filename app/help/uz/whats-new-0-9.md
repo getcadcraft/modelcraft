@@ -43,7 +43,7 @@ Bu uchtasi qoʻshimcha boʻlib, {{ui:Sozlamalar}} › {{ui:Qoʻshimchalar}} boʻ
 - **Yorliq nomlari.** Hujjat ochiq boʻlganda brauzer yorligʻi hujjat nomi bilan boshlanadi, soʻng ModelCraft va CadCraft. Saqlanmagan boʻlsa, oldida nuqta chiqadi.
 - **Joylashuv.** {{ui:Sozlamalar}} › {{ui:Umumiy}} › Joylashuv tartiblarni roʻyxatda saqlaydi, shu ilova uchun alohida tartibdan foydalanish variantini va tartibni tiklash tugmasini beradi.
 - **Tillar.** Sozlamalardagi tillar roʻyxati tuzilgan til fayllariga mos keladi. Ingliz tilidan boshqa tillar mashina qoralamalari.
-- **Jonli va Kutubxona.** Live TeamWork jonli kursorlar va ismlarni koʻrsatadi, Kutubxona toʻplamlari esa har bir ilovaga standart toʻplam beradi.
+- **Jonli va Kutubxona.** TeamWork jonli kursorlar va ismlarni koʻrsatadi, Kutubxona toʻplamlari esa har bir ilovaga standart toʻplam beradi.
 
 ## Tuzatilgan
 
@@ -97,7 +97,7 @@ Bu, 0.7 bilan solishtirganda ModelCraft 0.8 (2026-11-01) va 0.8.1 (2026-11-02) d
 - **Asboblar paneli qatorlari.** {{ui:Sozlamalar}} › {{ui:Umumiy}} › Asboblar paneli qatorlari ni Wrap (avvalgidek), 2 qator yoki 1 qator qilib sozlaydi. Sigʻmaydigan panel chizma joyini egallamasdan yon tomonga aylanadi. Wrap standart boʻlib qoladi.
 - **Xususiyatlar jadvali.** ModelCraft ning chiroq maydonlari umumiy jadvaldan foydalanadi: yigʻiladigan kategoriyalar, yorliq va qiymat ustunlari hamda Ixcham zichlik. Yozilgan arifmetika, masalan `2*450`, ishlashda davom etadi.
 - **Muammolar.** Muammolar paneli (ilova panelidagi ogohlantirish tugmasi) barcha ilovalar uchun umumiy. ModelCraft da u bosma tekshiruvi va sirt uzluksizligi ogohlantirishlarini saqlaydi.
-- **Jonli.** Live TeamWork sessiyasi kim qayerdaligini koʻrsatadi. Qarang: [Live TeamWork bilan birgalikda modellashtirish](topic:work-live).
+- **Jonli.** TeamWork sessiyasi kim qayerdaligini koʻrsatadi. Qarang: [TeamWork bilan birgalikda modellashtirish](topic:work-live).
 - **Qoʻshimchalar.** Qoʻshimchalar yuqorida aytilganidek render dvigatellarini qoʻshishi mumkin.
 - **AI ni ulang.** Asbob shartnomasi va sakkizta ilovaning tekshiruvlari oʻtdi, jami 454 ta asbob bilan. Studio ichida bir tugma bilan ulanish, brauzer yordamchilari uchun xostingdagi konnektor, Studio ichida oʻz kalitingiz va nashr etilgan paket hali vaʼda qilinmagan. Ilovalarda oʻzining sunʼiy intellekti yoʻq. Qarang: [ModelCraft ni AI yordamchilari bilan ishlatish](topic:use-with-ai-assistants).
 

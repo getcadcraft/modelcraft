@@ -72,7 +72,7 @@ ModelCraft er en tidlig versjon. Denne siden lister opp hva den ikke gjør ennå
 | Inndata utover grunnfarge, ruhet, metallisitet, ugjennomsiktighet, normal og emisjon som endrer seg over en flate i bilder av høy kvalitet (de bruker gjennomsnittet) | [Lag materialer med noder](topic:shading): koble dem likevel, visningen viser at de varierer |
 | Forskyvning på push/pull-flater | Gjør objektet om til et nett for forskyvning |
 | Dele dine egne materialer til Biblioteket fra appen, og pakkede (ARM/ORM) eller EXR-kart i et importert teksturett | Behold dem i filen; importer de separate kartene som PNG eller JPEG |
-| Materialer i filen i Live TeamWork-økter (de blir på datamaskinen som laget dem) | Lagre filen og del den |
+| Materialer i filen i TeamWork-økter (de blir på datamaskinen som laget dem) | Lagre filen og del den |
 | Dekaler som bøyer seg rundt buede flater, dekaler i Angre, eller å male teksturer på flere flater samtidig over en søm | Plasser mindre dekaler på hver del; mal hver side av en søm for seg |
 | Bake på push/pull-flater, bake flere objekter til ett bilde, et bur du former for hånd, eller bakt belysning fra lamper | Gjør om til et nett og brett det ut; bak hvert objekt; øk søkeavstanden; render et bilde for lampelys |
 | Male ruhet, metallisitet eller høyde, male med bilder (stempler) og teksturmaling større enn 512 × 512 | Mal grunnfargen her; lag andre kart i en bildeeditor og importer dem som et teksturett |

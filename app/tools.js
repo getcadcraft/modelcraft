@@ -35,6 +35,7 @@ import {
 } from './model.js';
 import { standsOf, faceOk, standMatrix, frameOn, fitSize } from './stands-on.js';   // 0.14 MW.518
 import { stretchDef } from './dynamic.js';
+import { scaleByAttrs } from './comp-attrs.js';   // 0.16: the Scale tool changes a component's size attributes
 import { scaleSel, zoneScope } from './scale-zones.js';
 import { axisFromEdge, ringAngle, screenAngle, snapAngle, unwrapNear, wrapAngle } from './turn-axis.js';   // 0.14 MW.328
 import { previewOf } from './place-preview.js';   // 0.14 MW.211
@@ -177,10 +178,12 @@ export class Tools {
   }
   snap(ev, opts = {}) {
     const sc = opts.scene || this.host.scene();
-    const r = infer(sc, this.host.cam, ev.x, ev.y, {
+    let r = infer(sc, this.host.cam, ev.x, ev.y, {
       axes: this.axes(), from: opts.from || null, plane: opts.plane || null, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
       lockDir: opts.from && this.lock && !opts.free ? this.lock.dir : null, lockKind: this.lock?.kind, ref: this.refEdge, radius: this.touch ? 22 : 12,
     });
+    // MW.974: the Point clouds add-on puts scan points and the surfaces through them among the inferences
+    if (this.snapping && this.host.snapExtra) r = this.host.snapExtra(ev, r, { from: opts.from || null, radius: this.touch ? 22 : 12 }) || r;
     if (r.edge && !opts.from) this.refEdge = { a: r.edge.a, b: r.edge.b };
     return r;
   }
@@ -1897,13 +1900,13 @@ class ScaleTool extends ClickTool {
     return [t('m3d.tool.click_the_point_that_stays_put'), t('m3d.tool.click_a_reference_point_its_distance'), t('m3d.tool.scale_set')][this.stage];
   }
   get vcbLabel() { return t('m3d.vcb.scale'); }
-  reset() { this.stage = 0; this.busy = false; this.f = 1; this.grip = null; this.zscope = null; this.refused = null; this.grips = this.computeGrips(); }
+  reset() { this.stage = 0; this.busy = false; this.f = 1; this.grip = null; this.zscope = null; this.refused = null; this.byAttrs = false; this.grips = this.computeGrips(); }
   /** Preview a scale that honours protected zones; when one cannot be honoured the model stays and `refused` says why. */
   previewScale(sel, m4) {
     const c = this.h.model.context(this.h.path);
     this.zscope ||= c ? zoneScope(this.h.model, c.def, sel) : null;
     let why = null;
-    this.h.model.preview((m) => { try { scaleSel(m, m.context(this.h.path).def, sel, m4); } catch (e) { why = e.message; throw e; } }, this.zscope);
+    this.h.model.preview((m) => { try { const def = m.context(this.h.path).def; this.byAttrs = scaleByAttrs(m, def, sel, m4); if (!this.byAttrs) scaleSel(m, def, sel, m4); } catch (e) { why = e.message; throw e; } }, this.zscope);
     this.refused = why;
   }
   /** 0.4 M16: grips on the selection's box, in the open group's own axes: [{p (local), anchor (local), center, mask [x, y, z]}]. */
@@ -2053,13 +2056,13 @@ class ScaleTool extends ClickTool {
   }
   finishAxes() {
     if (this.refused) this.h.print(this.refused);
-    if (this.refused || this.fs.every((x) => Math.abs(x - 1) < 1e-9)) this.h.model.abort(); else this.h.model.commit(t('m3d.undo.scale'));
+    if (this.refused || this.fs.every((x) => Math.abs(x - 1) < 1e-9)) this.h.model.abort(); else { this.h.model.commit(t('m3d.undo.scale')); if (this.byAttrs) this.h.print(t('m3d.attrs.scaled')); }
     this.reset(); this.h.overlay(null); this.h.changed(); this.h.tip(this.hint);
     if (this.lastEv) this.hover(this.lastEv);
   }
   finish() {
     if (this.refused) this.h.print(this.refused);
-    if (this.refused || Math.abs(this.f - 1) < 1e-9) this.h.model.abort(); else this.h.model.commit(t('m3d.undo.scale'));
+    if (this.refused || Math.abs(this.f - 1) < 1e-9) this.h.model.abort(); else { this.h.model.commit(t('m3d.undo.scale')); if (this.byAttrs) this.h.print(t('m3d.attrs.scaled')); }
     this.reset();
     this.h.overlay(null);
     this.h.changed();

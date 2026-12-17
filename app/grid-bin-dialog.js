@@ -5,7 +5,9 @@
  * a line of sizes, and for a baseplate the pieces drawn in plan. OK places each solid as its own group, one undo step.
  * Lengths are typed in the unit the app shows (parseLength), built in millimetres. Last settings kept in localStorage.
  * A bin's label: none, the fixed shelf, or a slot at the front or back with printed label plates beside the bin, one for each
- * name typed (grid-bin-solid.js labelSolid; the letters are the app's own, ctx.letterTris → triangles from z = 0 to 1).
+ * name typed (grid-bin-solid.js labelSolid; the letters are the app's own, ctx.letterTris → triangles from z = 0 to 1). Or a
+ * pocket in the outside of the front or back wall, with one plate.
+ * A bin or open box can have a pull ridge on the outside of any wall, its height typed for each (0 = none).
  * Compartments of a bin or open box: even (across × along), or drawn from above on a grid of small cells (MW.679): drag joins
  * cells, a click splits, layouts are saved by name (grid-bin-solid.js evenLayout / joinCells / splitCell / layoutRects).
  * ctx = {root, t, units, formatLength, parseLength, cutTris, joinTris, letterTris, placeParts, say, done}.
@@ -13,21 +15,23 @@
 import { el } from './ui-util.js';
 import { pref as platePref } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
 import { textStrokes } from './strokefont.js';
-import { binSolid, baseplateSolids, labelSolid, labelWords, cleanFit, evenLayout, layoutRects, joinCells, splitCell, resizeLayout, GRID, MAX_BIN_UNITS, MAX_PLATE_UNITS, MAX_LAYOUT_CELLS, GROUP_MAX_TRIS } from './grid-bin-solid.js';
+import { binSolid, baseplateSolids, labelSolid, labelWords, pocketWords, cleanFit, evenLayout, layoutRects, joinCells, splitCell, resizeLayout, GRID, MAX_BIN_UNITS, MAX_PLATE_UNITS, MAX_LAYOUT_CELLS, GROUP_MAX_TRIS } from './grid-bin-solid.js';
 
 const STORE = 'mc.gridbin.v1';
 const LAYOUTS = 'mc.gridbin.layouts.v1';   // saved layouts by name, kept apart so Save layout stays even when the window is closed
 const KINDS = ['bin', 'open', 'plate'];
 const DEFAULTS = {
   kind: 'bin', u: 2, v: 1, n: 3, lip: true, nx: 1, ny: 1, wall: GRID.wall, divider: GRID.divider, floor: GRID.floor, scoop: false, label: 'shelf', labelText: '', labelStyle: 'raised', textH: GRID.letterH, textWeight: 'regular', holes: 'none',
+  ridgeF: 0, ridgeB: 0, ridgeL: 0, ridgeR: 0, ridgeOut: GRID.ridgeOut,
   layoutMode: 'even', cols: 4, rows: 3,
   openH: 30, margin: GRID.margin, plateMode: 'plain', plateFloor: GRID.plateFloor, split: false, bedW: 220, bedD: 220, tabs: true, tabGap: GRID.tabGap,
   clearance: GRID.clearance, labelGap: GRID.labelGap, magnetD: GRID.magnetD, magnetH: GRID.magnetH, screwD: GRID.screwD, screwH: GRID.screwH,
 };
-const LEN = ['wall', 'divider', 'floor', 'openH', 'margin', 'plateFloor', 'bedW', 'bedD', 'tabGap', 'clearance', 'magnetD', 'magnetH', 'screwD', 'screwH', 'textH', 'labelGap'];
-const FITKEYS = ['clearance', 'labelGap', 'magnetD', 'magnetH', 'screwD', 'screwH'];
+const LEN = ['wall', 'divider', 'floor', 'openH', 'margin', 'plateFloor', 'bedW', 'bedD', 'tabGap', 'clearance', 'magnetD', 'magnetH', 'screwD', 'screwH', 'textH', 'labelGap', 'ridgeF', 'ridgeB', 'ridgeL', 'ridgeR', 'ridgeOut'];
+const FITKEYS = ['clearance', 'labelGap', 'magnetD', 'magnetH', 'screwD', 'screwH', 'ridgeOut'];
+const RIDGES = { ridgeF: 'front', ridgeB: 'back', ridgeL: 'left', ridgeR: 'right' };   // field → wall
 const PIECE_GAP = 15;
-const LABELS = { none: 'none', shelf: 'shelf', slotFront: 'slot-front', slotBack: 'slot-back' };
+const LABELS = { none: 'none', shelf: 'shelf', slotFront: 'slot-front', slotBack: 'slot-back', 'pocket-front': 'pocket-front', 'pocket-back': 'pocket-back' };
 const WEIGHTS = { thin: 0.1, regular: 0.14, bold: 0.18 };
 const LABEL_GAP = 8, LABEL_ROW = 4, LABEL_COL = 8;   // label plates beside the bin: from the bin, between each other, plates in one column
 
@@ -224,6 +228,11 @@ export function openGridBinDialog(ctx) {
     row('textH', t('gridbin.texth'), input('textH')), row('textWeight', t('gridbin.weight'), weightSel),
     (f['row.slotnote'] = el('p', { className: 'mc-note', dataset: { gRow: 'slotnote' } }, t('gridbin.slot.note'))),
     row('holes', t('gridbin.holes'), holesSel),
+    // i18n-ignore: CSS style text
+    row('ridge', t('gridbin.ridge'), el('span', { style: 'display:flex;flex-wrap:wrap;gap:.3em .6em;min-width:0' }, ...Object.entries(RIDGES).map(([key, side]) =>
+      // i18n-ignore: CSS style text
+      el('label', { style: 'white-space:nowrap' }, t('gridbin.ridge.' + side) + ' ', input(key, { style: 'width:5.5em' }))))),
+    (f['row.ridgenote'] = el('p', { className: 'mc-note', dataset: { gRow: 'ridgenote' } })),
     row('plateMode', t('gridbin.platemode'), plateSel), row('plateFloor', t('gridbin.platefloor'), input('plateFloor')),
     row('margin', t('gridbin.margin'), input('margin')),
     row('split', t('gridbin.split'), check('split')), row('perPlate', t('ppp.label'), check('perPlate')), row('bedW', t('gridbin.bedw'), input('bedW')), row('bedD', t('gridbin.bedd'), input('bedD')),
@@ -231,6 +240,7 @@ export function openGridBinDialog(ctx) {
     head('h.fit', t('gridbin.h.fit')), el('p', { className: 'mc-note', dataset: { gRow: 'fitnote' } }, t('gridbin.fit.note')),
     row('clearance', t('gridbin.clearance'), input('clearance')), row('labelGap', t('gridbin.labelgap'), input('labelGap')), row('magnetD', t('gridbin.magnetd'), input('magnetD')), row('magnetH', t('gridbin.magneth'), input('magnetH')),
     row('screwD', t('gridbin.screwd'), input('screwD')), row('screwH', t('gridbin.screwh'), input('screwH')),
+    row('ridgeOut', t('gridbin.ridgeout'), input('ridgeOut')),
     el('div', { className: 'mc-row', dataset: { gRow: 'resetrow' } }, reset),
   ];
   f['row.fitnote'] = sections.find((e) => e.dataset && e.dataset.gRow === 'fitnote');
@@ -249,6 +259,7 @@ export function openGridBinDialog(ctx) {
     }
     const o = { kind, u: Math.round(num('u')), v: Math.round(num('v')), wall: len('wall'), floor: len('floor'), holes: holesSel.value, fit, join: ctx.joinTris, cut: ctx.cutTris };
     const drawn = modeSel.value === 'drawn';
+    o.ridge = Object.fromEntries(Object.entries(RIDGES).map(([key, side]) => [side, f[key].value.trim() === '' ? 0 : len(key)]));   // an empty field is no ridge
     if (kind === 'bin') Object.assign(o, { n: Math.round(num('n')), lip: f.lip.checked });
     else o.height = len('openH');
     if (drawn) o.layout = layoutNow();
@@ -261,6 +272,7 @@ export function openGridBinDialog(ctx) {
     for (const k of Object.keys(DEFAULTS)) {
       const e = f[k]; if (!e) continue;
       if (e.type === 'checkbox') out[k] = e.checked;
+      else if (RIDGES[k] && e.value.trim() === '') out[k] = 0;
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = Math.round(v * 1e9) / 1e6; }
       else if (e.tagName === 'SELECT' || k === 'labelText') out[k] = e.value;
       else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
@@ -270,7 +282,9 @@ export function openGridBinDialog(ctx) {
   };
   const say = (e) => {
     const p = { min: e.min != null ? +(+e.min).toFixed(2) : '', max: e.max != null ? +(+e.max).toFixed(1) : '', triangles: e.triangles ?? '', limit: 100000, what: e.what ? t('gridbin.f.' + String(e.what).toLowerCase()) : '', error: e.message };
-    return t('gridbin.err.' + (e.code || 'x'), p);
+    // the outside pocket has its own sentences: what is too small (why), and one label only
+    const sub = e.why ? '.' + e.why : e.pocket ? '.pocket' : '';
+    return t('gridbin.err.' + (e.code || 'x') + sub, p);
   };
 
   /** A preview of the grey solids: painter's order, flat shading, turned with the pointer. */
@@ -327,7 +341,7 @@ export function openGridBinDialog(ctx) {
       const parts = [{ tris: b.res.tris, name: t('gridbin.name.' + b.kind), dx: 0, dy: 0, dz: 0 }], s = b.res.stats;
       const lw = Math.max(0, ...(b.labels || []).map((p) => p.stats.width)), ld = Math.max(0, ...(b.labels || []).map((p) => p.stats.depth));
       (b.labels || []).forEach((p, i) => parts.push({ tris: p.tris, name: p.words ? t('gridbin.name.label', { text: p.words }) : t('gridbin.name.blank'),
-        dx: s.width / 2 + LABEL_GAP + lw / 2 + Math.floor(i / LABEL_COL) * (lw + LABEL_ROW), dy: -s.depth / 2 + (i % LABEL_COL) * (ld + LABEL_ROW), dz: 0 }));
+        dx: s.hi[0] + LABEL_GAP + lw / 2 + Math.floor(i / LABEL_COL) * (lw + LABEL_ROW), dy: s.lo[1] + (i % LABEL_COL) * (ld + LABEL_ROW), dz: 0 }));
       return parts;
     }
     const n = b.res.length;
@@ -338,18 +352,18 @@ export function openGridBinDialog(ctx) {
     if (typeof ctx.cutTris !== 'function') throw Object.assign(new Error('lib'), { code: 'cut' });
     const res = kind === 'plate' ? baseplateSolids(o) : binSolid(o);
     let labels = null;
-    if (kind !== 'plate' && res.stats.slot) {
+    if (kind !== 'plate' && (res.stats.slot || res.stats.pocket)) {
       const height = len('textH'), weight = WEIGHTS[weightSel.value] || WEIGHTS.regular;
       const font = { strokes: (s, h) => textStrokes(s, { h }), solid: ctx.letterTris };
       // a drawn layout: name 1, 2, 3 … goes to compartment 1, 2, 3 … (round again when there are more names); no name at all
       // gives one blank plate of every size of slot
-      const slot = res.stats.slot, sizes = slot.sizes || [[slot.w, slot.d]];
-      let words = labelWords(f.labelText.value), at = words.map((_, i) => sizes[i % sizes.length]);
+      const pocket = res.stats.pocket, slot = res.stats.slot || { w: pocket.w, d: pocket.h }, sizes = slot.sizes || [[slot.w, slot.d]];
+      let words = pocket ? pocketWords(f.labelText.value) : labelWords(f.labelText.value), at = words.map((_, i) => sizes[i % sizes.length]);
       if (words.length === 1 && !words[0].length) {
         at = [...new Map(sizes.map((z) => [z.map((v) => v.toFixed(3)).join('×'), z])).values()];
         words = at.map(() => []);
       }
-      labels = words.map((lines, i) => ({ ...labelSolid({ slot: { ...slot, w: at[i][0], d: at[i][1] }, lines, style: styleSel.value, height, weight, font, join: ctx.joinTris, cut: ctx.cutTris }), words: lines.join(' ') }));
+      labels = words.map((lines, i) => ({ ...labelSolid({ ...(pocket ? { pocket } : { slot: { ...slot, w: at[i][0], d: at[i][1] } }), lines, style: styleSel.value, height, weight, font, join: ctx.joinTris, cut: ctx.cutTris }), words: lines.join(' ') }));
     }
     return { kind, o, res, labels };
   };
@@ -365,10 +379,12 @@ export function openGridBinDialog(ctx) {
       on('kind', 'u', 'v');
       if (bin) on('n', 'lip', 'layoutMode', 'wall', 'divider', 'floor', 'scoop', 'label', 'holes');
       if (open) on('openH', 'layoutMode', 'wall', 'floor', 'holes');
+      if (bin || open) on('ridge');
       if (bin && !drawn) on('nx', 'ny');
       if (drawn) on('cols', 'rows', 'layout', 'divider', 'scoop', 'label');
-      if ((bin || drawn) && labelSel.value.startsWith('slot')) on('labelText', 'labelStyle', 'textH', 'textWeight', 'slotnote');
-      f['row.slotnote'].textContent = t(drawn ? 'gridbin.slot.note.drawn' : 'gridbin.slot.note');
+      const pocketed = labelSel.value.startsWith('pocket');
+      if ((bin || drawn) && (pocketed || labelSel.value.startsWith('slot'))) on('labelText', 'labelStyle', 'textH', 'textWeight', 'slotnote');
+      f['row.slotnote'].textContent = t(pocketed ? (bin && f.lip.checked ? 'gridbin.pocket.note' : 'gridbin.pocket.note.open') : drawn ? 'gridbin.slot.note.drawn' : 'gridbin.slot.note');
       if (drawn) drawEditor();
       if (plate) { on('plateMode', 'margin', 'split', 'tabs'); if (plateSel.value !== 'plain') on('plateFloor'); if (f.split.checked) on('bedW', 'bedD', 'perPlate'); if (f.tabs.checked && f.split.checked) on('tabGap'); }
     }
@@ -394,11 +410,13 @@ export function openGridBinDialog(ctx) {
       } else {
         drawPlan(null);
         const s = b.res.stats;
+        if (s.ridges) { on('ridgenote'); f['row.ridgenote'].textContent = t('gridbin.ridge.note', { out: mmTxt(Math.max(...s.ridges.map((r) => r.out))) }); }
         line.textContent = t('gridbin.size', { w: mmTxt(s.width), d: mmTxt(s.depth), h: mmTxt(s.height), n: s.triangles, v: s.volume.toFixed(1) }) + ' ' + t(s.triangles > GROUP_MAX_TRIS ? 'gridbin.mesh' : 'gridbin.group');
         if (b.labels) {
           const short = (v) => +(+v).toFixed(2) + ' mm';
-          const mixed = (s.slot.sizes || []).some(([w, d]) => Math.abs(w - s.slot.w) > 1e-6 || Math.abs(d - s.slot.d) > 1e-6);
-          pieces.textContent = mixed ? t('gridbin.labels.sizes', { n: b.labels.length, h: short(s.slot.t) }) : t('gridbin.labels', { n: b.labels.length, w: short(s.slot.w), d: short(s.slot.d), h: short(s.slot.t) });
+          const plate = s.slot || { w: s.pocket.w, d: s.pocket.h, t: s.pocket.t };
+          const mixed = (plate.sizes || []).some(([w, d]) => Math.abs(w - plate.w) > 1e-6 || Math.abs(d - plate.d) > 1e-6);
+          pieces.textContent = mixed ? t('gridbin.labels.sizes', { n: b.labels.length, h: short(plate.t) }) : t('gridbin.labels', { n: b.labels.length, w: short(plate.w), d: short(plate.d), h: short(plate.t) });
           const notes = b.labels.filter((p) => p.stats.shrunk).map((p) => t('gridbin.warn.shrunk', { text: p.words, size: short(p.stats.letter) }));
           if (b.labels.some((p) => p.stats.missing)) notes.push(t('gridbin.warn.glyph'));
           if (b.labels.some((p) => p.stats.letter > 0 && (p.stats.letter < GRID.letterMin || p.stats.letter * p.stats.weight < 0.4 - 1e-9))) notes.push(t('gridbin.warn.fine'));

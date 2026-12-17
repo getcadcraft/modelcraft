@@ -43,7 +43,7 @@ Lezi zintathu ziyizengeziwe, zivaliwe kuze kube yilapho uzivula ku-{{ui:Izilungi
 - **Izihloko zethebhu.** Uma kuvulwe idokhumenti, ithebhu yesiphequluli iqala ngegama ledokhumenti, bese ModelCraft kanye CadCraft. Ichashazi lokuqala uma lingalondoloziwe.
 - **Ukwakheka.** {{ui:Izilungiselelo}} › {{ui:Okujwayelekile}} › Ukwakheka kubamba izakheko ohlwini oluwisayo, nenketho yokusebenzisa ukwakheka kule nhlelo kuphela kanye nenkinobho yokusetha kabusha ukwakheka.
 - **Izilimi.** Uhlu lwezilimi ku-Izilungiselelo lulandela amafayela ezilimi aqukethwe yisakhiwo. Ezinye izilimi ngaphandle kwesiNgisi ngamadrafthi emishini.
-- **Live ne-Library.** I-Live TeamWork ikhombisa amakhesa aphilayo namagama, ne-Library iqoqo ngalinye lohlelo lwalo iqoqo elizenzakalelayo.
+- **Live ne-Library.** I-TeamWork ikhombisa amakhesa aphilayo namagama, ne-Library iqoqo ngalinye lohlelo lwalo iqoqo elizenzakalelayo.
 
 ## Okulungisiwe
 
@@ -93,7 +93,7 @@ Lokhu kushintshile ku-ModelCraft 0.8 (2026-11-01) no-0.8.1 (2026-11-02), uqhatha
 - **Imigqa yethuluzi.** I-{{ui:Izilungiselelo}} › {{ui:Okujwayelekile}} › Imigqa yethuluzi isetha i-Phindisa (njengakuqala), imigqa emi-2 noma umugqa o-1. Ibha engangeni ihamba ngokuhlehla ngokuthatha indawo kwidrawing. Phindisa kusalokhu kuyinkambo ezenzakalelayo.
 - **Igridi yezici.** Amalambu e-ModelCraft asebenzisa igridi ejwayelekile: izigaba ezingawa, amakholomu wamalebula nezinani, nobuningi be-Compact. Ukubala okubhaliwe njenge-`2*450` kuyaqhubeka kusebenza.
 - **Izinkinga.** Ipaneli ye-Problems (inkinobho yesexwayiso ebha ye-app) yabelwana ngayo yonke izinhlelo. Ku-ModelCraft ibamba ukuhlolwa kokuprinta nezexwayiso zokuqhubeka kwezindawo.
-- **Live.** Iseshini ye-Live TeamWork ikhombisa ukuthi ubani ukuphi. Bona [Modela ndawonye nge-Live TeamWork](topic:work-live).
+- **Live.** Iseshini ye-TeamWork ikhombisa ukuthi ubani ukuphi. Bona [Modela ndawonye nge-TeamWork](topic:work-live).
 - **Okwengeziwe.** Okwengeziwe kungangeza izinjini zokurenda, njengalapho ngenhla.
 - **Xhuma i-AI yakho.** Ukuxhumana kwamathuluzi nokuhlolwa kwezinhlelo ezingu-8 kudlule, kunamathuluzi angu-454 ngokubalwa konke. Ukuxhuma ngokuchofoza kube kodwa kuSudio, isixhumi esiphethwe ebhulawuzeni, ukhiye wakho ku-Studio nephakheji eshicilelwe azikaze zithenjiswe okwamanje. Izinhlelo azinayo i-AI yazo. Bona [Sebenzisa i-ModelCraft nabasizi be-AI](topic:use-with-ai-assistants).
 

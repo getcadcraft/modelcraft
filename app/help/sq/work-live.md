@@ -1,13 +1,13 @@
 ---
-title: Modelo bashkë me Live TeamWork
-summary: Çfarë ndryshon në ModelCraft kur je në një sesion Live TeamWork nga CadCraft Studio: grupet dhe komponentët e të gjithëve në një model, kush mund të ripunojë çfarë njëkohësisht, zhbërja jote, dhe bashkimi nga një shfletues në të njëjtin rrjet.
+title: Modelo bashkë me TeamWork
+summary: Çfarë ndryshon në ModelCraft kur je në një sesion TeamWork nga CadCraft Studio: grupet dhe komponentët e të gjithëve në një model, kush mund të ripunojë çfarë njëkohësisht, zhbërja jote, dhe bashkimi nga një shfletues në të njëjtin rrjet.
 keywords: live, live teamwork, studio live, bashkë, bashkëpunim, sesion, ndaj, bashkohu, grup, komponent, shtyj tërhiq, kursor, tregues, shiko njëri-tjetrin, emra, ngjyrë, përzgjedhje, zhbërje, pritës
 from: 6da85965
 ---
 
 ## Çfarë do të mësosh
 
-Çfarë i ndodh një modeli kur disa persona punojnë mbi të njëkohësisht. CadCraft Studio nis dhe bashkohet me sesionin Live TeamWork (Ndaj, Bashkohu); kjo faqe ka të bëjë me vetë modelin.
+Çfarë i ndodh një modeli kur disa persona punojnë mbi të njëkohësisht. CadCraft Studio nis dhe bashkohet me sesionin TeamWork (Ndaj, Bashkohu); kjo faqe ka të bëjë me vetë modelin.
 
 ## Punoni në grupin tuaj
 

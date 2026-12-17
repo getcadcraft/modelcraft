@@ -44,7 +44,7 @@ These three are add-ons, off until you switch them on in {{ui:Settings}} › {{u
 - **Tab titles.** With a document open, the browser tab starts with the document's name, then ModelCraft and CadCraft. A dot comes first while it is unsaved.
 - **Layout.** {{ui:Settings}} › {{ui:General}} › Layout holds the layouts in a drop-down, with a choice to use a layout for this app alone and a button to reset the layout.
 - **Languages.** The language list in Settings follows the language files the build contains. Other languages than English are machine drafts.
-- **Live and Library.** Live TeamWork shows live cursors and names, and Library collections give each app a default collection.
+- **Live and Library.** TeamWork shows live cursors and names, and Library collections give each app a default collection.
 
 ## Fixed
 
@@ -98,7 +98,7 @@ This is what changed in ModelCraft 0.8 (2026-11-01) and 0.8.1 (2026-11-02), comp
 - **Toolbar rows.** {{ui:Settings}} › {{ui:General}} › Toolbar rows sets Wrap (as before), 2 rows or 1 row. A bar that does not fit scrolls sideways instead of taking space from the drawing. Wrap stays the default.
 - **Property grid.** ModelCraft's lamp fields use the shared grid: collapsible categories, label and value columns, and Compact density. Typed arithmetic such as `2*450` keeps working.
 - **Problems.** The Problems panel (the warning button in the app bar) is shared by all the apps. In ModelCraft it holds the print check and the surface continuity warnings.
-- **Live.** A Live TeamWork session shows who is where. See [Model together with Live TeamWork](topic:work-live).
+- **Live.** A TeamWork session shows who is where. See [Model together with TeamWork](topic:work-live).
 - **Add-ons.** Add-ons can add render engines, as above.
 - **Connect your AI.** The tool contract and the checks of the eight apps pass, with 454 tools in all. One-click connection inside Studio, a hosted connector for browser assistants, your own key inside Studio and a published package are not promised yet. The apps contain no AI of their own. See [Use ModelCraft with AI assistants](topic:use-with-ai-assistants).
 

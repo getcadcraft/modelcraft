@@ -43,7 +43,7 @@ Nämä kolme ovat lisäosia, jotka ovat pois päältä, kunnes kytket ne pääll
 - **Välilehtien otsikot.** Kun asiakirja on auki, selainvälilehti alkaa asiakirjan nimellä, sitten ModelCraft ja CadCraft. Piste tulee ensimmäiseksi, kun muutoksia ei ole tallennettu.
 - **Asettelu.** {{ui:Asetukset}} › {{ui:Yleiset}} › Asettelu sisältää asettelut pudotusvalikossa, ja siinä on valinta käyttää asettelua vain tässä sovelluksessa sekä painike asettelun palauttamiseen.
 - **Kielet.** Asetusten kieliluettelo seuraa version sisältämiä kielitiedostoja. Muut kielet kuin englanti ovat konekäännöksiä luonnoksina.
-- **Live ja Kirjasto.** Live TeamWork näyttää elävät kohdistimet ja nimet, ja kirjastokokoelmat antavat jokaiselle sovellukselle oletuskokoelman.
+- **Live ja Kirjasto.** TeamWork näyttää elävät kohdistimet ja nimet, ja kirjastokokoelmat antavat jokaiselle sovellukselle oletuskokoelman.
 
 ## Korjattu
 
@@ -97,7 +97,7 @@ Tämä kuvaa, mitä muuttui versiossa 0.8 (2026-11-01) ja 0.8.1 (2026-11-02) ver
 - **Työkalurivit.** {{ui:Asetukset}} › {{ui:Yleiset}} › Työkalurivit asettaa Rivitys (kuten ennen), 2 riviä tai 1 rivi. Palkki, joka ei mahdu, vierittyy sivusuunnassa sen sijaan, että veisi tilaa piirustukselta. Rivitys pysyy oletuksena.
 - **Ominaisuusruudukko.** ModelCraftin valokenttien ruudukko on yhteinen: taitettavat ryhmät, nimi- ja arvosarakkeet sekä Tiivis tiheys. Kirjoitettu laskenta, kuten `2*450`, toimii edelleen.
 - **Ongelmat.** Ongelmat-paneeli (sovellusrivin varoituspainike) on yhteinen kaikille sovelluksille. ModelCraftissa siinä ovat tulostustarkistus ja pintojen jatkuvuusvaroitukset.
-- **Live.** Live TeamWork -istunto näyttää, kuka on missä. Katso [Mallinna yhdessä Live TeamWorkin kanssa](topic:work-live).
+- **Live.** TeamWork -istunto näyttää, kuka on missä. Katso [Mallinna yhdessä TeamWorkin kanssa](topic:work-live).
 - **Lisäosat.** Lisäosat voivat lisätä renderöintimoottoreita, kuten yllä.
 - **Yhdistä tekoälysi.** Työkalusopimus ja kahdeksan sovelluksen tarkistukset menevät läpi, yhteensä 454 työkalua. Yhden napsautuksen yhteyttä Studiossa, isännöityä liitintä selainavustajille, omaa avainta Studiossa ja julkaistua pakettia ei vielä luvata. Sovelluksissa ei ole omaa tekoälyä. Katso [Käytä ModelCraftia tekoälyavustajien kanssa](topic:use-with-ai-assistants).
 

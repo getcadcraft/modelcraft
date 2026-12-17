@@ -43,7 +43,7 @@ Ketiganya adalah add-on, nonaktif sampai Anda mengaktifkannya di {{ui:Pengaturan
 - **Judul tab.** Saat dokumen terbuka, tab peramban diawali dengan nama dokumen, lalu ModelCraft dan CadCraft. Titik muncul di depan selama belum disimpan.
 - **Tata letak.** {{ui:Pengaturan}} › {{ui:Umum}} › Tata letak menyimpan tata letak dalam daftar tarik-turun, dengan pilihan untuk memakai tata letak hanya untuk aplikasi ini dan tombol untuk mengatur ulang tata letak.
 - **Bahasa.** Daftar bahasa di Pengaturan mengikuti file bahasa yang ada di build. Bahasa selain Inggris berupa draf mesin.
-- **Live dan Pustaka.** Live TeamWork menampilkan kursor dan nama secara langsung, dan koleksi Pustaka memberi setiap aplikasi koleksi bawaan.
+- **Live dan Pustaka.** TeamWork menampilkan kursor dan nama secara langsung, dan koleksi Pustaka memberi setiap aplikasi koleksi bawaan.
 
 ## Diperbaiki
 
@@ -97,7 +97,7 @@ Ini yang berubah di ModelCraft 0.8 (2026-11-01) dan 0.8.1 (2026-11-02), dibandin
 - **Baris bilah alat.** {{ui:Pengaturan}} › {{ui:Umum}} › Baris bilah alat mengatur Wrap (seperti sebelumnya), 2 baris atau 1 baris. Bilah yang tidak muat akan digulir ke samping, bukan mengambil ruang dari gambar. Wrap tetap menjadi bawaan.
 - **Property grid.** Kolom isian lampu ModelCraft menggunakan grid bersama: kategori yang dapat diciutkan, kolom label dan nilai, serta kerapatan Compact. Aritmetika yang diketik seperti `2*450` tetap berfungsi.
 - **Masalah.** Panel Masalah (tombol peringatan di bilah aplikasi) digunakan bersama oleh semua aplikasi. Di ModelCraft, panel ini memuat cek cetak dan peringatan kontinuitas permukaan.
-- **Live.** Sesi Live TeamWork menunjukkan siapa berada di mana. Lihat [Bekerja bersama dengan Live TeamWork](topic:work-live).
+- **Live.** Sesi TeamWork menunjukkan siapa berada di mana. Lihat [Bekerja bersama dengan TeamWork](topic:work-live).
 - **Add-on.** Add-on dapat menambahkan engine render, seperti di atas.
 - **Hubungkan AI Anda.** Kontrak alat dan pemeriksaan dari delapan aplikasi lulus, dengan 454 alat seluruhnya. Koneksi satu klik di dalam Studio, konektor hosted untuk asisten browser, kunci Anda sendiri di dalam Studio, dan paket yang diterbitkan belum dijanjikan. Aplikasi tidak memiliki AI sendiri. Lihat [Gunakan ModelCraft dengan asisten AI](topic:use-with-ai-assistants).
 

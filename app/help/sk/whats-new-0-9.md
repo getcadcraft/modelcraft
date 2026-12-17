@@ -97,7 +97,7 @@ Toto sa zmenilo v ModelCraft 0.8 (2026-11-01) a 0.8.1 (2026-11-02) v porovnaní 
 - **Riadky panela nástrojov.** {{ui:Nastavenia}} › {{ui:Všeobecné}} › Riadky panela nástrojov nastavuje Zalomiť (ako predtým), 2 riadky alebo 1 riadok. Panel, ktorý sa nezmestí, sa posúva do strán namiesto toho, aby zoberal miesto z výkresu. Zalomiť zostáva predvolené.
 - **Mriežka vlastností.** Polia svetiel v ModelCraft používajú spoločnú mriežku: zbaliteľné kategórie, stĺpce názvov a hodnôt a hustota Kompaktná. Zadávanie výpočtov, napríklad `2*450`, funguje ďalej.
 - **Problémy.** Panel Problémy (tlačidlo upozornenia na lište aplikácie) je spoločný pre všetky aplikácie. V ModelCraft obsahuje kontrolu tlače a upozornenia na spojitosť plôch.
-- **Naživo.** Relácia Live TeamWork ukazuje, kto kde je. Pozrite [Modelovanie spoločne s Live TeamWork](topic:work-live).
+- **Naživo.** Relácia TeamWork ukazuje, kto kde je. Pozrite [Modelovanie spoločne s TeamWork](topic:work-live).
 - **Doplnky.** Doplnky môžu pridávať render enginy, ako je uvedené vyššie.
 - **Pripojte svojho AI asistenta.** Kontrakt nástrojov a kontroly ôsmich aplikácií prešli, spolu 454 nástrojov. Pripojenie jedným kliknutím v Studio, hostiteľský konektor pre asistentov v prehliadači, váš vlastný kľúč v Studio a publikovaný balík zatiaľ nie sú sľúbené. Aplikácie neobsahujú vlastnú AI. Pozrite [Použitie ModelCraft s AI asistentmi](topic:use-with-ai-assistants).
 

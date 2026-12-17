@@ -8,6 +8,24 @@ keywords: whats new, what's new, 0.12.1, patch, release notes, changelog, change
 
 This is what changed in ModelCraft 0.12.1, a patch release to 0.12. It switches on a set of interface features that were finished but until now ran only in our test builds. Everything in 0.12 is still there: see What's new in 0.12 (earlier).
 
+## In the lab build (0.16)
+
+- **ModelCraft grid bins: pull ridge.** A rib on the outside of any wall to draw a bin out of a shelf by, with a height for each wall. See [Grid bin and baseplate](topic:grid-bin-and-baseplate#a-pull-ridge).
+- **Assistant suggestions you have not decided are kept** in this browser and offered again when you open the file: **Bring back** or **Discard**. A file never saved keeps none. See [Let it only suggest](topic:use-with-ai-assistants).
+- **Save the list of recent files.** {{ui:Save list}} under {{ui:Recent files}} on the start screen downloads a spreadsheet file with each file's name, folder, size, dates and your description. See [Get started](topic:getting-started).
+- **ModelCraft Shapes: choose which tabs show.** {{ui:Choose tabs}} hides the groups you do not need; the search still finds everything. See [Shapes](topic:shapes#choose-which-tabs-show).
+- **ModelCraft: Head form.** A smooth head without a face, for helmets, masks and display heads, on the Shapes shelf under {{ui:Basic solids}}. See [Shapes](topic:shapes#head-form).
+- **ModelCraft: Trapezohedron.** The many-sided die shape with kite faces, 3 to 24 sides, on the Shapes shelf under {{ui:Basic solids}}. See [Shapes](topic:shapes#trapezohedron).
+- **ModelCraft: choose what draws the live view.** {{ui:Drawn with}} picks WebGPU or WebGL 2, and the pick is kept on this computer. See [What draws the view](topic:live-view#what-draws-the-view).
+- **ModelCraft: Fur and hair.** Grow strands on a mesh, comb them, paint bald patches, render them one by one, and turn them into cards. See [Fur and hair](topic:fur-and-hair).
+- **ModelCraft opens IFC.** {{ui:Open}}, {{ui:Import}} or drop an `.ifc` or `.ifczip` file: a group for each level, elements tagged by class, with their properties to read. See [File formats](topic:formats#ifc-ifc).
+- **ModelCraft Sheets: vector PDF and layered DXF.** Save chosen sheets or the whole set as one PDF, or a sheet as DXF with a layer for each kind of line. See [Sheets](topic:sheets#print-or-save).
+- **ModelCraft Sheets: section marks, dimension chains, detail callouts.** Also notes with leaders on the views of a sheet. See [Sheets](topic:sheets).
+- **ModelCraft: Sheets.** Pages with a title block and views of the model to scale, in line or shaded styles, that follow the model; print them or save a page as SVG. See [Sheets](topic:sheets).
+- **ModelCraft: point clouds with snapping.** With the Point clouds add-on, open a LAS, LAZ, E57, PLY or XYZ scan, draw and measure on its points, and keep the scan linked to the model. The add-on's help has a topic, Model over a point cloud scan.
+- **Save .3dm.** ModelCraft: {{ui:Export}}, then {{ui:Rhino (.3dm)}}, writes the model's faces as meshes with paint colors and tags as layers; exact curves and surfaces are saved from the Surfaces workspace. See [Export a model](topic:export-model#save-a-3dm-file).
+- **An assistant or script can work the window itself: list and press buttons, run commands, type answers and take a picture of the window.** It is off until you tick **Press buttons and take pictures of the window** under Assistants in Settings. See [Use ModelCraft with an assistant](topic:use-with-ai-assistants).
+
 ## Fixed
 
 - **Add-ons.** ModelCraft told add-ons it offered add-on API 1.4, so add-ons that ask for 1.5 were refused. It now offers 1.5.
@@ -46,6 +64,7 @@ This is what changed in ModelCraft 0.12.1, a patch release to 0.12. It switches 
 
 ## In the lab build (0.15)
 
+- ModelCraft: vector line drawings with section fills, layered DXF. The view saves as SVG, PDF at scale or DXF, with a pen for each kind of line. See [The view as a line drawing](topic:export-model#the-view-as-a-line-drawing-svg-pdf-dxf).
 - **Filament numbers stay with the model.** The filament number of each color in {{ui:Check for 3D printing}} is now saved in the model file. See [Check for 3D printing](topic:print-3d).
 - **Print settings saved under a name.** On the Print stage, save quality, infill, supports, brim and the rest as a named set and pick it later. See [Print stage](topic:print-stage).
 - **Lessons: Show me.** On the running step, a drawn pointer glides to what to press next, or to the face to click. It presses nothing. See [Lessons](topic:getting-started#lessons).

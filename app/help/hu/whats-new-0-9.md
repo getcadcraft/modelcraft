@@ -43,7 +43,7 @@ Ez a három bővítmény a {{ui:Beállítások}} › {{ui:Bővítmények}} menü
 - **Lapcímek.** Ha dokumentum van megnyitva, a böngésző lapjának címe a dokumentum nevével kezdődik, utána a ModelCraft és a CadCraft. Mentetlen állapotban előbb egy pont jelenik meg.
 - **Elrendezés.** A {{ui:Beállítások}} › {{ui:Általános}} › Elrendezés a legördülő listában tartja az elrendezéseket, lehetőséget ad arra, hogy az elrendezés csak ebben az alkalmazásban legyen használva, és gombot az elrendezés visszaállítására.
 - **Nyelvek.** A Beállításokban lévő nyelvlista a buildben található nyelvfájlokat követi. Az angolon kívüli nyelvek gépi piszkozatok.
-- **Live TeamWork és Könyvtár.** A Live TeamWork élő kurzorokat és neveket mutat, a Könyvtár gyűjtemények pedig minden alkalmazásnak alapértelmezett gyűjteményt adnak.
+- **TeamWork és Könyvtár.** A TeamWork élő kurzorokat és neveket mutat, a Könyvtár gyűjtemények pedig minden alkalmazásnak alapértelmezett gyűjteményt adnak.
 
 ## Javítva
 
@@ -97,7 +97,7 @@ Ez a ModelCraft 0.8 (2026-11-01) és 0.8.1 (2026-11-02) változásait mutatja a 
 - **Eszköztársorok.** A {{ui:Beállítások}} › {{ui:Általános}} › Eszköztársorok a Tördelés (mint korábban), a 2 sor vagy az 1 sor módot állítja be. Az eszköztár, ha nem fér ki, oldalra görgethető ahelyett, hogy a rajzból venne helyet. A Tördelés az alapértelmezés marad.
 - **Tulajdonságrács.** A ModelCraft lámpamezői a közös rácsot használják: összecsukható kategóriák, címke- és értékoszlopok, valamint Kompakt sűrűség. A beírt számtani kifejezések, például `2*450`, továbbra is működnek.
 - **Problémák.** A Problémák panel (a figyelmeztetés gomb az alkalmazássávon) minden alkalmazásban közös. A ModelCraft-ban a nyomtatás-ellenőrzést és a felületek folytonossági figyelmeztetéseit tartalmazza.
-- **Élő.** Az Élő csapatmunka-munkamenet megmutatja, ki hol tartózkodik. Lásd: [Együttes modellezés a Live TeamWork-kel](topic:work-live).
+- **Élő.** Az Élő csapatmunka-munkamenet megmutatja, ki hol tartózkodik. Lásd: [Együttes modellezés a TeamWork-kel](topic:work-live).
 - **Bővítmények.** A bővítmények, ahogy fent is szerepel, renderelőmotorokat adhatnak hozzá.
 - **Az MI csatlakoztatása.** A nyolc alkalmazás eszközszerződése és ellenőrzései átmentek, összesen 454 eszközzel. Az egykattintásos csatlakozás a Studio-ban, a böngészős asszisztensekhez szánt üzemeltetett csatlakozó, a Studio-n belüli saját kulcs és a közzétett csomag még nem ígérhető. Az alkalmazások nem tartalmaznak saját MI-t. Lásd: [A ModelCraft használata MI-asszisztensekkel](topic:use-with-ai-assistants).
 

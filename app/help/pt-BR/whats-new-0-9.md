@@ -2,7 +2,7 @@
 title: O que há de novo na 0.9 (anterior)
 summary: Etapa de impressão com nosso próprio fatiador e envio por USB, Klipper, OctoPrint e PrusaLink, fatiamento para resina e complementos de arquivo, fluxo de material, gêmeo digital e chão de fábrica como complementos, concordâncias e espessamento de NURBS, ajuste a varreduras, AR no local e dez métodos de arco.
 keywords: novidades 0.9, versão anterior, novidades, notas de lançamento, registro de alterações, 0.9, etapa de impressão, impressão 3D, enviar para impressora 3D, fatiador, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resina, impressão em resina, goo, sl1, ctb, anycubic, teste de exposição, fluxo de material, gêmeo digital, chão de fábrica, clp, transportador, nurbs, concordância, espessar, ajuste a varredura, ar, no local, métodos de arco, unidades, alterações, 0.8, 0.8.1, versão, novos recursos, motor de renderização, motor, abrir em, usd, gltf, unreal, motor de complementos, superfícies, loft, varredura, continuidade, g0, g1, g2, zebra, step, iges, diga a cena, cena, clima, hora do dia, estação, assistente, material a partir de foto, foto, foto de esboço, mobiliar, mobiliar um ambiente, inclinado, corte inclinado, dividir, verificação de impressão, problemas, grade de propriedades, lâmpadas, idiomas, dispositivos de entrada, linhas da barra de ferramentas, dwg, ao vivo
-from: ae2560ea
+from: 9fd5cf49
 ---
 
 Isto é o que mudou no ModelCraft 0.9, em comparação com a 0.8.1. Agora o ModelCraft chega à impressora e ao chão de fábrica: você pode colocar peças em uma mesa de impressão e enviá-las sem exportar, fatiar para filamento ou resina e montar uma linha de movimentação de materiais. Este é o CadCraft Studio 0.9 e seus oito aplicativos; a maioria dos novos recursos abaixo são complementos.
@@ -43,7 +43,7 @@ Estes três são complementos, desligados até você os ativar em {{ui:Configura
 - **Títulos de guia.** Com um documento aberto, a guia do navegador começa com o nome do documento, depois ModelCraft e CadCraft. Um ponto vem primeiro enquanto ele não estiver salvo.
 - **Layout.** {{ui:Configurações}} › {{ui:Geral}} › Layout reúne os layouts em uma lista suspensa, com uma opção para usar um layout só neste aplicativo e um botão para redefinir o layout.
 - **Idiomas.** A lista de idiomas nas Configurações segue os arquivos de idioma que a versão contém. Idiomas diferentes do inglês são rascunhos de máquina.
-- **Ao vivo e Biblioteca.** O Live TeamWork mostra cursores e nomes em tempo real, e as coleções da Biblioteca dão a cada aplicativo uma coleção padrão.
+- **Ao vivo e Biblioteca.** O TeamWork mostra cursores e nomes em tempo real, e as coleções da Biblioteca dão a cada aplicativo uma coleção padrão.
 
 ## Corrigido
 
@@ -97,7 +97,7 @@ Isto é o que mudou no ModelCraft 0.8 (2026-11-01) e 0.8.1 (2026-11-02), em comp
 - **Linhas da barra de ferramentas.** {{ui:Configurações}} › {{ui:Geral}} › Linhas da barra de ferramentas define Quebrar (como antes), 2 linhas ou 1 linha. Uma barra que não cabe rola para o lado, em vez de tirar espaço do desenho. Quebrar continua sendo o padrão.
 - **Grade de propriedades.** Os campos de lâmpada do ModelCraft usam a grade compartilhada: categorias recolhíveis, colunas de rótulo e valor, e densidade Compacta. A aritmética digitada, como `2*450`, continua funcionando.
 - **Problemas.** O painel Problemas (o botão de aviso na barra do aplicativo) é compartilhado por todos os aplicativos. No ModelCraft, ele contém a verificação de impressão e os avisos de continuidade de superfície.
-- **Ao vivo.** Uma sessão do Live TeamWork mostra quem está onde. Veja [Modelar junto com o Live TeamWork](topic:work-live).
+- **Ao vivo.** Uma sessão do TeamWork mostra quem está onde. Veja [Modelar junto com o TeamWork](topic:work-live).
 - **Complementos.** Complementos podem adicionar motores de renderização, como acima.
 - **Conecte sua IA.** Os contratos de ferramentas e as verificações dos oito aplicativos passam, com 454 ferramentas ao todo. Conexão com um clique dentro do Studio, um conector hospedado para assistentes de navegador, sua própria chave dentro do Studio e um pacote publicado ainda não estão prometidos. Os aplicativos não têm IA própria. Veja [Usar o ModelCraft com um assistente de IA](topic:use-with-ai-assistants).
 

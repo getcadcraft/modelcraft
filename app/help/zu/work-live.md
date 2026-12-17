@@ -1,13 +1,13 @@
 ---
-title: Yenza imodeli ndawonye ne-Live TeamWork
-summary: Yini eshintsha kumodeli ngesikhathi useseSessionini ye-Live TeamWork ku-CadCraft Studio: amaqembu nezingxenye zabo bonke kumodeli eyodwa, ubani angahlela ukubumba kanye, ukuhlehlisa kwakho, nokujoyina usebenzisa isiphequluli esisenethiwekhini elifanayo.
+title: Yenza imodeli ndawonye ne-TeamWork
+summary: Yini eshintsha kumodeli ngesikhathi useseSessionini ye-TeamWork ku-CadCraft Studio: amaqembu nezingxenye zabo bonke kumodeli eyodwa, ubani angahlela ukubumba kanye, ukuhlehlisa kwakho, nokujoyina usebenzisa isiphequluli esisenethiwekhini elifanayo.
 keywords: live, live teamwork, studio live, ndawonye, sebenzisana, session, yabelana live, joyina, iqembu, ingxenye, sunduza/hudula, isikhombi, pointer, bonana, amabala, ukukhetha, ukuhlehlisa, umphathi
 from: 6da85965
 ---
 
 ## Okuzofunda
 
-Yini eyenzeka emodelini lapho abantu abaningana besebenza kuyo ngesikhathi esifanayo. I-CadCraft Studio iqalisa futhi ijoyine i-Live TeamWork session (Yabelana, Joyina); leli khasi lingokwemodeli uqobo.
+Yini eyenzeka emodelini lapho abantu abaningana besebenza kuyo ngesikhathi esifanayo. I-CadCraft Studio iqalisa futhi ijoyine i-TeamWork session (Yabelana, Joyina); leli khasi lingokwemodeli uqobo.
 
 ## Sebenza eqenjini lakho
 

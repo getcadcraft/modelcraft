@@ -1,13 +1,13 @@
 ---
-title: Live TeamWork ဖြင့် အတူ မော်ဒယ်ပြုလုပ်ခြင်း
-summary: CadCraft Studio မှ Live TeamWork session တစ်ခုတွင် ရှိနေစဉ် ModelCraft တွင် ပြောင်းလဲမှုများ၊ လူတိုင်း၏ group နှင့် component များကို မော်ဒယ်တစ်ခုတည်းတွင်၊ တစ်ပြိုင်နက် ပုံသွင်းနိုင်သူများ၊ ကိုယ်ပိုင် undo နှင့် ကွန်ရက်တစ်ခုတည်းမှ browser မှ ဝင်ခြင်း။
+title: TeamWork ဖြင့် အတူ မော်ဒယ်ပြုလုပ်ခြင်း
+summary: CadCraft Studio မှ TeamWork session တစ်ခုတွင် ရှိနေစဉ် ModelCraft တွင် ပြောင်းလဲမှုများ၊ လူတိုင်း၏ group နှင့် component များကို မော်ဒယ်တစ်ခုတည်းတွင်၊ တစ်ပြိုင်နက် ပုံသွင်းနိုင်သူများ၊ ကိုယ်ပိုင် undo နှင့် ကွန်ရက်တစ်ခုတည်းမှ browser မှ ဝင်ခြင်း။
 keywords: live, live teamwork, studio live, အတူ, ပူးပေါင်း, session, live မျှဝေ, join, group, component, push pull, cursor, pointer, တစ်ဦးကိုတစ်ဦး မြင်ခြင်း, နာမည်များ, color, selection, undo, host
 from: 6da85965
 ---
 
 ## သင် သိရှိရမည့်အရာများ
 
-မော်ဒယ်တစ်ခုကို လူများစွာ တစ်ပြိုင်နက် အလုပ်လုပ်သည့်အခါ ဘာဖြစ်သလဲ။ CadCraft Studio သည် Live TeamWork session ကို စတင်ပြီး ဝင်ရောက်သည် (Share၊ Join); ဤစာမျက်နှာသည် မော်ဒယ်ကိုယ်တိုင် အကြောင်း ဖြစ်သည်။
+မော်ဒယ်တစ်ခုကို လူများစွာ တစ်ပြိုင်နက် အလုပ်လုပ်သည့်အခါ ဘာဖြစ်သလဲ။ CadCraft Studio သည် TeamWork session ကို စတင်ပြီး ဝင်ရောက်သည် (Share၊ Join); ဤစာမျက်နှာသည် မော်ဒယ်ကိုယ်တိုင် အကြောင်း ဖြစ်သည်။
 
 ## ကိုယ်ပိုင် group တွင် အလုပ်လုပ်ခြင်း
 

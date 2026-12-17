@@ -9,6 +9,8 @@
  * step per shape. The choice and the sizes are kept for this visit only.
  * Also on the shelf (shapes-shelf-extra.js): letters and digits (3D text, one solid each), five starter models (groups of the
  * shelf's own shapes) and My shapes (the selection kept under a name in this browser's store; a placed one is a copy in the file).
+ * Choose tabs: which tabs the row shows, kept in the same store. The search still looks everywhere. A tab the app itself goes to
+ * (keeping a shape goes to My shapes) is shown for the moment while hidden; the stored choice does not change.
  * Recently used (0.15 MW.837) shows the last things placed, with the sizes of shapes and letters; the list is in the same store.
  */
 import { Tool, registerTool } from './tools.js';
@@ -16,15 +18,16 @@ import { mmul, norm, dot, sub, ident, apply } from './vec.js';
 import { parseLength, formatLength } from './units.js';
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
-import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes, entryStairPlan, gratedDeckPlan, gratedDeckThin } from './shapes-shelf.js';
+import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes, entryStairPlan, gratedDeckPlan, gratedDeckThin, brickArchPlan, brickCapPlan, headFormPlan } from './shapes-shelf.js';
 import { shapeMesh, placeMatrix, iconFaces, typedSizes, recipeOf, keepMiddle, loadFromMiddle, saveFromMiddle } from './shapes-shelf-place.js';
-import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine, TAG_SIZES, TAG_SIDES, NAME_MAX, loadRecent, noteRecent, clearRecent } from './shapes-shelf-extra.js';
+import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine, TAG_SIZES, TAG_SIDES, NAME_MAX, loadRecent, noteRecent, clearRecent, loadHiddenTabs, saveHiddenTabs } from './shapes-shelf-extra.js';
 import { textStrokes } from './strokefont.js';
 import { printTriangles } from './print-mc.js';
 
 const MIME = 'application/x-modelcraft-shape';
 const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null, tag: { name: '', side: 'left', logo: null, file: '', ...Object.fromEntries(TAG_SIZES.map((q) => [q.k, q.def])) } };
 const OTHER = ['recent', 'letters', 'starters', 'mine'];   // the tabs after the shape groups
+const TABS = [...GROUPS, ...OTHER];
 let panel = null, active = null, last = null;   // last: the shape just placed, while its step is still the newest
 let fromMiddle = null;   // the "From the middle" switch: read from the browser's store the first time the panel shows it
 const isRatio = (p) => !p.len && !p.choices && p.max <= 1;
@@ -36,6 +39,11 @@ const fineLength = (v, units) => {
   const s = formatLength(v, units), back = parseLength(s, units);
   return v < 0.01 && (back === null || Math.abs(back - v) > 1e-9) ? formatLength(v, 'mm') : s;
 };
+/** 0.16 MW.906: a length shown in mm when the model's unit would round it (a brick wall 102.5 mm deep in a model in metres). */
+const exactLength = (v, units) => {
+  const s = formatLength(v, units), back = parseLength(s, units);
+  return back === null || Math.abs(back - v) > 1e-9 ? formatLength(v, 'mm') : s;
+};
 /** What is too thin to print on a grated deck of these sizes, in words (none when nothing is). */
 const thinText = (sizes, units) => gratedDeckThin(sizes).map((q) => t('sh.deck.thin.' + q.part, { size: fineLength(q.size, units), min: fineLength(sizes.minprint, units) }));
 /** The lines under a grated deck's sizes: the bars it comes out with, then what is thin. */
@@ -45,6 +53,27 @@ function deckNotes(sizes, units) {
     el('p', { className: 'mc-note', role: 'status', dataset: { shDeck: '' } }, t('sh.deck.bars', { n: q.bars, gap: fineLength(q.gap, units) }) + (q.capped ? ' ' + t('sh.deck.capped', { n: q.bars }) : '')),
     ...thinText(sizes, units).map((s) => el('p', { className: 'mc-note mc-sh-warn', role: 'alert', dataset: { shDeckThin: '' } }, el('i', { className: 'bi bi-exclamation-triangle', 'aria-hidden': 'true' }), ' ', s)),
   ];
+}
+/** 0.16 MW.906: the lines under a brick arch's sizes: the bricks in each ring, then bricks far from the thickness asked for. */
+function brickNotes(sizes) {
+  const q = brickArchPlan(sizes);
+  const rings = q.rings.map((r, i) => t('sh.brick.ring', { ring: i + 1, n: r.bricks })).join('; ');
+  const lines = [el('p', { className: 'mc-note', role: 'status', dataset: { shBrick: '' } }, t('sh.brick.total', { rings: rings.charAt(0).toLocaleUpperCase() + rings.slice(1), n: q.total }) + (q.capped ? ' ' + t('sh.brick.capped') : ''))];
+  if (q.uneven.length) lines.push(el('p', { className: 'mc-note mc-sh-warn', role: 'alert', dataset: { shBrickWarn: '' } }, el('i', { className: 'bi bi-exclamation-triangle', 'aria-hidden': 'true' }), ' ', t('sh.brick.uneven', { rings: q.uneven.join(', ') })));
+  return lines;
+}
+/** 0.16 MW.907: the line under a brick capping's sizes: the bricks course by course, the height, and what is cut. */
+function capNotes(sizes, units) {
+  const q = brickCapPlan(sizes), all = q.courses.map((c) => c.whole + c.cut), edge = q.edge.whole + q.edge.cut;
+  const cut = q.courses.reduce((n, c) => n + c.cut, q.edge.cut);
+  const list = new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'conjunction' }).format(all.map(String));
+  const parts = [];
+  if (all.length) parts.push(t('sh.brick.cap.courses', { n: all.length, list }));
+  if (edge) parts.push(t(all.length ? 'sh.brick.cap.edge' : 'sh.brick.cap.alone', { n: edge }));
+  const text = [t('sh.brick.cap.line', { bricks: parts.join(', '), height: exactLength(q.height, units) })];
+  if (cut) text.push(t('sh.brick.cap.cut', { n: cut }));
+  if (q.limited) text.push(t('sh.brick.cap.limited', { length: exactLength(q.length, units) }));
+  return [el('p', { className: 'mc-note', role: 'status', dataset: { shCap: '' } }, text.join(' '))];
 }
 /** A status line, with the thin warning of a grated deck after it. */
 const withThin = (line, id, sizes, units) => (id === 'gratedDeck' ? [line, ...thinText(sizes, units)].join(' ') : line);
@@ -62,7 +91,8 @@ function drawIcon(canvas, id) {
     c.fillStyle = `rgb(${g - 20},${g},${Math.min(255, g + 25)})`; c.strokeStyle = `rgb(${Math.round(g * 0.45)},${Math.round(g * 0.5)},${Math.round(g * 0.6)})`;
     c.beginPath();
     f.loop.forEach(([x, y], i) => (i ? c.lineTo(x * S * 0.92 + S * 0.04, y * S * 0.92 + S * 0.04) : c.moveTo(x * S * 0.92 + S * 0.04, y * S * 0.92 + S * 0.04)));
-    c.closePath(); c.fill(); if (f.loop.length < 60) c.stroke();
+    c.closePath(); c.fill();
+    if (f.loop.length < 60) { if (solid.faces.length > 2000) c.strokeStyle = c.fillStyle; c.stroke(); }   // thousands of small faces: dark edges would blot out the picture
   }
 }
 
@@ -76,6 +106,12 @@ const putShape = (m, id, sizes, path, local) => {
 
 /** The browser store, or null where the page may not use one. */
 const store = () => { try { return window.localStorage; } catch { return null; } };
+
+let unsavedHidden = null;   // the choice for this visit while the store cannot be written
+const hiddenTabs = () => unsavedHidden ?? loadHiddenTabs(store(), TABS);
+function setHiddenTabs(list) { unsavedHidden = saveHiddenTabs(store(), list, TABS) ? null : list; }
+let forMoment = false;   // the tab in view is a hidden one that the app went to (see keepSelection)
+let redrawTabs = () => {};   // draws the row of tabs and the ticks again from the stored choice
 /** A placing that succeeded goes to the front of Recently used; the tab is drawn again if it is showing. */
 function remember(kind, id, sizes) {
   noteRecent(store(), kind, id, sizes);
@@ -323,7 +359,7 @@ function dropAt(e) {
   place(active, l.p, l.n);
 }
 
-const sizeText = (p, v, units) => (p.auto && !v ? t('sh.auto') : p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : p.fine ? fineLength(v, units) : formatLength(v, units));
+const sizeText = (p, v, units) => (p.auto && !v ? t('sh.auto') : p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : p.fine ? fineLength(v, units) : p.exact ? exactLength(v, units) : formatLength(v, units));
 /** Typed sizes: read, keep inside the limits, show what was kept, and change the shape just placed if nothing newer was done. */
 function applySizes() {
   const h = active?.h;
@@ -333,7 +369,7 @@ function applySizes() {
   const { sizes, errors } = typedSizes(cur.id, fields, (text, p) => {
     const s = text.trim().replace(',', '.');
     if (p.choices) return Number(s);
-    if (p.fine && text === sizeText(p, cur.sizes[p.k], h.units)) return cur.sizes[p.k];   // not typed in: keep every digit
+    if (text === sizeText(p, cur.sizes[p.k], h.units)) return cur.sizes[p.k];   // not typed in: keep every digit
     if (p.auto && (!s || s.toLowerCase() === t('sh.auto').toLowerCase())) return 0;
     if (p.int) return /^\d+(\.\d+)?$/.test(s) ? Math.round(Number(s)) : null;
     if (isRatio(p)) { const m = /^(\d+(\.\d+)?)\s*%?$/.exec(s); return m ? Number(m[1]) / 100 : null; }
@@ -343,7 +379,7 @@ function applySizes() {
   const kept = { ...cur.sizes, ...sizes };
   cur.sizes = clampSizes(cur.id, kept);
   showSizes();
-  if (errors.length) { h.print(t('sh.size.bad', { names: errors.map((k) => t('sh.size.' + k)).join(', ') })); return; }
+  if (errors.length) { h.print(t('sh.size.bad', { names: errors.map((k) => t('sh.size.' + (shapeSizes(cur.id).find((p) => p.k === k)?.word || k))).join(', ') })); return; }
   if (last && last.id === cur.id) {
     const { step, id, path, local } = last, sz = { ...cur.sizes };
     let iid = null, at = local;
@@ -394,7 +430,7 @@ function showSizes() {
         : el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-' + p.k, value: sizeText(p, cur.sizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k } });
       if (p.choices) input.value = String(cur.sizes[p.k]);
       input.addEventListener('change', applySizes);
-      return el('label', { className: 'mc-sh-row', for: 'mc-sh-' + p.k }, el('span', {}, t('sh.size.' + p.k)), input);
+      return el('label', { className: 'mc-sh-row', for: 'mc-sh-' + p.k }, el('span', {}, t('sh.size.' + (p.word || p.k))), input);
     }));
   if (fromMiddle === null) fromMiddle = loadFromMiddle(store());
   const mid = el('input', { type: 'checkbox', id: 'mc-sh-frommiddle', checked: fromMiddle, dataset: { shFromMiddle: '' } });
@@ -407,6 +443,9 @@ function showSizes() {
   const midNote = el('p', { className: 'mc-note', hidden: !fromMiddle, dataset: { shMiddleNote: '' } }, t('sh.middle.note'));
   box.append(el('label', { className: 'mc-ptool-opt', for: 'mc-sh-frommiddle' }, mid, ' ', t('sh.middle.label')), midNote);
   if (cur.id === 'gratedDeck') box.append(...deckNotes(cur.sizes, units));
+  if (cur.id === 'brickArch' && !cur.sizes.piece) box.append(...brickNotes(cur.sizes));
+  if (cur.id === 'brickCap') box.append(...capNotes(cur.sizes, units));
+  if (cur.id === 'headForm') box.append(el('p', { className: 'mc-note', role: 'status', dataset: { shHead: '' } }, t('sh.head.round', { length: exactLength(headFormPlan(cur.sizes).round, units) })));
   if (cur.id === 'entryStair') box.append(el('p', { className: 'mc-note', role: 'status', dataset: { shStair: '' } }, stairText(cur.sizes, units)));
 }
 /** Choose one thing on the shelf: kind shape | letter | starter | mine. → false for an id that is not there. */
@@ -525,6 +564,8 @@ function keepSelection(input) {
   input.value = '';
   h.print(t('sh.mine.kept', { name: r.list.find((e) => e.id === r.id).name }));
   cur.group = 'mine'; cur.query = '';
+  forMoment = hiddenTabs().includes('mine');
+  redrawTabs();   // another window may have changed the choice
   const s = panel?.querySelector('[data-sh-search]'); if (s) s.value = '';
   showTiles();
   pick('mine', r.id);
@@ -546,8 +587,81 @@ function showTiles() {
   else if (cur.group === 'starters') items = STARTERS.map(starterTile);
   else if (cur.group === 'mine') items = loadMine(localStorage).map(mineTile);
   else items = SHAPES.filter((s) => s.group === cur.group).map(shapeTile);
+  if (q) markHidden(items);
   box.replaceChildren(...items);
   if (!items.length) box.append(el('p', { className: 'mc-note', dataset: q ? { shNone: '' } : { shEmpty: '' } }, t(q ? 'sh.none' : recent ? 'sh.recent.empty' : 'sh.mine.empty')));
+}
+
+/** A found tile whose tab is hidden says which tab it is on. */
+function markHidden(items) {
+  const hidden = hiddenTabs();
+  if (!hidden.length) return;
+  for (const node of items) {
+    const b = node.matches('[data-sh-pick]') ? node : node.querySelector('[data-sh-pick]');
+    const [kind, id] = b.dataset.shPick.split(':');
+    const tab = kind === 'shape' ? SHAPES.find((s) => s.id === id).group : kind === 'starter' ? 'starters' : 'mine';
+    if (!hidden.includes(tab)) continue;
+    const from = t('sh.tabs.from', { tab: t('sh.group.' + tab) });
+    b.title += ' · ' + from;
+    b.append(el('small', { className: 'mc-sh-from', dataset: { shFrom: tab } }, from));
+  }
+}
+
+/** The row of tabs without the hidden ones, the Choose tabs button after it, and the list it opens under the row. */
+function tabRow(search) {
+  const buttons = new Map(TABS.map((g) => {
+    const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shGroup: g } }, t('sh.group.' + g));
+    b.addEventListener('click', () => { cur.group = g; cur.query = ''; search.value = ''; forMoment = false; showTiles(); });
+    return [g, b];
+  }));
+  const choose = el('button', { type: 'button', className: 'btn-line btn-sm-cc', id: 'mc-sh-choose', 'aria-expanded': 'false', 'aria-controls': 'mc-sh-tablist', dataset: { shChoose: '' } },
+    t('sh.tabs.choose') + ' ', el('i', { className: 'bi bi-caret-right', 'aria-hidden': 'true' }));
+  const row = el('div', { className: 'mc-sh-tabs', role: 'group', 'aria-label': t('sh.groups') });
+  const boxes = TABS.map((g) => el('input', { type: 'checkbox', dataset: { shTabBox: g } }));
+  const all = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shTabsAll: '' } }, t('sh.tabs.all'));
+  const labels = boxes.map((box) => el('label', {}, box, el('span', {}, t('sh.group.' + box.dataset.shTabBox))));
+  const list = el('div', { className: 'mc-sh-tabpick', id: 'mc-sh-tablist', hidden: true, role: 'group', 'aria-label': t('sh.tabs.title'), dataset: { shTabList: '' } },
+    el('strong', {}, t('sh.tabs.title')), ...labels, all);
+  const draw = () => {
+    const hidden = hiddenTabs(), shown = TABS.filter((g) => !hidden.includes(g));
+    const had = row.contains(document.activeElement) ? document.activeElement : null;
+    row.replaceChildren(...shown.map((g) => buttons.get(g)), choose);
+    had?.focus();
+    boxes.forEach((box, i) => {
+      const g = box.dataset.shTabBox, last = shown.length === 1 && shown[0] === g;
+      box.checked = !hidden.includes(g);
+      box.disabled = last;
+      box.title = labels[i].title = last ? t('sh.tabs.last') : '';
+    });
+  };
+  const change = (hidden) => {
+    const was = hiddenTabs();
+    setHiddenTabs(hidden);
+    // the tab in view was just hidden: the first one still shown is taken
+    if (hidden.includes(cur.group) && !was.includes(cur.group)) { cur.group = TABS.find((g) => !hidden.includes(g)); forMoment = false; }
+    if (!hidden.includes(cur.group)) forMoment = false;
+    draw();
+    showTiles();
+  };
+  for (const box of boxes) box.addEventListener('change', () => change(TABS.filter((g) => !boxes.find((b) => b.dataset.shTabBox === g).checked)));
+  all.addEventListener('click', () => change([]));
+  const open = (yes) => {
+    list.hidden = !yes;
+    choose.setAttribute('aria-expanded', String(yes));
+    choose.querySelector('i').className = 'bi bi-caret-' + (yes ? 'down' : 'right');
+  };
+  choose.addEventListener('click', () => open(list.hidden));
+  for (const node of [choose, list]) node.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || list.hidden) return;
+    e.preventDefault(); e.stopPropagation();
+    open(false); choose.focus();
+  });
+  // on opening the shelf: a hidden tab is not taken up again, unless the app went to it
+  const hidden = hiddenTabs();
+  if (hidden.includes(cur.group) && !forMoment) cur.group = TABS.find((g) => !hidden.includes(g));
+  draw();
+  redrawTabs = draw;
+  return [row, list];
 }
 
 function closePanel() { if (panel) { panel.remove(); panel = null; } }
@@ -558,8 +672,6 @@ function openPanel() {
   const search = el('input', { type: 'search', className: 'mc-input', id: 'mc-sh-search', placeholder: t('sh.search'), 'aria-label': t('sh.search'), autocomplete: 'off', dataset: { shSearch: '' } });
   search.value = cur.query;
   search.addEventListener('input', () => { cur.query = search.value; showTiles(); });
-  const tabs = el('div', { className: 'mc-sh-tabs', role: 'group', 'aria-label': t('sh.groups') },
-    ...[...GROUPS, ...OTHER].map((g) => { const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shGroup: g } }, t('sh.group.' + g)); b.addEventListener('click', () => { cur.group = g; cur.query = ''; search.value = ''; showTiles(); }); return b; }));
   const kname = el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-keepname', placeholder: t('sh.mine.name'), 'aria-label': t('sh.mine.name'), maxLength: 60, autocomplete: 'off', dataset: { shKeepName: '' } });
   const kbtn = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shKeepBtn: '' } }, t('sh.mine.keep'));
   kbtn.addEventListener('click', () => keepSelection(kname));
@@ -571,7 +683,7 @@ function openPanel() {
   const insert = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shInsert: '' } }, t('sh.insert'));
   insert.addEventListener('click', insertMiddle);
   panel = el('div', { className: 'mc-sh', role: 'group', 'aria-label': t('sh.title'), dataset: { shPanel: '' } },
-    el('strong', {}, t('sh.title')), search, tabs,
+    el('strong', {}, t('sh.title')), search, ...tabRow(search),
     el('div', { className: 'mc-sh-tiles', dataset: { shTiles: '' } }), keep, recentBar,
     el('div', { className: 'mc-sh-sizes', dataset: { shSizes: '' } }),
     insert, el('p', { className: 'mc-note' }, t('sh.note')));

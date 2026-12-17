@@ -72,7 +72,7 @@ ModelCraft adalah build awal. Halaman ini mencantumkan apa yang belum dilakukann
 | Input selain warna dasar, kekasaran, metalik, opasitas, normal, dan emisi berubah di sepanjang permukaan dalam gambar kualitas tinggi (mereka memakai rata-ratanya) | [Buat material dengan node](topic:shading): hubungkan saja, tampilan akan menunjukkan variasinya |
 | Displacement pada muka push/pull | Ubah objek menjadi mesh untuk displacement |
 | Membagikan material Anda sendiri ke Library dari aplikasi, dan peta ARM/ORM yang dikemas atau EXR dalam set tekstur yang diimpor | Simpan di file; impor peta terpisah sebagai PNG atau JPEG |
-| Material dari file dalam sesi Live TeamWork (material tetap di komputer yang membuatnya) | Simpan file dan bagikan |
+| Material dari file dalam sesi TeamWork (material tetap di komputer yang membuatnya) | Simpan file dan bagikan |
 | Dekal yang melengkung mengikuti permukaan melengkung, dekal dalam Urungkan, atau mengecat tekstur beberapa muka sekaligus melintasi sambungan | Letakkan dekal yang lebih kecil di setiap bagian; cat setiap sisi sambungan secara terpisah |
 | Bake pada muka push/pull, bake beberapa objek menjadi satu gambar, kerangka yang Anda bentuk sendiri, atau pencahayaan bake dari lampu | Ubah menjadi mesh dan buka bungkusnya; bake setiap objek; naikkan jarak pencarian; render gambar untuk cahaya lampu |
 | Mengecat kekasaran, metalik, atau tinggi, mengecat dengan gambar (stempel), dan mengecat tekstur yang lebih besar dari 512 × 512 | Cat warna dasar di sini; buat peta lain di editor gambar dan impor sebagai set tekstur |

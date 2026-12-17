@@ -2,7 +2,7 @@
 title: Novità nella 0.9 (precedenti)
 summary: Fase di stampa con il nostro slicer e invio tramite USB, Klipper, OctoPrint e PrusaLink, slicing per resina e add-on per i file, flusso dei materiali, add-on per gemello digitale e piano di fabbrica, raccordi NURBS, spessore e adattamento alle scansioni, AR sul posto e dieci metodi per gli archi.
 keywords: novità 0.9, versione precedente, novità, note di rilascio, changelog, 0.9, fase di stampa, stampa 3d, invia alla stampante, slicer, cadcraft basic, gcode, usb, klipper, moonraker, octoprint, prusalink, kiri moto, prusaslicer, orcaslicer, bambu, resina, stampa in resina, goo, sl1, ctb, anycubic, test di esposizione, flusso dei materiali, gemello digitale, piano di fabbrica, plc, nastro trasportatore, nurbs, raccordo, spessore, adattamento alla scansione, ar, sul posto, metodi arco, unità, changelog, modifiche, 0.8, 0.8.1, versione, nuove funzioni, motore di render, motore, apri con, usd, gltf, unreal, add-on motore, nurbs, superfici, loft, sweep, continuità, g0, g1, g2, zebra, step, iges, descrivi la scena, scena, meteo, ora del giorno, stagione, assistente, materiale da una foto, foto, foto di schizzo, arredo, arreda una stanza, inclinato, taglio inclinato, dividi, controllo di stampa, problemi, griglia delle proprietà, lampade, lingue, dispositivi di input, righe della barra degli strumenti, dwg, live
-from: ae2560ea
+from: 9fd5cf49
 ---
 
 Ecco cosa è cambiato in ModelCraft 0.9, rispetto alla 0.8.1. ModelCraft ora arriva fino alla stampante e al piano di produzione: si possono disporre le cose sul piano di stampa e inviarle senza esportarle, fare lo slicing per filamento o resina, e disegnare una linea di movimentazione dei materiali. Questo è CadCraft Studio 0.9 e le sue otto app; la maggior parte delle nuove funzioni qui sotto sono add-on.
@@ -43,7 +43,7 @@ Questi tre sono add-on, disattivati finché non li si attiva in {{ui:Impostazion
 - **Titoli delle schede.** Con un documento aperto, la scheda del browser inizia con il nome del documento, poi ModelCraft e CadCraft. Un punto compare per primo finché il documento non è salvato.
 - **Layout.** {{ui:Impostazioni}} › {{ui:Generali}} › Layout raccoglie i layout in un menu a discesa, con una scelta per usare un layout solo per questa app e un pulsante per ripristinare il layout.
 - **Lingue.** L'elenco delle lingue nelle Impostazioni segue i file di lingua contenuti nella build. Le lingue diverse dall'inglese sono bozze automatiche.
-- **Live e Libreria.** Live TeamWork mostra i cursori e i nomi in tempo reale, e le raccolte della Libreria danno a ogni app una raccolta predefinita.
+- **Live e Libreria.** TeamWork mostra i cursori e i nomi in tempo reale, e le raccolte della Libreria danno a ogni app una raccolta predefinita.
 
 ## Corretto
 
@@ -97,7 +97,7 @@ Ecco cosa è cambiato in ModelCraft 0.8 (2026-11-01) e 0.8.1 (2026-11-02), rispe
 - **Righe della barra degli strumenti.** {{ui:Impostazioni}} › {{ui:Generali}} › Righe della barra degli strumenti imposta A capo (come prima), 2 righe o 1 riga. Una barra che non entra scorre di lato invece di togliere spazio al disegno. A capo resta l'impostazione predefinita.
 - **Griglia delle proprietà.** I campi delle lampade di ModelCraft usano la griglia condivisa: categorie comprimibili, colonne di etichetta e valore, e densità Compatta. Le operazioni aritmetiche digitate, come `2*450`, continuano a funzionare.
 - **Problemi.** Il pannello Problemi (il pulsante di avviso nella barra dell'app) è condiviso da tutte le app. In ModelCraft contiene il controllo di stampa e gli avvisi di continuità delle superfici.
-- **Live.** Una sessione di Live TeamWork mostra chi è dove. Vedi [Modellare insieme con Live TeamWork](topic:work-live).
+- **Live.** Una sessione di TeamWork mostra chi è dove. Vedi [Modellare insieme con TeamWork](topic:work-live).
 - **Add-on.** Gli add-on possono aggiungere motori di render, come sopra.
 - **Collegare la propria IA.** Il contratto degli strumenti e i controlli delle otto app passano, con 454 strumenti in tutto. Il collegamento con un clic dentro Studio, un connettore ospitato per gli assistenti nel browser, una propria chiave dentro Studio e un pacchetto pubblicato non sono ancora promessi. Le app non contengono IA propria. Vedi [Usare ModelCraft con assistenti IA](topic:use-with-ai-assistants).
 

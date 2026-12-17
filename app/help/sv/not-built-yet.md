@@ -72,7 +72,7 @@ ModelCraft är en tidig version. Den här sidan listar vad den inte gör ännu, 
 | Indata utöver grundfärg, grovhet, metallicitet, opacitet, normal och emission som ändras över en yta i högkvalitativa bilder (de använder sitt medelvärde) | [Gör material med noder](topic:shading): koppla dem ändå, vyn visar att de varierar |
 | Förskjutning på dra-och-skjut-ytor | Konvertera objektet till ett nät för förskjutning |
 | Dela egna material till biblioteket från appen, och packade (ARM/ORM) eller EXR-kartor i en importerad texturuppsättning | Behåll dem i filen; importera de separata kartorna som PNG eller JPEG |
-| Filens material i Live TeamWork-sessioner (de stannar på datorn som skapade dem) | Spara filen och dela den |
+| Filens material i TeamWork-sessioner (de stannar på datorn som skapade dem) | Spara filen och dela den |
 | Dekaler som böjer sig runt krökta ytor, dekaler i {{ui:Ångra}}, eller att måla flera ytors texturer på en gång över en söm | Placera mindre dekaler på varje del; måla varje sida av en söm för sig |
 | Bakning på dra-och-skjut-ytor, bakning av flera objekt till en bild, en bur du formar för hand, eller bakad belysning från lampor | Konvertera till nät och veckla ut det; baka varje objekt; höj sökavståndet; rendera en bild för lampljus |
 | Måla grovhet, metallicitet eller höjd, måla med bilder (stämplar) och texturmålning större än 512 × 512 | Måla grundfärgen här; gör andra kartor i ett bildredigeringsprogram och importera dem som en texturuppsättning |

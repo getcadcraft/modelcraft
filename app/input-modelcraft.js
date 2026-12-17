@@ -102,6 +102,7 @@ export const COMMANDS = [
   C('file.import', 'file', 'bi-box-arrow-in-down', A('import')),
   C('file.import-sketch', 'file', 'bi-camera', A('import-sketch')),   // 0.8 EG.36 (round 3): a sketch photo onto the ground (sketch-photo-mc.js)
   C('file.saveas', 'file', 'bi-file-earmark-arrow-down', A('saveas'), { defKeys: ['Ctrl+Shift+S'] }),   // 0.7 XF.9 (session usd)
+  C('export.bdf', 'export', 'bi-box-arrow-up-right', X('bdf')),
   C('file.close', 'file', 'bi-x-square', A('close')),   // 0.12 FX.666 (m-1711): close the open model
   C('file.model-info', 'file', 'bi-info-circle', A('model-info')),   // 0.7.1 71.13 (File › Model)
   C('file.preferences', 'file', 'bi-gear', A('preferences')),
@@ -368,7 +369,7 @@ export const KEYSETS = {
 };
 
 const m = (label, items) => ({ label: 'input.m.' + label, items });
-const EXPORTS = ['export.glb', 'export.dae', 'export.obj', 'export.stl', 'export.ply', 'export.fbx', 'export.usd', 'export.ifc', 'export.ifc43', 'export.step', 'export.iges', 'export.fcstd', 'export.sldprt', 'export.f3d', 'export.3dm', 'export.usd-exact', 'export.original', 'export.ifc-engine', 'export.storeys', 'export.massing', 'file.link-save-back', 'export.dwg', 'export.dxf'];
+const EXPORTS = ['export.glb', 'export.dae', 'export.obj', 'export.stl', 'export.ply', 'export.bdf', 'export.fbx', 'export.usd', 'export.ifc', 'export.ifc43', 'export.step', 'export.iges', 'export.fcstd', 'export.sldprt', 'export.f3d', 'export.3dm', 'export.usd-exact', 'export.original', 'export.ifc-engine', 'export.storeys', 'export.massing', 'file.link-save-back', 'export.dwg', 'export.dxf'];
 const IMAGES = ['export.view-svg', 'export.png', 'export.png2', 'export.four-views', 'export.pdf', 'export.print', 'export.print3d', 'export.render', 'export.video'];
 const FLIPS = ['edit.flip-x', 'edit.flip-y', 'edit.flip-z', 'edit.flipcopy-x', 'edit.flipcopy-y', 'edit.flipcopy-z'];
 const VIEWS = ['camera.iso', 'camera.top', 'camera.front', 'camera.right', 'camera.back', 'camera.left', 'camera.bottom'];

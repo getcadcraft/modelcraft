@@ -43,7 +43,7 @@ Disse tre er tillegg, av til du slår dem på i {{ui:Innstillinger}} › {{ui:Ti
 - **Fanetitler.** Når et dokument er åpent, begynner nettleserfanen med dokumentets navn, deretter ModelCraft og CadCraft. En prikk kommer først mens det er ulagret.
 - **Layout.** {{ui:Innstillinger}} › {{ui:Generelt}} › Layout har layoutene i en rullegardin, med et valg om å bruke en layout bare for denne appen, og en knapp for å tilbakestille layouten.
 - **Språk.** Språklisten i Innstillinger følger språkfilene som bygget inneholder. Andre språk enn engelsk er maskinutkast.
-- **Live og Bibliotek.** Live TeamWork viser live-markører og navn, og Bibliotek-samlinger gir hver app en standardsamling.
+- **Live og Bibliotek.** TeamWork viser live-markører og navn, og Bibliotek-samlinger gir hver app en standardsamling.
 
 ## Rettet
 
@@ -97,7 +97,7 @@ Dette er hva som endret seg i ModelCraft 0.8 (2026-11-01) og 0.8.1 (2026-11-02),
 - **Verktøylinjerader.** {{ui:Innstillinger}} › {{ui:Generelt}} › Verktøylinjerader setter Bryt (som før), 2 rader eller 1 rad. En linje som ikke får plass, ruller sidelengs i stedet for å ta plass fra tegningen. Bryt er fortsatt standard.
 - **Egenskapsrutenett.** Lampefeltene i ModelCraft bruker det felles rutenettet: sammenleggbare kategorier, etikett- og verdikolonner, og tetthet Kompakt. Skrevet aritmetikk, som `2*450`, fungerer fortsatt.
 - **Problemer.** Panelet Problemer (advarselknappen i app-linjen) deles av alle appene. I ModelCraft holder det utskriftskontrollen og advarslene om flatekontinuitet.
-- **Live.** En Live TeamWork-økt viser hvem som er hvor. Se [Modeller sammen med Live TeamWork](topic:work-live).
+- **Live.** En TeamWork-økt viser hvem som er hvor. Se [Modeller sammen med TeamWork](topic:work-live).
 - **Tillegg.** Tillegg kan legge til rendermotorer, som over.
 - **Koble til AI-en din.** Verktøykontrakten og kontrollene for de åtte appene består, med 454 verktøy til sammen. Ett-klikk-tilkobling i Studio, en hostet kobling for nettleserassistenter, din egen nøkkel i Studio og en publisert pakke er ikke lovet ennå. Appene inneholder ingen AI selv. Se [Bruk ModelCraft med AI-assistenter](topic:use-with-ai-assistants).
 

@@ -41,6 +41,8 @@ import { cameraAt, propsAt } from './render/anim.js';
 import { deformerOf, modelReadVar, animateDeformer } from './anim/deform.js';
 import { objectPoses, rigCtx } from './anim/cns-model.js';
 import { decalItems } from './decals-mc.js';
+import { furOf } from './grow/fur-grown.js';
+import { strandSegments, strandRibbons, bandColours } from './grow/fur.js';
 
 export const DEFAULT_FACE = '#e6e3dc';   // unpainted faces in a render: a warm light grey, whatever the page theme
 
@@ -132,7 +134,7 @@ function buildMeshDef(def, paint) {
     meshes.push({ look, geometry: g, ...(b.uv1 ? { maps } : {}) });
   }
   const ep = [];
-  for (const e of def.edges.values()) {
+  for (const e of def.grow ? [] : def.edges.values()) {   // a grown object (grow/) shows no outlines
     if (e.soft || e.hidden) continue;
     const a = def.verts.get(e.a), c = def.verts.get(e.b);
     ep.push(a[0], a[1], a[2], c[0], c[1], c[2]);
@@ -247,6 +249,7 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
   const built = new Map(), geos = [];
   const items = [], visitOf = [], defOf = [];
   let visit = 0;
+  const furs = [];   // {item, def}: coats, grown again when a video frame poses their mesh
   walkPosed(model, anim ? new Map(objectPoses(model, anim, 0, propsAt(anim, 0, null, modelReadVar(model))).map((p) => [p.key, p.m])) : null, (def, m, path, paint) => {
     const k = def.id + '|' + (paint || '');
     let b = built.get(k);
@@ -258,6 +261,16 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
     }
     for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look, ...(x.maps ? { maps: x.maps } : {}), ...(def.name ? { part: def.name } : {}) }); visitOf.push(visit); defOf.push(def.id); }   // `part`: the group's name (LiveFile: click a part)
     if (b.edges) { items.push({ geometry: b.edges, matrix: m, lines: true }); visitOf.push(visit); defOf.push(def.id); }
+    const coat = furOf(def);
+    if (coat?.n) {
+      // fur and hair: curve segments for the path tracer, flat strips for the engines that only know triangles
+      const r = strandRibbons(coat), g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(r.position, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(r.normal, 3));
+      geos.push(g);
+      const item = { geometry: g, matrix: m, look: 'hair:' + def.fur.colour, strands: strandSegments(coat), bands: bandColours(def.fur.colour, def.fur.tip, coat.segs).map((c) => 'hair:' + c) };
+      furs.push({ item, def }); items.push(item); visitOf.push(visit); defOf.push(null);
+    }
     for (const x of decalItems(model, def, path, m)) { geos.push(x.geometry); items.push(x); visitOf.push(visit); defOf.push(null); }
     visit++;
   });
@@ -308,6 +321,13 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
       }
       if (deformer) {
         shapesAt(t);
+        for (const { item, def } of furs) {
+          const coat = deformed.has(def.id) && furOf(def);
+          if (!coat) continue;
+          const r = strandRibbons(coat), pos = item.geometry.attributes.position;
+          if (pos.array.length === r.position.length) { pos.array.set(r.position); item.geometry.attributes.normal.array.set(r.normal); pos.needsUpdate = item.geometry.attributes.normal.needsUpdate = true; }
+          item.strands = strandSegments(coat);
+        }
         // its items change from frame to frame: say so (the render queue packs such frames one by one)
         out.matrices = out.matrices || items.map(() => null);
         items.forEach((it, i) => { if (deformed.has(defOf[i]) && !out.matrices[i]) out.matrices[i] = it.matrix || IDENT; });

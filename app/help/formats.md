@@ -3,7 +3,7 @@ title: File formats in detail
 summary: Exactly what each format ModelCraft opens, imports and exports keeps, converts and leaves out.
 section: reference
 order: 50
-keywords: formats, file types, modelcraft, json, 3dm, nurbs, skp, collada, dae, obj, mtl, gltf, glb, stl, step, stp, ap214, ap242, ply, alembic, abc, cache, fbx, 3mf, ifc, dwg, dxf, units, axes, y up, z up, millimeters, limits
+keywords: formats, file types, modelcraft, json, 3dm, nurbs, skp, collada, dae, obj, mtl, gltf, glb, stl, step, stp, ap214, ap242, ply, alembic, abc, cache, fbx, 3mf, ifc, dwg, dxf, units, axes, y up, z up, millimeters, limits, nastran, nas, bdf, analysis mesh, finite element
 ---
 
 ModelCraft's model is in meters with Z (blue) up. Every format below is converted to or from that.
@@ -64,6 +64,14 @@ Import and export.
 - **Import:** binary or ASCII. STL has no unit: it is read as **millimeters**, the way printers and ModelCraft's own export write it. Corners at the same point are joined, so a closed part comes in as a closed [mesh](topic:meshes). Colors in the file (the VisCAM / SolidView and the Materialize conventions) paint the faces.
 - **Export,** for 3D printing: binary STL, **millimeters**, Z up. Triangles only: groups and loose edges are left out. Painted faces carry their color in the VisCAM / SolidView convention, which other programs ignore if they don't read it. Export closed solids for a clean print.
 
+## NASTRAN mesh (.nas, .bdf)
+
+Import and export analysis meshes written as NASTRAN bulk data (a text file).
+
+- **Import:** open or drop the `.nas`, `.bdf` or `.dat` file. Read: nodes (`GRID`), shell elements (`CTRIA3`, `CTRIA6`, `CQUAD4`, `CQUAD8`), solid elements (`CTETRA`, `CPENTA`, `CHEXA`, with or without midside nodes) and property numbers (`PSHELL`, `PSOLID`); short, long and comma-separated lines. The format states no unit and no up axis: the numbers are read as **millimeters with Z up**. With up to 50 solid elements, each one comes in as its own object; with more, you get the outer faces for each property number. A curved face is split at its midside nodes. Any other card (materials, loads, supports) is not imported, and the status bar counts each by its name. Coordinate systems are not applied. Include files are not followed and superelements are not read; their cards are counted with the others. This import is in the lab build.
+- **Limits:** files up to 200 MB, with up to 5 million nodes and 5 million elements. A file that is not plain text is refused.
+- **Export:** {{ui:Export}} › {{ui:NASTRAN mesh (.bdf)}} writes every face as a shell element (`CTRIA3` or `CQUAD4`) in millimeters. ModelCraft has surfaces only, so no solid elements are written. Add a material and the real shell thickness in your analysis program.
+
 ## STEP (.step, .stp)
 
 Import only. STEP is what part modelers and suppliers send: AP203, AP214 and AP242 files.
@@ -92,17 +100,19 @@ Import only. A SolidCraft design file saves the finished solids of the design be
 
 ## .3dm
 
-Import only. `.3dm` files hold NURBS models: polysurfaces, surfaces, meshes, curves and blocks.
+Import; export in the lab build. `.3dm` files hold NURBS models: polysurfaces, surfaces, meshes, curves and blocks.
 
 - **Import:** ModelCraft reads the file itself, in the page. Meshes come in as they are; every face of a polysurface or extrusion comes from the render mesh saved with it in the file, else ModelCraft tessellates it (planes, NURBS surfaces, surfaces of revolution, extruded curves, extrusions; trimmed by their edges, closed polysurfaces as closed meshes). Curves become edges, blocks become components (blocks in blocks kept), layers become tags (hidden when off), the object's color (its own, its layer's or its material's) paints its faces. The file says its unit; the model comes in at its true size. Step by step: [Bring in a .3dm model](topic:import-3dm-files).
 - **Messages:** the status line says how many faces came from saved meshes and how many were tessellated, and names what was left out: points, point clouds, text, dimensions, hatches, lights, SubD objects, faces on surface kinds not read yet, linked blocks.
+- **With exact surfaces (in the lab):** a file with curves or surfaces asks first. **As meshes** is the import above; **With exact surfaces** puts the curves, trimmed surfaces and solids into the Surfaces panel as they are: see [Open a .3dm with exact surfaces](topic:nurbs-surfaces#open-a-3dm-with-exact-surfaces).
 - **Limit:** files up to 300 MB.
+- **Export (in the lab):** {{ui:Export}}, then {{ui:Rhino (.3dm)}}, writes the model's faces as meshes with paint colors, and tags as layers, in millimeters. Exact curves and surfaces are saved from the Surfaces workspace with {{ui:.3dm…}}. See [Export a model](topic:export-model#save-a-3dm-file).
 
 ## PLY (.ply)
 
 Import and export, for meshes with colors (scans, 3D printing in color, other modelers).
 
-- **Import:** ASCII and binary. Faces become a [mesh](topic:meshes) with their normals, texture coordinates and vertex colors kept; each face is painted the nearest of 4,096 colors so you see the colors now. PLY has no unit or axis convention: coordinates come in as they are (meters, Z up). A PLY with points only is a point cloud: open it in BimCraft or CivilCraft.
+- **Import:** ASCII and binary. Faces become a [mesh](topic:meshes) with their normals, texture coordinates and vertex colors kept; each face is painted the nearest of 4,096 colors so you see the colors now. PLY has no unit or axis convention: coordinates come in as they are (meters, Z up). A PLY with points only is a point cloud: it opens with the Point clouds add-on, which snaps and measures on its points (so do LAS, LAZ, E57, XYZ, PTS, PCD and PTX).
 - **Export:** binary PLY with positions, normals and colors (and texture coordinates when the model has them), in meters, Z up.
 
 ## FBX (.fbx)
@@ -163,7 +173,23 @@ For a file the conversion engine opened, {{ui:Export}} > **IFC from the opened f
 
 ## IFC (.ifc)
 
-Export only, for BimCraft and other BIM programs. IFC4 with a project, a site, a building and its storeys. Each top-level group or component becomes one building element proxy with its name; closed ones are written as solid shapes (faceted breps), open ones as surface models; holes in faces are kept. Loose geometry at the top level becomes one element called "Loose geometry". No types, properties or materials.
+**Opening** (lab build). {{ui:Open}}, {{ui:Import}} or drop an IFC file (IFC2X3, IFC4 or IFC 4.3) to bring a building model in to render, present and model around. It is added to the model on screen. A zipped `.ifczip` opens the same way; the XML form (`.ifcxml`) is not read here. Files over 300 MB are refused.
+
+1. Choose {{ui:Import}} and pick the `.ifc` file. Wait for the report, read it and close it.
+2. In the {{ui:Outliner}}, open the file's group, then a level, and click a door.
+3. Read its values under **From the IFC file** in Entity info.
+4. In {{ui:Tags}}, hide the walls tag to look inside; show it again when you are done.
+
+- The file becomes one group, with a group per level in it, and in each level every element as a named group.
+- Each element is tagged by its class (Walls, Doors, Windows, Slabs and so on). Hide a tag in {{ui:Tags}} to hide that class.
+- Walls, slabs, doors, windows and the other classes ModelCraft knows also get that building class, so they export as such again.
+- Select an element (open its level group first) to read its class, type, mark, level, materials, property and quantity values under **From the IFC file** in Entity info. They are read-only.
+- A level with more than 500 elements lists them in the Outliner once you open it.
+- A shape used many times is stored once. Sizes are true: the file's units become meters. A model placed more than 10 km from the origin is moved there, and the report says by how much.
+- A panel shows the progress, with Cancel; a report then says what came in. Undo removes it in one step.
+- Not brought in: grids, annotations, spaces and the file's drawings. Materials keep their names and colors; see-through ones come in solid. Changes are not written back into the file you opened.
+
+**Exporting**, for BimCraft and other BIM programs. IFC4 with a project, a site, a building and its storeys. Each top-level group or component becomes one building element with its name (of its building class when it has one, else a generic proxy); closed ones are written as solid shapes (faceted breps), open ones as surface models; holes in faces are kept. Loose geometry at the top level becomes one element called "Loose geometry". Materials and the properties read from an IFC file are not written.
 
 **Storeys:** {{ui:Export}} › {{ui:IFC storeys…}} lists them, each with a name and an elevation ({{ui:Add storey}}, or {{ui:Guess from the model}}, which makes one storey for each height your top-level groups stand on). On export, each group or component goes on the storey at or below its lowest point, and keeps its place. With no storeys, everything goes on one storey, "Level 1", at 0. The storeys are saved in the ModelCraft file.
 
@@ -195,4 +221,4 @@ Import as lines on the ground (hatches and 3D faces as faces); export as describ
 
 ## Not supported
 
-ModelCraft cannot open 3DS or IFC files, and cannot save 3DS, STEP, `.3dm` or SketchUp (`.skp`) files.
+ModelCraft cannot save 3DS, STEP or SketchUp (`.skp`) files.

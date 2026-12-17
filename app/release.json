@@ -1,24 +1,28 @@
 {
     "app": "modelcraft",
-    "version": "0.15",
-    "released_at": "2026-12-16 00:47 UTC",
-    "git": "9c00ba58c (dev had uncommitted changes)",
+    "version": "0.15.1",
+    "released_at": "2026-12-17 18:08 UTC",
+    "git": "dcbd4a1f26 (dev had uncommitted changes)",
     "libs": {
         "cpython-wasi": "3.14.7",
         "draco": "1.5.9",
+        "geotiff": "3.0.5",
         "kiri-moto": "4.7.3",
+        "laz-perf": "0.0.7",
         "manifold-3d": "3.5.4",
         "meshoptimizer": "1.3.0",
         "noble-ciphers": "2.4.0",
         "noble-curves": "2.4.0",
         "noble-hashes": "2.4.0",
         "oidn-weights": "2.3.0",
+        "proj4": "2.22.0",
         "smlib": "1.0.2",
         "three": "0.186.1",
         "three-gpu-pathtracer": "0.0.26",
         "three-mesh-bvh": "0.9.15",
         "three-webgpu": "0.186.1",
-        "wasmoon": "1.16.0"
+        "wasmoon": "1.16.0",
+        "web-e57": "1.2.0"
     },
-    "notes": "CadCraft 0.15.0"
+    "notes": "CadCraft 0.15.1"
 }

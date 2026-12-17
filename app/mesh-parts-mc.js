@@ -46,6 +46,8 @@ export function mountMeshParts({ model, host, print, ask, settle, refresh }) {
     if (out.length < min || out.some((x) => !x)) { print(t(none)); return null; }
     if (isStacked(ctx.def) || out.some((x) => x.ready && isStacked(x.def))) { print(t('m3d.model.mods_bake_first')); return null; }
     if (out.some((x) => !x.def.mesh && !x.ready)) { print(t('app.mesh.parts.not_mesh')); return null; }
+    if (out.some((x) => x.def.soft)) { print(t('app.soft.is_soft')); return null; }
+    if (out.some((x) => x.def.grow)) { print(t('app.grow.is_grown')); return null; }
     if (out.some((x) => x.def.curve)) { print(t('app.mesh.parts.curve')); return null; }
     if (out.some((x) => x.def.lattice)) { print(t('app.mesh.parts.lattice')); return null; }
     return out;

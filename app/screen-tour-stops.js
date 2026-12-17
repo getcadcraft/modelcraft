@@ -14,11 +14,11 @@ export function screenTour(tr) {
   return {
     words: { menu: tr('tour.menu'), title: tr('tour.title'), close: tr('tour.close'), back: tr('tour.back'), next: tr('tour.next'), done: tr('tour.done'), count: (n, of) => tr('tour.count', { n, of }) },
     stops: [
-      stop('tools', '.ws-ribbon', '.ws-tb-shell', '.tbx-list', '.mc-tools'),
+      stop('tools', '.ws-ribbon', '.ws-tb-shell', '.tbx-list', '.ws-launch-rail', '.ws-wheel-btn', '.mc-tools'),
       stop('view', '[data-stage]'),
-      stop('tree', '.ws-side .mc-left', '.mc-left', '[data-ws-area] .mc-left'),
-      stop('props', '.ws-side .mc-right', '.mc-right', '[data-ws-area] .mc-right'),
-      stop('search', '[data-palette-open]', '.blk-tb-findbox', '.blk-tb-find', '[data-ws-shell="[data-palette-open]"]'),
+      stop('tree', '.ws-side .mc-left', '.mc-left', '[data-ws-area] .mc-left', '.ws-browser'),
+      stop('props', '.ws-side .mc-right', '.mc-right', '[data-ws-area] .mc-right', '.ws-properties'),
+      stop('search', '[data-palette-open]', '.blk-tb-findbox', '.blk-tb-find', '[data-ws-shell="[data-palette-open]"]', '.ws-cmdline'),
       stop('help', '[data-help-open]', '[data-ws-shell="[data-help-open]"]'),
     ],
   };

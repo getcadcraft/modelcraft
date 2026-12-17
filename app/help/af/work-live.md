@@ -1,13 +1,13 @@
 ---
-title: Modelleer saam met Live TeamWork
-summary: Wat in ModelCraft verander terwyl jy in 'n Live TeamWork-sessie van CadCraft Studio is: almal se groepe en komponente in een model, wie op dieselfde tyd kan hervorm, jou eie ontdoen, en aansluit vanaf 'n blaaier op dieselfde netwerk.
+title: Modelleer saam met TeamWork
+summary: Wat in ModelCraft verander terwyl jy in 'n TeamWork-sessie van CadCraft Studio is: almal se groepe en komponente in een model, wie op dieselfde tyd kan hervorm, jou eie ontdoen, en aansluit vanaf 'n blaaier op dieselfde netwerk.
 keywords: live, live teamwork, studio live, saam, samewerk, sessie, deel lewendig, aansluit, groep, komponent, stoot/trek, wyser, mekaar sien, naam, kleur, keuse, ontdoen, gasheer
 from: 6da85965
 ---
 
 ## Wat jy sal leer
 
-Wat met 'n model gebeur terwyl verskeie mense tegelyk daaraan werk. CadCraft Studio begin en sluit aan by die Live TeamWork-sessie (Deel, Sluit aan); hierdie bladsy gaan oor die model self.
+Wat met 'n model gebeur terwyl verskeie mense tegelyk daaraan werk. CadCraft Studio begin en sluit aan by die TeamWork-sessie (Deel, Sluit aan); hierdie bladsy gaan oor die model self.
 
 ## Werk in jou eie groep
 

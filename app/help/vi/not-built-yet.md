@@ -72,7 +72,7 @@ ModelCraft là một bản phát hành sớm. Trang này liệt kê những gì 
 | Các đầu vào khác ngoài màu nền, độ nhám, độ kim loại, độ mờ, pháp tuyến và phát xạ thay đổi trên bề mặt trong ảnh chất lượng cao (chúng dùng giá trị trung bình) | [Tạo vật liệu bằng nút](topic:shading): cứ nối chúng, khung nhìn sẽ hiển thị chúng thay đổi |
 | Chuyển vị trên mặt đẩy/kéo | Chuyển đối tượng thành lưới để dùng chuyển vị |
 | Chia sẻ vật liệu của riêng bạn lên Thư viện từ ứng dụng, và bản đồ đóng gói (ARM/ORM) hoặc EXR trong bộ kết cấu được nhập | Giữ chúng trong tệp; nhập các bản đồ riêng dưới dạng PNG hoặc JPEG |
-| Vật liệu của tệp trong phiên Live TeamWork (chúng ở lại trên máy đã tạo ra chúng) | Lưu tệp rồi chia sẻ |
+| Vật liệu của tệp trong phiên TeamWork (chúng ở lại trên máy đã tạo ra chúng) | Lưu tệp rồi chia sẻ |
 | Decal uốn quanh bề mặt cong, decal trong Hoàn tác, hoặc vẽ kết cấu của nhiều mặt cùng lúc qua một đường nối | Đặt decal nhỏ hơn trên từng phần; vẽ từng bên của đường nối riêng |
 | Nướng lên mặt đẩy/kéo, nướng nhiều đối tượng vào một ảnh, lồng nướng bạn tạo hình bằng tay, hoặc ánh sáng nướng từ đèn | Chuyển thành lưới và khai triển nó; nướng từng đối tượng; tăng khoảng cách tìm kiếm; kết xuất ảnh để có ánh sáng đèn |
 | Vẽ độ nhám, độ kim loại hoặc độ cao, vẽ bằng ảnh (con dấu) và vẽ kết cấu lớn hơn 512 × 512 | Vẽ màu nền ở đây; làm các bản đồ khác trong trình chỉnh sửa ảnh và nhập chúng dưới dạng bộ kết cấu |

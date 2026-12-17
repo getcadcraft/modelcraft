@@ -72,7 +72,7 @@ ModelCraft is een vroege versie. Deze pagina somt op wat het nog niet doet, zoda
 | Invoer anders dan basiskleur, ruwheid, metaalachtigheid, dekking, normaal en emissie die over een oppervlak veranderen in afbeeldingen van hoge kwaliteit (ze gebruiken hun gemiddelde) | [Materialen maken met knopen](topic:shading): koppel ze toch, de weergave toont ze wel als variërend |
 | Verplaatsing op vlakken van Duwen/trekken | Zet het object om in een mesh voor verplaatsing |
 | Uw eigen materialen delen met de Bibliotheek vanuit de app, en gepakte (ARM/ORM) of EXR-kaarten in een geïmporteerde textuurset | Bewaar ze in het bestand; importeer de losse kaarten als PNG of JPEG |
-| Materialen van het bestand in Live TeamWork-sessies (ze blijven op de computer die ze maakte) | Sla het bestand op en deel het |
+| Materialen van het bestand in TeamWork-sessies (ze blijven op de computer die ze maakte) | Sla het bestand op en deel het |
 | Decals die om gebogen oppervlakken buigen, decals in Ongedaan maken, of texturen van meerdere vlakken tegelijk over een naad schilderen | Plaats kleinere decals op elk deel; schilder elke kant van een naad afzonderlijk |
 | Inbakken op vlakken van Duwen/trekken, meerdere objecten in één afbeelding inbakken, een kooi die u met de hand vormt, of ingebakken belichting van lampen | Zet om in een mesh en ontvouw hem; bak elk object in; verhoog de zoekafstand; render een afbeelding voor lamplicht |
 | Ruwheid, metaalachtigheid of hoogte schilderen, schilderen met afbeeldingen (stempels) en textuurschilderen groter dan 512 × 512 | Schilder hier de basiskleur; maak andere kaarten in een afbeeldingseditor en importeer ze als textuurset |

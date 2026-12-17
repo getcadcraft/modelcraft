@@ -1,13 +1,13 @@
 ---
-title: Móta líkanið saman með Live TeamWork
-summary: Hvað breytist í ModelCraft meðan þú ert í Live TeamWork-lotu úr CadCraft Studio: hópar og íhlutir allra í einu líkani, hver getur endurmótað hvað í einu, þín eigin afturköllun og að taka þátt úr vafra á sama neti.
+title: Móta líkanið saman með TeamWork
+summary: Hvað breytist í ModelCraft meðan þú ert í TeamWork-lotu úr CadCraft Studio: hópar og íhlutir allra í einu líkani, hver getur endurmótað hvað í einu, þín eigin afturköllun og að taka þátt úr vafra á sama neti.
 keywords: live, live teamwork, studio live, saman, samvinna, lota, deila í beinni, taka þátt, hópur, íhlutur, ýta toga, bendill, sjá hvort annað, nöfn, litur, val, afturköllun, gestgjafi
 from: 6da85965
 ---
 
 ## Það sem þú lærir
 
-Hvað gerist við líkan þegar nokkrir vinna að því á sama tíma. CadCraft Studio ræsir og tekur þátt í Live TeamWork-lotunni (Deila, Taka þátt); þessi síða fjallar um líkanið sjálft.
+Hvað gerist við líkan þegar nokkrir vinna að því á sama tíma. CadCraft Studio ræsir og tekur þátt í TeamWork-lotunni (Deila, Taka þátt); þessi síða fjallar um líkanið sjálft.
 
 ## Vinna í þínum eigin hópi
 

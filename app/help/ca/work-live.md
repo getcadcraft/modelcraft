@@ -1,13 +1,13 @@
 ---
-title: Modeleu junts amb Live TeamWork
-summary: Què canvia a ModelCraft mentre sou en una sessió de Live TeamWork des de CadCraft Studio: els grups i components de tothom en un sol model, qui pot remodelar què alhora, el vostre propi desfer, i unir-se des d'un navegador de la mateixa xarxa.
+title: Modeleu junts amb TeamWork
+summary: Què canvia a ModelCraft mentre sou en una sessió de TeamWork des de CadCraft Studio: els grups i components de tothom en un sol model, qui pot remodelar què alhora, el vostre propi desfer, i unir-se des d'un navegador de la mateixa xarxa.
 keywords: live, live teamwork, studio live, junts, col·laborar, sessió, compartir en directe, unir-se, grup, component, prem estira, cursor, punter, veure's, noms, color, selecció, desfer, amfitrió
 from: 6da85965
 ---
 
 ## Què aprendreu
 
-Què passa amb un model mentre diverses persones hi treballen alhora. CadCraft Studio inicia i uneix la sessió de Live TeamWork (Comparteix, Uneix-te); aquesta pàgina tracta del model en si.
+Què passa amb un model mentre diverses persones hi treballen alhora. CadCraft Studio inicia i uneix la sessió de TeamWork (Comparteix, Uneix-te); aquesta pàgina tracta del model en si.
 
 ## Treballeu al vostre propi grup
 

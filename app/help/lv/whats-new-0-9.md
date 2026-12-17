@@ -43,7 +43,7 @@ from: eded22db
 - **Cilņu nosaukumi.** Ja atvērts dokuments, pārlūka cilnes sākumā ir dokumenta nosaukums, tad ModelCraft un CadCraft. Punkts parādās pirmais, kamēr dokuments nav saglabāts.
 - **Izkārtojums.** {{ui:Iestatījumi}} › {{ui:Vispārīgi}} › Izkārtojums glabā izkārtojumus nolaižamajā sarakstā, ar izvēli izmantot izkārtojumu tikai šai lietotnei un pogu atjaunot izkārtojumu.
 - **Valodas.** Valodu saraksts Iestatījumos seko valodu failiem, kas ir iekļauti versijā. Valodas, kas nav angļu, ir mašīntulkojuma melnraksti.
-- **Live un Bibliotēka.** Live TeamWork rāda tiešraides kursorus un vārdus, un Bibliotēkas kolekcijas katrai lietotnei dod noklusējuma kolekciju.
+- **Live un Bibliotēka.** TeamWork rāda tiešraides kursorus un vārdus, un Bibliotēkas kolekcijas katrai lietotnei dod noklusējuma kolekciju.
 
 ## Labots
 
@@ -97,7 +97,7 @@ from: eded22db
 - **Rīkjoslas rindas.** {{ui:Iestatījumi}} › {{ui:Vispārīgi}} › Rīkjoslas rindas iestata Ietīt (kā agrāk), 2 rindas vai 1 rinda. Josla, kas neiederas, ritina sāniski, nevis atņem vietu no zīmējuma. Ietīt paliek noklusējums.
 - **Īpašību tabula.** ModelCraft lampu lauki izmanto kopīgo tabulu: sakļaujamas kategorijas, nosaukumu un vērtību kolonnas un Kompakts blīvums. Ierakstīta aritmētika, piemēram, `2*450`, turpina darboties.
 - **Problēmas.** Panelis Problēmas (brīdinājuma poga lietotņu joslā) ir kopīgs visām lietotnēm. ModelCraft tajā ir drukas pārbaude un virsmu nepārtrauktības brīdinājumi.
-- **Tiešraide.** Live TeamWork sesija parāda, kas kur atrodas. Skatiet [Modelēt kopā ar Live TeamWork](topic:work-live).
+- **Tiešraide.** TeamWork sesija parāda, kas kur atrodas. Skatiet [Modelēt kopā ar TeamWork](topic:work-live).
 - **Papildinājumi.** Papildinājumi var pievienot renderēšanas dzinējus, kā iepriekš minēts.
 - **Savienojiet savu MI.** Rīku līgums un astoņu lietotņu pārbaudes izies cauri, kopā 454 rīki. Vienas pogas savienojums Studio iekšienē, savienotājs mājas lapā pārlūka asistentiem, jūsu pašu atslēga Studio iekšienē un publicēta pakotne vēl nav solīti. Lietotnēs nav pašu MI. Skatiet [Lietot ModelCraft ar MI asistentiem](topic:use-with-ai-assistants).
 

@@ -12,8 +12,9 @@ ModelCraft reads `.3dm` files with its own reader, in the page. Nothing is uploa
 
 1. Click {{ui:Import}} in the {{ui:File}} group (or drop the `.3dm` file on the 3D view).
 2. Pick the file.
+3. A file with curves or surfaces asks how to bring it in: choose {{ui:As meshes}} for the import described here, or {{ui:With exact surfaces}} to put the curves, trimmed surfaces and solids into the [Surfaces panel](topic:nurbs-surfaces#open-a-3dm-with-exact-surfaces) as they are.
 
-   The status bar says "Reading chair.3dm…" while it reads, then what came in, for example "Imported chair.3dm: 14 meshes (8330 faces), 8 curves, 5 block placements, 3 layers as tags. Surfaces: 7 faces from the meshes saved in the file, 29 tessellated by CadCraft."
+   With {{ui:As meshes}} the status bar says "Reading chair.3dm…" while it reads, then what came in, for example "Imported chair.3dm: 14 meshes (8330 faces), 8 curves, 5 block placements, 3 layers as tags. Surfaces: 7 faces from the meshes saved in the file, 29 tessellated by CadCraft."
 
 The whole model arrives as one group named after the file, selected, and the view zooms to it. One {{key:Mod+Z}} takes it all away again, tags included.
 
@@ -60,7 +61,7 @@ Part numbers, suppliers, finishes and other text written on the objects in the f
 
 Select one object and look at **User text** in Entity info: change a key or a value, press **Add** to add a key, or **Remove** to take one away. Each change is one step for Undo. The text is saved in the ModelCraft file, and **Export › glTF/GLB** writes it to the node's `extras` as `userText` (a key that repeats keeps its first value there).
 
-ModelCraft does not write .3dm files, so the text does not go back out as .3dm. Values are kept as one line: line breaks become spaces.
+The [.3dm export](topic:export-model#save-a-3dm-file) (in the lab) does not write user text, so it does not go back out as .3dm. Values are kept as one line: line breaks become spaces.
 
 ## Limits
 

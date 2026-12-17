@@ -43,7 +43,7 @@ Acestea trei sunt suplimente, dezactivate până când le activați în {{ui:Set
 - **Titluri de file.** Când un document este deschis, fila browserului începe cu numele documentului, apoi ModelCraft și CadCraft. Un punct apare primul cât timp documentul este nesalvat.
 - **Aranjament.** {{ui:Setări}} › {{ui:General}} › Aranjament ține aranjamentele într-o listă derulantă, cu o opțiune de a folosi un aranjament doar pentru această aplicație și un buton de resetare a aranjamentului.
 - **Limbi.** Lista de limbi din Setări urmează fișierele de limbă incluse în versiune. Limbile, altele decât engleza, sunt ciorne automate.
-- **Live și Bibliotecă.** Live TeamWork arată cursoarele și numele în timp real, iar colecțiile din Bibliotecă dau fiecărei aplicații o colecție implicită.
+- **Live și Bibliotecă.** TeamWork arată cursoarele și numele în timp real, iar colecțiile din Bibliotecă dau fiecărei aplicații o colecție implicită.
 
 ## Corectări
 
@@ -97,7 +97,7 @@ Aceasta este lista modificărilor din ModelCraft 0.8 (2026-11-01) și 0.8.1 (202
 - **Rânduri de bară de instrumente.** {{ui:Setări}} › {{ui:General}} › Rânduri de bară de instrumente setează Încadrare (ca înainte), 2 rânduri sau 1 rând. O bară care nu încape se derulează lateral, în loc să ia spațiu din desen. Încadrarea rămâne implicită.
 - **Grila de proprietăți.** Câmpurile de lămpi ale ModelCraft folosesc grila comună: categorii care se pot restrânge, coloane de etichetă și valoare și densitatea Compactă. Calculele scrise, precum `2*450`, continuă să funcționeze.
 - **Probleme.** Panoul Probleme (butonul de avertisment din bara aplicației) este comun tuturor aplicațiilor. În ModelCraft conține verificarea pentru imprimare și avertismentele de continuitate ale suprafețelor.
-- **Live.** O sesiune Live TeamWork arată cine este unde. Vedeți [Modelarea împreună cu Live TeamWork](topic:work-live).
+- **Live.** O sesiune TeamWork arată cine este unde. Vedeți [Modelarea împreună cu TeamWork](topic:work-live).
 - **Suplimente.** Suplimentele pot adăuga motoare de randare, ca mai sus.
 - **Conectați-vă IA.** Contractul de instrumente și verificările celor opt aplicații trec, cu 454 de instrumente în total. Conectarea dintr-un clic în Studio, un conector găzduit pentru asistenții din browser, cheia proprie în Studio și un pachet publicat nu sunt încă promise. Aplicațiile nu conțin nicio IA proprie. Vedeți [Folosirea ModelCraft cu asistenți IA](topic:use-with-ai-assistants).
 

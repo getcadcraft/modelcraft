@@ -72,7 +72,7 @@ ModelCraft ni toleo la awali. Ukurasa huu unaorodhesha kisichofanya bado, ili us
 | Ingizo zingine isipokuwa rangi ya msingi, ukali, metali, uwazi, kawaida na utoaji mwanga kubadilika kwenye uso katika picha za ubora wa juu (zinatumia wastani wake) | [Tengeneza nyenzo kwa nodi](topic:shading): ziunganishe hata hivyo, mwonekano unaonyesha zikibadilika |
 | Mabadiliko ya umbo kwenye nyuso za kusukuma/kuvuta | Badilisha kitu kuwa wavu kwa mabadiliko ya umbo |
 | Kushiriki nyenzo zako kwenye Maktaba kutoka ndani ya programu, na ramani zilizopakiwa (ARM/ORM) au EXR katika seti ya umbile iliyoingizwa | Zihifadhi kwenye faili; ingiza ramani tofauti kama PNG au JPEG |
-| Nyenzo za faili katika vikao vya Live TeamWork (zinabaki kwenye kompyuta iliyozitengeneza) | Hifadhi faili kisha ushiriki |
+| Nyenzo za faili katika vikao vya TeamWork (zinabaki kwenye kompyuta iliyozitengeneza) | Hifadhi faili kisha ushiriki |
 | Dekali zinazojipinda kuzunguka nyuso zilizopinda, dekali zinazoonekana kwenye Tendua, au kupaka umbile la nyuso kadhaa kwa wakati mmoja kuvuka mshono | Weka dekali ndogo kwenye kila sehemu; paka kila upande wa mshono peke yake |
 | Kuoka kwenye nyuso za kusukuma/kuvuta, kuoka vitu vingi kuwa picha moja, ngome unayounda kwa mkono, au mwanga uliooka kutoka taa | Badilisha kuwa wavu na uufungue; oka kila kitu kivyake; ongeza umbali wa kutafuta; toa picha kwa mwanga wa taa |
 | Kupaka ukali, metali au urefu, kupaka kwa picha (stempu), na kupaka umbile kubwa kuliko 512 × 512 | Paka rangi ya msingi hapa; tengeneza ramani nyingine kwenye kihariri cha picha na uziingize kama seti ya umbile |

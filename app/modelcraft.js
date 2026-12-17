@@ -82,6 +82,10 @@ import './mesh/edit-tool.js';   // 0.7 MD.2: the meshedit tool (registers itself
 import './ws-mesh.js';   // 0.7 MD.2: the Mesh workspace (registers itself)
 import './ws-uv.js';   // 0.7 MD.5: the UV workspace (registers itself)
 import './mesh/curve-tool.js';   // 0.7 MD.6: the curve edit tool (registers itself)
+import { softHost, startSoft, softSection, softToMesh } from './soft/soft-mc.js';   // soft shapes (registers the softedit tool)
+import { cleanFur } from './grow/fur.js';
+import { furHost, furSection } from './grow/fur-mc.js';   // fur and hair on a mesh
+import { growHost, growSection } from './grow/grow-mc.js';   // Grow: plants and blades from a seed
 import './mesh/sculpt-tool.js';   // 0.7 MD.7: the sculpt tool (registers itself)
 import './ws-sculpt.js';   // 0.7 MD.7: the Sculpt workspace (registers itself)
 import './loopcut-tool.js';   // DC.118: the Loop cut tool of the push/pull modeler (registers itself)
@@ -92,13 +96,14 @@ import './shapes-shelf-tool.js';   // 0.14 MW.445: the Shapes shelf panel and to
 import { materials as fileMaterials, attachShading, makeMaterialFromPhoto } from './ws-shading.js';   // 0.7 MT.1: the Shading workspace (registers itself) and the file's node materials
 import { toMesh as curveToMesh } from './ws-curve.js';   // 0.7 MD.6: the Curve workspace (registers itself)
 import './ws-render.js';   // 0.7 RN.11: the Render workspace (registers itself)
+import './ws-sheets.js';   // 0.16: the Sheets workspace (registers itself)
 import { DocData } from './doc-data.js';
 import { mountModelShell } from './shell-mount.js';   // 0.8 round 3: the shell's seven modules (calc, reasons, totals, lessons, Suggest, activity, Ask)
 import './problems-modelcraft.js';   // 0.8 P.6: the print check as shared Problems
 import { readTemplate, writeTemplate, templateOf } from './model-info.js';   // 0.7.1 71.13: Model info (file `info`) + Preferences › New models
 import './site-context.js';   // 0.8 EG.63: the site kept in the file
 import { curvePanel } from './mesh/curve-panel.js';
-import { ModEval, cleanMods, cleanLattice, cleanCurve, VIEW_FACES } from './mesh/mod-eval.js';   // 0.7 MD.3: what a mesh with modifiers shows
+import { ModEval, cleanMods, cleanLattice, cleanCurve, cleanSoft, cleanGrow, VIEW_FACES } from './mesh/mod-eval.js';   // 0.7 MD.3: what a mesh with modifiers shows
 import { modPanel } from './mesh/mod-panel.js';
 import { cleanGroup, copyArray, canModify as canArray, modifierDef } from './group-mods.js';   // 0.8 GH.2: the stack on a group or component
 import { setMeshHooks, meshDef } from './model.js';
@@ -184,7 +189,7 @@ function init(root) {
   modEval.onNote = (n) => print(t('app.mod.note.' + n));
   // MD.4: the view's subdivision budget follows the machine's tier (Settings › Rendering › Your machine)
   import('./compute-mc.js').then((c) => c.machine()).then(({ info }) => import('./compute/probe.js').then((P) => modEval.setBudget(VIEW_FACES[P.TIER_DEFAULTS[info.tier]?.realtime] || 0))).catch(() => {});
-  setMeshHooks({ clean: cleanMods, cleanGroup, cleanLattice, cleanCurve, shown: (d) => modEval.shown(d), rendered: (d) => modEval.rendered(d), lines: (d) => modEval.lines(d) });
+  setMeshHooks({ clean: cleanMods, cleanGroup, cleanLattice, cleanCurve, cleanSoft, cleanGrow, cleanFur, shown: (d) => modEval.shown(d), rendered: (d) => modEval.rendered(d), lines: (d) => modEval.lines(d) });
   ST.fileName = t('app.file.untitled');
   ST.shell = null;   // 0.8 round 3: shell-mount.js (mounted at the end of init)
   const selListeners = new Set();   // the shell's design reasons listen for the selection
@@ -275,6 +280,7 @@ function init(root) {
       if (!model.context(path)) return;
       { let d = model.root; for (const iid of path) { const f = model.lockOf(d, iid); if (f) { print(t('m3d.folder.locked', { folder: f.name })); return; } d = model.def(d.insts.get(iid)?.def); if (!d) break; } }   // 0.14 MW.470: a group in a locked folder does not open for editing
       if (isStacked(model.context(path).def)) { print(t('m3d.model.mods_bake_first')); return; }   // 0.8 GH.2: Edit source or Bake first
+      if (model.context(path).def.soft) { host.sel = []; host.setSel([{ t: 'i', id: path.at(-1) }]); startSoft(path); return; }   // soft shapes: a double-click moves and sizes them
       if (model.context(path).def.curve) { ST.wsHost.meshPath = path; setWorkspace('curve'); return; }   // 0.7 MD.6: a curve object opens in the Curve workspace
       if (model.context(path).def.mesh) { ST.wsHost.meshPath = path; setWorkspace('mesh'); return; }   // 0.7 MD.2: a mesh opens in the Mesh workspace
       host.path = path; host.sel = []; tools.set(tools.name === 'place' ? 'select' : tools.name);
@@ -299,6 +305,7 @@ function init(root) {
     meshEdit(state) { view.setMeshEdit(state); },   // 0.7 MD.2: what the mesh edit tool draws
     get settings() { return settings; },   // 0.14 MW.469: the curve tool reads curveFreeNew
     curveEdit(state) { view.setCurveEdit(state); },   // 0.7 MD.6: what the curve edit tool draws
+    softDrag(id) { modEval.softDrag = id; if (!id) view.builtFor = null; },   // soft shapes: coarser while dragged
     settle() { view.settle(); },
     closeContext() {
       if (!host.path.length) return;
@@ -740,6 +747,9 @@ function init(root) {
     get t() { return t; },
     get tearAll() { return tearAll; },
   });
+  softHost({ model, cam, tools, view, el, print, modEval, host, placeMesh, scheduleInfo, selectPlacement: (p) => ST.wsHost.selectPlacement(p), toModel: () => { if (ST.wsId !== 'model') setWorkspace('model'); } });
+  furHost({ model, cam, view, tools, el, print, host, scheduleInfo, selectPlacement: (p) => ST.wsHost.selectPlacement(p), toModel: () => { if (ST.wsId !== 'model') setWorkspace('model'); } });
+  growHost({ model, cam, view, el, print, modEval, host, scheduleInfo, selectPlacement: (p) => ST.wsHost.selectPlacement(p), parentPath: () => ST.wsHost.parentPath || host.path, toModel: () => { if (ST.wsId !== 'model') setWorkspace('model'); } });
 
 
 
@@ -858,7 +868,7 @@ function init(root) {
   // ---- meshes (0.7 MD.1) ----
   /** Entity info for a mesh placement: its counts and size, Convert to geometry, Explode, Make unique. */
   function meshInfo(d, inst, iid, counts, { row, btn, notes, u }) {
-    const src = d.curve ? d.shown : d.mesh, I = src.info();   // a curve object (MD.6): what it makes
+    const src = d.curve || d.soft || d.grow ? d.shown : d.mesh, I = src.info();   // a curve object (MD.6): what it makes
     row(t('app.info.mesh.faces'), String(I.faces));
     row(t('app.info.mesh.verts'), String(I.verts));
     row(t('app.info.mesh.edges'), String(I.edges));
@@ -879,9 +889,13 @@ function init(root) {
       scheduleInfo(); view.invalidate();
     });
     btn(t('app.info.explode'), explodeSel);
-    if (!d.curve && !d.lattice) btn(t('app.mesh.parts.separate'), () => host.meshParts.separate());
+    if (d.soft) btn(t('app.soft.to_mesh'), () => softToMesh(d.id));
+    if (!d.curve && !d.soft && !d.grow && !d.lattice) btn(t('app.mesh.parts.separate'), () => host.meshParts.separate());
     if ((counts.get(d.id) || 0) > 1) btn(t('app.info.make_unique'), () => { model.change(t('app.info.make_unique'), (mm) => mm.makeUnique(mm.context(host.path).def, iid), [model.context(host.path).def.id]); scheduleInfo(); });
     if (d.curve) notes.push(curvePanel(curveCtx(d.id)));   // 0.7 MD.6
+    if (d.soft) notes.push(softSection(d.id, [...host.path, iid]));
+    if (d.grow) notes.push(growSection(d.id));
+    if (d.fur) notes.push(furSection(d.id, [...host.path, iid]));
     if (!d.lattice) notes.push(modPanel(modCtx(d.id)));   // 0.7 MD.3
   }
   /** Turn the selected group or component into a mesh (every placement of it), one undo step. */
@@ -1020,7 +1034,7 @@ function init(root) {
         scan: () => { const tr = PM.printTriangles(model, { path: host.path, sel: host.sel }).tris; return tr.length ? { positions: Float64Array.from(tr.flatMap((q) => q.p.flat())), indices: Uint32Array.from({ length: tr.length * 3 }, (_, i) => i) } : null; },   // 0.9 SU.1082: the selection (or everything shown) is the scan, in mm
         cage: () => PM.cageQuads(model, { path: host.path, sel: host.sel }),   // 0.9 D9.8: the selected mesh's quads, for SubD cage to exact surfaces
         save: (name, text, type) => download(new Blob([text], { type }), name, type),
-        open: async (exts) => { const [f] = await fileHost.openFile({ types: [{ description: t('nurbs.ui.title'), extensions: exts }] }).catch(() => []); return f ? { name: f.name, text: await f.text() } : null; } });
+        open: async (exts) => { const [f] = await fileHost.openFile({ types: [{ description: t('nurbs.ui.title'), extensions: exts }] }).catch(() => []); return f ? { name: f.name, text: /\.3dm$/i.test(f.name) ? '' : await f.text(), file: f } : null; } });
       window.modelcraft.surfaces = ST.surfaces;
       return ST.surfaces;
     });
@@ -1084,6 +1098,7 @@ function init(root) {
     ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root, ask,
     get print3d() { return print3d; },
     scenesChanged: () => renderScenes(),   // 0.14 MW.390: the Render dialog's ready cameras add scenes
+    afterHistory: () => afterHistory(),   // 0.16: the line drawing dialog keeps its pens with the model
     get t() { return t; },
     get unitWords() { return unitWords; },
   });
@@ -1111,7 +1126,7 @@ function init(root) {
   });
 
   const { furnishSelected, importSketchPhoto, importFile } = mountImport({
-    model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask, download,
+    model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask, download, cam, view,
     get tagsDrawn() { return ST.tagsDrawn; }, set tagsDrawn(v) { ST.tagsDrawn = v; },
     get skipped() { return skipped; },
     get t() { return t; },
@@ -1377,7 +1392,7 @@ function init(root) {
   }
   ST.shell = mountModelShell({
     model, control: getHost({ app: 'modelcraft' }).control,
-    selection: () => host.sel, setSel: (s) => host.setSel(s), name: () => ST.fileName, path: () => ST.saveTarget?.path || '',
+    selection: () => host.sel, setSel: (s) => host.setSel(s), name: () => ST.fileName, untitled: () => ST.fileName === t('app.file.untitled'), path: () => ST.saveTarget?.path || '',
     changed: () => { afterHistory(); },
     onSelection: (fn) => { selListeners.add(fn); return () => selListeners.delete(fn); },
     describe: describeSel,

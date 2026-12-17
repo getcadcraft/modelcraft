@@ -72,7 +72,7 @@ ModelCraft je skorá verzia. Táto stránka uvádza, čo ešte nerobí, aby ste 
 | Vstupy okrem základnej farby, drsnosti, kovovosti, nepriehľadnosti, normály a emisie, ktoré sa menia po ploche vo vysokokvalitných obrázkoch (používajú svoj priemer) | [Vytvorte materiály uzlami](topic:shading): prepojte ich aj tak; zobrazenie ukáže ich premenlivosť |
 | Posun na plochách tlač/ťah | Prevediete objekt na sieť pre posun |
 | Zdieľanie vlastných materiálov do knižnice z aplikácie a zabalené mapy (ARM/ORM) alebo EXR mapy v importovanej sade textúr | Nechajte ich v súbore; importujte samostatné mapy ako PNG alebo JPEG |
-| Materiály súboru v relácii Live TeamWork (zostávajú v počítači, ktorý ich vytvoril) | Uložte súbor a zdieľajte ho |
+| Materiály súboru v relácii TeamWork (zostávajú v počítači, ktorý ich vytvoril) | Uložte súbor a zdieľajte ho |
 | Nálepky ohnuté okolo zakrivených plôch, nálepky v {{ui:Späť}} alebo maľovanie textúr niekoľkých plôch naraz cez spoj | Umiestnite menšie nálepky na každú časť; každú stranu spoja maľujte zvlášť |
 | Zapekanie na plochy tlač/ťah, zapekanie viacerých objektov do jedného obrázka, klietka, ktorú tvarujete rukou, alebo zapečené osvetlenie zo svetiel | Previesť na sieť a rozbaliť; zapekať každý objekt; zvýšiť vzdialenosť hľadania; pre svetlo zo svetiel vykreslite obrázok |
 | Maľovanie drsnosti, kovovosti alebo výšky, maľovanie obrázkami (pečiatky) a maľovanie textúr väčších ako 512 × 512 | Namaľujte tu základnú farbu; ostatné mapy vytvorte v editore obrázkov a importujte ich ako sadu textúr |

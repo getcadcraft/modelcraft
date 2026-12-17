@@ -1,13 +1,13 @@
 ---
-title: Modeluj zajedno s Live TeamWorkom
-summary: Šta se mijenja u ModelCraftu dok si u sesiji Live TeamWork iz CadCraft Studija: grupe i komponente svih u jednom modelu, ko može istovremeno mijenjati oblik čega, tvoje vlastito poništavanje i pridruživanje iz preglednika na istoj mreži.
+title: Modeluj zajedno s TeamWorkom
+summary: Šta se mijenja u ModelCraftu dok si u sesiji TeamWork iz CadCraft Studija: grupe i komponente svih u jednom modelu, ko može istovremeno mijenjati oblik čega, tvoje vlastito poništavanje i pridruživanje iz preglednika na istoj mreži.
 keywords: live, live teamwork, studio live, zajedno, sarađuj, sesija, dijeli uživo, pridruži se, grupa, komponenta, guranje vučenje, kursor, pokazivač, vidite se, imena, boja, odabir, poništavanje, domaćin
 from: 6da85965
 ---
 
 ## Šta ćeš naučiti
 
-Šta se dešava s modelom dok više ljudi radi na njemu u isto vrijeme. CadCraft Studio pokreće i pridružuje se sesiji Live TeamWork (Dijeli, Pridruži se); ova stranica govori o samom modelu.
+Šta se dešava s modelom dok više ljudi radi na njemu u isto vrijeme. CadCraft Studio pokreće i pridružuje se sesiji TeamWork (Dijeli, Pridruži se); ova stranica govori o samom modelu.
 
 ## Radi u svojoj grupi
 

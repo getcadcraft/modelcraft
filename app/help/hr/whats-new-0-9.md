@@ -43,7 +43,7 @@ Ova tri su dodaci, isključeni dok ih ne uključite u {{ui:Postavke}} › {{ui:D
 - **Naslovi kartica.** Kad je dokument otvoren, kartica preglednika počinje nazivom dokumenta, zatim ModelCraft i CadCraft. Točka dolazi prva dok nije spremljeno.
 - **Raspored.** {{ui:Postavke}} › {{ui:Općenito}} › Raspored sadrži rasporede u padajućem izborniku, s mogućnošću korištenja rasporeda samo za ovu aplikaciju i gumbom za vraćanje rasporeda na zadano.
 - **Jezici.** Popis jezika u postavkama prati jezične datoteke koje sadrži verzija. Jezici osim engleskog su strojni nacrti.
-- **Live i Library.** Live TeamWork prikazuje pokazivače i imena uživo, a zbirke knjižnice daju svakoj aplikaciji zadanu zbirku.
+- **Live i Library.** TeamWork prikazuje pokazivače i imena uživo, a zbirke knjižnice daju svakoj aplikaciji zadanu zbirku.
 
 ## Ispravljeno
 
@@ -97,7 +97,7 @@ Ovo je što se promijenilo u ModelCraft 0.8 (2026-11-01) i 0.8.1 (2026-11-02) u 
 - **Redovi alatne trake.** {{ui:Postavke}} › {{ui:Općenito}} › Redovi alatne trake postavlja Wrap (kao prije), 2 reda ili 1 red. Traka koja ne stane klizi u stranu umjesto da oduzima prostor crtežu. Wrap ostaje zadani.
 - **Rešetka svojstava.** Polja svjetiljki u ModelCraftu koriste zajedničku rešetku: sklopive kategorije, stupce oznake i vrijednosti te gustoću Compact. Upisani izrazi poput `2*450` i dalje rade.
 - **Problems.** Panel Problems (gumb upozorenja na traci aplikacije) dijele sve aplikacije. U ModelCraftu sadrži provjeru ispisa i upozorenja o kontinuitetu ploha.
-- **Live.** Sesija Live TeamWork pokazuje tko je gdje. Pogledajte [Zajednički rad na modelu s Live TeamWorkom](topic:work-live).
+- **Live.** Sesija TeamWork pokazuje tko je gdje. Pogledajte [Zajednički rad na modelu s TeamWorkom](topic:work-live).
 - **Dodaci.** Dodaci mogu dodati motore za renderiranje, kao gore.
 - **Povežite svoj AI.** Ugovor o alatima i provjere osam aplikacija prolaze, s ukupno 454 alata. Povezivanje jednim klikom u Studiju, hostirani konektor za asistente u pregledniku, vlastiti ključ u Studiju i objavljeni paket još nisu obećani. Aplikacije nemaju vlastitu umjetnu inteligenciju. Pogledajte [Korištenje ModelCraft-a s AI asistentima](topic:use-with-ai-assistants).
 

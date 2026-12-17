@@ -3,7 +3,7 @@ title: The live view
 summary: A window beside the model that shows it in the real-time look, with sun and shadows, and follows every change you make; walk through it, and set the time of day and the month.
 section: tasks
 order: 113
-keywords: share, panorama, 360, tour, virtual tour, standalone viewer, offline viewer, send to a client, video, walkthrough video, scatter, scattering, grass, meadow, forest, rocks, plants, trees, crowd, paint plants, live view, real time, realtime, real-time render, walkthrough, walk, walk through, first person, presentation, client, second screen, second window, monitor, time of day, sun, season, month, shadows, ambient occlusion, reflections, bounce light, global illumination, webgpu, webgl
+keywords: share, panorama, 360, tour, virtual tour, standalone viewer, offline viewer, send to a client, video, walkthrough video, scatter, scattering, grass, meadow, forest, rocks, plants, trees, crowd, paint plants, live view, real time, realtime, real-time render, walkthrough, walk, walk through, first person, presentation, client, second screen, second window, monitor, time of day, sun, season, month, shadows, ambient occlusion, reflections, bounce light, global illumination, webgpu, webgl, webgl 2, graphics engine, graphics interface, renderer, driver, graphics driver, drawn with
 ---
 
 {{ui:Export}} › {{ui:Live view}} opens a panel over the app that shows the model in the real-time look: the sky and the sun from your model's place and date, the sun's shadows, the looks and materials you gave the faces, lamps, and light bounced off walls and floors. It follows what you do: turn the view and it turns too, change the model and it shows the change a moment later. Nothing is uploaded.
@@ -25,8 +25,23 @@ keywords: share, panorama, 360, tour, virtual tour, standalone viewer, offline v
 | {{ui:Time}} | The hour of the day, from 05:00 to 21:00. The sun moves as you drag |
 | {{ui:Month}} | The month (the 21st of it), so you can see the sun in winter and summer |
 | {{ui:Quality}} | {{ui:For this computer}} (what [your machine](topic:your-machine) gets), or {{ui:Low}}, {{ui:Medium}} or {{ui:High}} |
+| {{ui:Drawn with}} | What draws the picture: {{ui:For this computer}}, {{ui:WebGPU}} or {{ui:WebGL 2}} ([below](topic:live-view#what-draws-the-view)) |
 
 The line at the bottom says what draws the view (WebGPU or WebGL 2), the quality, and the bounce light.
+
+## What draws the view
+
+The live view can draw with two graphics interfaces (also called graphics engines or renderers): {{ui:WebGPU}}, the newer one, and {{ui:WebGL 2}}, the older one that nearly every browser has. {{ui:Drawn with}} in the bar chooses.
+
+| Choice | What it means |
+|---|---|
+| {{ui:For this computer}} | WebGPU where the browser has it and a graphics card answers, else WebGL 2 |
+| {{ui:WebGPU}} | Always WebGPU. With no graphics card for it, the picture is drawn on the processor and is slow; a line says so |
+| {{ui:WebGL 2}} | Always WebGL 2 |
+
+Try the other one when the picture looks wrong, the view is slow, or a graphics driver gives trouble. A change restarts the view. The choice is kept in this browser on this computer, not in the model. The line at the bottom always says what is really drawing: if the one you chose will not start, the other is used and a line says so.
+
+An interface the browser does not offer is grayed out and cannot be picked. The choice changes only the live view: the main 3D view and [Render a picture](topic:render) stay as they are. Panoramas, tours and videos you make with {{ui:Share}} are drawn by the live view, so they use what is drawing it. A saved viewer file and VR choose for themselves.
 
 ## Walk through the model
 

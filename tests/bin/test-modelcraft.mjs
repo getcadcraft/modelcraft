@@ -2754,6 +2754,11 @@ section('components that stretch or repeat their parts (0.4 M26)');
   ok(posts.length === 11, `a 4 m railing stretched to 10 m: the posts repeat every metre (10 + the end post = ${posts.length})`);
   const back = new Model(); back.load(JSON.parse(JSON.stringify(model.toJSON())));
   ok([...back.def(rail.id).insts.values()].some((i) => i.rule?.x === 'repeat' && i.rule.sx === 1) && back.def(r10.id).dyn?.src === rail.id, 'the rules and what a copy was stretched from are kept in the file');
+  // 0.16: a component with size attributes takes the stretch through them (bin/test-modelcraft-attrs.mjs has the formulas)
+  const CA = await import(path.join(APP, 'comp-attrs.js'));
+  model.change('a', (m) => { m.def(rail.id).attrs = CA.cleanAttrs({ list: [{ name: 'length', kind: 'length', text: '4 m', axis: 'x' }], units: 'm' }); });
+  const r6 = model.change('s', (m) => DY.stretchDef(m, m.def(rail.id), [6, 0.05, 1.0], 'Railing'));
+  ok(r6.dyn.values.length === '6 m' && close(model.bbox(r6).max[0] - model.bbox(r6).min[0], 6, 1e-9), 'with a size attribute, stretching sets the attribute');
 }
 
 section('view cube with this build\'s camera');

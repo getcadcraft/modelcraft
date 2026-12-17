@@ -1,13 +1,13 @@
 ---
-title: Cùng làm mô hình với Live TeamWork
-summary: Điều gì thay đổi trong ModelCraft khi bạn ở trong phiên Live TeamWork từ CadCraft Studio: mọi nhóm và cấu kiện trong một mô hình, ai có thể định hình lại gì cùng lúc, hoàn tác của riêng bạn, và tham gia từ trình duyệt trên cùng mạng.
+title: Cùng làm mô hình với TeamWork
+summary: Điều gì thay đổi trong ModelCraft khi bạn ở trong phiên TeamWork từ CadCraft Studio: mọi nhóm và cấu kiện trong một mô hình, ai có thể định hình lại gì cùng lúc, hoàn tác của riêng bạn, và tham gia từ trình duyệt trên cùng mạng.
 keywords: live, live teamwork, studio live, cùng nhau, cộng tác, phiên, chia sẻ live, tham gia, nhóm, cấu kiện, đẩy kéo, con trỏ, thấy nhau, tên, màu, vùng chọn, hoàn tác, máy chủ
 from: 6da85965
 ---
 
 ## Bạn sẽ học gì
 
-Điều gì xảy ra với một mô hình khi nhiều người cùng làm việc trên đó cùng lúc. CadCraft Studio khởi động và tham gia phiên Live TeamWork (Chia sẻ, Tham gia); trang này nói về chính mô hình.
+Điều gì xảy ra với một mô hình khi nhiều người cùng làm việc trên đó cùng lúc. CadCraft Studio khởi động và tham gia phiên TeamWork (Chia sẻ, Tham gia); trang này nói về chính mô hình.
 
 ## Làm việc trong nhóm của bạn
 

@@ -43,7 +43,7 @@ Dessa tre är tillägg, avstängda tills du slår på dem i {{ui:Inställningar}
 - **Flikrubriker.** När ett dokument är öppet börjar webbläsarfliken med dokumentets namn, sedan ModelCraft och CadCraft. En punkt visas först medan det är osparat.
 - **Layout.** {{ui:Inställningar}} › {{ui:Allmänt}} › Layout har layouterna i en listruta, med ett val för att använda en layout bara för den här appen och en knapp för att återställa layouten.
 - **Språk.** Språklistan i Inställningar följer språkfilerna som bygget innehåller. Andra språk än engelska är maskinutkast.
-- **Live och bibliotek.** Live TeamWork visar live-markörer och namn, och bibliotekssamlingar ger varje app en standardsamling.
+- **Live och bibliotek.** TeamWork visar live-markörer och namn, och bibliotekssamlingar ger varje app en standardsamling.
 
 ## Åtgärdat
 
@@ -97,7 +97,7 @@ Det här är vad som ändrades i ModelCraft 0.8 (2026-11-01) och 0.8.1 (2026-11-
 - **Verktygsfältsrader.** {{ui:Inställningar}} › {{ui:Allmänt}} › Verktygsfältsrader ställer in Radbryt (som tidigare), 2 rader eller 1 rad. Ett fält som inte får plats rullar i sidled i stället för att ta plats från ritningen. Radbryt är fortfarande standard.
 - **Egenskapsrutnätet.** ModelCraft:s lampfält använder det delade rutnätet: fällbara kategorier, etikett- och värdekolumner samt Kompakt täthet. Inskrivna räkneuttryck som `2*450` fungerar fortfarande.
 - **Problem.** Panelen Problem (varningsknappen i appraden) delas av alla apparna. I ModelCraft innehåller den utskriftskontrollen och varningarna för ytkontinuitet.
-- **Live.** En Live TeamWork-session visar vem som är var. Se [Modellera tillsammans med Live TeamWork](topic:work-live).
+- **Live.** En TeamWork-session visar vem som är var. Se [Modellera tillsammans med TeamWork](topic:work-live).
 - **Tillägg.** Tillägg kan lägga till renderingsmotorer, som ovan.
 - **Anslut din AI.** Verktygskontraktet och kontrollerna i de åtta apparna klarar sig, med 454 verktyg totalt. Anslutning med ett klick i Studio, en hostad anslutning för webbläsarassistenter, din egen nyckel i Studio och ett publicerat paket är inte utlovade ännu. Apparna innehåller ingen egen AI. Se [Använd ModelCraft med AI-assistenter](topic:use-with-ai-assistants).
 

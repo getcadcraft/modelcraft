@@ -15,12 +15,17 @@
  *   footHalf(h, fit) / socketHalf(g, fit) / lipHalf(q, fit)   half widths of a cell at a height (for the fit check)
  *   binSolid(o)                          → {tris, stats}   kind 'bin' | 'open'; o.label 'none' | 'shelf' | 'slot-front' | 'slot-back'
  *                                           (a slot adds stats.slot: the size a label plate must have and where it sits)
+ *                                           o.label also 'pocket-front' | 'pocket-back': a recess in the outside of that wall with a
+ *                                           pad behind it, for one label plate (stats.pocket), read while bins stand stacked
  *   evenLayout / joinCells / splitCell / resizeLayout / layoutRects   compartments drawn from above (MW.679): a grid of small
  *                                           cells, {cols, rows, cells: rows × cols of compartment ids, the first row at the back}
+ *   binSolid o.ridge = {front, back, left, right}: a pull ridge's height in mm on the outside of a wall (0 or absent = none),
+ *                                           stats.ridges [{side, h, out, len, z0}]; front is −y, left is −x
  *   labelWords(text)                     the names typed for the labels, one label each, '|' starting a second line
  *   labelSolid(o)                        → {tris, stats}   a label plate for stats.slot with raised or cut letters
  *   baseplateSolids(o)                   → [{tris, stats, at, index}]
- *   Refusals throw an Error with .code: wall, compartment, height, floor, holes, size, cut, bed, tabs, units, margin, slot, labels, shape
+ *   Refusals throw an Error with .code: wall, compartment, height, floor, holes, size, cut, bed, tabs, units, margin, slot, labels, shape,
+ *   pocket, ridge
  */
 export const MAX_TRIS = 100000;   // = SOLID_MAX_TRIS in print-solid.js
 export const GROUP_MAX_TRIS = 8000;   // as picture-solid.js: above it the result goes straight to a mesh
@@ -43,7 +48,14 @@ export const GRID = {
   wall: 1.2, divider: 1.2, floor: 7.0, scoopMax: 12, shelfDepth: 12, margin: 0, plateFloor: 3.4, tabGap: 0.15,
   // label slot and label plate (ours): plate thickness, its play in the slot, the slot's side walls and the lips over the plate
   labelT: 1.2, labelGap: 0.2, slotDepth: 12, slotRail: 1.6, slotOver: 1.0, slotLip: 0.8, slotBase: 0.6,
-  slotMinD: 6, slotMinW: 10, letterH: 6, letterRise: 0.6, letterMin: 2.5, maxLabels: 24,
+  slotMinD: 6, slotMinW: 10,
+  // label pocket in the outside of the front or back wall (ours): its floor above the top of the foot, its widest, the least
+  // plate height, the room left to each end of the inside of the wall, the least material behind it
+  pocketBase: 1.0, pocketMaxW: 80, pocketMinH: 6, pocketSide: 4, pocketBack: 0.8,
+  // pull ridge on the outside of a wall (ours): where it starts above the top of the foot, how far it stands out, its heights,
+  // how far it stops short of the corner rounding, its least upright face, the least straight wall it goes on, the room to the rim
+  ridgeBase: 1.0, ridgeOut: 3.0, ridgeMin: 2, ridgeMax: 15, ridgeEnd: 1.0, ridgeFace: 1.0, ridgeWall: 10, ridgeRim: 1.0,
+  letterH: 6, letterRise: 0.6, letterMin: 2.5, maxLabels: 24,
   // limits of ours
   seat: 0.1, stackSeat: 0.1,
   minWall: 0.4, minHoleMaterial: 0.6, lipEdge: 0.4, rib: 0.4, tabDepth: 1.6, tabHeight: 2.0, tabNeck: 3.0, tabEnd: 5.0,
@@ -69,6 +81,7 @@ export function cleanFit(u = {}) {
     screwD: clamp(num(x.screwD, G.screwD), 1.5, 6),
     screwH: clamp(num(x.screwH, G.screwH), 1, 12),
     labelGap: clamp(num(x.labelGap, G.labelGap), 0.05, 0.6),
+    ridgeOut: clamp(num(x.ridgeOut, G.ridgeOut), 1, 6),
   };
 }
 
@@ -274,8 +287,8 @@ export function binSolid(o = {}) {
   const rects = o.layout ? layoutRects(o.layout) : null;
   const parts = rects ? rects.length : nx * ny;
   const lip = kind === 'bin' && o.lip !== false, scoop = (kind === 'bin' || !!rects) && !!o.scoop;
-  const label = kind !== 'bin' && !rects ? 'none' : ['none', 'shelf', 'slot-front', 'slot-back'].includes(o.label) ? o.label : o.shelf ? 'shelf' : 'none';
-  const shelf = label === 'shelf', slotted = label.startsWith('slot');
+  const label = kind !== 'bin' && !rects ? 'none' : ['none', 'shelf', 'slot-front', 'slot-back', 'pocket-front', 'pocket-back'].includes(o.label) ? o.label : o.shelf ? 'shelf' : 'none';
+  const shelf = label === 'shelf', slotted = label.startsWith('slot'), pocketed = label.startsWith('pocket');
   const nUnits = kind === 'bin' ? ints(o.n ?? 3, 1, 20, 'height') : 0;
   const H = kind === 'bin' ? nUnits * G.unit : num(o.height, 30);
   if (!(wall >= G.minWall)) throw refuse('wall', 'wall under ' + G.minWall, { min: G.minWall });
@@ -363,7 +376,48 @@ export function binSolid(o = {}) {
     });
     slot = { side, w: slotAt[0].w, d: slotAt[0].d, t: G.labelT, gap, z: zf, over: G.slotOver, hidden: Math.max(0, inward - wall), at: slotAt.map((a) => [a.wx, a.wy]), ...(rects ? { sizes: slotAt.map((a) => [a.w, a.d]) } : {}) };
   }
-  // scoop, label shelf and label slot: fill added after the cut, overlapping the walls so the union is clean
+  // pull ridges, one for each wall that has a height: along the straight part of the wall, centred
+  const ridges = [];
+  for (const side of ['front', 'back', 'left', 'right']) {
+    const raw = o.ridge?.[side];
+    if (raw === undefined || raw === null || raw === '' || Number(raw) === 0) continue;
+    const h = Number(raw);
+    if (!(h >= G.ridgeMin - 1e-9 && h <= G.ridgeMax + 1e-9)) throw refuse('ridge', 'a pull ridge is ' + G.ridgeMin + ' to ' + G.ridgeMax + ' high', { min: G.ridgeMin, max: G.ridgeMax });
+    const straight = (side === 'front' || side === 'back' ? W : D) - 2 * G.binR, z0 = FOOT_H + G.ridgeBase;
+    if (straight < G.ridgeWall) throw refuse('ridge', 'the wall is too short for a pull ridge', { why: 'wall', min: G.ridgeWall });
+    const need = z0 + h + G.ridgeRim;   // the rim is at H, without the lip's own height
+    if (need > H + 1e-9) {
+      if (kind === 'bin') throw refuse('ridge', 'the bin is too low for this pull ridge', { why: 'low', min: Math.ceil(need / G.unit - 1e-9) });
+      throw refuse('ridge', 'the box is too low for this pull ridge', { why: 'lowopen', min: need });
+    }
+    ridges.push({ side, h, out: Math.min(fit.ridgeOut, h - G.ridgeFace), len: straight - 2 * G.ridgeEnd, z0 });
+  }
+  // the outside pocket: s runs from the wall's outside face inward. A lip slotLip thick over a channel labelT + gap deep, then
+  // at least the wall's own thickness. Under a stacking lip the pocket is closed at the top (the lip is left as it is) and the
+  // plate is bowed in past the side lips; with no lip it runs out through the rim and the plate slides down into it
+  let pocket = null, pk = null;
+  if (pocketed) {
+    const gap = fit.labelGap, side = label === 'pocket-front' ? 'front' : 'back';
+    const pw = Math.min(W - 2 * wall - 2 * G.pocketSide, G.pocketMaxW);
+    if (!(pw >= G.slotMinW + 2 * G.slotRail)) throw refuse('pocket', 'the wall is too short for a label pocket', { why: 'wall', min: G.slotMinW + 2 * G.slotRail + 2 * G.pocketSide + 2 * wall });
+    const lidded = lip, padTop = lidded ? H - G.slotBase : H - 0.01;
+    // a pull ridge on the same wall takes the foot of it: the pocket starts above the ridge
+    const under = ridges.find((r) => r.side === side), base = under ? under.z0 + under.h : FOOT_H;
+    const z0 = base + G.pocketBase, z1 = lidded ? padTop - G.slotBase : H;
+    const h = z1 - z0 - 2 * gap;
+    const minH = base + G.pocketBase + 2 * gap + G.pocketMinH + (lidded ? 2 * G.slotBase : 0);
+    if (!(h >= G.pocketMinH - 1e-9)) throw refuse('pocket', 'the bin is too low for a label pocket', { min: minH });
+    const back = Math.max(wall, G.pocketBack), deep = G.slotLip + G.labelT + gap, sIn = deep + back;
+    // the pad may not close a compartment at that wall to less than twice the wall
+    if (hasCavity) {
+      const touching = boxes.filter((b) => (side === 'front' ? b.y - yl0 < 1e-6 : D / 2 - wall - (b.y + b.d) < 1e-6));
+      if (touching.some((b) => b.d - (sIn - wall) < 2 * wall - 1e-9)) throw refuse('pocket', 'the compartments at that wall are too shallow for the pocket', { why: 'deep', min: sIn - wall + 2 * wall });
+    }
+    const Y = (s) => (side === 'front' ? -D / 2 + s : D / 2 - s);
+    pk = { side, pw, z0, z1, lidded, padTop, back, deep, sIn, Y };
+    pocket = { side, w: pw - 2 * gap, h, t: G.labelT, gap, over: G.slotOver, closedTop: lidded, at: [0, Y(G.slotLip + gap / 2 + G.labelT / 2), z0 + gap + h / 2] };
+  }
+  // scoop, label shelf, label slot and pocket pad: fill added after the cut, overlapping the walls so the union is clean
   const fills = [];
   const Ht = lip && boxes.length > 1 ? H - 0.01 : H;   // off the lip's starting plane, for the same reason
   if (slot) {
@@ -396,7 +450,38 @@ export function binSolid(o = {}) {
       if (shelf && atBack) fills.push(prismYZ([[yr - d, Ht], [yr + 0.2, H - d - 0.2], [yr + 0.2, Ht]], xl - 0.2, xl + bw + 0.2));
     }
   }
+  if (pk && hasCavity) {
+    // the pad: joined 0.2 into the wall, its lower inside edge at 45°; where that would reach under the floor it stands on the floor
+    const { Y, sIn, padTop, z0, back, pw } = pk, s0 = wall - 0.2, low = floor - 0.3, zb = z0 - back;
+    if (padTop > floor + 0.1) {
+      let sect;
+      if (zb - (sIn - s0) >= low) sect = [[s0, zb - (sIn - s0)], [sIn, zb], [sIn, padTop], [s0, padTop]];
+      else if (zb > low) sect = [[s0, low], [sIn - (zb - low), low], [sIn, zb], [sIn, padTop], [s0, padTop]];
+      else sect = [[s0, low], [sIn, low], [sIn, padTop], [s0, padTop]];
+      let poly = sect.map(([s, z]) => [Y(s), z]);
+      if (pk.side === 'back') poly = [poly[0], ...poly.slice(1).reverse()];
+      fills.push(prismYZ(poly, -pw / 2 - G.slotRail, pw / 2 + G.slotRail));
+    }
+  }
+  for (const { side, h, out, len, z0 } of ridges) {
+    // s runs outward from the wall's outside face: 0.2 into the wall, a 45° underside, an upright face, a flat top
+    const sect = [[-0.2, z0], [0, z0], [out, z0 + out], [out, z0 + h], [-0.2, z0 + h]];
+    const alongX = side === 'front' || side === 'back', low = side === 'front' || side === 'left', face = (alongX ? D : W) / 2;
+    let poly = sect.map(([s, z]) => [(low ? -1 : 1) * (face + s), z]);
+    if (low) poly = [poly[0], ...poly.slice(1).reverse()];
+    fills.push((alongX ? prismYZ : prismXZ)(poly, -len / 2, len / 2));
+  }
   if (fills.length) tris = join([tris, ...fills]);
+  if (pk) {
+    // the opening between the two lips, from 0.5 outside the face, then the wider channel behind them
+    const { Y, pw, z0, z1, lidded, deep } = pk, top = lidded ? z1 : H + 1;
+    const box = (hw, sa, sb) => {
+      const [y0, y1] = [Y(sa), Y(sb)].sort((a, b) => a - b), r = [[-hw, y0], [hw, y0], [hw, y1], [-hw, y1]];
+      return loft([[z0, r], [top, r]]);
+    };
+    tris = cut(tris, box(pw / 2 - G.slotOver, -0.5, G.slotLip + 0.2));
+    tris = cut(tris, box(pw / 2, G.slotLip, deep));
+  }
   // holes from below, one stepped skin each (all apart from each other, so one cut)
   if (holes !== 'none') {
     const hs = [];
@@ -407,7 +492,7 @@ export function binSolid(o = {}) {
     tris = cut(tris, hs.flat());
   }
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes ' + tris.length + ' triangles, more than ' + MAX_TRIS + ' allowed', { triangles: tris.length });
-  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}) }) };
+  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}), ...(pocket ? { pocket } : {}), ...(ridges.length ? { ridges } : {}) }) };
 }
 
 /** A hole going up from z0: magnet (wide, magnetH deep), screw (narrow, screwH deep) or both stepped; `base` = the z the depth
@@ -432,17 +517,26 @@ export function labelWords(text) {
   return words.length ? words : [[]];
 }
 
+/** The one name of an outside pocket's plate: labelWords, but more than one name is refused ('labels' with pocket: true). */
+export function pocketWords(text) {
+  const words = labelWords(text);
+  if (words.length > 1) throw refuse('labels', 'an outside pocket holds one label', { pocket: true, max: 1 });
+  return words;
+}
+
 /** The font's glyphs on a 9-high grid run from −3 (descenders) to 9; lines are 1.6 capital heights apart. */
 const LINE = 1.6;
 
 /**
  * A label plate for a slot, lying flat: x centred on 0, y from 0 to slot.d, z from 0. The wall end of the plate is y = 0 in a
  * front slot and y = slot.d in a back one, so the letters read from the front of the bin.
- * o = {slot, lines, style: 'raised'|'cut', height, weight, font: {strokes(text, h) → {lines, missing}, solid(text, h, weight) →
+ * With o.pocket (stats.pocket) in place of o.slot the plate is pocket.w × pocket.h, y = 0 its bottom edge when stood up.
+ * o = {slot | pocket, lines, style: 'raised'|'cut', height, weight, font: {strokes(text, h) → {lines, missing}, solid(text, h, weight) →
  * triangles of the letters from z = 0 to 1}, join, cut}. Letters too wide or too tall are made smaller (stats.shrunk).
  */
 export function labelSolid(o = {}) {
-  const join = need(o, 'join'), cut = need(o, 'cut'), slot = o.slot;
+  const join = need(o, 'join'), cut = need(o, 'cut'), k = o.pocket;
+  const slot = k ? { side: 'pocket', w: k.w, d: k.h, t: k.t, gap: k.gap, over: k.over, hidden: 0 } : o.slot;
   if (!slot) throw refuse('slot', 'a label needs a slot');
   const lines = (o.lines || []).slice(0, 2), font = o.font, weight = clamp(num(o.weight, 0.14), 0.08, 0.24);
   const style = o.style === 'cut' ? 'cut' : 'raised';
@@ -451,7 +545,7 @@ export function labelSolid(o = {}) {
   let tris = box(x, 0, slot.d, 0, slot.t);
   // the room for letters: clear of the lips on both sides, of the stacking lip at the wall end, and of the plate's edges
   const hid = slot.hidden + slot.gap + 0.4, edge = 0.5;
-  const yLo = slot.side === 'front' ? hid : edge, yHi = slot.side === 'front' ? slot.d - edge : slot.d - hid;
+  const yLo = slot.side === 'front' ? hid : edge, yHi = slot.side === 'back' ? slot.d - hid : slot.d - edge;
   const room = [slot.w - 2 * (slot.over - slot.gap + 0.4), yHi - yLo];
   let height = 0, missing = 0, shrunk = false;
   if (lines.length) {

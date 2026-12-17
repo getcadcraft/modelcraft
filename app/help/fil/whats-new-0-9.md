@@ -43,7 +43,7 @@ Ang tatlong ito ay mga add-on, naka-off hanggang i-on mo sa {{ui:Mga setting}} �
 - **Mga pamagat ng tab.** Kapag may bukas na dokumento, nagsisimula ang pamagat ng browser tab sa pangalan ng dokumento, saka ModelCraft at CadCraft. Nauuna ang tuldok habang hindi pa na-save.
 - **Layout.** {{ui:Mga setting}} › {{ui:Pangkalahatan}} › Layout ang naglalaman ng mga layout sa drop-down, may pagpipiliang gamitin ang layout para sa app na ito lamang at button para i-reset ang layout.
 - **Mga wika.** Ang listahan ng wika sa Mga setting ay sumusunod sa mga file ng wika na nasa build. Ang mga wikang hindi Ingles ay machine draft.
-- **Live at Library.** Ipinapakita ng Live TeamWork ang live na cursor at pangalan, at ang mga Library collection ay nagbibigay sa bawat app ng default na collection.
+- **Live at Library.** Ipinapakita ng TeamWork ang live na cursor at pangalan, at ang mga Library collection ay nagbibigay sa bawat app ng default na collection.
 
 ## Naayos
 
@@ -97,7 +97,7 @@ Ito ang mga pagbabago sa ModelCraft 0.8 (2026-11-01) at 0.8.1 (2026-11-02), kump
 - **Mga row ng toolbar.** {{ui:Mga setting}} › {{ui:Pangkalahatan}} › Toolbar rows ang nagtatakda ng Wrap (gaya ng dati), 2 row o 1 row. Ang bar na hindi kasya ay nag-i-scroll pahalang sa halip na kumuha ng espasyo sa drawing. Nananatiling default ang Wrap.
 - **Property grid.** Ang mga field ng lamp ng ModelCraft ay gumagamit ng shared grid: mga collapsible na kategorya, column ng label at value, at density na Compact. Patuloy na gumagana ang tinype na arithmetic gaya ng `2*450`.
 - **Mga problema.** Ang panel ng Problems (ang warning button sa app bar) ay shared ng lahat ng app. Sa ModelCraft, dito nakalagay ang print check at ang mga babala sa surface continuity.
-- **Live.** Ipinapakita ng Live TeamWork session kung sino ang nasaan. Tingnan ang [Mag-model nang sabay gamit ang Live TeamWork](topic:work-live).
+- **Live.** Ipinapakita ng TeamWork session kung sino ang nasaan. Tingnan ang [Mag-model nang sabay gamit ang TeamWork](topic:work-live).
 - **Add-on.** Maaaring magdagdag ng render engine ang mga add-on, gaya ng nasa itaas.
 - **Ikonekta ang iyong AI.** Pumasa ang tool contract at ang mga check ng walong app, na may 454 na tool sa kabuuan. Hindi pa ipinangako ang one-click connection sa loob ng Studio, hosted connector para sa browser assistant, sarili mong key sa loob ng Studio, at published package. Walang sariling AI ang mga app. Tingnan ang [Gamitin ang ModelCraft kasama ang AI assistant](topic:use-with-ai-assistants).
 

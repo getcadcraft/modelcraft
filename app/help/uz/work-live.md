@@ -1,13 +1,13 @@
 ---
-title: Live TeamWork bilan birga modellashtirish
-summary: CadCraft Studio dagi Live TeamWork sessiyasida ModelCraft da nima oʻzgarishi: hamma guruhlari va komponentlari bitta modelda, bir vaqtda kim nimani qayta shakllantirishi mumkin, sizning shaxsiy bekor qilishingiz va bir tarmoqdagi brauzerdan qoʻshilish.
+title: TeamWork bilan birga modellashtirish
+summary: CadCraft Studio dagi TeamWork sessiyasida ModelCraft da nima oʻzgarishi: hamma guruhlari va komponentlari bitta modelda, bir vaqtda kim nimani qayta shakllantirishi mumkin, sizning shaxsiy bekor qilishingiz va bir tarmoqdagi brauzerdan qoʻshilish.
 keywords: live, live teamwork, studio live, birga, hamkorlik, sessiya, ulashish, guruh, komponent, itarish tortish, kursor, koʻrsatkich, bir-birini koʻrish, ismlar, rang, tanlash, bekor qilish, xost, qoʻshilish
 from: 6da85965
 ---
 
 ## Nima oʻrganasiz
 
-Bir vaqtning oʻzida bir nechta odam modelda ishlaganda nima boʻladi. CadCraft Studio Live TeamWork sessiyasini boshlaydi va unga qoʻshiladi (**Ulashish**, **Qoʻshilish**); bu sahifa esa modelning oʻzi haqida.
+Bir vaqtning oʻzida bir nechta odam modelda ishlaganda nima boʻladi. CadCraft TeamWork TeamWork sessiyasini boshlaydi va unga qoʻshiladi (**Ulashish**, **Qoʻshilish**); bu sahifa esa modelning oʻzi haqida.
 
 ## Oʻz guruhingizda ishlash
 

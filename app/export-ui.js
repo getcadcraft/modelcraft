@@ -101,7 +101,7 @@ export function mountExport(ctx) {
         // 0.14 MW.443: the view as an SVG with layers (view-svg-dialog.js, loaded when first asked for)
         if (!model.bbox()) { print(ctx.t('app.export.empty')); return; }
         const { openViewSvg } = await import('./view-svg-dialog.js');
-        await openViewSvg({ root, t: ctx.t, view, cam, model, base, download, say: print, isOpenGroup: () => host.path.length > 0, focusView: () => ui.over.focus({ preventScroll: true }) });
+        await openViewSvg({ root, t: ctx.t, view, cam, model, changed: () => ctx.afterHistory?.(), base, download, say: print, isOpenGroup: () => host.path.length > 0, focusView: () => ui.over.focus({ preventScroll: true }) });
         return;
       }
       if (kind === 'png' || kind === 'png2') {
@@ -145,6 +145,13 @@ export function mountExport(ctx) {
       }
       else if (kind === 'stl') download(exportStl(model).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
       else if (kind === 'ply') { const r = exportPly(model); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
+      else if (kind === 'bdf') {   // NASTRAN bulk data: the faces as shell elements (io/nastran-io.js)
+        const r = (await import('./io/nastran-io.js')).exportBdf(model);
+        if (!r) { print(ctx.t('nas.nothing')); return; }
+        download(r.text, base() + '.bdf', 'text/plain');
+        print(ctx.t('nas.saved', { file: base() + '.bdf', nodes: r.report.nodes, elements: r.report.elements }));
+        return;
+      }
       else if (kind === 'fbx') {
         // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up
         const r = exportFbx(model, { name: base(), gameSet });

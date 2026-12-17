@@ -18,6 +18,7 @@
 import { registerWorkspace } from './workspaces.js';
 import { COMMANDS } from './mesh/edit-tool.js';
 import { PRIMITIVES, makePrimitive } from './mesh/primitives.js';
+import { addSoftObject } from './soft/soft-mc.js';
 import { FALLOFFS, creaseOfEdges } from './mesh/ops.js';
 import { formatLength, parseLength } from './units.js';
 import { paintKeydown, paintPanel } from './mesh/paint-tool.js';   // 0.14 MW.140: Paint colors
@@ -98,6 +99,8 @@ function enter(host) {
   if (!target && sel.length === 1 && sel[0].t === 'i') {
     const p = [...path, sel[0].id], d = model.context(p)?.def;
     if (d?.curve?.inflate) { askEndLink(host, p, 'mesh'); host.tools.set('select'); host.renderPanel(); return true; }
+    if (d?.grow) { host.print(t('app.grow.is_grown')); host.tools.set('select'); host.renderPanel(); return true; }
+    if (d?.soft) { host.print(t('app.soft.is_soft')); host.tools.set('select'); host.renderPanel(); return true; }
     if (d?.curve) { host.print(t('app.mesh.is_curve')); host.tools.set('select'); host.renderPanel(); return true; }   // MD.6: the Curve workspace edits it
     if (d?.mesh) target = p;
     else if (d) {
@@ -265,7 +268,8 @@ function panel(host, box) {
   const tool = editing(host);
   if (!tool || !tool.mesh) {
     box.append(el('p', { className: 'mc-note' }, t('app.mesh.panel.none')),
-      el('div', { className: 'mc-mesh-add' }, ...PRIMITIVES.map((p) => el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { meshAdd: p }, onclick: () => addPrimitive(host, p) }, t('app.mesh.prim.' + p)))));
+      el('div', { className: 'mc-mesh-add' }, ...PRIMITIVES.map((p) => el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { meshAdd: p }, onclick: () => addPrimitive(host, p) }, t('app.mesh.prim.' + p))),
+        el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { meshSoft: '' }, onclick: () => addSoftObject() }, t('app.soft.new'))));
     return t('app.ws.mesh');
   }
   const me = tool.mesh, c = tool.sel.counts(), I = { verts: me.vertexCount, faces: me.faceCount, edges: me.edgeCount };

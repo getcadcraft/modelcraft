@@ -123,6 +123,23 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
               </div>
             </details>
           <?php endif; ?>
+          <?php if ($__group === 'Draw'): /* i18n-ignore: a group key */ ?>
+            <?php /* Grow (grow/): plants from branching rules and blades on faces, from a seed */ ?>
+            <details class="mc-menu" data-grow-menu>
+              <summary class="mc-tool" title="<?= Lang::e('app.grow.menu.title') ?>"><i class="bi bi-tree" aria-hidden="true"></i><span><?= Lang::e('app.grow.menu') ?></span></summary>
+              <div class="mc-menu-list" role="menu">
+                <?php foreach (['broadleaf', 'conifer', 'shrub', 'palm'] as $__gp): ?>
+                  <button type="button" role="menuitem" data-act="grow-<?= $__gp ?>"><?= Lang::e('app.grow.preset.' . $__gp) ?></button>
+                <?php endforeach; ?>
+                <button type="button" role="menuitem" data-act="grow-vine"><?= Lang::e('app.grow.menu.vine') ?></button>
+                <button type="button" role="menuitem" data-act="grow-fur"><?= Lang::e('app.fur.menu') ?></button>
+                <hr>
+                <?php foreach (['lawn', 'meadow', 'reeds'] as $__gp): ?>
+                  <button type="button" role="menuitem" data-act="grow-<?= $__gp ?>"><?= e(str_replace('{name}', Lang::t('app.grow.preset.' . $__gp), Lang::t('app.grow.menu.blades'))) ?></button>
+                <?php endforeach; ?>
+              </div>
+            </details>
+          <?php endif; ?>
           <?php if ($__group === 'File'): /* i18n-ignore: a group key */ ?>
             <details class="mc-menu" data-export-menu>
               <summary class="mc-tool" title="<?= Lang::e('ui.export.title') ?>"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span><?= Lang::e('ui.export') ?></span></summary>
@@ -132,6 +149,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-export="obj"><?= Lang::e('ui.export.obj') ?></button>
                 <button type="button" role="menuitem" data-export="stl"><?= Lang::e('ui.export.stl') ?></button>
                 <button type="button" role="menuitem" data-export="ply"><?= Lang::e('ui.export.ply') ?></button>
+                <button type="button" role="menuitem" data-export="bdf"><?= Lang::e('nas.menu') ?></button>
                 <button type="button" role="menuitem" data-export="fbx"><?= Lang::e('ui.export.fbx') ?></button><?php /* 0.13 ORS5.2 */ ?>
                 <button type="button" role="menuitem" data-export="usd"><?= Lang::e('usd.menu.export') ?></button>
                 <button type="button" role="menuitem" data-export="print3d"><?= Lang::e('ui.export.print3d') ?></button>
@@ -139,7 +157,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <label class="mc-check" title="<?= Lang::e('ui.export.lights.tip') ?>"><input type="checkbox" data-export-lights checked> <?= Lang::e('ui.export.lights') ?></label><?php /* 0.14 MW.394 */ ?>
                 <button type="button" role="menuitem" data-export="ifc43"><?= Lang::e('ui.export.ifc43') ?></button>
                 <?php foreach (['step' => 'step', 'iges' => 'iges', 'fcstd' => 'fcstd', 'sldprt' => 'sldprt', 'f3d' => 'f3d', '3dm' => 'rhino', 'usd-exact' => 'usd'] as $__cmd => $__kind): /* 0.14 CVT.1: new CAD files from this model */ ?>
-                <button type="button" role="menuitem" data-export="<?= $__cmd ?>" title="<?= Lang::e('convert.write.menu_title.' . $__kind) ?>"><?= Lang::e('convert.write.menu.' . $__kind) ?></button>
+                <button type="button" role="menuitem" data-export="<?= $__cmd ?>" title="<?= Lang::e($__kind === 'rhino' ? 'app.export.3dm_title' : 'convert.write.menu_title.' . $__kind) /* MW.948: our own .3dm writer */ ?>"><?= Lang::e('convert.write.menu.' . $__kind) ?></button>
                 <?php endforeach; ?>
                 <button type="button" role="menuitem" data-export="original" title="<?= Lang::e('convert.original.menu_title') ?>"><?= Lang::e('convert.original.menu') ?></button>
                 <button type="button" role="menuitem" data-export="ifc-engine" data-engine-ifc hidden title="<?= Lang::e('convert.ifc.menu_title') ?>"><?= Lang::e('convert.ifc.menu') ?></button><?php /* 0.14 CVT.1: shown once a CAD file was imported through the conversion engine */ ?>
@@ -318,8 +336,8 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
         </div>
       </div>
     <?php endforeach; ?>
-    <input type="file" class="visually-hidden" accept=".modelcraft,.json,.usd,.usda,.usdc,.usdz" tabindex="-1" aria-hidden="true" data-file-open>
-    <input type="file" class="visually-hidden" accept=".skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm,.sc,.solidcraft,.igs,.iges,.fcstd,.sldprt,.f3d,.f3z,.ipt,.iam,.catpart,.prt,.ics,.sat,.sab,.smt,.smb,.ad_prt,.par,.psm,.asm,.pvz,.eprt,.easm,.stpz,.3dxml,.x_t,.x_b,.xmt_txt,.xmt_bin,.3ds,.wrl,.x3d,.off,.amf,.vtk,.vtu,.vtp,.splat,.spz,.wrz,.blend,.scad,.u3d,.pdf,.unitypackage,.ksplat,.b3d,.rlf,.prisma" tabindex="-1" aria-hidden="true" data-file-import>
+    <input type="file" class="visually-hidden" accept=".modelcraft,.json,.usd,.usda,.usdc,.usdz,.ifc,.ifczip" tabindex="-1" aria-hidden="true" data-file-open>
+    <input type="file" class="visually-hidden" accept=".ifc,.ifczip,.skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm,.sc,.solidcraft,.igs,.iges,.fcstd,.sldprt,.f3d,.f3z,.ipt,.iam,.catpart,.prt,.ics,.sat,.sab,.smt,.smb,.ad_prt,.par,.psm,.asm,.pvz,.eprt,.easm,.stpz,.3dxml,.x_t,.x_b,.xmt_txt,.xmt_bin,.3ds,.wrl,.x3d,.off,.amf,.vtk,.vtu,.vtp,.splat,.spz,.wrz,.blend,.scad,.u3d,.pdf,.unitypackage,.ksplat,.b3d,.rlf,.prisma,.nas,.bdf,.dat,.las,.laz,.e57,.xyz,.pts,.pcd,.ptx" tabindex="-1" aria-hidden="true" data-file-import>
     <?php /* 0.7 LC.21 (session print-07): the Beginner menu style's own commands (input-modelcraft.js, beginner-mc.js) — clicked by that style only */ ?>
     <?php foreach (['box', 'cylinder', 'sphere', 'cone', 'roof', 'hole-box', 'hole-cylinder', 'hole', 'solid', 'group', 'align-left', 'align-centerx', 'align-right', 'align-front', 'align-centery', 'align-back', 'align-bottom', 'align-centerz', 'align-top', 'distribute-x', 'distribute-y', 'distribute-z', 'drop', 'alignto', 'mirrorto', 'stack-center', 'stack-keep', 'beside-left', 'beside-right', 'beside-front', 'beside-back'] as $__b): ?>
       <button type="button" hidden data-input-only data-beginner="<?= e($__b) ?>"><?= Lang::e('input.cmd.beginner.' . $__b) ?></button>

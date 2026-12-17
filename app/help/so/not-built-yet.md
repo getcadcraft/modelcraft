@@ -72,7 +72,7 @@ ModelCraft waa dhismo hore. Bogan wuxuu liistaa waxa aan wali samayn, si aanad u
 | Galiyada aan ahayn midabka saldhigga, adkaynta, birta, qumman, caadiga iyo iftiinka oo ku beddelan dusha sawirrada tayada sare (waxay isticmaalaan celceliska) | [Samee agab nuqadaha](topic:shading): ku xidh si kastaba ha ahaato, muuqaalku wuu muujinayaa inay beddelan |
 | Muuqaalka wajiyada riix/jiid | Beddel shayga mesh si aad muuqaalka u hesho |
 | Agabkaaga oo la wadaago Maktabadda app-ka, iyo khariidaadka la xirtay (ARM/ORM) ama EXR ee teexturka la soo dhoofiyay | Ku hay faylka; soo dhoofi khariidaadka kala gaarka ah sida PNG ama JPEG |
-| Agabka faylka ee Live TeamWork (waxay ku sii jiraan kombuterka ay sameeyeen) | Kaydi faylka oo la wadaag |
+| Agabka faylka ee TeamWork (waxay ku sii jiraan kombuterka ay sameeyeen) | Kaydi faylka oo la wadaag |
 | Dhaq-dhaqaaqa teexturka ee wajiyada qalloocan, ama teexturka dhowr wajiyood isku mar oo ay tahay xaddi | Dhig decal-yo yaryar qayb kasta; rinji dhinac kasta oo xadiga ah si gaar ah |
 | Dhex-dhigida wajiyada riix/jiid, dhex-dhigida dhowr shay isku sawirka, qaab gacanta lagu sameeyo, ama iftiinka la dhex dhigay ee laambadaha | Ka beddel mesh oo ka fur; dhex dhig shay kasta; kor u qaad masaafada raadinta; sawir sawir si aad u hesho iftiinka laambadaha |
 | Rinjiga roughness, metalness ama height, rinjiga sawirrada (stamps) iyo rinjiga teexturka ka weyn 512 × 512 | Halkan rinji midabka saldhigga; samee khariidaad kale tafatiraha sawirka oo soo dhoofi sida teexturka |

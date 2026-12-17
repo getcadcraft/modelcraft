@@ -33,7 +33,7 @@ export function softenTargets(model, path, sel) {
     if (!def || depth > 32 || seen.has(def.id)) return;
     seen.add(def.id);
     // a stacked group, a curve object and a mesh with modifiers or a cage are made from something else: left alone
-    if (isStacked(def) || def.curve || def.lattice || (def.mesh && def.mods?.length)) { skipped++; return; }
+    if (isStacked(def) || def.curve || def.soft || def.grow || def.lattice || (def.mesh && def.mods?.length)) { skipped++; return; }
     if (def.kind === 'component') components++;
     targets.set(def.id, null);
     for (const i of def.insts.values()) whole(model.def(i.def), depth + 1);

@@ -72,7 +72,7 @@ ModelCraft on varhainen versio. Tämä sivu luettelee, mitä se ei vielä tee, j
 | Muut syötteet kuin perusväri, karheus, metallisuus, peittävyys, normaali ja emissio, jotka vaihtelevat pinnan yli laadukkaissa kuvissa (ne käyttävät keskiarvoa) | [Tee materiaaleja solmuilla](topic:shading): yhdistä ne silti, näkymä näyttää vaihtelun |
 | Siirtymä push/pull-pinnoilla | Muunna kohde verkoksi siirtymää varten |
 | Omien materiaalien jakaminen Kirjastoon sovelluksesta sekä pakatut (ARM/ORM) tai EXR-kartat tuodussa tekstuurisarjassa | Pidä ne tiedostossa; tuo erilliset kartat PNG- tai JPEG-muodossa |
-| Tiedoston materiaalit Live TeamWork -istunnoissa (ne pysyvät tietokoneella, joka ne teki) | Tallenna tiedosto ja jaa se |
+| Tiedoston materiaalit TeamWork -istunnoissa (ne pysyvät tietokoneella, joka ne teki) | Tallenna tiedosto ja jaa se |
 | Dekaalit, jotka taipuvat kaarevien pintojen ympäri, dekaalit kumoamisessa tai useiden pintojen tekstuurien maalaus kerralla saumaa pitkin | Sijoita pienemmät dekaalit jokaiseen osaan; maalaa jokainen saumanpuoli erikseen |
 | Leipominen push/pull-pinnoille, useiden kohteiden leipominen yhteen kuvaan, käsin muotoiltu häkki tai lampuista leivottu valaistus | Muunna verkoksi ja avaa se; leivo jokainen kohde erikseen; nosta hakuetäisyyttä; renderöi kuva lampun valoa varten |
 | Karheuden, metallisuuden tai korkeuden maalaus, maalaus kuvilla (leimat) ja tekstuurimaalaus suuremmalla kuin 512 × 512 | Maalaa perusväri tässä; tee muut kartat kuvankäsittelyohjelmalla ja tuo ne tekstuurisarjana |

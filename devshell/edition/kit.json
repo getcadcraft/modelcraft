@@ -78,11 +78,21 @@
             "spdx": "Apache-2.0",
             "url": "https://github.com/google/draco"
         },
+        "geotiff": {
+            "name": "geotiff.js (and bundled libraries)",
+            "spdx": "MIT",
+            "url": "https://github.com/geotiffjs/geotiff.js"
+        },
         "kiri-moto": {
             "name": "Kiri:Moto (slicer, grid-apps)",
             "spdx": "MIT",
             "url": "https://github.com/GridSpace/grid-apps",
             "note": "Licence as stated in its LICENSE file (MIT, Stewart Allen). Open question PS.17: most of its source files also carry an \"All Rights Reserved\" header; legal has not answered, so this is the authors own statement, not a clearance."
+        },
+        "laz-perf": {
+            "name": "laz-perf",
+            "spdx": "Apache-2.0",
+            "url": "https://github.com/hobuinc/laz-perf"
         },
         "manifold-3d": {
             "name": "Manifold",
@@ -114,6 +124,11 @@
             "spdx": "Apache-2.0",
             "url": "https://github.com/RenderKit/oidn-weights",
             "note": "Trained network weights only (rt_hdr_alb_nrm_small.tza, unmodified, with LICENSE.txt and SOURCE.txt); CadCraft's own inference in render/pt-denoise*.js (0.7 RN.5, docs/spikes/RN.5-denoiser.md)."
+        },
+        "proj4": {
+            "name": "Proj4js",
+            "spdx": "MIT",
+            "url": "https://github.com/proj4js/proj4js"
         },
         "smlib": {
             "name": "SMLib (NVIDIA usd-brep kernel, built to WebAssembly by CadCraft)",
@@ -147,6 +162,11 @@
             "name": "wasmoon (Lua 5.4)",
             "spdx": "MIT",
             "url": "https://github.com/ceifa/wasmoon"
+        },
+        "web-e57": {
+            "name": "web-e57 (the e57 crate in WebAssembly)",
+            "spdx": "Apache-2.0 AND MIT",
+            "url": "https://www.npmjs.com/package/web-e57"
         }
     },
     "embedded": {
@@ -172,6 +192,11 @@
         "meshoptimizer": {
             "1.3.0": {
                 "LICENSE.md": "TUlUIExpY2Vuc2UKCkNvcHlyaWdodCAoYykgMjAxNi0yMDI2IEFyc2VueSBLYXBvdWxraW5lCgpQZXJtaXNzaW9uIGlzIGhlcmVieSBncmFudGVkLCBmcmVlIG9mIGNoYXJnZSwgdG8gYW55IHBlcnNvbiBvYnRhaW5pbmcgYSBjb3B5Cm9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQgZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLCB0byBkZWFsCmluIHRoZSBTb2Z0d2FyZSB3aXRob3V0IHJlc3RyaWN0aW9uLCBpbmNsdWRpbmcgd2l0aG91dCBsaW1pdGF0aW9uIHRoZSByaWdodHMKdG8gdXNlLCBjb3B5LCBtb2RpZnksIG1lcmdlLCBwdWJsaXNoLCBkaXN0cmlidXRlLCBzdWJsaWNlbnNlLCBhbmQvb3Igc2VsbApjb3BpZXMgb2YgdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUgU29mdHdhcmUgaXMKZnVybmlzaGVkIHRvIGRvIHNvLCBzdWJqZWN0IHRvIHRoZSBmb2xsb3dpbmcgY29uZGl0aW9uczoKClRoZSBhYm92ZSBjb3B5cmlnaHQgbm90aWNlIGFuZCB0aGlzIHBlcm1pc3Npb24gbm90aWNlIHNoYWxsIGJlIGluY2x1ZGVkIGluIGFsbApjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMgb2YgdGhlIFNvZnR3YXJlLgoKVEhFIFNPRlRXQVJFIElTIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YgQU5ZIEtJTkQsIEVYUFJFU1MgT1IKSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRCBUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksCkZJVE5FU1MgRk9SIEEgUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQuIElOIE5PIEVWRU5UIFNIQUxMIFRIRQpBVVRIT1JTIE9SIENPUFlSSUdIVCBIT0xERVJTIEJFIExJQUJMRSBGT1IgQU5ZIENMQUlNLCBEQU1BR0VTIE9SIE9USEVSCkxJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04gT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HIEZST00sCk9VVCBPRiBPUiBJTiBDT05ORUNUSU9OIFdJVEggVEhFIFNPRlRXQVJFIE9SIFRIRSBVU0UgT1IgT1RIRVIgREVBTElOR1MgSU4gVEhFClNPRlRXQVJFLgo="
+            }
+        },
+        "proj4": {
+            "2.22.0": {
+                "LICENSE.md": "IyMgUHJvajRqcyAtLSBKYXZhc2NyaXB0IHJlcHJvamVjdGlvbiBsaWJyYXJ5LiAKIApBdXRob3JzOgotIE1pa2UgQWRhaXIgbWFkYWlyQVRkbXNvbHV0aW9ucy5jYQotIFJpY2hhcmQgR3JlZW53b29kIHJpY2hBVGdyZWVud29vZG1hcC5jb20KLSBEaWRpZXIgUmljaGFyZCBkaWRpZXIucmljaGFyZEFUaWduLmZyCi0gU3RlcGhlbiBJcm9ucyBzdGVwaGVuLmlyb25zQVRjbGVhci5uZXQubnoKLSBPbGl2aWVyIFRlcnJhbCBvdGVycmFsQVRnbWFpbC5jb20KLSBDYWx2aW4gTWV0Y2FsZiBjbWV0Y2FsZkFUYXBwZ2VvLmNvbQoKQ29weXJpZ2h0IChjKSAyMDE0LCBNaWtlIEFkYWlyLCBSaWNoYXJkIEdyZWVud29vZCwgRGlkaWVyIFJpY2hhcmQsIFN0ZXBoZW4gSXJvbnMsIE9saXZpZXIgVGVycmFsIGFuZCBDYWx2aW4gTWV0Y2FsZgoKIFBlcm1pc3Npb24gaXMgaGVyZWJ5IGdyYW50ZWQsIGZyZWUgb2YgY2hhcmdlLCB0byBhbnkgcGVyc29uIG9idGFpbmluZyBhCiBjb3B5IG9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQgZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLAogdG8gZGVhbCBpbiB0aGUgU29mdHdhcmUgd2l0aG91dCByZXN0cmljdGlvbiwgaW5jbHVkaW5nIHdpdGhvdXQgbGltaXRhdGlvbgogdGhlIHJpZ2h0cyB0byB1c2UsIGNvcHksIG1vZGlmeSwgbWVyZ2UsIHB1Ymxpc2gsIGRpc3RyaWJ1dGUsIHN1YmxpY2Vuc2UsCiBhbmQvb3Igc2VsbCBjb3BpZXMgb2YgdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUKIFNvZnR3YXJlIGlzIGZ1cm5pc2hlZCB0byBkbyBzbywgc3ViamVjdCB0byB0aGUgZm9sbG93aW5nIGNvbmRpdGlvbnM6CgogVGhlIGFib3ZlIGNvcHlyaWdodCBub3RpY2UgYW5kIHRoaXMgcGVybWlzc2lvbiBub3RpY2Ugc2hhbGwgYmUgaW5jbHVkZWQKIGluIGFsbCBjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMgb2YgdGhlIFNvZnR3YXJlLgoKIF9USEUgU09GVFdBUkUgSVMgUFJPVklERUQgIkFTIElTIiwgV0lUSE9VVCBXQVJSQU5UWSBPRiBBTlkgS0lORCwgRVhQUkVTUwogT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRCBUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksCiBGSVRORVNTIEZPUiBBIFBBUlRJQ1VMQVIgUFVSUE9TRSBBTkQgTk9OSU5GUklOR0VNRU5ULiBJTiBOTyBFVkVOVCBTSEFMTAogVEhFIEFVVEhPUlMgT1IgQ09QWVJJR0hUIEhPTERFUlMgQkUgTElBQkxFIEZPUiBBTlkgQ0xBSU0sIERBTUFHRVMgT1IgT1RIRVIKIExJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04gT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HCiBGUk9NLCBPVVQgT0YgT1IgSU4gQ09OTkVDVElPTiBXSVRIIFRIRSBTT0ZUV0FSRSBPUiBUSEUgVVNFIE9SIE9USEVSCiBERUFMSU5HUyBJTiBUSEUgU09GVFdBUkUuXwo="
             }
         }
     }

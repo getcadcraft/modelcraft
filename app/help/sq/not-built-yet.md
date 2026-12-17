@@ -72,7 +72,7 @@ ModelCraft është një version i hershëm. Kjo faqe liston çfarë nuk bën end
 | Hyrjet përveç ngjyrës bazë, ashpërsisë, metalikësisë, opasitetit, normales dhe emetimit që ndryshojnë përgjatë një sipërfaqeje në foto me cilësi të lartë (ato përdorin mesataren e tyre) | [Bëj materiale me nyje](topic:shading): lidhi edhe pse, pamja i tregon duke ndryshuar |
 | Zhvendosja (displacement) në faqet shtyp/tërhiq | Konverto objektin në rrjetë për zhvendosje |
 | Ndarja e materialeve të tua me Bibliotekën nga aplikacioni, dhe hartat e paketuara (ARM/ORM) ose EXR në një grup teksturash të importuar | Mbaji materialet në skedar; importo hartat e veçanta si PNG ose JPEG |
-| Materialet e skedarit në sesionet Live TeamWork (qëndrojnë në kompjuterin që i krijoi) | Ruaj skedarin dhe ndaje |
+| Materialet e skedarit në sesionet TeamWork (qëndrojnë në kompjuterin që i krijoi) | Ruaj skedarin dhe ndaje |
 | Dekale që përkulen rreth sipërfaqeve të lakuara, dekale në Zhbëj, ose lyerja e teksturave të disa faqeve njëkohësisht përgjatë një bashkimi | Vendos dekale më të vogla në çdo pjesë; lyej çdo anë të një bashkimi veçmas |
 | Pjekja mbi faqet shtyp/tërhiq, pjekja e disa objekteve në një foto, një kafaz që e formon me dorë, ose dritë e pjekur nga llamba | Konverto në rrjetë dhe shpalos atë; pjek çdo objekt veçmas; rrit distancën e kërkimit; rendero një foto për dritën e llambave |
 | Lyerja e ashpërsisë, metalikësisë ose lartësisë, lyerja me foto (vula) dhe lyerja e teksturave më të mëdha se 512 × 512 | Lyej ngjyrën bazë këtu; bëj harta të tjera në një redaktor fotosh dhe importoji si grup teksturash |

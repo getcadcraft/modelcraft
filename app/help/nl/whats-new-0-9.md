@@ -43,7 +43,7 @@ Deze drie zijn add-ons, uit tot u ze aanzet via {{ui:Instellingen}} › {{ui:Add
 - **Tabbladtitels.** Als een document open is, begint het browsertabblad met de naam van het document, daarna ModelCraft en CadCraft. Een stip staat ervoor zolang het niet-opgeslagen is.
 - **Indeling.** {{ui:Instellingen}} › {{ui:Algemeen}} › Indeling bevat de indelingen in een keuzelijst, met een keuze om een indeling alleen voor deze app te gebruiken en een knop om de indeling opnieuw in te stellen.
 - **Talen.** De taallijst in Instellingen volgt de taalbestanden die in de build zitten. Andere talen dan Engels zijn machineconcepten.
-- **Live en Bibliotheek.** Live TeamWork toont live cursors en namen, en bibliotheekcollecties geven elke app een standaardcollectie.
+- **Live en Bibliotheek.** TeamWork toont live cursors en namen, en bibliotheekcollecties geven elke app een standaardcollectie.
 
 ## Opgelost
 
@@ -97,7 +97,7 @@ Dit is wat er is veranderd in ModelCraft 0.8 (2026-11-01) en 0.8.1 (2026-11-02),
 - **Werkbalkrijen.** {{ui:Instellingen}} › {{ui:Algemeen}} › Werkbalkrijen stelt Terugloop (zoals voorheen), 2 rijen of 1 rij in. Een balk die niet past, schuift zijwaarts in plaats van ruimte van de tekening af te nemen. Terugloop blijft de standaard.
 - **Eigenschappenraster.** De lampvelden van ModelCraft gebruiken het gedeelde raster: samenvouwbare categorieën, kolommen voor label en waarde, en dichtheid Compact. Getypte rekenkunde zoals `2*450` blijft werken.
 - **Problemen.** Het paneel Problemen (de waarschuwingsknop in de appbalk) wordt door alle apps gedeeld. In ModelCraft bevat het de printcontrole en de waarschuwingen voor oppervlaktecontinuïteit.
-- **Live.** Een Live TeamWork-sessie toont wie waar is. Zie [Samen modelleren met Live TeamWork](topic:work-live).
+- **Live.** Een TeamWork-sessie toont wie waar is. Zie [Samen modelleren met TeamWork](topic:work-live).
 - **Add-ons.** Add-ons kunnen renderengines toevoegen, zoals hierboven.
 - **Verbind uw AI.** Het toolcontract en de controles van de acht apps slagen, met 454 tools in totaal. Verbinden met één klik binnen Studio, een gehoste connector voor browserassistenten, uw eigen sleutel binnen Studio en een gepubliceerd pakket zijn nog niet beloofd. De apps bevatten zelf geen AI. Zie [ModelCraft gebruiken met AI-assistenten](topic:use-with-ai-assistants).
 

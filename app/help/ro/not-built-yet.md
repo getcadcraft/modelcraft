@@ -72,7 +72,7 @@ ModelCraft este o versiune timpurie. Această pagină listează ce nu face înc�
 | Intrările altele decât culoarea de bază, rugozitatea, metalitatea, opacitatea, normala și emisia care se schimbă pe o suprafață în imaginile de calitate înaltă (ele folosesc media lor) | [Creați materiale cu noduri](topic:shading): conectați-le oricum, vederea le arată variind |
 | Deplasarea pe fețele trase și împinse | Convertiți obiectul în plasă pentru deplasare |
 | Partajarea propriilor materiale în Bibliotecă din aplicație și hărțile ARM/ORM sau EXR împachetate într-un set de texturi importat | Păstrați-le în fișier; importați hărțile separate ca PNG sau JPEG |
-| Materialele fișierului în sesiunile Live TeamWork (rămân pe calculatorul care le-a făcut) | Salvați fișierul și partajați-l |
+| Materialele fișierului în sesiunile TeamWork (rămân pe calculatorul care le-a făcut) | Salvați fișierul și partajați-l |
 | Decalcomanii care se îndoaie pe suprafețe curbe, decalcomanii în Anulare sau pictarea texturilor mai multor fețe deodată peste o cusătură | Plasați decalcomanii mai mici pe fiecare piesă; pictați fiecare parte a unei cusături separat |
 | Coacerea pe fețe trase și împinse, coacerea mai multor obiecte într-o singură imagine, o cușcă modelată manual sau lumină coaptă de la lămpi | Convertiți în plasă și desfășurați-o; coaceți fiecare obiect; măriți distanța de căutare; randați o imagine pentru lumina lămpilor |
 | Pictarea rugozității, metalității sau înălțimii, pictarea cu imagini (ștampile) și pictarea texturilor mai mare de 512 × 512 | Pictați culoarea de bază aici; faceți celelalte hărți într-un editor de imagini și importați-le ca set de texturi |

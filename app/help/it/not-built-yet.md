@@ -72,7 +72,7 @@ ModelCraft è una versione iniziale. Questa pagina elenca ciò che non fa ancora
 | Ingressi diversi dal colore base, rugosità, metallicità, opacità, normale ed emissione che cambiano su una superficie nelle immagini di alta qualità (usano la loro media) | [Creare materiali con nodi](topic:shading): collegarli comunque, la vista li mostra variare |
 | Spostamento sulle facce spingi/tira | Convertire l'oggetto in mesh per lo spostamento |
 | Condividere i propri materiali nella Libreria dall'app, e mappe impacchettate (ARM/ORM) o EXR in una serie di texture importata | Tenerle nel file; importare le mappe separate come PNG o JPEG |
-| Materiali del file nelle sessioni Live TeamWork (restano sul computer che li ha creati) | Salvare il file e condividerlo |
+| Materiali del file nelle sessioni TeamWork (restano sul computer che li ha creati) | Salvare il file e condividerlo |
 | Adesivi che si piegano intorno a superfici curve, adesivi nell'Annulla, o dipingere le texture di più facce insieme attraverso una cucitura | Posizionare adesivi più piccoli su ogni parte; dipingere ogni lato di una cucitura separatamente |
 | Cuocere su facce spingi/tira, cuocere più oggetti in un'unica immagine, una gabbia da modellare a mano, oppure illuminazione cotta dalle lampade | Convertire in mesh e srotolarla; cuocere ogni oggetto; aumentare la distanza di ricerca; renderizzare un'immagine per la luce delle lampade |
 | Dipingere rugosità, metallicità o altezza, dipingere con immagini (timbri) e dipingere texture più grandi di 512 × 512 | Dipingere qui il colore base; creare le altre mappe in un editor di immagini e importarle come serie di texture |

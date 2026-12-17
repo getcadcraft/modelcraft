@@ -20,7 +20,7 @@ export function meshDefsUnder(model, top) {
   const visit = (d) => {
     if (!d || seen.has(d.id)) return;
     seen.add(d.id);
-    if (d.mesh) { if (!d.mods?.length && !d.lattice && !d.curve) out.push(d); return; }
+    if (d.mesh) { if (!d.mods?.length && !d.lattice && !d.curve && !d.soft && !d.grow) out.push(d); return; }
     for (const i of d.insts.values()) visit(model.def(i.def));
   };
   visit(top);

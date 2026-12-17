@@ -116,6 +116,28 @@ export function mountImport(ctx) {
     ctx.tagsDrawn = ''; afterHistory();   // the Tags panel lists the new colour tags
     print(ctx.t('mc.sketch.done', { edges: out.edges, n: out.groups.length, scale: n }) + ' ' + ctx.t(res.found ? 'mc.sketch.found' : 'mc.sketch.whole'));
   }
+  /** MW.947: a .3dm's curves and surfaces as they are, into the Surfaces panel (one Undo step there). */
+  async function openExact3dm(file, bytes) {
+    try {
+      const panel = await window.modelcraft.openSurfaces();
+      const N = await import('./nurbs/index.js');
+      const r = await (await import('./exact-3dm.js')).exactFrom3dm(N, bytes);
+      if (r.doc.items.length) {
+        const got = panel.session.importDoc(r.doc, ctx.t('ccdm.app.undo'));
+        if (!got.ok) { print(ctx.t(got.error.key, got.error.vars)); return; }
+        const box = document.querySelector('[data-nurbs]');   // the Surfaces section unfolds to show what came in
+        for (let n = box; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
+        box?.scrollIntoView({ block: 'nearest' });
+        if (!ctx.model.bbox()) {   // nothing else in the model: look at the surfaces (their control points, mm to meters)
+          const P = r.doc.items.flatMap((i) => (i.kind === 'curve' ? i.curve.cvs : i.surface.cvs.flat()));
+          const at = (f, k) => P.reduce((a, p) => f(a, p[k]), f === Math.min ? Infinity : -Infinity) / 1000;
+          ctx.cam.fit({ min: [0, 1, 2].map((k) => at(Math.min, k)), max: [0, 1, 2].map((k) => at(Math.max, k)) });
+          ctx.view.invalidate();
+        }
+      }
+      print((await import('./nurbs-ui/panel.js')).report3dm(ctx.t, r.report, file.name));
+    } catch (e) { print(e && e.code ? ctx.t(e.code, e.vars) : ctx.t('nurbs.ui.err.failed', { error: String(e?.message || e) })); }
+  }
   async function importFile(file, companions = []) {
     if (/\.ccbundle$|ccbundle\.zip$/i.test(file.name)) {   // 0.8 BIM-BUNDLE-OPEN: a project bundle imports its first drawing (no IFC reader here; shared reader and plan, ./bundle/plan.js)
       const r = await (await import('./bundle/plan.js')).expandBundles([file], 'modelcraft', { prefer: ['dwg'], limit: 1 });
@@ -125,10 +147,12 @@ export function mountImport(ctx) {
       print(ctx.t('bundle.drawing', { file: file.name }));
       return importFile(r.files[0], companions);
     }
+    // MW.974: a point cloud scan opens in the Point clouds add-on (offered when it is off or not added)
+    { const S = await import('./scan-route.js'); if (await S.isScan(file)) { await S.openScanFile(file, { t: ctx.t, ask, print }); return; } }
     keepOriginal(file);   // 0.14 CVT.1: Export > Original file, unchanged
     const ext = extensionOf(file.name);   // "part.prt.5" is a .prt
     const name = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || ctx.t('app.import.default');
-    const ownExt = ['skp', 'dae', 'obj', 'glb', 'gltf', 'dwg', 'dxf', 'ccbundle', 'ply', 'stl', 'abc', 'fbx', 'usd', 'usda', 'usdc', 'usdz', 'step', 'stp', '3dm', 'sc', 'solidcraft'].includes(ext) || ENGINE_EXTS.has(ext) || SCENE_EXTS.has(ext);
+    const ownExt = ['skp', 'dae', 'obj', 'glb', 'gltf', 'dwg', 'dxf', 'ccbundle', 'ply', 'stl', 'abc', 'fbx', 'usd', 'usda', 'usdc', 'usdz', 'step', 'stp', '3dm', 'sc', 'solidcraft', 'nas', 'bdf', 'dat', 'ifc', 'ifczip'].includes(ext) || ENGINE_EXTS.has(ext) || SCENE_EXTS.has(ext);
     // 0.14 CVT.3: a kind of file this app does not read itself but an add-on does (api.files.importer; the resin slice files .goo .ctb .pwmx .sl1 open in the add-on's own layer viewer)
     if (!ownExt) {
       const imp = window.ccAddons?.importerFor?.(file.name);
@@ -153,6 +177,12 @@ export function mountImport(ctx) {
         } finally { engine.cue.close(); }
         E.keepSource(file, engine.got, r.def);   // Export > IFC from the opened file
         print(ctx.t(r.report.curves ? 'convert.done_curves' : 'convert.done', { file: file.name, name: engine.got.label, n: r.report.solids, faces: r.report.faces, curves: r.report.curves }) + (r.report.notes.length ? ' ' + ctx.t('io.import.step_notes', { notes: r.report.notes.slice(0, 3).join(' ') }) : '') + ctx.skipped(r.report));
+      } else if (ext === 'ifc' || ext === 'ifczip') {
+        // 0.16: an IFC building model, read in a worker: levels, elements as named groups, a tag per class (io/ifc-import.js)
+        const { importIfc } = await import('./io/ifc-import.js');
+        r = await importIfc(file, { model, path: host.path, name, bytes: await bytesOf(file), t: ctx.t, print, ask });
+        if (!r) { print(ctx.t('ifc.in.stopped')); return; }
+        ctx.tagsDrawn = ''; afterHistory();   // the Tags panel lists the class tags
       } else if (ext === 'dxf' || ext === 'dwg') {
         // site plans: lines, polylines with bulges, circles, arcs and blocks → edges on the ground
         let read, dwgModel = null;   // dwgModel: 0.5 DB.11 (its dynamic blocks are listed after the import)
@@ -317,8 +347,24 @@ export function mountImport(ctx) {
         const { read3dmFile, import3dm, importMessage } = await import('./io/3dm-import.js');
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
         const scene = read3dmFile(bytes);
+        const s3 = scene.report;
+        // MW.947: a file with curves or surfaces can come in as they are (the Surfaces panel) instead of as meshes
+        if (s3.curves || s3.surfaces.cached || Object.keys(s3.surfaces.ours).length || Object.keys(s3.surfaces.notRead).length) {
+          const how = await ask({ title: ctx.t('ccdm.app.exact.h', { file: file.name }), text: ctx.t('ccdm.app.exact.text'), focus: 'mesh', buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['exact', ctx.t('ccdm.app.exact.go'), 'btn-line'], ['mesh', ctx.t('ccdm.app.exact.mesh'), 'btn-plot']] });
+          if (how === 'exact') { await openExact3dm(file, bytes); return; }
+          if (how !== 'mesh') return;
+        }
         r = model.change(ctx.t('ccdm.app.undo'), (m) => { const x = import3dm(m, scene, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         print(importMessage(file.name, r.report) + ctx.skipped(r.report));
+      } else if (ext === 'nas' || ext === 'bdf' || ext === 'dat') {
+        // NASTRAN bulk data meshes (io/nastran-io.js): millimeters, Z up
+        const bytes = await bytesOf(file);
+        const { importBdf } = await import('./io/nastran-io.js');
+        try {
+          r = model.change(ctx.t('nas.undo.import'), (m) => { const x = importBdf(m, bytes, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        } catch (err) { if (err?.code) throw new Error(ctx.t(err.code, err.vars)); throw err; }
+        print(ctx.t('nas.opened', { file: file.name, nodes: r.report.nodes, elements: r.report.elements, faces: r.report.faces })
+          + (r.report.coordSystems ? ' ' + ctx.t('nas.note.cp', { n: r.report.coordSystems }) : '') + ctx.skipped(r.report));
       } else if (ext === 'obj' || ext === 'ply' || ext === 'stl' || ext === 'abc' || ext === 'fbx') {
         // 0.7 XF.3 (io/): OBJ + MTL with textures (found among the files dropped with it), PLY and STL with colour, Alembic caches
         const bytes = ext === 'obj' ? null : await bytesOf(file);   // an OBJ is read by the worker (PERF.7), or below when it cannot
@@ -372,7 +418,7 @@ export function mountImport(ctx) {
         }
         print(importMessage(file.name, r.report) + ctx.skipped(r.report));
       }
-      if (r && r.def && r.def.mesh === undefined && r.def.insts) {   // 0.14 MW.512: a heavy file asks whether to reduce it (own undo step; a failure leaves the import as it is)
+      if (ext !== 'ifc' && ext !== 'ifczip' && r && r.def && r.def.mesh === undefined && r.def.insts) {   // 0.14 MW.512: a heavy file asks whether to reduce it (own undo step; a failure leaves the import as it is)
         try { await (await import('./import-reduce-ui.js')).offerReduce({ model, top: r.def, file, settings: ctx.reduceSettings, setSettings: ctx.setReduceSettings, ask, print, t: ctx.t }); } catch (e) { print(ctx.t('import.reduce.failed', { file: file.name, error: String((e && e.message) || e) })); }
       }
       const iid = [...ctxDef().insts.keys()].pop();

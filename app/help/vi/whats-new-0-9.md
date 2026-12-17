@@ -43,7 +43,7 @@ Ba mục này là tiện ích bổ sung, tắt cho đến khi bạn bật chúng
 - **Tiêu đề thẻ.** Khi một tài liệu đang mở, thẻ trình duyệt bắt đầu bằng tên tài liệu, rồi đến ModelCraft và CadCraft. Một chấm đứng đầu khi còn thay đổi chưa lưu.
 - **Bố cục.** {{ui:Cài đặt}} › {{ui:Chung}} › Bố cục giữ các bố cục trong một danh sách thả, với lựa chọn dùng bố cục chỉ cho ứng dụng này và nút đặt lại bố cục.
 - **Ngôn ngữ.** Danh sách ngôn ngữ trong Cài đặt theo các tệp ngôn ngữ mà bản dựng có. Các ngôn ngữ khác tiếng Anh là bản nháp máy.
-- **Live và Thư viện.** Live TeamWork hiển thị con trỏ và tên của mọi người theo thời gian thực, còn các bộ sưu tập Thư viện cho mỗi ứng dụng một bộ sưu tập mặc định.
+- **Live và Thư viện.** TeamWork hiển thị con trỏ và tên của mọi người theo thời gian thực, còn các bộ sưu tập Thư viện cho mỗi ứng dụng một bộ sưu tập mặc định.
 
 ## Đã sửa
 
@@ -97,7 +97,7 @@ Ba mục này là tiện ích bổ sung, tắt cho đến khi bạn bật chúng
 - **Hàng thanh công cụ.** {{ui:Cài đặt}} › {{ui:Chung}} › Hàng thanh công cụ đặt Xuống dòng (như trước), 2 hàng hoặc 1 hàng. Thanh không vừa sẽ cuộn ngang thay vì lấy chỗ của bản vẽ. Xuống dòng vẫn là mặc định.
 - **Lưới thuộc tính.** Các trường đèn của ModelCraft dùng lưới chung: nhóm thu gọn được, cột nhãn và giá trị, và mật độ Gọn. Phép tính nhập như `2*450` vẫn hoạt động.
 - **Vấn đề.** Bảng Vấn đề (nút cảnh báo trên thanh ứng dụng) được dùng chung bởi mọi ứng dụng. Trong ModelCraft, nó chứa kiểm tra in và cảnh báo tính liên tục của bề mặt.
-- **Live.** Phiên Live TeamWork cho thấy ai đang ở đâu. Xem [Mô hình cùng nhau với Live TeamWork](topic:work-live).
+- **Live.** Phiên TeamWork cho thấy ai đang ở đâu. Xem [Mô hình cùng nhau với TeamWork](topic:work-live).
 - **Tiện ích bổ sung.** Tiện ích bổ sung có thể thêm bộ máy kết xuất, như trên.
 - **Kết nối AI của bạn.** Hợp đồng công cụ và các kiểm tra của tám ứng dụng đã đạt, với tổng cộng 454 công cụ. Kết nối một chạm trong Studio, một connector được lưu trữ cho trợ lý trình duyệt, khóa riêng của bạn trong Studio và một gói đã xuất bản chưa được hứa. Các ứng dụng không chứa AI riêng. Xem [Dùng ModelCraft với trợ lý AI](topic:use-with-ai-assistants).
 

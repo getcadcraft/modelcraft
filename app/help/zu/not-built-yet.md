@@ -72,7 +72,7 @@ I-ModelCraft iyibhilidi yokuqala. Leli khasi lidweba okungakenziwa okwamanje, uk
 | Okufakwayo okungeyona umbala oyisisekelo, roughness, metalness, opacity, normal kanye ne-emission okushintsha ngaphezu kwendawo ezithombeni ezinekhwalithi ephezulu (zisebenzisa okuphakathi kwazo) | [Yenza izinto zokwakha ngama-node](topic:shading): xhuma noma kunjalo, ukubuka kuyobonisa ukuhlukahluka |
 | Ukuhlukahluka ezinhlangothini ezisunduzwayo/hudulwayo | Guqula into ibe i-mesh ukuze uhlukahlukise |
 | Ukwabelana ngezinto zakho zokwakha emtapweni ngaphakathi kwe-app, namamephu aphaketheke (ARM/ORM) noma EXR kusethi yokuthungwa engenisiwe | Zigcine kufayela; ngenisa amamephu ahlukene njenge-PNG noma i-JPEG |
-| Izinto zokwakha zefayela kumasheshi e-Live TeamWork (zihlala kukhompyutha eyazenza) | Londoloza ifayela bese uyabelana ngalo |
+| Izinto zokwakha zefayela kumasheshi e-TeamWork (zihlala kukhompyutha eyazenza) | Londoloza ifayela bese uyabelana ngalo |
 | Ama-decal agoqeka ezindaweni ezigobile, ama-decal ku-Undo, noma ukupenda izinhlangothi eziningi zokuthungwa ngesikhathi esisodwa ngaphesheya kwesihlanganiso | Beka ama-decal amancane kwiningi lezingxenye; penda uhlangothi ngalunye lwesihlanganiso ngokwehlukana |
 | Ukubhaka ezinhlangothini ezisunduzwayo/hudulwayo, ukubhaka izinto eziningi zibe isithombe esisodwa, ikheji oyibumba ngesandla, noma ukukhanya okubhakiwe kumalambu | Guqula ibe i-mesh bese uyiqhephula; bhaka into ngayinye; khulisa ibanga lokusesha; yenza isithombe sokukhanya kwelambu |
 | Ukupenda roughness, metalness noma height, ukupenda ngezithombe (stamps) nokupenda ukuthungwa okukhulu kuna-512 × 512 | Penda umbala oyisisekelo lapha; yenza amamephu amanye kwi-picture editor bese uwangenisa njengesethi yokuthungwa |

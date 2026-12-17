@@ -68,7 +68,7 @@ export function modelHost(mc, keep) {
     },
     ...modelLessons(tr, mc),
     rev: () => model.version,
-    document: () => ({ docId: mc.name(), path: mc.path() || '', name: mc.name() }),
+    document: () => ({ docId: mc.name(), path: mc.path() || '', name: mc.name(), fresh: !!mc.untitled?.() }),   // fresh: never saved, nothing is kept for it (MW.1006)
     dirty: () => !!mc.model.dirty,   // 2026-11-09: the tab title's unsaved mark (assets/js/app-doc-title.js)
     perms: {
       get: () => ASSIST(),

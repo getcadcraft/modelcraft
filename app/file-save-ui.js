@@ -62,8 +62,8 @@ export function mountFileSave(ctx) {
   ST.saveTarget = null;   // the HostFile the open model came from, when Save can write it in place
   const MODEL_TYPES = [{ description: ctx.t('app.file.type.model'), extensions: ['.modelcraft'] }];
   // 0.7 XF.9: USD opens as the model too (Open) and is a choice in Save as — never the default (owner, 2026-10-20)
-  const OPEN_TYPES = [...MODEL_TYPES, { description: ctx.t('usd.file.type'), extensions: ['.usd', '.usda', '.usdc', '.usdz'] }];
-  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft', '.igs', '.iges', '.fcstd', '.sldprt', '.f3d', '.f3z', '.ipt', '.iam', '.catpart', '.prt', '.ics', '.sat', '.sab', '.smt', '.smb', '.ad_prt', '.par', '.psm', '.asm', '.pvz', '.eprt', '.easm', '.3ds', '.wrl', '.x3d', '.off', '.amf', '.vtk', '.vtu', '.vtp', '.splat', '.spz', '.wrz', '.blend', '.scad', '.u3d', '.pdf', '.unitypackage', '.ksplat', '.b3d', '.rlf', '.prisma'] }];
+  const OPEN_TYPES = [...MODEL_TYPES, { description: ctx.t('ifc.file.type'), extensions: ['.ifc', '.ifczip'] }, { description: ctx.t('usd.file.type'), extensions: ['.usd', '.usda', '.usdc', '.usdz'] }];
+  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.ifc', '.ifczip', '.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft', '.igs', '.iges', '.fcstd', '.sldprt', '.f3d', '.f3z', '.ipt', '.iam', '.catpart', '.prt', '.ics', '.sat', '.sab', '.smt', '.smb', '.ad_prt', '.par', '.psm', '.asm', '.pvz', '.eprt', '.easm', '.3ds', '.wrl', '.x3d', '.off', '.amf', '.vtk', '.vtu', '.vtp', '.splat', '.spz', '.wrz', '.blend', '.scad', '.u3d', '.pdf', '.unitypackage', '.ksplat', '.b3d', '.rlf', '.prisma', '.nas', '.bdf', '.dat', '.las', '.laz', '.e57', '.xyz', '.pts', '.pcd', '.ptx'] }];
 
   // 0.8 AL.6 "This file uses …": before a save the shell records which add-ons the file's data came from ({ id: version } under `usesAddons`);
   // after an open it offers the ones this computer lacks, in a bar above the stage. The file's `addons` stay each add-on's own data.
@@ -109,7 +109,7 @@ export function mountFileSave(ctx) {
     { const bl = ST.bimLink ? ST.bimLink.toJSON() : ST.bimLinksRaw; if (bl) j.bimLinks = bl; }   // 0.11 SU.1814: the BimCraft links (an optional key, part-link-mc.js)
     if (ST.attachments?.length) j.attachments = ST.attachments;   // 0.15 MW.691: files attached to the model (an optional key: no new file version)
     if (ST.modelInfo) j.info = ST.modelInfo;   // 0.7.1 71.13: Model info › About (an optional key: no new file version)
-    { const f = cleanFilaments(model.filaments); if (Object.keys(f).length) { j.filaments = f; j.version = FILAMENT_FILE_VERSION; } }   // 0.15 MW.796: an older ModelCraft refuses the file rather than drop the numbers
+    { const f = cleanFilaments(model.filaments); if (Object.keys(f).length) { j.filaments = f; j.version = Math.max(j.version, FILAMENT_FILE_VERSION); } }   // 0.15 MW.796: an older ModelCraft refuses the file rather than drop the numbers
     ST.shell?.save(j, { stamp });   // 0.8 round 3: calc sheets + design reasons (`calcs`, `reasons`: optional keys, outside undo)
     if (ST.scatterSets.length) j.view.scatter = ST.scatterSets;   // 0.7 RT.5: scatter sets (cleaned by rt/rt-scatter.js cleanScatter on use)
     { const fl = ST.floats?.toJSON(); if (fl) j.view.floats = fl; }   // 0.14 MW.156: the floating views' cameras, names and styles (optional: older versions ignore it)

@@ -131,6 +131,8 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
       over.focus({ preventScroll: true });
     }),
     save, open, base, print, range: () => display.range(), combReport: () => display.combReport(),
+    threedm: async (file) => (await import('./exact-3dm.js')).exactFrom3dm(N, file),   // MW.947: Import takes a .3dm's curves and surfaces
+    threedmOut: async (objects) => (await import('./io/3dm/write.js')).write3dm({ application: 'ModelCraft', objects }),   // MW.948
     cloud: (map, tol) => { display.setCloud(map, tol); view.invalidate(); },   // the scan fit's deviation map (0.9 round 2)
     cage: cage ? { get: cage } : null,   // 0.9 D9.8: SubD cage to exact surfaces (the selected mesh's quads, mm)
     scan: scan ? { get: scan } : null,   // 0.9 SU.1082: Fit surfaces to the selected mesh (mm)

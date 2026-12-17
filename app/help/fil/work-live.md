@@ -1,13 +1,13 @@
 ---
-title: Magtrabaho sa modelo kasama ang Live TeamWork
-summary: Ano ang nagbabago sa ModelCraft habang nasa session ka ng Live TeamWork mula sa CadCraft Studio: ang mga group at component ng lahat sa iisang model, sino ang maaaring mag-reshape ng ano nang sabay, ang sarili mong undo, at pagsali mula sa browser sa parehong network.
+title: Magtrabaho sa modelo kasama ang TeamWork
+summary: Ano ang nagbabago sa ModelCraft habang nasa session ka ng TeamWork mula sa CadCraft Studio: ang mga group at component ng lahat sa iisang model, sino ang maaaring mag-reshape ng ano nang sabay, ang sarili mong undo, at pagsali mula sa browser sa parehong network.
 keywords: live, live teamwork, studio live, magkasama, makipagtulungan, session, ibahagi nang live, sumali, group, component, push pull, cursor, pointer, makita ang isa't isa, mga pangalan, kulay, pagpili, undo, host
 from: 6da85965
 ---
 
 ## Ano ang matututunan mo
 
-Ano ang nangyayari sa isang model habang maraming tao ang nagtatrabaho dito nang sabay. Sinisimulan at sinasalihan ng CadCraft Studio ang session ng Live TeamWork (Ibahagi, Sumali); tungkol sa mismong model ang pahinang ito.
+Ano ang nangyayari sa isang model habang maraming tao ang nagtatrabaho dito nang sabay. Sinisimulan at sinasalihan ng CadCraft Studio ang session ng TeamWork (Ibahagi, Sumali); tungkol sa mismong model ang pahinang ito.
 
 ## Magtrabaho sa sarili mong group
 

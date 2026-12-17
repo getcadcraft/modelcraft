@@ -1,13 +1,13 @@
 ---
-title: Moodeel si wadajir ah oo Live TeamWork
-summary: Waxa ka beddelaya ModelCraft markaad ku jirto kalfadhi Live TeamWork oo CadCraft Studio ah: kooxaha iyo komponentada oo dhan moodeel keliya, cidda dib u qaabayn karta wax isla mar, undo-kaaga, iyo ku biirida browser-ka isku shabakad.
+title: Moodeel si wadajir ah oo TeamWork
+summary: Waxa ka beddelaya ModelCraft markaad ku jirto kalfadhi TeamWork oo CadCraft Studio ah: kooxaha iyo komponentada oo dhan moodeel keliya, cidda dib u qaabayn karta wax isla mar, undo-kaaga, iyo ku biirida browser-ka isku shabakad.
 keywords: live, live teamwork, studio live, wadajir, wadaag live, kalfadhi, wadaag, ku biir, koox, komponent, push pull, cursor, pointer, midkiis kale, magacyada, midabka, doorashada, undo, martigeliye
 from: 6da85965
 ---
 
 ## Waxa aad baran doontid
 
-Waxa ka dhaca moodeelka marka dhowr qof ay isku mar ku shaqeynayaan. CadCraft Studio ayaa bilaabaa oo ku biiraa kalfadhiga Live TeamWork (Wadaag, Ku biir); bogagaan waa moodeelka laftiisa.
+Waxa ka dhaca moodeelka marka dhowr qof ay isku mar ku shaqeynayaan. CadCraft Studio ayaa bilaabaa oo ku biiraa kalfadhiga TeamWork (Wadaag, Ku biir); bogagaan waa moodeelka laftiisa.
 
 ## Ku shaqee kooxdaada
 

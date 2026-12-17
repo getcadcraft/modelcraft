@@ -43,7 +43,7 @@ Ti trije so dodatki, izklopljeni, dokler jih ne vklopite v {{ui:Nastavitve}} ›
 - **Naslovi zavihkov.** Ko je dokument odprt, se v brskalniškem zavihku najprej pojavi ime dokumenta, nato ModelCraft in CadCraft. Pika je na začetku, dokler so spremembe neshranjene.
 - **Postavitev.** {{ui:Nastavitve}} › {{ui:Splošno}} › Postavitev hrani postavitve v spustnem seznamu, z izbiro uporabe postavitve samo za to aplikacijo in gumbom za ponastavitev postavitve.
 - **Jeziki.** Seznam jezikov v Nastavitvah sledi jezikovnim datotekam, ki jih vsebuje gradnja. Jeziki, razen angleščine, so strojni osnutki.
-- **Live in knjižnica.** Live TeamWork prikazuje žive kazalce in imena, zbirke knjižnice pa vsaki aplikaciji dajo privzeto zbirko.
+- **Live in knjižnica.** TeamWork prikazuje žive kazalce in imena, zbirke knjižnice pa vsaki aplikaciji dajo privzeto zbirko.
 
 ## Popravljeno
 
@@ -97,7 +97,7 @@ To so spremembe v ModelCraft 0.8 (2026-11-01) in 0.8.1 (2026-11-02) v primerjavi
 - **Vrstice orodij.** {{ui:Nastavitve}} › {{ui:Splošno}} › Vrstice orodij nastavi Prelom (kot prej), 2 vrstici ali 1 vrstica. Vrstica, ki se ne prilega, se pomika vstran, namesto da bi vzela prostor risbi. Prelom ostane privzet.
 - **Mreža lastnosti.** Polja svetilk v ModelCraft uporabljajo skupno mrežo: skrčljive kategorije, stolpca oznake in vrednosti ter gostota Kompaktno. Vpisana aritmetika, kot je `2*450`, še vedno deluje.
 - **Težave.** Panel Težave (gumb z opozorilom v vrstici aplikacije) je skupen vsem aplikacijam. V ModelCraft vsebuje preverjanje tiskanja in opozorila o zveznosti ploskev.
-- **Live.** Seja Live TeamWork pokaže, kdo je kje. Glejte [Modeliranje skupaj z Live TeamWork](topic:work-live).
+- **Live.** Seja TeamWork pokaže, kdo je kje. Glejte [Modeliranje skupaj z TeamWork](topic:work-live).
 - **Dodatki.** Dodatki lahko dodajo upodobitvene pogone, kot zgoraj.
 - **Povežite svojo umetno inteligenco.** Pogodba orodij in preverjanja osmih aplikacij sta uspešna, skupaj s 454 orodji. Povezava z enim klikom znotraj Studia, gostujoči konektor za pomočnike v brskalniku, lasten ključ v Studiu in objavljen paket še niso obljubljeni. Aplikacije same ne vsebujejo nobene umetne inteligence. Glejte [Uporaba ModelCraft z AI pomočniki](topic:use-with-ai-assistants).
 

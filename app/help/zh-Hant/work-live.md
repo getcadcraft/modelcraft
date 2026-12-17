@@ -1,13 +1,13 @@
 ---
-title: 與 Live TeamWork 共同建模
-summary: 在 CadCraft Studio 的 Live TeamWork 工作階段中，ModelCraft 的模型會有哪些變化：所有人的群組與元件位於同一模型中、誰可同時重塑哪些內容、各自的復原，以及從同一網路的瀏覽器加入。
-keywords: Live, Live TeamWork, Studio Live, 一起, 協作, 工作階段, 分享即時, 加入, 群組, 元件, 推拉, 游標, 指標, 互相看見, 名稱, 顏色, 選取, 復原, 主持人
+title: 與 TeamWork 共同建模
+summary: 在 CadCraft Studio 的 TeamWork 工作階段中，ModelCraft 的模型會有哪些變化：所有人的群組與元件位於同一模型中、誰可同時重塑哪些內容、各自的復原，以及從同一網路的瀏覽器加入。
+keywords: Live, TeamWork, TeamWork, 一起, 協作, 工作階段, 分享即時, 加入, 群組, 元件, 推拉, 游標, 指標, 互相看見, 名稱, 顏色, 選取, 復原, 主持人
 from: 6da85965
 ---
 
 ## 你將學到的內容
 
-當多人同時編輯同一個模型時，模型會發生什麼變化。CadCraft Studio 負責啟動並加入 Live TeamWork 工作階段（分享、加入）；本頁則說明模型本身。
+當多人同時編輯同一個模型時，模型會發生什麼變化。CadCraft Studio 負責啟動並加入 TeamWork 工作階段（分享、加入）；本頁則說明模型本身。
 
 ## 在你自己的群組中工作
 

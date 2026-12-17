@@ -90,7 +90,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Inputs other than base color, roughness, metalness, opacity, normal and emission changing across a surface in high-quality pictures (they use their average) | [Make materials with nodes](topic:shading): link them anyway, the view shows them varying |
 | Displacement on push/pull faces | Convert the object to a mesh for displacement |
 | Sharing your own materials to the Library from the app, and packed (ARM/ORM) or EXR maps in an imported texture set | Keep them in the file; import the separate maps as PNG or JPEG |
-| Materials of the file in Live TeamWork sessions (they stay on the computer that made them) | Save the file and share it |
+| Materials of the file in TeamWork sessions (they stay on the computer that made them) | Save the file and share it |
 | Decals bending around curved surfaces, or decals in Undo | Place smaller decals on each part |
 | Baking onto push/pull faces, baking several objects into one picture, a cage you shape by hand, or baked lighting from lamps | Convert to a mesh and unwrap it; bake each object; raise the search distance; render a picture for lamp light |
 | Painting roughness, metalness or height, painting with pictures (stamps), texture painting larger than 512 × 512 and resizing a painted picture | Paint the base color here; make other maps in a picture editor and import them as a texture set |
@@ -102,12 +102,12 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Not yet | Instead, today |
 |---|---|
 | Saving SketchUp files, and text and dimensions from them | [Import](topic:import-sketchup-files) keeps faces, colors and textures; export Collada (`.dae`) to go back to SketchUp |
-| Dimensions and guides in DWG and DXF exports | Add them in the CAD program after exporting |
+| Dimensions and guides in DWG and DXF exports of the model | Add them in the CAD program after exporting; a [sheet](topic:sheets#print-or-save) saved as DXF carries its dimension chains (in the lab) |
 | Points, tables and multileaders from DWG and DXF | They are counted and left out; text comes in as single-stroke lettering, not the drawing's font |
 | Surfaces, meshes, tables and multileaders from DWG and DXF; faces of 3D solids on swept, lofted or other freeform surfaces | They are counted and left out too (3D solids themselves come in). Export those parts from the CAD program as OBJ or Collada and import that |
-| IFC types, properties or materials | The IFC export has [storeys](topic:formats#ifc-ifc) and generic elements; add the rest in a BIM program |
+| Writing the types, properties and materials of an opened IFC file back out; see-through materials, grids and annotations from IFC | [Opening IFC](topic:formats#ifc-ifc) keeps them read-only on each element; the IFC export has storeys and building classes |
 | Sending a model straight to BimCraft | Export {{ui:IFC for BimCraft (.ifc)}} and open it in BimCraft |
-| Textures written as pictures in the SVG of a view; soft shadows; transparency | The [SVG of the view](topic:export-model#the-view-as-an-svg-with-layers) writes each face in its mean color, with hard shadows on the ground only; add pictures in the drawing program, or [render a picture](topic:render) |
+| Textures written as pictures in the SVG of a view; soft shadows; transparency | The [line drawing of the view](topic:export-model#the-view-as-a-line-drawing-svg-pdf-dxf) writes each face in its mean color, with hard shadows on the ground only; add pictures in the drawing program, or [render a picture](topic:render) |
 | Loose edges in glTF and STL | Use OBJ or Collada for line work |
 | glTF and FBX materials beyond the base color (metal, roughness, normal maps, glass, clear coat, sheen…) | They are read and listed; ModelCraft keeps the base color or texture. Rebuild the look in the [Shading workspace](topic:shading) |
 | glTF bones, animations and morph targets | Skinned models come in standing as they rest; animate in the [timeline](topic:animation) |
@@ -142,4 +142,3 @@ Undo keeps a copy of the model for each step (a [mesh](topic:meshes) keeps only 
 
 - **Desktop:** ModelCraft runs in the browser on Mac, Windows and Linux, and in CadCraft Studio, the desktop app with all eight apps in one install. On Android, CadCraft Studio installs from its APK on getcadcraft.com/download. There is no iPad or iPhone build yet.
 - **Touch:** see [Orbit, pan and zoom](topic:orbit-pan-zoom) for the finger gestures. A pen's pressure sets the brush in [Sculpt](topic:sculpt); elsewhere pressure and pen tilt are not used.
-- **Sheets:** ModelCraft [prints one view per page](topic:export-model#print-the-view-or-save-it-as-a-pdf); there are no sheet layouts with several views or a title block. Export to CadCraft-friendly DWG/DXF for drawings to scale.

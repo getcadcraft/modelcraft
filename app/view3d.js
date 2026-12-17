@@ -12,6 +12,7 @@
  *   v.textures = {material(key) → THREE.Material | null, uv(p, n) → [u, v], tile?(key) → [w, h] metres}   (tile: a mesh's UVs × it, MT.1)   textures in the shaded style (0.5 RC.7 /
  *                RC.11 (b); ModelCraft sets it): key 'mat:<id>' a library material (UVs from uv()), 'img:<id>' an imported
  *                image (UVs from the face's own placement in its paint); without the hook they show their colour
+ *   v.fur = (def, style) → [THREE.Object3D]      fur and hair on a mesh, as lit lines (ModelCraft sets it, grow/fur-view.js)
  *   v.decals = (def, path) → [THREE.Object3D]   (0.7 MT.6) the decals on a placement, drawn in the shaded style (ModelCraft sets it)
  *   v.drawExtra = (g, project(p) → [x, y, depth] | null, colours) => …   the app's own marks on the overlay (lamps)
  * `ui()` returns {path, sel, overlay, guidesOn, dimsOn, present} at draw time. present (0.4 M28, presentation view): no axes,
@@ -152,7 +153,7 @@ export class View3D {
     let g = this.cache.get(key);
     // still right while it is the same definition object and it has not been edited in place since (model.kept)
     // (a modifier stack worked out in the background changes what shows without changing the model: its drawing is then stale)
-    if (g && g.def === def && !(def.mesh && def.mods?.length && g.mesh !== def.shown) && (this.model.kept ? this.model.kept(def, g) : g.v === this.model.version)) return g;
+    if (g && g.def === def && !(def.mesh && (def.mods?.length || def.soft || def.grow) && g.mesh !== def.shown) && (this.model.kept ? this.model.kept(def, g) : g.v === this.model.version)) return g;
     // a mesh (0.7 MD.1/MD.2): the same mesh with the same topology = only points moved (a drag, an undo of one): update in place
     if (g && def.mesh && g.mesh === def.shown && g.topo === def.shown.topo && g.liveTopo === def.shown.liveTopo && !g.mats.length && g.paintKey === this.paintKey(def.shown)) {
       if (g.mv !== def.shown.v || g.live !== def.shown.live) { this.meshMoved(g); g.live = def.shown.live; g.dashed?.dispose(); g.dashed = undefined; }
@@ -354,7 +355,8 @@ export class View3D {
     let ne = 0;
     const tw = mesh.hTw, hFl = mesh.hFl, hF = mesh.hF, ff = mesh.fFl;
     const shows = (h) => !(hFl[h] & FL_DEAD) && !(ff[hF[h]] & FL_HIDE);
-    const hard = (h) => shows(h) && (tw[h] < 0 || ((hFl[h] & FL_SHARP) && (tw[h] > h || !shows(tw[h]))));
+    // a grown object (grow/) is all leaf cards and blades: an outline round each would hide their colour
+    const hard = (h) => !def.grow && shows(h) && (tw[h] < 0 || ((hFl[h] & FL_SHARP) && (tw[h] > h || !shows(tw[h]))));
     for (let h = 0; h < mesh.nh; h++) { if ((h & 65535) === 65535) yield; if (hard(h)) ne++; }
     const cl = def.curve ? MESH_HOOKS.lines?.(def) : null;   // MD.6: a curve object draws its curve too
     const ep = new Float32Array(ne * 6 + (cl ? cl.length : 0));
@@ -823,6 +825,7 @@ export class View3D {
           const bm = textured ? m.texBack : m.back;
           if (bm) { const b = new THREE.Mesh(x.geometry, bm); b.castShadow = false; b.receiveShadow = st.shadows; parent.add(b); }
         }
+        if (this.fur && def.fur && st.mode !== 'xray' && !see) for (const o of this.fur(def, st)) { parent.add(o); decorated = true; }
         if (this.decals && st.mode === 'shaded' && !see) for (const o of this.decals(def, path)) { o.receiveShadow = st.shadows; parent.add(o); decorated = true; }   // 0.7 MT.6
       }
       if (own && (st.edges || st.mode === 'wire' || cutter)) parent.add(new THREE.LineSegments(g.edges, m.edge));

@@ -40,7 +40,7 @@ export class MeshEditTool extends Tool {
     super(T, name);
     this.path = (arg.path || []).slice();
     const ctx = this.h.model.context(this.path);
-    if (!ctx?.def.mesh) throw new Error(t('m3d.mesh.not_a_mesh'));
+    if (!ctx?.def.mesh || ctx.def.soft || ctx.def.grow) throw new Error(t('m3d.mesh.not_a_mesh'));
     this.defId = ctx.def.id;
     let sel = sels.get(ctx.def.mesh);
     if (!sel) { sel = new MeshSelection(ctx.def.mesh, T.meshMode || 'vert'); sels.set(ctx.def.mesh, sel); }

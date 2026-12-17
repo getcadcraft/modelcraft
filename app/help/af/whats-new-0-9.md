@@ -43,7 +43,7 @@ Hierdie drie is byvoegings, af totdat jy hulle in {{ui:Instellings}} › {{ui:By
 - **Oortjiestitels.** Met 'n dokument oop begin die blad-oortjie met die dokument se naam, dan ModelCraft en CadCraft. 'n Kolletjie kom eerste terwyl die dokument nog nie gestoor is nie.
 - **Uitleg.** {{ui:Instellings}} › {{ui:Algemeen}} › Uitleg hou die uitlegte in 'n aftrekkieslys, met 'n keuse om 'n uitleg vir net hierdie toepassing te gebruik en 'n knoppie om die uitleg terug te stel.
 - **Tale.** Die taallys in Instellings volg die taallêers wat die bou bevat. Tale behalwe Engels is masjienkonsepte.
-- **Lewendig en Biblioteek.** Live TeamWork wys lewende wysers en name, en Biblioteek-versamelings gee elke toepassing 'n standaardversameling.
+- **Lewendig en Biblioteek.** TeamWork wys lewende wysers en name, en Biblioteek-versamelings gee elke toepassing 'n standaardversameling.
 
 ## Reggestel
 
@@ -97,7 +97,7 @@ Dit is wat in ModelCraft 0.8 (2026-11-01) en 0.8.1 (2026-11-02) verander het, ve
 - **Nutsbalkrye.** {{ui:Instellings}} › {{ui:Algemeen}} › Nutsbalkrye stel Wrap (soos vantevore), 2 rye of 1 ry. 'n Balk wat nie pas nie, rol sywaarts in plaas van ruimte van die tekening te neem. Wrap bly die standaard.
 - **Eienskapsrooster.** ModelCraft se lampvelde gebruik die gedeelde rooster: invouebare kategorieë, etiket- en waardekolomme, en Kompakte digtheid. Getikte rekenkunde soos `2*450` werk steeds.
 - **Probleme.** Die Probleme-paneel (die waarskuwingsknoppie in die toepassingsbalk) word deur al die toepassings gedeel. In ModelCraft hou dit die drukkontrole en die oppervlakkontinuïteitswaarskuwings.
-- **Lewendig.** 'n Live TeamWork-sessie wys wie waar is. Sien [Model saam met Live TeamWork](topic:work-live).
+- **Lewendig.** 'n TeamWork-sessie wys wie waar is. Sien [Model saam met TeamWork](topic:work-live).
 - **Byvoegings.** Byvoegings kan weergee-enjins byvoeg, soos hierbo.
 - **Koppel jou KI.** Die gereedskapskontrak en die kontroles van die agt toepassings slaag, met 454 gereedskapstukke in totaal. Eenklikverbinding binne Studio, 'n gehoste koppelaar vir blaaierassistente, jou eie sleutel binne Studio en 'n gepubliseerde pakket is nog nie belowe nie. Die toepassings bevat self geen KI nie. Sien [Gebruik ModelCraft met KI-assistente](topic:use-with-ai-assistants).
 

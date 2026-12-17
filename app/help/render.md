@@ -175,6 +175,29 @@ These live in {{ui:Fog, smoke and noise}} and work in {{ui:High quality}} on the
 - {{ui:Stop early where the picture is clean (adaptive sampling)}} gives no more samples to pixels that have settled, so the rest of the picture finishes sooner. {{ui:Noise to accept}} is how much grain is left when a pixel stops. The line under the picture says how many samples a pixel got on average.
 - {{ui:Caustics (light bent by glass or bounced by mirrors)}} traces light from the lamps and the sun, so the bright patch under a glass ball or a mirror's light on a wall comes out clean instead of grainy. It is off while fog, smoke, {{ui:Mix the lights after the render}} or render elements are on, and it is made for pictures, not for 360° pictures, animations or the Render workspace.
 
+## Pictures from the command line, with no window (in the lab)
+
+For pictures made by a script or on a server, the CadCraft command line renders a model file with no screen and no graphics card. This is in the lab and not yet part of the published command line package. The command line needs Node.js 20 or newer.
+
+1. Save the model in ModelCraft with the view and the {{ui:Render}} settings you want, or export it as glTF or OBJ.
+2. Run the command in the folder that holds the file:
+
+```
+cadcraft render house.modelcraft -o house.png --width 1280 --height 720 --samples 64
+```
+
+3. Watch the sample count it prints, then open the picture it names when it ends.
+
+- It reads `.modelcraft`, `.gltf`, `.glb` and `.obj` files (up to 200 MB) and writes `.png` or `.exr`.
+- `--width` and `--height` set the size, from 16 to 8192 pixels: 1280 × 720 if you leave both out, and with only one the other follows at 16:9.
+- A `.bin`, `.mtl` or picture file that a glTF or OBJ names is looked for in the model's own folder, not in folders under it: put them beside the model.
+- `--scene "Front"` renders a saved [scene](topic:scenes). Without it, the picture is of the view saved in the file; a file with no saved view (glTF, OBJ) is framed to show the whole model.
+- `--samples` sets how many samples each pixel gets (the file's {{ui:Quality}} if you leave it out). `--seconds 10` stops after about ten seconds with what it has: a whole picture, with more grain. Every pixel always gets at least one sample. The limit covers the tracing only: smoothing the noise comes after it and can take as long again or longer on a busy computer, so add `--no-denoise` when the total time matters.
+- `--no-denoise` keeps the grain. `--threads` sets how many processor threads it uses (all of them by default).
+- The sky, exposure, ground, sun and other {{ui:Render}} settings are the ones saved in the model.
+
+It traces the light the same way as {{ui:High quality}} does, on the processor, so it is slower than a graphics card. A sky picture or volume file chosen in the window is not kept in the model, so it is not used. Sharp light patterns through glass (caustics) are not traced here. Pictures that are not PNG or JPEG show as plain faces, and glTF files with Draco compression are refused.
+
 ## How long it takes
 
 The picture is made on your own computer, by its graphics card; nothing is uploaded. How long it takes depends on that card. Time grows with the passes and the pixels: {{ui:Best}} has 16 times the passes of {{ui:Draft}}, and a 4K picture has about four times the pixels of Full HD. A computer without a graphics card still renders, more slowly.

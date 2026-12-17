@@ -43,7 +43,7 @@ Ketiga-tiga ini ialah add-on, tidak aktif sehingga anda menghidupkannya dalam {{
 - **Tajuk tab.** Dengan dokumen dibuka, tab pelayar bermula dengan nama dokumen, kemudian ModelCraft dan CadCraft. Titik muncul dahulu selagi belum disimpan.
 - **Susun atur.** {{ui:Tetapan}} › {{ui:Umum}} › Susun atur menyimpan susun atur dalam senarai juntai, dengan pilihan untuk menggunakan susun atur bagi aplikasi ini sahaja dan butang untuk menetapkan semula susun atur.
 - **Bahasa.** Senarai bahasa dalam Tetapan mengikut fail bahasa yang terdapat dalam binaan. Bahasa selain Inggeris ialah draf mesin.
-- **Live dan Pustaka.** Live TeamWork menunjukkan kursor dan nama secara langsung, dan koleksi Pustaka memberi setiap aplikasi koleksi lalai.
+- **Live dan Pustaka.** TeamWork menunjukkan kursor dan nama secara langsung, dan koleksi Pustaka memberi setiap aplikasi koleksi lalai.
 
 ## Diperbetulkan
 
@@ -97,7 +97,7 @@ Ini ialah perkara yang berubah dalam ModelCraft 0.8 (2026-11-01) dan 0.8.1 (2026
 - **Baris bar alat.** {{ui:Tetapan}} › {{ui:Umum}} › Baris bar alat menetapkan Balut (seperti sebelum ini), 2 baris atau 1 baris. Bar yang tidak muat akan diskrol ke sisi dan tidak mengambil ruang daripada lukisan. Balut kekal sebagai lalai.
 - **Grid sifat.** Medan lampu ModelCraft menggunakan grid kongsi: kategori yang boleh dilipat, lajur label dan nilai, serta ketumpatan Padat. Pengiraan yang ditaip seperti `2*450` terus berfungsi.
 - **Masalah.** Panel Masalah (butang amaran dalam bar aplikasi) dikongsi oleh semua aplikasi. Dalam ModelCraft ia memuatkan semakan cetakan dan amaran kesinambungan permukaan.
-- **Live.** Sesi Live TeamWork menunjukkan siapa berada di mana. Lihat [Model bersama dengan Live TeamWork](topic:work-live).
+- **Live.** Sesi TeamWork menunjukkan siapa berada di mana. Lihat [Model bersama dengan TeamWork](topic:work-live).
 - **Add-on.** Add-on boleh menambah enjin render, seperti di atas.
 - **Sambungkan AI anda.** Kontrak alat dan semakan lapan aplikasi lulus, dengan 454 alat secara keseluruhan. Sambungan satu klik dalam Studio, penyambung hos untuk pembantu pelayar, kunci anda sendiri dalam Studio dan pakej yang diterbitkan belum dijanjikan. Aplikasi tidak mengandungi AI sendiri. Lihat [Gunakan ModelCraft dengan pembantu AI](topic:use-with-ai-assistants).
 

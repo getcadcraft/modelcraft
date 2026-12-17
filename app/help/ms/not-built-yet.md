@@ -72,7 +72,7 @@ ModelCraft ialah binaan awal. Halaman ini menyenaraikan apa yang belum dilakukan
 | Input selain warna asas, kekasaran, kemetalan, kelegapan, normal dan pancaran berubah merentasi permukaan dalam gambar berkualiti tinggi (mereka menggunakan purata) | [Buat bahan dengan nod](topic:shading): sambungkannya juga, pandangan menunjukkannya berubah |
 | Anjakan pada muka tolak/tarik | Tukar objek kepada mesh untuk anjakan |
 | Berkongsi bahan anda sendiri ke Perpustakaan dari aplikasi, dan peta ARM/ORM atau EXR dalam set tekstur yang diimport | Simpan dalam fail; import peta berasingan sebagai PNG atau JPEG |
-| Bahan fail dalam sesi Live TeamWork (ia kekal di komputer yang membuatnya) | Simpan fail dan kongsikannya |
+| Bahan fail dalam sesi TeamWork (ia kekal di komputer yang membuatnya) | Simpan fail dan kongsikannya |
 | Decal yang membengkok pada permukaan melengkung, decal dalam Buat asal, atau melukis tekstur beberapa muka sekaligus merentasi jahitan | Letakkan decal yang lebih kecil pada setiap bahagian; cat setiap sisi jahitan secara berasingan |
 | Membakar pada muka tolak/tarik, membakar beberapa objek ke dalam satu gambar, sangkar yang anda bentuk dengan tangan, atau pencahayaan bakar daripada lampu | Tukar kepada mesh dan bukakan lipatannya; bakar setiap objek; tingkatkan jarak carian; render gambar untuk cahaya lampu |
 | Melukis kekasaran, kemetalan atau ketinggian, melukis dengan gambar (cop) dan melukis tekstur lebih besar daripada 512 × 512 | Cat warna asas di sini; buat peta lain dalam penyunting gambar dan import sebagai set tekstur |

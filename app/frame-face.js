@@ -121,7 +121,7 @@ export function rebase(model, defId, F) {
   if (!def || defId === 'root') throw fail('frame.no_object');
   if (isStacked(def) || def.dyn) throw fail('frame.stacked');
   if (def.mesh) {   // 0.15 MW.621: a mesh object: every point goes to the new coordinates in one journalled edit; the placements take F, so no triangle moves
-    if (def.curve || def.lattice || MESH_HOOKS.deforms?.(def)) throw fail('frame.mesh_linked');
+    if (def.curve || def.soft || def.grow || def.lattice || MESH_HOOKS.deforms?.(def)) throw fail('frame.mesh_linked');
     const cm = carryMods(def, F);   // modifiers that hold an axis are expressed in the new frame, or the change is refused
     F = cm.F;
     const Fi = invert(F);

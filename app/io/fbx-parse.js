@@ -5,6 +5,8 @@
  * Clean room (docs/0.7-sessions/interchange.md § Licences, docs/spikes/fbx-reader.md): written only from the Blender
  * developers' public-domain prose description of the binary layout (2013), from what FBX files say about themselves, and
  * from black-box comparison with Assimp's output. No FBX SDK, no GPL importer, no other reader's source was read.
+ * Shared by ModelCraft and BimCraft: canonical copy in lib/fbx/, `node tools/fbx/sync.mjs` copies it into each app's dev/io/
+ * (the two imports below are each app's own dev/exr/zlib.js and dev/i18n.js). Edit this file, never a copy.
  *
  *   parseFbx(bytes) → { binary, version, root: { name: '', props: [], children: [Node] } }
  *   Node = { name, props: [number | bigint-free number | string | boolean | TypedArray | Uint8Array (raw)], children }

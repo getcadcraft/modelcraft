@@ -43,7 +43,7 @@ Saddexdan waa kordhino, damsan ilaa aad furto {{ui:Settings}} › {{ui:Add-ons}}
 - **Magacyada tabka.** Markii dukumeenti furan yahay, tabka browser-ka wuxuu ka bilaabaa magaca dukumeentiga, kadibna ModelCraft iyo CadCraft. Dhibic ayaa hore u imanaysa intuusan kaydin.
 - **Habaynta.** {{ui:Settings}} › {{ui:General}} › Layout wuxuu hayaa habaynta liiska hoos-u-dhaca, oo leh ikhtiyaar ah in habayn loo isticmaalo barnaamijkan oo keliya, iyo badhan dib u dejiya habaynta.
 - **Luuqadaha.** Liiska luuqadaha ee Settings wuxuu raacaa faylalka luuqadda ee dhismuhu leeyahay. Luuqadaha aan Ingiriisiga ahayn waa qabyo mashiin.
-- **Live iyo Library.** Live TeamWork wuxuu muujiyaa cursors-ka iyo magacyada toosa, Library ururinnadu waxay siiyaan barnaamij kasta ururin caadi ah.
+- **Live iyo Library.** TeamWork wuxuu muujiyaa cursors-ka iyo magacyada toosa, Library ururinnadu waxay siiyaan barnaamij kasta ururin caadi ah.
 
 ## Waa la hagaajiyay
 
@@ -97,7 +97,7 @@ Tani waa waxa isbeddelay ModelCraft 0.8 (2026-11-01) iyo 0.8.1 (2026-11-02), mar
 - **Safafka qalabka.** {{ui:Settings}} › {{ui:General}} › Toolbar rows wuxuu dejiyaa Wrap (sida hore), 2 safaf ama 1 safaf. Qalabka aan ku habboonayn wuu jiidaa halkii uu meel ka qaadan lahaa sawirka. Wrap ayaa weli ah caadiga.
 - **Gridka hantida.** Laydhadhka iftiinka ModelCraft waxay isticmaalaan gridka la wadaago: qaybo la gooyi karo, tiirarka magaca iyo qiimaha, iyo Compact density. Xisaabta la qoray sida `2*450` ayaa weli shaqeysa.
 - **Problems.** Panel-ka Problems (badhanka digniinta ee bar-ka app-ka) waa mid dhammaan barnaamijyada wadaagaan. ModelCraft wuxuu ku hayaa hubinta daabacaadda iyo digniinaha joogtaynta dusha.
-- **Live.** Kulanka Live TeamWork wuxuu muujiyaa qofka meesha uu joogo. Eeg [Ku moodel wada Live TeamWork](topic:work-live).
+- **Live.** Kulanka TeamWork wuxuu muujiyaa qofka meesha uu joogo. Eeg [Ku moodel wada TeamWork](topic:work-live).
 - **Kordhinno.** Kordhinnadu waxay ku dari karaan injiniyada render-ka, sida kor ku qoran.
 - **Ku xidh AI-gaaga.** Heshiiska qalabka iyo hubinta siddeed barnaamijyada waa dhaafeen, oo wadar ahaan 454 qalab. Ku xidhidh hal-riix gudaha Studio, connector la martiqaadayo oo kaaliyayaasha browser-ka, furaha aad leedahay gudaha Studio iyo xirmo la daabacay lama ballan qaadin weli. Barnaamijyadu ma leh AI u gaar ah. Eeg [Isticmaal ModelCraft kaaliyayaasha AI](topic:use-with-ai-assistants).
 

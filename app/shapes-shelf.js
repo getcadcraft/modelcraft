@@ -9,10 +9,13 @@
  *
  *   SHAPES                         [{id, group, params:[{k, def, min, max, int}], make(p)}] in shelf order
  *   GROUPS                         group ids in shelf order: basic, flat, signs, building
- *   shapeSizes(id)                 the size list of one recipe (a copy), or null
+ *   shapeSizes(id)                 the size list of one recipe (a copy), or null; `word` = its lang key where k is taken
  *   defaultSizes(id)               {k: default}
  *   clampSizes(id, sizes)          every size forced into its limits (a missing or non-number size takes the default)
  *   entryStairPlan(sizes)          the entry stair's steps and lengths (0.15 MW.682)
+ *   brickArchPlan(sizes)           the brick arch's bricks in each ring (0.16 MW.906; shapes-shelf-brick.js)
+ *   brickCapPlan(sizes)            the brick capping's bricks in each course (0.16 MW.907; shapes-shelf-brick.js)
+ *   headFormPlan(sizes)            the head form's heights and the way round it at the brow (0.16 MW.998; shapes-shelf-head.js)
  *   makeShape(id, sizes)           {pts:[[x,y,z]], faces:[[i,…]]} outward counter-clockwise polygon faces, closed; faces may
  *                                  be concave (the caller triangulates); null for an unknown id
  *   solidCheck(solid)              {closed, volume, bbox, errors:[codes]} — every edge shared by two faces in opposite
@@ -23,6 +26,8 @@
  */
 
 import { deckSolid, deckPlan, deckThin } from './shapes-shelf-deck.js';
+import { brickArchSolid, archPlan, BRICK_PIECES, brickCapSolid, brickCapPlan as capPlan } from './shapes-shelf-brick.js';
+import { headSolid, headPlan as headLevels } from './shapes-shelf-head.js';
 
 const TAU = Math.PI * 2;
 const L = (k, def, min = 0.001, max = 1000) => ({ k, def, min, max });
@@ -120,6 +125,25 @@ const rrect = (w, h, r, seg = 8) => {   // a rectangle with round corners, centr
 
 const SEG = 48;   // sides of a round shape
 
+/** Kite faces (four corners, flat) around two points. The box in x and y is exactly width by depth. */
+function trapezohedron({ sides: n, width, depth, height }) {
+  const c = Math.cos(Math.PI / n), mid = height / 2, h = mid * ((1 - c) / (1 + c));
+  // even counts are as wide as deep already, mirrored about x-z; odd counts need the mirror on the diagonal for that, so
+  // that equal width and depth keep all faces the same
+  const phase = n % 2 ? Math.PI / 4 : 0;
+  const up = circle(1, n, phase), low = circle(1, n, phase + Math.PI / n), all = [...up, ...low];
+  const span = (k) => Math.max(...all.map((q) => q[k])) - Math.min(...all.map((q) => q[k]));
+  const mean = (k) => (Math.max(...all.map((q) => q[k])) + Math.min(...all.map((q) => q[k]))) / 2;
+  const sx = width / span(0), sy = depth / span(1), mx = mean(0), my = mean(1);
+  const ring = (loop, z) => loop.map(([x, y]) => [(x - mx) * sx, (y - my) * sy, z]);
+  const pts = [[0, 0, 0], [0, 0, height], ...ring(up, mid + h), ...ring(low, mid - h)];
+  // the apexes stay on the axis of the rings
+  pts[0] = [-mx * sx, -my * sy, 0]; pts[1] = [-mx * sx, -my * sy, height];
+  const U = (i) => 2 + (i % n), D = (i) => 2 + n + (i % n), faces = [];
+  for (let i = 0; i < n; i++) faces.push([1, U(i), D(i), U(i + 1)], [0, D(i + 1), U(i + 1), D(i)]);
+  return { pts, faces };
+}
+
 /* ---------- the recipes ---------- */
 
 const defs = [];
@@ -148,6 +172,9 @@ add('capsule', 'basic', [L('radius', 0.25), L('length', 1, 0.002, 1000)], (p) =>
 });
 add('frustum', 'basic', [L('radius', 0.5), R('top', 0.5, 0.05, 0.95), L('height', 1)], (p) => revolve([[0, 0], [p.radius, 0], [p.radius * p.top, p.height], [0, p.height]], SEG));
 add('bipyramid', 'basic', [N('sides', 4, 3, 64), L('radius', 0.5), L('height', 1)], (p) => revolve([[0, 0], [p.radius, p.height / 2], [0, p.height]], p.sides));
+// 0.16 MW.997: the many-sided die. Two points on the axis, a ring of n corners above the middle and one below it turned by
+// half a step. The kites are flat when each ring is h = height/2 * (1 - c) / (1 + c) from the middle, c = cos(pi/n).
+add('trapezohedron', 'basic', [N('sides', 5, 3, 24), L('width', 1), L('depth', 1), L('height', 1)], (p) => trapezohedron(p));
 add('bowl', 'basic', [L('radius', 0.5), R('wall', 0.1, 0.02, 0.5)], (p) => {
   const ro = p.radius, ri = ro * (1 - p.wall), outer = arc(0, ro, ro, ro, -Math.PI / 2, 0, 12), inner = arc(0, ro, ri, ri, 0, -Math.PI / 2, 12);
   // out along the underside, up the outer wall to the rim, down the inside to the centre of the floor
@@ -417,6 +444,43 @@ add('gratedDeck', 'building', [
 export const gratedDeckPlan = (sizes) => deckPlan(clampSizes('gratedDeck', sizes));
 /** The parts of it thinner than its smallest printable size: [{part, size}]. */
 export const gratedDeckThin = (sizes) => deckThin(clampSizes('gratedDeck', sizes));
+
+/* ---------- 0.16 MW.906: a brick arch and the piece for its opening (shapes-shelf-brick.js) ---------- */
+
+add('brickArch', 'building', [
+  { ...L('span', 1, 0.05, 20), dir: 'x', half: true }, { ...R('rise', 1, 0.2, 1), word: 'archrise' }, N('rings', 2, 1, 3),
+  M('brickl', 0.215, 0.02, 1), M('brickt', 0.065, 0.005, 0.5), { ...L('depth', 0.1025, 0.005, 5), exact: true },
+  F('joint', 0.01, 0.001, 0.1), F('rake', 0.004, 0.0005, 0.05), { ...M('legs', 0, 0, 20), zero: true },
+  C('piece', 0, BRICK_PIECES),
+], brickArchSolid);
+/** The bricks a brick arch of these sizes has, ring by ring. */
+export const brickArchPlan = (sizes) => archPlan(clampSizes('brickArch', sizes));
+
+/* ---------- 0.16 MW.907: a brick capping for the top of a wall (shapes-shelf-brick.js) ---------- */
+
+const capTop = (p) => capPlan(p).height;
+add('brickCap', 'building', [
+  { ...L('length', 2, 0.05, 100), dir: 'x', half: true, at: (p) => [capPlan(p).length / 2, 0, capTop(p)] },
+  { ...L('wall', 0.215, 0.02, 2), exact: true, dir: 'y', half: true, word: 'wallthick', at: (p) => [0, p.wall / 2, capTop(p)] },
+  M('brickl', 0.215, 0.05, 1), { ...M('brickw', 0.1025, 0.02, 0.5), exact: true }, M('brickh', 0.065, 0.02, 0.5),
+  F('joint', 0.01, 0.001, 0.1), F('rake', 0.004, 0.0005, 0.05),
+  { ...N('courses', 2, 0, 6), zero: true }, { ...C('edge', 1, ['no', 'yes']), word: 'capedge' }, { ...R('bond', 0.5, 0, 0.5), zero: true },
+], brickCapSolid);
+/** The bricks a capping of these sizes has, course by course. */
+export const brickCapPlan = (sizes) => capPlan(clampSizes('brickCap', sizes));
+
+/* ---------- 0.16 MW.998: a plain head form without a face, for helmets, masks and display heads (shapes-shelf-head.js) ---------- */
+
+// sizes are a real head's; shown in mm when the model's unit would round them. The handles sit on the form, above the neck.
+const H = (k, def, min, max) => ({ ...M(k, def, min, max), exact: true });
+add('headForm', 'basic', [
+  { ...H('width', 0.155, 0.05, 2), at: (p) => [p.width / 2, 0, headLevels(p).browZ] },
+  { ...H('depth', 0.195, 0.05, 2), at: (p) => [0, p.depth / 2, headLevels(p).browZ] },
+  { ...H('height', 0.23, 0.05, 2), at: (p) => [0, 0, headLevels(p).total] },
+  R('brow', 0.38, 0.2, 0.6), R('jaw', 0.6, 0.3, 1), { ...H('neck', 0.06, 0, 0.5), zero: true }, R('neckw', 0.7, 0.3, 0.95), { ...R('flat', 0, 0, 0.3), zero: true },
+], headSolid);
+/** The heights of a head form of these sizes and the way round it at the brow: {neck, flat, browZ, total, round}. */
+export const headFormPlan = (sizes) => headLevels(clampSizes('headForm', sizes));
 
 /** Stacked square slabs, each smaller than the one under it, as one closed solid (side faces, a ledge at each step). */
 function steppedPyramid(levels, width, height) {

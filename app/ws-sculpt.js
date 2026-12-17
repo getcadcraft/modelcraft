@@ -64,7 +64,9 @@ function enter(host) {
   if (!target && host.sel.length === 1 && host.sel[0].t === 'i') {
     const p = [...host.path, host.sel[0].id], d = model.context(p)?.def;
     if (d?.curve?.inflate) { askEndLink(host, p, 'sculpt'); host.tools.set('select'); host.renderPanel(); return true; }
-    if (d?.curve) host.print(t('app.mesh.is_curve'));
+    if (d?.soft) host.print(t('app.soft.is_soft'));
+    if (d?.grow) host.print(t('app.grow.is_grown'));
+    else if (d?.curve) host.print(t('app.mesh.is_curve'));
     else if (d?.mesh) target = p;
     else if (d) {
       // a group or component becomes a mesh first (one undo step), as in the Mesh workspace

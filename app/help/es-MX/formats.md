@@ -63,6 +63,13 @@ Importar y exportar.
 - **Importar:** binario o ASCII. STL no tiene unidad: se lee en **milímetros**, como lo escriben las impresoras y la exportación propia de ModelCraft. Los vértices en el mismo punto se unen, así que una pieza cerrada entra como una [malla](topic:meshes) cerrada. Los colores del archivo (las convenciones de VisCAM / SolidView y de Materialise) pintan las caras.
 - **Exportar,** para impresión 3D: STL binario, **milímetros**, Z hacia arriba. Solo triángulos: los grupos y las aristas sueltas se dejan fuera. Las caras pintadas conservan su color en la convención VisCAM / SolidView, que otros programas ignoran si no la leen. Exporte sólidos cerrados para una impresión limpia.
 
+## Malla NASTRAN (.nas, .bdf)
+
+Importar y exportar mallas de análisis en datos NASTRAN (un archivo de texto).
+
+- **Importar:** abre o suelta el archivo `.nas`, `.bdf` o `.dat`. Se leen nodos (`GRID`), elementos de cáscara (`CTRIA3`, `CTRIA6`, `CQUAD4`, `CQUAD8`), elementos sólidos (`CTETRA`, `CPENTA`, `CHEXA`, con o sin nodos intermedios) y números de propiedad (`PSHELL`, `PSOLID`), en líneas cortas, largas o separadas por comas. El formato no indica unidad ni eje vertical: los números se leen como **milímetros con Z hacia arriba**. Con hasta 50 elementos sólidos, cada uno entra como un objeto; con más, se ven las caras exteriores de cada número de propiedad. Las demás tarjetas (materiales, cargas, apoyos) no se importan y la barra de estado las cuenta por nombre. Los sistemas de coordenadas no se aplican.
+- **Exportar:** {{ui:Exportar}} › {{ui:Malla NASTRAN (.bdf)}} escribe cada cara como elemento de cáscara (`CTRIA3` o `CQUAD4`) en milímetros. ModelCraft solo tiene superficies, así que no escribe elementos sólidos. Agrega el material y el espesor real en tu programa de análisis.
+
 ## STEP (.step, .stp)
 
 Solo importación. STEP es lo que envían los modeladores de piezas y los proveedores: archivos AP203, AP214 y AP242.

@@ -72,7 +72,7 @@ ModelCraft és una versió inicial. Aquesta pàgina llista el que encara no fa, 
 | Entrades diferents del color base, rugositat, metall, opacitat, normal i emissió que canvien al llarg d'una superfície en imatges d'alta qualitat (fan servir la seva mitjana) | [Feu materials amb nodes](topic:shading): enllaceu-los igualment, la vista els mostra variant |
 | Desplaçament a les cares de prem i estira | Convertiu l'objecte en malla per al desplaçament |
 | Compartir els vostres propis materials a la Biblioteca des de l'app, i mapes empaquetats (ARM/ORM) o EXR en un conjunt de textures importat | Guardeu-los al fitxer; importeu els mapes separats com a PNG o JPEG |
-| Materials del fitxer en sessions de Live TeamWork (es queden a l'ordinador que els va fer) | Deseu el fitxer i compartiu-lo |
+| Materials del fitxer en sessions de TeamWork (es queden a l'ordinador que els va fer) | Deseu el fitxer i compartiu-lo |
 | Decals que es doblen al voltant de superfícies corbes, decals al Desfés, o pintar les textures de diverses cares alhora a través d'una costura | Col·loqueu decals més petits a cada part; pinteu cada costat d'una costura per separat |
 | Coure sobre cares de prem i estira, coure diversos objectes en una sola imatge, una gàbia que modeleu a mà, o llum cuita de llums | Convertiu a malla i desplegueu-la; cuiteu cada objecte; augmenteu la distància de cerca; renderitzeu una imatge per a la llum d'una llum |
 | Pintar rugositat, metall o alçada, pintar amb imatges (segells) i pintar textures de més de 512 × 512 | Pinteu aquí el color base; feu els altres mapes en un editor d'imatges i importeu-los com a conjunt de textures |

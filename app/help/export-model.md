@@ -18,12 +18,16 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 
 ## CAD formats (lab build)
 
-{{ui:Export}} also writes **STEP**, **IGES**, **FreeCAD (.FCStd)**, **SolidWorks part (.sldprt)**, **Fusion design (.f3d)**, **Rhino (.3dm)** and **USD with B-rep data (.usda)** from the model as it is.
+{{ui:Export}} also writes **STEP**, **IGES**, **FreeCAD (.FCStd)**, **SolidWorks part (.sldprt)**, **Fusion design (.f3d)** and **USD with B-rep data (.usda)** from the model as it is.
 
 - The model goes out as its flat faces, in millimeters. A closed shape is a solid, an open one a surface. A curve is written as its facets. Loose edges, guides, colors, materials and the group structure are not written.
 - Each file is read back and its faces and volume compared. When something is missing, a box says what and asks before anything is saved.
-- A FreeCAD document was checked in FreeCAD. **SolidWorks and Fusion files have not been opened in those programs.** Rhino files were checked with the openNURBS library, USD (a triangle mesh with B-rep data beside it) with Pixar's USD library, neither in a modeling program.
+- A FreeCAD document was checked in FreeCAD. **SolidWorks and Fusion files have not been opened in those programs.** USD (a triangle mesh with B-rep data beside it) was checked with Pixar's USD library, not in a modeling program.
 - If you try one, please [tell us whether it opened](https://getcadcraft.com/share-testfiles?tag=cvt-write).
+
+### Save a .3dm file
+
+{{ui:Export}}, then {{ui:Rhino (.3dm)}}, writes **.3dm**, for free-form modelers, with ModelCraft's own writer (lab build): the model's faces as meshes, one for each group or component placement, named for it, in millimeters. Paint colors are kept (faces of another color go as a mesh of their own), and tags become layers; material data and images are not written. For **exact curves and surfaces**, save from the **Surfaces** workspace with its **.3dm…** button: see [Surfaces](topic:nurbs-surfaces). The status bar says how many meshes and triangles went out. The list above is about the other CAD formats; the .3dm file was checked with an open library for the format, not yet in a free-form modeling program.
 
 **Original file, unchanged** saves the CAD file you imported again, byte for byte. **Your changes are not in it.** It is kept only until the page is closed or reloaded.
 
@@ -32,10 +36,12 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 | You want to | Choose | Notes |
 |---|---|---|
 | Open it in another 3D modeler | {{ui:Collada (.dae)}} | Keeps groups, nested groups, components (shared, not copied), names and colors. Z up, meters. |
+| Give it to a free-form modeler | {{ui:Rhino (.3dm)}} | Lab build. Meshes with paint colors, tags as layers, millimeters. See [Save a .3dm file](topic:export-model#save-a-3dm-file). |
 | Use it in an animation or game program | {{ui:FBX with colors (.fbx)}} | Names, nesting, shared components, normals, texture coordinates and one color per paint, in the model's unit, Y up. Pictures are written only for a mesh with [baked maps](topic:uv#bake-maps), and then the download is a `.zip`. |
 | Render it, or use it in a visualization program | {{ui:OBJ (.obj)}} or {{ui:glTF binary (.glb)}} | OBJ is the most widely read; it writes each group placement as a separate object, puts colors in an .mtl file beside it (keep the two together), and has no shared components. glTF keeps components and colors. |
 | Put it on the web, in a game engine or in AR | {{ui:glTF binary (.glb)}} | One file with everything in it. |
 | Print it in 3D | {{ui:Check for 3D printing (STL or 3MF)…}} | Checks the model is closed and faces the right way, then writes STL or 3MF in millimeters. A 3MF can keep the colors, each group or component an object of its own, for printing in several colors. See [Get a model ready for 3D printing](topic:print-3d). {{ui:STL for printing (.stl, millimeters)}} writes the whole model without the check. |
+| Hand the surfaces to an analysis program | {{ui:NASTRAN mesh (.bdf)}} | Lab build. Every face as a shell element in millimeters, no solid elements. See [File formats](topic:formats). |
 | Open it in BimCraft or another BIM program | {{ui:IFC for BimCraft (.ifc)}} or {{ui:IFC 4.3 for BimCraft (.ifc)}} | Each top-level group or component becomes one building element. The first writes IFC4; the second writes the same file as IFC 4.3: it is written as IFC4, then moved to 4.3 with every value checked against the 4.3 schema, and the status bar says how many notes the move had. |
 
 The status bar confirms each export, for example "Exported House.stl (millimeters)." or "Exported House.dae (Collada 1.4.1, Z up, meters; components stay shared)."
@@ -100,20 +106,32 @@ For a picture that looks like daylight (sky, sun, soft shadows, glass), use {{ui
 
 For a clean picture, turn on [presentation view](topic:styles-shadows#presentation-view) ({{key:Shift+P}}) first: the axes, guides, section outlines and the selection are left out. Set up the camera, style and shadows the way you want them, or go to a [scene](topic:scenes); to save a moving film of your scenes, use {{ui:Export animation}} in the {{ui:Scenes}} panel.
 
-## The view as an SVG with layers
+## The view as a line drawing (SVG, PDF, DXF)
 
-{{ui:Export}} › {{ui:The view as an SVG with layers…}} saves the view as clean vectors, to finish in a drawing program or put in a presentation. (This build is the lab build.) Choose:
+To hand over pages with title blocks as one PDF or as DXF, use [Sheets](topic:sheets).
 
-- **Page.** The size of the drawing and a margin, or A4, A3 or Letter.
+{{ui:Export}} › {{ui:The view as a line drawing (SVG, PDF, DXF)…}} saves the view as clean vectors: a sheet to print at a scale, or layers to finish in a drawing program or a CAD program. (In the lab.) Choose:
+
+- **Page.** The size of the drawing and a margin, or A4, A3, A2, A1 or Letter.
 - **Scale.** In a parallel view (perspective off) the drawing is in millimetres at 1 : the number you give, so a 1 m box is 100 mm wide at 1 : 10 seen straight on. A perspective view has no scale: it is fitted to the page.
-- **Line weights** of the edges and of the heavier outline, in millimetres.
-- **Hidden edges.** Left out, or dashed.
+- **Pens.** The weight in millimetres, the line style (solid, dashed, dotted) and the color of each kind of line: cut lines, outline, edges and hidden lines; and the color of a plain cut fill. The pens are kept with the model, so the next drawing and the next person use the same ones. Changing them and saving a file is one Undo step.
+- **Hidden edges.** Left out, or drawn with the hidden pen.
 - **Shadows.** The shadow of each object on the ground from the sun of the view, in its own layer, with some see-through.
 - **Shade the faces by the sun**, or write each face in its plain color.
 
-The file has one layer for each of: shadows on the ground, faces, edges and outline, from the back to the front, in that order. A drawing program shows them as layers and you can switch each one off. Inside each layer there is one group per object, with the object's name. Faces that lie in one plane and have one color are one path: a box side is one path, and a box seen from a corner shows three. A face that cannot be seen is not written. Faces are written back to front, so what is in front covers what is behind; faces that cut through each other are not split.
+Then press {{ui:Save the SVG}}, {{ui:Save the PDF}} or {{ui:Save the DXF}}.
 
-A picture on a face is written as its mean color. Not written: the pictures themselves, soft shadows, shadows that fall on faces, and see-through faces; see [what is not built yet](topic:not-built-yet). The file is made on your computer; with a large model, a note first says it will be big, and Stop ends the work at any time.
+### With a section
+
+While a [section box or section plane](topic:sections) cuts the view, the drawing is cut the same way. Lines behind the cut are worked out from what is left, each cut closed solid is filled (with its [section hatch](topic:sections#hatch-by-material), drawn as lines, or with the plain fill color) and the edge of the cut is drawn with the cut pen. A shape that is not closed is cut but not filled.
+
+### What each file holds
+
+- **SVG:** one layer for each of shadows on the ground, faces, section fill, edges, outline, section cut and hidden edges, from the back to the front; inside each layer one group per object, with the object's name. A layer with nothing in it is left out.
+- **PDF:** one page of vectors, the size of the drawing or of the page you chose. Print it at 100 % ("actual size") and a parallel view measures true at its scale; a line under the drawing gives the file name and the scale.
+- **DXF:** the layers OUTLINE, CREASE, HIDDEN, CUT and FILL, each with its linetype, color and line weight. A parallel view is written at full size in the model's unit, so it can be dimensioned in a CAD program; a perspective view is written at page size. Faces that are not cut and shadows are not in the DXF.
+
+Faces that lie in one plane and have one color are one path: a box side is one path. A face that cannot be seen is not written. Faces are written back to front, so what is in front covers what is behind; faces that cut through each other are not split. A picture on a face is written as its mean color. Not written: the pictures themselves, soft shadows, shadows that fall on faces, see-through faces and [section styles](topic:sections#section-styles) (a cut takes the hatch or the plain fill). The file is made on your computer; with a large model, a note first says it will be big, and Stop ends the work at any time.
 
 ## Four views in one picture
 

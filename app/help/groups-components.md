@@ -94,6 +94,42 @@ Select a component and set {{ui:Stands on}} in {{ui:Entity info}}: {{ui:Any face
 
 Curved surfaces are made of triangles here: the component stands on the flat triangle under the pointer. Cutting an opening in the face is not part of this.
 
+## Components with attributes and formulas
+
+In the lab build, one component can cover a family of sizes: a cabinet that you give a width, a height and a door choice, and whose parts follow. Make the parts groups or components inside the component, and draw it at its usual size. For a worked example from the first rectangle, see [A cabinet with sizes you type](topic:components-with-attributes).
+
+1. Select the component and click {{ui:Attributes…}} in {{ui:Entity info}}.
+2. Under {{ui:Attributes}}, click {{ui:Add size attributes}} to get width, depth and height, or {{ui:Add attribute}} for your own. Each has a name (letters, digits and _), a kind ({{ui:Length}}, {{ui:Number}} or {{ui:Choice}}), a usual value and, for a length, the direction whose size it sets. It can also have a label (what {{ui:Options…}} shows instead of the name) and, for a length or number, the least and most it may be. A value outside them is refused, also from the {{ui:Scale}} tool.
+3. Under {{ui:Rules for the parts}}, click {{ui:Add rule}}, pick a part, pick what the rule sets and type its formula.
+4. Click {{ui:Apply}}. The selected copy is made from the table; {{ui:Options…}} appears.
+
+A rule can set a part's position, its size, the number of copies and their spacing along red, green or blue (copies with no spacing sit end to end; a spacing with no number of copies gives as many as fit), whether it is hidden, and its color or material. Positions are measured from the component's axes. A part with a size or copies rule stays where it starts along that direction unless a position rule moves it. A part with no rule follows [the stretch rules](topic:groups-components#a-component-that-stands-on-a-face) when a size changes.
+
+### Formulas
+
+- A formula may use other attributes, the model's variables, numbers, lengths with units, `+ - * /`, brackets, `abs`, `round`, `floor` and `ceil`. Nothing else runs: a formula is only read as arithmetic.
+- A bare number is in the unit the model had when the table was first applied (it stays so when the component goes to another model) where it stands for a length: `width - 36`. Where it multiplies or divides it is a plain factor: `2 * 18mm`.
+- A number of copies must be a plain number: write `floor(height / 400mm)`, a length divided by a length.
+- Compare with `= != < > <= >=`, and choose with `?` and `:`. Examples: `doors = none` hides a door; `finish = oak ? #b08050 : #ffffff` colors it.
+
+A cabinet with shelves: the right side's position along red is `width - 18`, the shelf's size along red is `width - 2 * 18mm`, its copies along blue are an attribute `shelves` with the value `floor(height / 400mm)`, and their spacing is `(height - 18mm) / (shelves + 1)`.
+
+### Options of one copy
+
+Select a copy and click {{ui:Options…}}. A choice is a list; a length or number takes a value or a formula. Only that copy changes, so two copies can have different widths. A box left as it was keeps the usual value.
+
+With size attributes, {{ui:Stretch this copy}} sets them, and the {{ui:Scale}} tool changes them instead of stretching the shapes: pull a side handle of the selected copy and its width changes while the boards keep their thickness. A direction with no size attribute does not change. This applies when one such copy is selected; with more than one thing selected, Scale resizes the shapes as usual.
+
+Attributes are saved in the file and go with a copy when you paste it into another model or keep it under **My shapes** (the [Shapes](topic:shapes) shelf). Changing the table makes every copy with its own values again from it, so changes made by hand inside those copies are lost.
+
+### Limits
+
+- Up to 100 attributes and 500 rules for a component, and up to 500 copies of a part.
+- A formula sees the attributes of its own component and the model's variables, not those of another component.
+- A part that is itself a component with attributes is sized as a plain part.
+- [My objects](topic:my-objects) holds single objects, not components: keep a component under **My shapes**, or copy and paste it.
+- A component with attributes does not cut an opening in a wall.
+
 ## Make one copy different
 
 Select the copy and click {{ui:Make unique}} in {{ui:Entity info}} (shown when the component is placed more than once). That copy gets its own definition, named like the original with a new number. Edit it without touching the others.

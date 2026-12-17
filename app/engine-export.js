@@ -2,12 +2,15 @@
 /**
  * engine-export.js — 0.14 CVT.1: Export > STEP, IGES, FreeCAD, SolidWorks, Fusion, Rhino, USD (conversion engine). The model as it is now goes out as
  * flat faces (convert/faceted.js: ModelCraft's model has no other kind; a curve is its facets), in millimeters; each group or component
- * placement is its own body. Loose edges, guides, colors and materials are not written. ModelCraft's own USD export is unchanged.
+ * placement is its own body. Loose edges, guides, colors and materials are not written
+ * (.3dm, MW.948: paint colors and tags are, see meshesOf). ModelCraft's own USD export is unchanged.
  */
 import { shellsOf, facetedStep, facetedBreps } from './convert/faceted.js';
 import { writeCad } from './convert/write-out.js';
 import { fcstdArchive } from './convert/fcstd-out.js';
 import { apply, det3 } from './vec.js';
+import { faceTris, paintHex } from './model.js';
+import { write3dm } from './io/3dm/write.js';
 
 const KIND = { step: 'step', iges: 'iges', fcstd: 'fcstd', sldprt: 'sldprt', f3d: 'f3d', '3dm': 'rhino', 'usd-exact': 'usd' };
 
@@ -24,7 +27,54 @@ export function bodiesOf(model, name) {
   return bodies;
 }
 
+/** MW.948: the model as .3dm meshes in millimeters: per placed definition, one mesh for each paint color on it (its own, else the
+ *  placement's), named for it, on a layer named for the nearest tag (layer 0 without one). → { objects, layers, triangles } */
+export function meshesOf(model, name) {
+  const objects = [], layers = [{ name: 'Default' }];
+  let triangles = 0;
+  const layerOf = (path) => {
+    let def = model.root, tag = null;
+    for (const iid of path) { const inst = def?.insts.get(iid); tag = inst?.tag || tag; def = inst && model.defs.get(inst.def); }
+    if (!tag) return 0;
+    let i = layers.findIndex((l, n) => n && l.name === tag);
+    if (i < 0) i = layers.push({ name: tag, color: rgb(model.tag(tag)?.color) || [0, 0, 0] }) - 1;
+    return i;
+  };
+  model.walk((d, wm, path, inherited) => {
+    if (!d.faces.size) return;
+    const mirror = det3(wm) < 0, byPaint = new Map(), layer = layerOf(path);
+    for (const face of d.faces.values()) {
+      const paint = face.color || inherited, hex = paint ? paintHex(paint) : '';
+      let g = byPaint.get(hex);
+      if (!g) byPaint.set(hex, g = { at: new Map(), positions: [], indices: [] });
+      const vertex = (v) => {
+        let i = g.at.get(v);
+        if (i === undefined) { i = g.positions.length / 3; g.at.set(v, i); for (const x of apply(wm, d.verts.get(v))) g.positions.push(x * 1000); }
+        return i;
+      };
+      for (const [a, b, c] of faceTris(d, face)) g.indices.push(vertex(a), vertex(mirror ? c : b), vertex(mirror ? b : c));
+    }
+    for (const [hex, g] of byPaint) {
+      if (!g.indices.length) continue;
+      triangles += g.indices.length / 3;
+      const color = rgb(hex);
+      objects.push({ type: 'mesh', name: (path.length ? d.name : '') || name, layer, ...(color ? { color } : {}), positions: g.positions, indices: g.indices });
+    }
+  });
+  return { objects, layers, triangles };
+}
+const rgb = (hex) => (/^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
+
 export async function writeCadFile(cmd, { model, t, print, download, base }) {
+  if (cmd === '3dm') {   // MW.948: our own writer (ModelCraft's faces are flat: they go as meshes; its exact surfaces are saved from the Surfaces workspace)
+    try {
+      const { objects, layers, triangles } = meshesOf(model, base);
+      if (!objects.length) { print(t('convert.write.no_faces')); return; }
+      download(write3dm({ application: 'ModelCraft', layers, objects }), base + '.3dm', 'application/octet-stream');
+      print(t('app.export.3dm_done', { file: base + '.3dm', meshes: objects.length, triangles }));
+    } catch (e) { print(t('app.export.3dm_failed', { error: String((e && e.message) || e) })); }
+    return;
+  }
   const bodies = bodiesOf(model, base);
   if (!bodies.length) { print(t('convert.write.no_faces')); return; }
   let shells;

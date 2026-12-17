@@ -72,7 +72,7 @@ O ModelCraft é uma versão inicial. Esta página lista o que ele ainda não faz
 | Entradas além de cor base, rugosidade, metalicidade, opacidade, normal e emissão mudando ao longo de uma superfície em imagens de alta qualidade (usam a média delas) | [Crie materiais com nós](topic:shading): ligue-os mesmo assim, a vista os mostra variando |
 | Deslocamento em faces de empurrar/puxar | Converta o objeto em malha para deslocamento |
 | Compartilhar os seus próprios materiais com a Biblioteca a partir do aplicativo, e mapas empacotados (ARM/ORM) ou EXR em um conjunto de texturas importado | Mantenha-os no arquivo; importe os mapas separados como PNG ou JPEG |
-| Materiais do arquivo em sessões do Live TeamWork (ficam no computador que os criou) | Salve o arquivo e compartilhe-o |
+| Materiais do arquivo em sessões do TeamWork (ficam no computador que os criou) | Salve o arquivo e compartilhe-o |
 | Adesivos que se curvam em superfícies curvas, adesivos em Desfazer, ou pintar as texturas de várias faces de uma vez ao longo de uma costura | Coloque adesivos menores em cada peça; pinte cada lado de uma costura separadamente |
 | Assar sobre faces de empurrar/puxar, assar vários objetos em uma imagem, uma gaiola que você molda à mão, ou iluminação assada de lâmpadas | Converta em malha e desdobre-a; asse cada objeto; aumente a distância de busca; renderize uma imagem para a luz das lâmpadas |
 | Pintar rugosidade, metalicidade ou altura, pintar com imagens (carimbos) e pintura de textura maior que 512 × 512 | Pinte a cor base aqui; faça outros mapas em um editor de imagens e importe-os como um conjunto de texturas |

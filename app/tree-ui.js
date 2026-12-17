@@ -319,7 +319,7 @@ export function mountTree(ctx) {
       if (depth > 12) return false;
       if (matches.has(def.id)) return matches.get(def.id);
       let any = false;
-      for (const inst of def.insts.values()) { const d = model.def(inst.def); if (d && (d.name.toLowerCase().includes(ST.treeFilter) || hit(d, depth + 1))) any = true; }
+      for (const inst of def.insts.values()) { const d = model.def(inst.def); if (d && (d.name.toLowerCase().includes(ST.treeFilter) || (inst.ifc && inst.name?.toLowerCase().includes(ST.treeFilter)) || hit(d, depth + 1))) any = true; }
       matches.set(def.id, any);
       return any;
     };
@@ -374,7 +374,7 @@ export function mountTree(ctx) {
         const { iid, inst } = row;
         const d = model.def(inst.def);
         if (!d) continue;
-        const own = !ST.treeFilter || d.name.toLowerCase().includes(ST.treeFilter);
+        const own = !ST.treeFilter || d.name.toLowerCase().includes(ST.treeFilter) || !!(inst.ifc && inst.name?.toLowerCase().includes(ST.treeFilter));
         if (ST.treeFilter && !own && !all && !hit(d)) continue;
         const p = [...path, iid];
         const open = host.path.length >= p.length && p.every((x, i) => host.path[i] === x);
@@ -386,7 +386,7 @@ export function mountTree(ctx) {
           onclick: () => { host.path = path; host.setSel([{ t: 'i', id: iid }], { list: true }); },
           ondblclick: () => host.openContext(p),
         }, el('i', { className: 'bi bi-' + (d.kind === 'component' ? 'boxes' : 'collection'), 'aria-hidden': 'true' }),   // i18n-ignore: an icon class
-        el('span', { className: 'nm' }, d.name + (d.kind === 'component' && counts.get(d.id) > 1 ? ' (' + counts.get(d.id) + ')' : '')),
+        el('span', { className: 'nm' }, (inst.ifc && inst.name) || d.name + (d.kind === 'component' && counts.get(d.id) > 1 ? ' (' + counts.get(d.id) + ')' : '')),   // an element from IFC: its own name, though the shape is shared
         off && !inst.hidden ? el('span', { className: 'mc-hidden-tag', title: ctx.t('app.tree.hidden_tag', { name: inst.tag }) }, el('i', { className: 'bi bi-tag', 'aria-hidden': 'true' }), el('span', { className: 'visually-hidden' }, ' ' + ctx.t('app.tree.hidden_tag', { name: inst.tag }))) : null);
         btn.addEventListener('keydown', (e) => { if (e.key === 'F2') { e.preventDefault(); e.stopPropagation(); renameRow(btn, d); } });
         btn.addEventListener('pointerdown', (e) => treeDragStart(e, { parent: path.slice(), iid }));
@@ -395,7 +395,9 @@ export function mountTree(ctx) {
           onclick: () => { model.change(ctx.t(inst.hidden ? 'app.undo.unhide' : 'app.undo.hide'), (m) => hideSel(m.context(path).def, [{ t: 'i', id: iid }], !inst.hidden), [model.context(path).def.id]); host.setSel(host.sel.filter((s) => s.id !== iid)); afterHistory(); } },
           el('i', { className: inst.hidden ? 'bi bi-eye-slash' : 'bi bi-eye', 'aria-hidden': 'true' }));
         const li = el('li', { dataset: { iid: String(iid) } }, el('div', { className: 'mc-node-row' }, btn, eye));
-        if (d.insts.size && !isStacked(d)) { const sub = el('ul'); walk(d, p, sub, depth + 1); if (sub.children.length) li.append(sub); }
+        // an IFC element's pieces, and a very large group of IFC elements (a level of a big building), are listed once opened
+        const folded = !open && !ST.treeFilter && (inst.ifc ? true : d.insts.size > 500 && d.insts.values().next().value.ifc);
+        if (d.insts.size && !isStacked(d) && !folded) { const sub = el('ul'); walk(d, p, sub, depth + 1); if (sub.children.length) li.append(sub); }
         ul.append(li);
       }
       };

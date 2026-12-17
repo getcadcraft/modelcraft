@@ -43,7 +43,7 @@ Disse tre er add-ons, slået fra, indtil du tænder dem i {{ui:Indstillinger}} �
 - **Fanetitler.** Når et dokument er åbent, starter browserfanen med dokumentets navn, derefter ModelCraft og CadCraft. Et punktum kommer først, mens dokumentet er ikke-gemt.
 - **Layout.** {{ui:Indstillinger}} › {{ui:Generelt}} › Layout holder layouterne i en rullemenu, med et valg om at bruge en layout kun for denne app og en knap til at nulstille layoutet.
 - **Sprog.** Sproglisten i Indstillinger følger de sprogfiler, som build'et indeholder. Andre sprog end engelsk er maskinelle kladder.
-- **Live og bibliotek.** Live TeamWork viser live-markører og navne, og bibliotekssamlinger giver hver app en standardsamling.
+- **Live og bibliotek.** TeamWork viser live-markører og navne, og bibliotekssamlinger giver hver app en standardsamling.
 
 ## Rettet
 
@@ -97,7 +97,7 @@ Dette er hvad der ændrede sig i ModelCraft 0.8 (2026-11-01) og 0.8.1 (2026-11-0
 - **Værktøjslinjerækker.** {{ui:Indstillinger}} › {{ui:Generelt}} › Værktøjslinjerækker sætter Wrap (som før), 2 rækker eller 1 række. En bjælke, der ikke passer, ruller sidelæns i stedet for at tage plads fra tegningen. Wrap forbliver standard.
 - **Egenskabsgitter.** ModelCraft's lampefelter bruger det fælles gitter: sammenklappelige kategorier, etiket- og værdikolonner og tæthed Kompakt. Indtastet aritmetik som `2*450` virker fortsat.
 - **Problemer.** Problemer-panelet (advarselsknappen i app-bjælken) deles af alle apps. I ModelCraft rummer det printkontrollen og advarsler om overfladekontinuitet.
-- **Live.** En Live TeamWork-session viser, hvem der er hvor. Se [Model sammen med Live TeamWork](topic:work-live).
+- **Live.** En TeamWork-session viser, hvem der er hvor. Se [Model sammen med TeamWork](topic:work-live).
 - **Add-ons.** Add-ons kan tilføje renderingsmotorer, som ovenfor.
 - **Tilslut din AI.** Værktøjskontrakten og kontrollerne for de otte apps består med 454 værktøjer i alt. Ét-klik-forbindelse i Studio, en hostet connector til browserassistenter, din egen nøgle i Studio og en udgivet pakke er ikke lovet endnu. Apps'ene indeholder ingen AI selv. Se [Brug ModelCraft med AI-assistenter](topic:use-with-ai-assistants).
 

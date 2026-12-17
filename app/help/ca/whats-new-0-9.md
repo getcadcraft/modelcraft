@@ -43,7 +43,7 @@ Aquests tres són complements, desactivats fins que els activeu a {{ui:Configura
 - **Títols de les pestanyes.** Amb un document obert, la pestanya del navegador comença pel nom del document, seguit de ModelCraft i CadCraft. Un punt apareix davant mentre hi ha canvis sense desar.
 - **Disposició.** {{ui:Configuració}} › {{ui:General}} › Disposició conté les disposicions en una llista desplegable, amb una opció per usar una disposició només per a aquesta aplicació i un botó per restablir-la.
 - **Idiomes.** La llista d'idiomes de la Configuració segueix els fitxers d'idioma que conté la compilació. Els idiomes diferents de l'anglès són esborranys automàtics.
-- **Live i Biblioteca.** Live TeamWork mostra els cursors i els noms en directe, i les col·leccions de la Biblioteca donen a cada aplicació una col·lecció predeterminada.
+- **Live i Biblioteca.** TeamWork mostra els cursors i els noms en directe, i les col·leccions de la Biblioteca donen a cada aplicació una col·lecció predeterminada.
 
 ## Corregit
 
@@ -97,7 +97,7 @@ Això és el que ha canviat a ModelCraft 0.8 (2026-11-01) i 0.8.1 (2026-11-02), 
 - **Files de la barra d'eines.** {{ui:Configuració}} › {{ui:General}} › Files de la barra d'eines defineix Ajustar (com abans), 2 files o 1 fila. Una barra que no hi cap es desplaça lateralment en lloc de treure espai al dibuix. Ajustar continua essent el predeterminat.
 - **Graella de propietats.** Els camps de llums de ModelCraft utilitzen la graella compartida: categories plegables, columnes d'etiqueta i valor, i densitat Compacta. L'aritmètica escrita com `2*450` continua funcionant.
 - **Problemes.** El panell de Problemes (el botó d'avís de la barra d'aplicació) és compartit per totes les aplicacions. A ModelCraft conté la revisió d'impressió i els avisos de continuïtat de superfícies.
-- **Live.** Una sessió de Live TeamWork mostra qui és on. Vegeu [Modela junts amb Live TeamWork](topic:work-live).
+- **Live.** Una sessió de TeamWork mostra qui és on. Vegeu [Modela junts amb TeamWork](topic:work-live).
 - **Complements.** Els complements poden afegir motors de renderització, com s'ha dit.
 - **Connecteu la vostra IA.** El contracte d'eines i les comprovacions de les vuit aplicacions passen, amb 454 eines en total. La connexió amb un clic dins de Studio, un connector allotjat per als assistents del navegador, la vostra pròpia clau dins de Studio i un paquet publicat no estan garantits encara. Les aplicacions no contenen cap IA pròpia. Vegeu [Utilitza ModelCraft amb assistents d'IA](topic:use-with-ai-assistants).
 

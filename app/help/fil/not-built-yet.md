@@ -72,7 +72,7 @@ Ang ModelCraft ay maagang build. Nakalista sa pahinang ito ang mga hindi pa nito
 | Mga input maliban sa base color, roughness, metalness, opacity, normal at emission na nagbabago sa buong surface sa mga high-quality na larawan (ginagamit nila ang average) | [Gumawa ng materyal gamit ang nodes](topic:shading): i-link pa rin ang mga ito, ipapakita ng view na nagbabago ang mga ito |
 | Displacement sa mga face ng push/pull | I-convert ang bagay sa mesh para sa displacement |
 | Pagbabahagi ng sarili mong materyal sa Library mula sa app, at packed (ARM/ORM) o EXR na map sa na-import na texture set | Panatilihin ang mga ito sa file; i-import ang hiwalay na map bilang PNG o JPEG |
-| Mga materyal ng file sa Live TeamWork session (nananatili ang mga ito sa computer na gumawa sa mga ito) | I-save ang file at ibahagi ito |
+| Mga materyal ng file sa TeamWork session (nananatili ang mga ito sa computer na gumawa sa mga ito) | I-save ang file at ibahagi ito |
 | Decal na yumuyuko sa paligid ng kurbadong surface, decal sa Undo, o pagpipinta ng texture ng maraming face nang sabay sa isang tahi | Maglagay ng mas maliliit na decal sa bawat bahagi; ipinta ang bawat gilid ng tahi nang hiwalay |
 | Baking sa push/pull face, baking ng maraming bagay sa isang larawan, cage na hinuhubog nang kamay, o baked lighting mula sa lamp | I-convert sa mesh at i-unwrap; i-bake ang bawat bagay; taasan ang search distance; mag-render ng larawan para sa lamp light |
 | Pagpinta ng roughness, metalness o height, pagpinta gamit ang larawan (stamp), at pagpinta ng texture na mas malaki sa 512 × 512 | I-paint ang base color dito; gumawa ng ibang map sa picture editor at i-import ang mga ito bilang texture set |

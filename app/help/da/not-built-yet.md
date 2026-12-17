@@ -72,7 +72,7 @@ ModelCraft er en tidlig version. Denne side viser, hvad den ikke gør endnu, så
 | Input ud over grundfarve, ruhed, metallicitet, ugennemsigtighed, normal og emission, der ændrer sig hen over en flade i højkvalitetsbilleder (de bruger deres gennemsnit) | [Lav materialer med knuder](topic:shading): forbind dem alligevel, visningen viser at de varierer |
 | Forskydning på flader lavet ved skub/træk | Konvertér objektet til et net for forskydning |
 | Deling af egne materialer til biblioteket fra appen, og pakkede (ARM/ORM) eller EXR-kort i et importeret teksturset | Behold dem i filen; importér de separate kort som PNG eller JPEG |
-| Filens materialer i Live TeamWork-sessioner (de bliver på den computer, der lavede dem) | Gem filen og del den |
+| Filens materialer i TeamWork-sessioner (de bliver på den computer, der lavede dem) | Gem filen og del den |
 | Decals, der bøjer om buede flader, decals i Fortryd, eller maling af flere flades teksturer på tværs af en søm samtidigt | Placér mindre decals på hver del; mal hver side af en søm for sig |
 | Baking på skub/træk-flader, baking af flere objekter til ét billede, et bur du former i hånden, eller bagt lys fra lamper | Konvertér til et net og ret det ud; bag hvert objekt; øg søgeafstanden; render et billede for lampelys |
 | Maling af ruhed, metallicitet eller højde, maling med billeder (stempler) og teksturmaling større end 512 × 512 | Mal grundfarven her; lav andre kort i et billedredigeringsprogram og importér dem som et teksturset |

@@ -72,7 +72,7 @@ ModelCraft is 'n vroeë bou. Hierdie bladsy lys wat dit nog nie doen nie, sodat 
 | Insette anders as basiskleur, ruheid, metaalagtigheid, deursigtigheid, normaal en emissie wat oor 'n vlak verander in hoëgehalte-beelde (hulle gebruik hul gemiddelde) | [Maak materiale met nodusse](topic:shading): koppel hulle tog, die aansig wys hulle wat verander |
 | Verplasing op druk-en-trek-vlakke | Skakel die voorwerp om na 'n maas vir verplasing |
 | Deel jou eie materiale na die Biblioteek vanaf die app, en gepakte (ARM/ORM) of EXR-kaarte in 'n ingevoerde teksstel | Hou hulle in die lêer; voer die afsonderlike kaarte in as PNG of JPEG |
-| Materiale van die lêer in Live TeamWork-sessies (hulle bly op die rekenaar wat hulle gemaak het) | Stoor die lêer en deel dit |
+| Materiale van die lêer in TeamWork-sessies (hulle bly op die rekenaar wat hulle gemaak het) | Stoor die lêer en deel dit |
 | Dekale wat om geboë oppervlaktes buig, dekale in Ontdoen, of verf van verskeie vlakke se teksture terselfdertyd oor 'n naat | Plaas kleiner dekale op elke deel; verf elke kant van 'n naat op sy eie |
 | Bak op druk-en-trek-vlakke, bak verskeie voorwerpe in een prent, 'n kooi wat jy met die hand vorm, of gebakte beligting van lampe | Skakel om na 'n maas en ontvou dit; bak elke voorwerp; verhoog die soekafstand; weergee 'n prent vir lamplig |
 | Verf ruheid, metaalagtigheid of hoogte, verf met prente (stempels) en teksverf groter as 512 × 512 | Verf die basiskleur hier; maak ander kaarte in 'n prenredigeerder en voer dit as 'n teksstel in |

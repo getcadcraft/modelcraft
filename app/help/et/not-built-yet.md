@@ -72,7 +72,7 @@ ModelCraft on varajane versioon. See leht loetleb, mida ta veel ei tee, et sa ei
 | Sisendid peale põhivärvi, karedus, metallilisus, läbipaistmatus, normaal ja kiirgus, mis muutuvad üle pinna kõrgekvaliteedilistes piltides (need kasutavad keskmist) | [Tee materjalid sõlmedega](topic:shading): ühenda need ikkagi, vaade näitab, et need muutuvad |
 | Nihe tõmba/lükka tahkudel | Muuda objekt nihkeks võrguks |
 | Oma materjalide jagamine teeki rakendusest ning pakitud (ARM/ORM) või EXR-kaardid imporditud tekstuurikomplektis | Hoia need failis; impordi eraldi kaardid PNG- või JPEG-vormingus |
-| Faili materjalid Live TeamWorki seansides (need jäävad selle arvuti juurde, mis need tegi) | Salvesta fail ja jaga seda |
+| Faili materjalid TeamWorki seansides (need jäävad selle arvuti juurde, mis need tegi) | Salvesta fail ja jaga seda |
 | Kleebised, mis painduvad kõverate pindade ümber, kleebised tagasivõtmises või mitme tahu tekstuuride värvimine korraga üle õmbluse | Pane väiksemad kleebised igale osale; värvi iga õmbluse pool eraldi |
 | Küpsetamine tõmba/lükka tahkudele, mitme objekti küpsetamine ühte pilti, käsitsi kujundatav puur või lampidest küpsetatud valgus | Muuda võrguks ja avalda see; küpseta iga objekt eraldi; suurenda otsinguulatust; renderda pilt lambivalguse jaoks |
 | Karedus-, metallilisus- või kõrguse värvimine, pildiga värvimine (templid) ja tekstuuri värvimine suuremalt kui 512 × 512 | Värvi siin põhivärvi; tee teised kaardid pildiredaktoris ja impordi need tekstuurikomplektina |

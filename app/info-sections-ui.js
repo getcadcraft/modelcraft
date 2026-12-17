@@ -12,6 +12,7 @@ import { dist, dot, add, mul } from './vec.js';
 import { canModify } from './group-mods.js';
 import { standsPanel } from './stands-on-ui.js';   // 0.14 MW.518
 import { drawingPanel } from './drawing-data-ui.js';   // 0.14 MW.389
+import { ifcPanel } from './ifc-data-ui.js';   // 0.16: elements opened from IFC
 import { modPanel } from './mesh/mod-panel.js';
 import { angleLayout, formatDeg } from './infer.js';
 import { placementStyleRow, sectionStylesBox } from './section-styles-ui.js';   // 0.14 MW.487
@@ -19,7 +20,7 @@ import { sectionHatchBox } from './section-hatch-ui.js';   // 0.15 MW.417
 import { PIN_AXES, pinsOf, togglePin } from './pinned-sizes.js';   // 0.14 MW.466
 
 export function mountInfoSections(ctx) {
-  const { setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, mnt } = ctx;
+  const { setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, attrsBox, mnt } = ctx;
 
   // ---- the Info panel, one section per selection kind (PERF.78, perf-finish-11 r2: was one 200-line if / else-if chain in renderInfo;
   // each body below is that branch unchanged). P = the panel renderInfo builds: units, the open definition, the selection, the rows and buttons. ----
@@ -194,10 +195,16 @@ export function mountInfoSections(ctx) {
       if (!stacked) softenRow(props, () => ({ defId: d.id, eids: [...d.edges.keys()] }));
       // 0.4 M26: a component made of parts stretches its parts by their rules, for this copy only
       if (!stacked && d.kind === 'component' && (d.insts.size || d.dyn)) btn(mnt.t('app.dyn.stretch'), () => stretchDialog(sel[0].id));
-      if (d.dyn) notes.push(el('p', { className: 'mc-note' }, mnt.t('app.dyn.is', { name: model.def(d.dyn.src)?.name || '' })));
+      // 0.16: attributes and formulas; the values of this copy
+      if (!stacked && d.kind === 'component' && (d.insts.size || d.dyn)) {
+        if (((d.dyn && model.def(d.dyn.src)) || d).attrs) btn(mnt.t('app.attrs.options'), () => attrsBox('optionsDialog', sel[0].id));
+        btn(mnt.t('app.attrs.edit'), () => attrsBox('attrsDialog', sel[0].id));
+      }
+      if (d.dyn) notes.push(el('p', { className: 'mc-note' }, mnt.t(model.def(d.dyn.src)?.attrs ? 'app.attrs.is' : 'app.dyn.is', { name: model.def(d.dyn.src)?.name || '' })));
       if (!stacked) { btn(mnt.t('app.info.edit'), () => host.openContext([...host.path, sel[0].id])); btn(mnt.t('app.info.explode'), explodeSel); }
       if (stacked || canModify(d)) notes.push(modPanel(groupModCtx(d.id, sel[0].id)));   // 0.8 GH.2
       userTextBox(notes, sel[0].id, inst);   // 0.15 FX.1104: after the modifier stack (it was above it and pushed the stack below the fold)
+      { const ip = ifcPanel({ mnt }, inst); if (ip) notes.push(ip); }   // 0.16: class, type, materials and properties of an element opened from IFC
       { const dp = drawingPanel({ mnt }, d); if (dp) notes.push(dp); }   // 0.14 MW.389: layer, block, attributes, handle of an imported drawing
       if (d.kind === 'component' && !d.mesh) notes.push(standsPanel({ model, host, mnt, scheduleInfo, print, afterHistory }, d, sel[0].id));   // 0.14 MW.518
       if (d.kind === 'component' && (counts.get(d.id) || 0) > 1) btn(mnt.t('app.info.make_unique'), () => { model.change(mnt.t('app.info.make_unique'), (m) => m.makeUnique(m.context(host.path).def, sel[0].id), [model.context(host.path).def.id]); scheduleInfo(); });

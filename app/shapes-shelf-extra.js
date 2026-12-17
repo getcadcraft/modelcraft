@@ -21,6 +21,10 @@
  *   noteRecent(storage, kind, id, sizes) -> {ok, list} | {ok:false, error:unknown|store, list}   puts a placing at the front
  *   clearRecent(storage)             -> {ok, list} | {ok:false, error:store, list}
  *                                    When the store cannot be written the list is kept in memory for this visit.
+ *   HIDDEN_KEY                       the browser store of the tabs a person does not want to see (ids of the shelf's tabs)
+ *   loadHiddenTabs(storage, all)     -> the hidden tab ids, in the order of `all` (anything else in the store is dropped; a list that
+ *                                    would hide every tab, a damaged value or a blocked store reads as nothing hidden)
+ *   saveHiddenTabs(storage, list, all) -> true, or false when the store cannot be written or the list would hide every tab
  *
  * Errors are codes; the panel words them through the lang files.
  */
@@ -229,4 +233,27 @@ function forgetGone(storage) {
   let any = unsaved.has(storage);
   try { any = any || !!storage.getItem(RECENT_KEY); } catch { /* cannot be read: nothing to take off */ }
   if (any) saveRecent(storage, loadRecent(storage));
+}
+
+/* ---------- Which tabs the shelf shows ---------- */
+
+export const HIDDEN_KEY = 'cc-mc-hidden-tabs';
+const hiddenAmong = (list, all) => all.filter((id) => list.includes(id));
+export function loadHiddenTabs(storage, all) {
+  let raw;
+  try {
+    const text = storage?.getItem(HIDDEN_KEY);
+    raw = text && text.length <= 2000 ? JSON.parse(text) : [];
+  } catch { return []; }
+  if (!Array.isArray(raw)) return [];
+  const list = hiddenAmong(raw, all);
+  return list.length < all.length ? list : [];
+}
+export function saveHiddenTabs(storage, list, all) {
+  const clean = hiddenAmong(list, all);
+  if (clean.length >= all.length) return false;
+  try {
+    if (clean.length) storage.setItem(HIDDEN_KEY, JSON.stringify(clean)); else storage.removeItem(HIDDEN_KEY);
+    return true;
+  } catch { return false; }
 }

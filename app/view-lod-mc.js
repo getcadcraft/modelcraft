@@ -37,7 +37,7 @@ export function createViewLod({ view, t, print }) {
       g.lodFit = n >= LOD_MIN_TRIS && n <= LOD_MAX_TRIS;
       g.lodTris = n;
     }
-    return g.lodFit && !g.paintKey && !g.masked && !def.lattice && !def.curve && !def.maps && !g.mats.some((m) => m.id.startsWith('uv:'));
+    return g.lodFit && !g.paintKey && !g.masked && !def.lattice && !def.curve && !def.soft && !def.grow && !def.maps && !g.mats.some((m) => m.id.startsWith('uv:'));
   }
 
   function sphereOf(g) {

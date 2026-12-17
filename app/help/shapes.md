@@ -1,9 +1,9 @@
 ---
 title: Shapes
-summary: A shelf of 66 ready shapes, letters and digits, five starter models and your own kept shapes to click or drag into the model, with sizes you can type.
+summary: A shelf of 70 ready shapes, letters and digits, five starter models and your own kept shapes to click or drag into the model, with sizes you can type.
 section: tasks
 order: 64
-keywords: recently used, recent, last used, history, logo, svg, png, jpg, keychain, shapes, shelf, letters, digits, numbers, starter models, my shapes, keep selection, name tag, key ring, phone stand, small house, pot, primitives, box, cylinder, cone, sphere, pyramid, wedge, torus, star, heart, gear, stairs, entry stair, porch steps, landing, handrail, railing, stringer, open tread, front door, grated deck, grating, platform, walkway, catwalk, toe plate, kick plate, ladder opening, guard rail, arch, roof, column, insert, size, ready made, library
+keywords: hide tabs, choose tabs, choose groups, sections, shorter shelf, classroom, head form, head, helmet, mask, mannequin, wig stand, cosplay, trapezohedron, die, dice, d10, recently used, recent, last used, history, logo, svg, png, jpg, keychain, shapes, shelf, letters, digits, numbers, starter models, my shapes, keep selection, name tag, key ring, phone stand, small house, pot, primitives, box, cylinder, cone, sphere, pyramid, wedge, torus, star, heart, gear, stairs, entry stair, porch steps, landing, handrail, railing, stringer, open tread, front door, grated deck, grating, platform, walkway, catwalk, toe plate, kick plate, ladder opening, guard rail, arch, brick capping, wall capping, coping, stretcher course, brick arch, bricks on edge, key brick, wedge joint, voussoir, segmental arch, opening, roof, column, insert, size, ready made, library
 ---
 
 {{ui:Shapes}} is in the lab build.
@@ -13,16 +13,73 @@ Shapes is a shelf of ready things. Pick a picture, put it in the model, and type
 ## Put a shape in the model
 
 1. Choose {{ui:Shapes}} in the toolbar (the {{ui:Draw}} group, after {{ui:Freehand}}). In a menu-bar layout it is in the {{ui:Draw}} or {{ui:Add}} menu, and you can find it with the command search. A panel opens in the top left corner of the view.
-2. Pick a group: {{ui:Basic solids}} (box, cylinder, cone, sphere, half sphere, pyramid, wedge, tube, torus, prism, capsule and more), {{ui:Flat shapes}} (star, ring, heart, arrow, cross, gear, speech bubble and more, each with a thickness) {{ui:Signs}} (plus, double arrow, slot, triangle, right triangle, parallelogram) or {{ui:Building pieces}} (stairs, entry stair, grated deck, arch, ramp, quarter pipe, prism with a roof, roof, wall with opening, column, stepped pyramid, I-beam). The shelf also has an egg, a paraboloid, a half tube, a wedge with a round back, a pencil, an hourglass, a vase, a square frustum, a hollow dome, a square ring, a gear blank, a hexagon nut blank and an arc band. Or type a name in {{ui:Search shapes}}.
+2. Pick a group: {{ui:Basic solids}} (box, cylinder, cone, sphere, half sphere, pyramid, wedge, tube, torus, prism, capsule, truncated cone, double pyramid, trapezohedron, head form and more), {{ui:Flat shapes}} (star, ring, heart, arrow, cross, gear, speech bubble and more, each with a thickness) {{ui:Signs}} (plus, double arrow, slot, triangle, right triangle, parallelogram) or {{ui:Building pieces}} (stairs, entry stair, grated deck, brick arch, brick capping, arch, ramp, quarter pipe, prism with a roof, roof, wall with opening, column, stepped pyramid, I-beam). The shelf also has an egg, a paraboloid, a half tube, a wedge with a round back, a pencil, an hourglass, a vase, a square frustum, a hollow dome, a square ring, a gear blank, a hexagon nut blank and an arc band. Or type a name in {{ui:Search shapes}}.
 3. Click a picture to choose it, then click on the ground or on a face in the view. Or drag the picture into the view and let go. Or press {{ui:Insert in the middle of the view}}.
 
 The shape stands on what is under the pointer: on the ground it stands up straight, on a face it stands along that face. Each shape is one undo step, a mesh object you can move, rotate, scale, paint and edit like any other.
+
+## Choose which tabs show
+
+{{ui:Choose tabs}}, at the end of the row of tabs, lets you make the row shorter, for example for a class that only needs a few groups.
+
+1. Choose {{ui:Shapes}}, then {{ui:Choose tabs}}. A list opens under the row, with a box for every tab.
+2. Untick the tabs you do not want. Each leaves the row at once. If you untick the tab you are looking at, the first tab still shown opens.
+3. Tick a box to bring its tab back, or press {{ui:Show all}}. {{ui:Choose tabs}} closes the list again, and so does {{key:Esc}} while you are on the button or in the list. With the keyboard, {{key:Tab}} reaches the button and each box, and {{key:Space}} presses or ticks it.
+
+One tab must stay, so the last ticked box cannot be unticked.
+
+Hiding a tab takes nothing away. {{ui:Search shapes}} still finds its shapes, starter models and kept shapes, and a result from a hidden tab says which tab it is on. Placing it works as usual and the tab stays hidden. {{ui:Recently used}} still lists what you placed from hidden tabs.
+
+The name box for keeping a shape is on the {{ui:My shapes}} tab, so tick that tab again when you want to keep something new. If you hide {{ui:My shapes}} in one window while another window still shows it, keeping a shape there shows the tab for the moment, and your choice stays as it was.
+
+The choice is stored in this browser on this computer, like the {{ui:Recently used}} list. It is not saved in the model, so it does not go to someone you send the file to. In a private window, or when the browser's store is full, it may last only until you close or reload the page.
 
 ## Change the sizes
 
 Under the pictures are the sizes of the chosen shape (width, height, radius, number of sides or points, wall thickness and so on). Type a new value and press {{key:Enter}}. It applies to the shape you have just placed, as long as you have not done anything newer, and to the shapes you place next. Lengths are typed in the unit the model shows, with units if you like (`250 mm`); a share such as a wall thickness is typed as a percentage (`20 %`). A value outside what the shape can have is brought back inside its limits, and one that is not a number is refused and the old one kept.
 
 Once you choose another tool, or click on something else and do more work, the sizes stop changing that shape: use {{ui:Undo}}, or change it with the other tools.
+
+## Trapezohedron
+
+{{ui:Trapezohedron}}, under {{ui:Basic solids}}, is the shape of many-sided dice: two points joined by flat kite faces. {{ui:Sides}} goes from 3 to 24 and gives twice that many faces, so 5 (where it starts) makes a ten-faced die. With 3 it is a block of six rhombs. {{ui:Width}}, {{ui:Depth}} and {{ui:Height}} are the outside sizes; with width and depth equal, all the faces are the same.
+
+Type the sizes under the pictures, or drag the handles of the placed shape to change its width, depth and height. {{ui:Search shapes}} finds it by its name, not by "die" or "dice".
+
+It stands on a point. To print it resting on a face, turn it with {{ui:Rotate}}. It comes without numbers; add them with {{ui:3D Text}}. Like every shelf shape it is a mesh object: to use it with the [solid tools](topic:solids), for example to cut it out of a block, first press {{ui:Convert to geometry}} in {{ui:Entity info}}.
+
+## Head form
+
+{{ui:Head form}}, under {{ui:Basic solids}}, is a smooth head without a face on a short neck, for helmets, masks, wig stands and display heads. It is a simple form, not a scan of a head. It comes in at adult size, facing the front view. The panel shows lengths in the model's unit, so in a model set to meters 155 mm reads 0.155 m.
+
+| Size | What it does | Starts at |
+|---|---|---|
+| {{ui:Width}} | Ear to ear | 155 mm |
+| {{ui:Depth}} | Front to back | 195 mm |
+| {{ui:Height}} | Chin to the top of the head | 230 mm |
+| {{ui:Brow below top}} | How far below the top the widest ring sits, as a share of the height (20 to 60 %) | 38 % |
+| {{ui:Jaw width}} | The width at the chin, as a share of the width (30 to 100 %) | 60 % |
+| {{ui:Neck length}} | Below the chin; 0 leaves the neck off | 60 mm |
+| {{ui:Neck width}} | As a share of the width (30 to 95 %) | 70 % |
+| {{ui:Flat top}} | The share of the height cut flat off the top (0 to 30 %), for printing the head upside down. The cut always stays above the brow | 0 % |
+
+The whole form is the neck plus the height tall, less the flat cut. The line under the sizes gives the distance round the head at the brow.
+
+To fit it to a real head, measure with a soft tape and calipers, or a ruler held between two books:
+
+1. {{ui:Width}}: the widest distance from side to side above the ears.
+2. {{ui:Depth}}: from the middle of the forehead to the back of the head.
+3. {{ui:Height}}: from under the chin to the top of the head.
+4. Measure round the head just above the eyebrows. Type the sizes, then adjust width and depth until the line under them matches your tape.
+
+To make a helmet:
+
+1. Place the head form. Type width, depth and height a little larger than the head, to leave room for padding.
+2. Hollow it: select it, and under {{ui:Modifiers}} in {{ui:Entity info}} add {{ui:Solidify}}. Type the wall thickness, for example `4 mm` (it starts at 50 mm), and press {{ui:Apply}}. The wall goes inward, so the outside keeps your sizes. See [Modifiers on a mesh](topic:modifiers).
+3. Press {{ui:Convert to geometry}} in {{ui:Entity info}}. The head becomes a group the [solid tools](topic:solids) can use.
+4. Draw a box where the face or neck opening goes, make it a group, and take it away from the head with {{ui:Subtract}} (first pick the box, then the head).
+
+For a mannequin or wig stand, leave it solid. Drag the squares on a selected head to change its width, depth and height.
 
 ## Entry stair
 
@@ -83,6 +140,54 @@ A deck gets at most 400 bars; a smaller bar and gap than that gives wider gaps, 
 **Thin parts.** When the bars (and so the toe plates) or the posts and rails are thinner than the {{ui:Smallest printable size}}, a warning says so under the sizes and on the command line. It does not stop you. It compares the sizes as they are in the model: if you scale the deck down afterwards with {{ui:Scale}}, work out the new sizes, or check the thin walls in the 3D print tools. The deck's sizes are free choices; they are not checked against any building rule.
 
 Drag the squares on a selected deck to change its length, width and thickness.
+
+## Brick arch
+
+{{ui:Brick arch}}, under {{ui:Building pieces}}, is an arch of bricks standing on edge over an opening, in one to three rings, with a key brick at the top of each ring. It comes in as one closed solid.
+
+1. Choose {{ui:Shapes}}, then {{ui:Building pieces}}, then {{ui:Brick arch}}.
+2. Click the ground, or drag the picture into the view, or press {{ui:Insert in the middle of the view}}.
+3. Type new sizes under the pictures and press {{key:Enter}}. The line under the sizes says how many bricks each ring has and how many there are in all.
+
+| Size | What it does | Starts at |
+|---|---|---|
+| {{ui:Span (clear width)}} | The width of the opening | 1 m |
+| {{ui:Rise}} | The height of the curve as a share of half the span: 100 % is a half circle, less is a flatter segmental arch with one radius | 100 % |
+| {{ui:Rings of bricks}} | 1, 2 or 3 arches, one over the other | 2 |
+| {{ui:Brick length}} | The height of one ring | 215 mm |
+| {{ui:Brick thickness}} | The thickness of a brick along the arc | 65 mm |
+| {{ui:Depth}} | Through the wall | 102.5 mm |
+| {{ui:Joint width}} | The mortar joint | 10 mm |
+| {{ui:Joint setback}} | How far the joints are set back from both faces (at most a third of the depth) | 4 mm |
+| {{ui:Straight legs}} | The height of straight brick courses under the curve, as wide as the rings; their bricks are not counted in the line under the sizes. With 0 the arch sits on the ground at the points where it starts to curve | 0 |
+| {{ui:Piece}} | {{ui:Arch}}, or {{ui:Opening}} (see below) | {{ui:Arch}} |
+
+Each ring has an odd number of bricks, so one brick, the key brick, sits exactly at the top. The number is the odd one closest to what the brick thickness and the joint give. The joints are wedge joints, as in cut and rubbed brickwork: every side of a brick points to the center of the arc, and the joint has its stated width at the underside of its ring. The underside, the top and the two ends of the arch are smooth. A line with a warning triangle appears when a ring's bricks come out much thinner or thicker than the brick thickness; the arch is still built. A ring has at most 199 bricks.
+
+To cut the opening in a wall, keep the same sizes, set {{ui:Piece}} to {{ui:Opening}} and place it on the ground where the arch is to stand: it is the space under the arch, down to the ground, and it stands 1 mm out of each face of a wall as deep as {{ui:Depth}}. Then choose {{ui:Solids}}, then {{ui:Subtract}}, click the opening and then the wall. Placed at the same point as the arch, the hole lines up with the arch's underside. If your wall is not 102.5 mm thick, type its thickness as {{ui:Depth}} first.
+
+The sizes are those of real brickwork. For a scale model, type the sizes at model scale, or build it full size and use {{ui:Scale}}.
+
+## Brick capping
+
+{{ui:Brick capping}}, under {{ui:Building pieces}}, finishes the top of a wall: courses of bricks laid along the wall, and on top of them a course of bricks standing on edge across it. Both ends are flat, at exactly the length you type, and the bricks that reach past an end are cut. It comes in as one closed solid, centered on the point you place it on, so on top of a wall of the same length and thickness it sits flush on all four sides.
+
+1. Choose {{ui:Shapes}}, then {{ui:Building pieces}}, then {{ui:Brick capping}}.
+2. Click the top of a wall or the ground, or drag the picture into the view, or press {{ui:Insert in the middle of the view}}.
+3. Type new sizes under the pictures and press {{key:Enter}}. The line under the sizes says how many bricks each course has along one face, how many stand on edge, the height, and how many are cut.
+
+| Size | What it does | Starts at |
+|---|---|---|
+| {{ui:Length}} | Along the wall | 2 m |
+| {{ui:Wall thickness}} | The width of the capping | 215 mm |
+| {{ui:Brick length}}, {{ui:Brick width}}, {{ui:Brick height}} | The size of one brick | 215, 102.5 and 65 mm |
+| {{ui:Joint width}} | The mortar joint | 10 mm |
+| {{ui:Joint setback}} | How far the joints are set back from the two long faces and the top | 4 mm |
+| {{ui:Lengthwise courses}} | 0 to 6 courses under the top one | 2 |
+| {{ui:Bricks on edge on top}} | The top course; with no lengthwise courses it is always there | Yes |
+| {{ui:Course shift}} | How far each course is moved against the one below, as a share of a brick and its joint; 50 % is half a brick | 50 % |
+
+The sizes are those of real brickwork, so for a scale model type them at model scale, or build it full size and use {{ui:Scale}}. A wall wider than one brick takes several rows side by side, and the last row is cut to fit; a wall thicker than a brick is long gets a second, part brick across the top course. The length can be 5 cm to 100 m and the wall thickness 2 cm to 2 m. The capping is straight, as wide as the wall, with no overhang and no corners. Drag the squares on a selected capping to change its length and wall thickness. To keep the model quick, a capping has at most 1500 bricks on edge and about 4000 in its lengthwise courses; a longer one is built to that length, and the line under the sizes says so.
 
 ## Letters and digits
 

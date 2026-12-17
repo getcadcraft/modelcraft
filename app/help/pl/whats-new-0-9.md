@@ -43,7 +43,7 @@ Te trzy to dodatki, wyłączone, dopóki nie włączysz ich w {{ui:Ustawienia}} 
 - **Tytuły kart.** Gdy dokument jest otwarty, karta przeglądarki zaczyna się od nazwy dokumentu, potem ModelCraft i CadCraft. Dopóki dokument jest niezapisany, na początku pojawia się kropka.
 - **Układ.** {{ui:Ustawienia}} › {{ui:Ogólne}} › Układ zawiera układy na liście rozwijanej, z wyborem użycia układu tylko w tej aplikacji i przyciskiem resetu układu.
 - **Języki.** Lista języków w Ustawieniach odpowiada plikom językowym zawartym w wersji. Inne języki niż angielski są wersjami roboczymi wykonanymi maszynowo.
-- **Live i Biblioteka.** Live TeamWork pokazuje kursory i nazwiska na żywo, a kolekcje Biblioteki nadają każdej aplikacji domyślną kolekcję.
+- **Live i Biblioteka.** TeamWork pokazuje kursory i nazwiska na żywo, a kolekcje Biblioteki nadają każdej aplikacji domyślną kolekcję.
 
 ## Naprawiono
 
@@ -97,7 +97,7 @@ Oto, co zmieniło się w ModelCraft 0.8 (2026-11-01) i 0.8.1 (2026-11-02), w por
 - **Wiersze paska narzędzi.** {{ui:Ustawienia}} › {{ui:Ogólne}} › Wiersze paska narzędzi ustawia Zawijaj (jak wcześniej), 2 wiersze lub 1 wiersz. Pasek, który się nie mieści, przewija się w bok zamiast zabierać miejsce rysunkowi. Zawijaj pozostaje domyślne.
 - **Siatka właściwości.** Pola lamp w ModelCraft używają wspólnej siatki: zwijane kategorie, kolumny etykiet i wartości oraz gęstość Kompaktowa. Wpisane działania arytmetyczne, takie jak `2*450`, nadal działają.
 - **Problemy.** Panel Problemy (przycisk ostrzeżenia na pasku aplikacji) jest wspólny dla wszystkich aplikacji. W ModelCraft zawiera sprawdzenie wydruku i ostrzeżenia o ciągłości powierzchni.
-- **Live.** Sesja Live TeamWork pokazuje, kto gdzie jest. Zobacz [Modeluj razem z Live TeamWork](topic:work-live).
+- **Live.** Sesja TeamWork pokazuje, kto gdzie jest. Zobacz [Modeluj razem z TeamWork](topic:work-live).
 - **Dodatki.** Dodatki mogą dodawać silniki renderowania, jak wyżej.
 - **Połącz swoją AI.** Kontrakt narzędzi i sprawdzenia ośmiu aplikacji przechodzą, łącznie z 454 narzędziami. Połączenie jednym kliknięciem w Studio, hostowany łącznik dla asystentów w przeglądarce, własny klucz w Studio i opublikowany pakiet nie są jeszcze obiecane. Same aplikacje nie zawierają AI. Zobacz [Używaj ModelCraft z asystentami AI](topic:use-with-ai-assistants).
 

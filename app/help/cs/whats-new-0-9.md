@@ -43,7 +43,7 @@ Tyto tři jsou doplňky, vypnuté, dokud je nezapnete v {{ui:Nastavení}} › {{
 - **Názvy karet.** Když je otevřený dokument, karta prohlížeče začíná jménem dokumentu, pak ModelCraft a CadCraft. Tečka je na začátku, dokud je dokument neuložený.
 - **Rozvržení.** {{ui:Nastavení}} › {{ui:Obecné}} › Rozvržení drží rozvržení v rozbalovacím seznamu, s volbou použít rozvržení jen pro tuto aplikaci a tlačítkem pro obnovení rozvržení.
 - **Jazyky.** Seznam jazyků v Nastavení odpovídá jazykovým souborům, které build obsahuje. Jiné jazyky než angličtina jsou strojové koncepty.
-- **Live a Knihovna.** Live TeamWork ukazuje živé kurzory a jména, a Knihovna dává každé aplikaci výchozí kolekci.
+- **Live a Knihovna.** TeamWork ukazuje živé kurzory a jména, a Knihovna dává každé aplikaci výchozí kolekci.
 
 ## Opraveno
 
@@ -97,7 +97,7 @@ Toto se změnilo v ModelCraft 0.8 (2026-11-01) a 0.8.1 (2026-11-02) oproti 0.7. 
 - **Řádky panelu nástrojů.** {{ui:Nastavení}} › {{ui:Obecné}} › Řádky panelu nástrojů nastavuje Zalomit (jako dříve), 2 řádky nebo 1 řádek. Lišta, která se nevejde, se posouvá do strany místo toho, aby brala místo z kresby. Zalomit zůstává výchozí.
 - **Mřížka vlastností.** Pole svítidel ModelCraftu používají sdílenou mřížku: sbalitelné kategorie, sloupce popisků a hodnot a Kompaktní hustota. Zadané výpočty jako `2*450` fungují dál.
 - **Problémy.** Panel Problémy (tlačítko s varováním v liště aplikace) sdílejí všechny aplikace. V ModelCraftu obsahuje kontrolu tisku a varování o spojitosti ploch.
-- **Live.** Relace Live TeamWork ukazuje, kdo je kde. Viz [Modelování spolu s Live TeamWork](topic:work-live).
+- **Live.** Relace TeamWork ukazuje, kdo je kde. Viz [Modelování spolu s TeamWork](topic:work-live).
 - **Doplňky.** Doplňky mohou přidávat enginy renderu, jak je uvedeno výše.
 - **Připojte svou AI.** Kontrakt nástrojů a kontroly osmi aplikací prošly, celkem 454 nástrojů. Připojení jedním kliknutím ve Studiu, hostovaný konektor pro asistenty v prohlížeči, váš vlastní klíč ve Studiu a publikovaný balíček zatím nejsou slíbeny. Aplikace žádnou vlastní AI neobsahují. Viz [Použití ModelCraftu s AI asistenty](topic:use-with-ai-assistants).
 

@@ -1,13 +1,13 @@
 ---
-title: Spoločný model s Live TeamWork
-summary: Čo sa mení v ModelCraft počas relácie Live TeamWork z CadCraft Studio: skupiny a komponenty všetkých v jednom modeli, kto môže naraz tvarovať čo, váš vlastný krok späť a pripojenie z prehliadača v rovnakej sieti.
+title: Spoločný model s TeamWork
+summary: Čo sa mení v ModelCraft počas relácie TeamWork z CadCraft Studio: skupiny a komponenty všetkých v jednom modeli, kto môže naraz tvarovať čo, váš vlastný krok späť a pripojenie z prehliadača v rovnakej sieti.
 keywords: naživo, live teamwork, studio live, spolu, spolupráca, relácia, zdieľať naživo, pripojiť, skupina, komponent, tlač ťah, kurzor, ukazovateľ, vidieť jeden druhého, mená, farba, výber, krok späť, hostiteľ
 from: 6da85965
 ---
 
 ## Čo sa naučíte
 
-Čo sa stane s modelom, keď na ňom súčasne pracuje viacero ľudí. CadCraft Studio spúšťa a pripája reláciu Live TeamWork (Zdieľať, Pripojiť); táto stránka je o samotnom modeli.
+Čo sa stane s modelom, keď na ňom súčasne pracuje viacero ľudí. CadCraft Studio spúšťa a pripája reláciu TeamWork (Zdieľať, Pripojiť); táto stránka je o samotnom modeli.
 
 ## Práca vo vlastnej skupine
 

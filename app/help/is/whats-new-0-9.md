@@ -43,7 +43,7 @@ from: eded22db
 - **Flipaheiti.** Þegar skjal er opið byrjar vafraflipinn á nafni skjalsins, síðan ModelCraft og CadCraft. Punktur kemur fyrst meðan það er óvistað.
 - **Uppsetning.** {{ui:Stillingar}} › {{ui:Almennt}} › Uppsetning geymir uppsetningarnar í fellilista, með vali um að nota uppsetningu fyrir þetta forrit eitt og hnapp til að endurstilla uppsetninguna.
 - **Tungumál.** Tungumálalistinn í Stillingum fylgir þýðingarskránum sem smíðin inniheldur. Önnur tungumál en enska eru vélþýðingar.
-- **Í beinni og Safn.** Live TeamWork sýnir bendla og nöfn í beinni, og söfn í Safni gefa hverju forriti sjálfgefið safn.
+- **Í beinni og Safn.** TeamWork sýnir bendla og nöfn í beinni, og söfn í Safni gefa hverju forriti sjálfgefið safn.
 
 ## Lagfært
 
@@ -97,7 +97,7 @@ from: eded22db
 - **Tækjastikuraðir.** {{ui:Stillingar}} › {{ui:Almennt}} › Tækjastikuraðir stillir Vefja (eins og áður), 2 raðir eða 1 röð. Stika sem passar ekki skrollar til hliðar í stað þess að taka pláss frá teikningunni. Vefja er áfram sjálfgefið.
 - **Eiginleikanet.** Ljósareitir ModelCraft nota sameiginlega netið: samanfellanlega flokka, nafna- og gildadálka, og Þétt þéttleika. Reikningar sem slegnir eru inn, eins og `2*450`, virka áfram.
 - **Vandamál.** Vandamálaspjaldið (viðvörunarhnappurinn í forritastikunni) er sameiginlegt öllum öppunum. Í ModelCraft geymir það prentathugunina og viðvaranir um samfellu yfirborða.
-- **Í beinni.** Live TeamWork-lota sýnir hver er hvar. Sjá [Líkan saman með Live TeamWork](topic:work-live).
+- **Í beinni.** TeamWork-lota sýnir hver er hvar. Sjá [Líkan saman með TeamWork](topic:work-live).
 - **Viðbætur.** Viðbætur geta bætt myndgerðarvélum við, eins og að ofan.
 - **Tengdu gervigreindina þína.** Verkfærasamningurinn og athuganir allra átta appanna standast, með 454 verkfærum alls. Eins smells tenging inni í Studio, hýstur tengill fyrir vafraaðstoðarmenn, þinn eigin lykill inni í Studio og útgefinn pakki eru ekki lofuð enn. Öppin hafa enga gervigreind af eigin rammleik. Sjá [Notaðu ModelCraft með gervigreindaraðstoðarmönnum](topic:use-with-ai-assistants).
 

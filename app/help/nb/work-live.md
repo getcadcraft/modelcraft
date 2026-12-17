@@ -1,13 +1,13 @@
 ---
-title: Modeller sammen med Live TeamWork
-summary: Hva som endrer seg i ModelCraft mens du er i en Live TeamWork-økt fra CadCraft Studio: alles grupper og komponenter i én modell, hvem som kan omforme hva samtidig, din egen angre, og å bli med fra en nettleser på samme nettverk.
+title: Modeller sammen med TeamWork
+summary: Hva som endrer seg i ModelCraft mens du er i en TeamWork-økt fra CadCraft Studio: alles grupper og komponenter i én modell, hvem som kan omforme hva samtidig, din egen angre, og å bli med fra en nettleser på samme nettverk.
 keywords: live, live teamwork, studio live, sammen, samarbeid, økt, del live, bli med, gruppe, komponent, trykk/trekk, markør, peker, se hverandre, navn, farge, utvalg, angre, vert
 from: 6da85965
 ---
 
 ## Hva du lærer
 
-Hva som skjer med en modell når flere personer jobber med den samtidig. CadCraft Studio starter og blir med i Live TeamWork-økten (Del, Bli med); denne siden handler om selve modellen.
+Hva som skjer med en modell når flere personer jobber med den samtidig. CadCraft Studio starter og blir med i TeamWork-økten (Del, Bli med); denne siden handler om selve modellen.
 
 ## Arbeid i din egen gruppe
 

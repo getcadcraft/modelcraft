@@ -43,7 +43,7 @@ Estos tres son complementos, desactivados hasta que los active en {{ui:Configura
 - **Títulos de pestaña.** Con un documento abierto, la pestaña del navegador empieza con el nombre del documento, luego ModelCraft y CadCraft. Un punto aparece primero mientras hay cambios sin guardar.
 - **Distribución.** {{ui:Configuración}} › {{ui:General}} › Distribución reúne las distribuciones en una lista desplegable, con una opción para usar una distribución solo en esta aplicación y un botón para restablecerla.
 - **Idiomas.** La lista de idiomas en Configuración sigue los archivos de idioma que contiene la versión. Los idiomas distintos del inglés son borradores de máquina.
-- **En vivo y biblioteca.** Live TeamWork muestra cursores y nombres en vivo, y las colecciones de la Biblioteca dan a cada aplicación una colección predeterminada.
+- **En vivo y biblioteca.** TeamWork muestra cursores y nombres en vivo, y las colecciones de la Biblioteca dan a cada aplicación una colección predeterminada.
 
 ## Corregido
 
@@ -97,7 +97,7 @@ Esto es lo que cambió en ModelCraft 0.8 (2026-11-01) y 0.8.1 (2026-11-02), en c
 - **Filas de la barra de herramientas.** {{ui:Configuración}} › {{ui:General}} › Filas de la barra de herramientas define Ajustar (como antes), 2 filas o 1 fila. Una barra que no cabe se desplaza de lado en lugar de quitar espacio al dibujo. Ajustar sigue siendo el predeterminado.
 - **Cuadrícula de propiedades.** Los campos de lámparas de ModelCraft usan la cuadrícula compartida: categorías plegables, columnas de etiqueta y valor, y densidad Compacta. La aritmética escrita, como `2*450`, sigue funcionando.
 - **Problemas.** El panel Problemas (el botón de advertencia en la barra de la aplicación) lo comparten todas las aplicaciones. En ModelCraft contiene la revisión de impresión y las advertencias de continuidad de superficies.
-- **En vivo.** Una sesión de Live TeamWork muestra quién está en qué parte. Consulte [Modele en conjunto con Live TeamWork](topic:work-live).
+- **En vivo.** Una sesión de TeamWork muestra quién está en qué parte. Consulte [Modele en conjunto con TeamWork](topic:work-live).
 - **Complementos.** Los complementos pueden agregar motores de render, como se indicó arriba.
 - **Conecte su IA.** El contrato de herramientas y las pruebas de las ocho aplicaciones pasan, con 454 herramientas en total. La conexión con un clic dentro de Studio, un conector alojado para asistentes en el navegador, su propia clave dentro de Studio y un paquete publicado no están prometidos todavía. Las aplicaciones no contienen ninguna IA propia. Consulte [Use ModelCraft con asistentes de IA](topic:use-with-ai-assistants).
 

@@ -44,6 +44,7 @@ import { NodeEditor } from './shading/editor.js';
 import { NODE_TYPES, CATEGORIES, defaultValues, defaultParams } from './shading/nodes.js';
 import { MaterialTable } from './shading/doc.js';
 import { newGraph, outputNode } from './shading/graph.js';
+import { READY, readyGraph } from './shading/ready.js';
 import { decodeImage } from './shading/images.js';
 import { gpuBaker } from './shading/bake-gpu.js';
 import { MATERIALS, CATEGORIES as MAT_CATS, material as libMat, planarUV } from './render/materials.js';
@@ -415,7 +416,10 @@ async function expandFiles(host, files, keep) {
 export function exportMaterialX(host, id, flavor = 'open_pbr') {
   const m = materials.get(id);
   if (!m) return false;
-  const { xml, files, notes } = writeMaterialX([{ name: m.graph.name || id, bake: materials.bake(id, 512) }], { flavor });
+  // a material that follows geometry has no tile to write as a texture: its plain values go out, and the status line says so
+  const full = materials.bake(id, 512), bake = full.geo ? { ...full, layers: { base: null, data: null, emit: null }, height: null, linked: [], flags: {} } : full;
+  if (full.geo) host.print(host.t('shading.mx.geo_note'));
+  const { xml, files, notes } = writeMaterialX([{ name: m.graph.name || id, bake }], { flavor });
   const base = ident(m.graph.name || id), te = new TextEncoder();
   if (!files.length) host.download(te.encode(xml), base + '.mtlx', 'application/xml');
   else host.download(zipStored([{ name: base + '.mtlx', data: te.encode(xml) }, ...files]), base + '.zip', 'application/zip');
@@ -648,19 +652,25 @@ function panel(host, box) {
     if (b.notes.length) box.append(el('p', { className: 'mc-note', dataset: { shadingAveraged: '' } }, t('shading.panel.averaged', { inputs: b.notes.map((x) => t('shading.in.' + x)).join(', ') })));
     if (b.height) box.append(el('p', { className: 'mc-note' }, t('shading.panel.displacement')));
     if (m.source) box.append(el('p', { className: 'mc-note', dataset: { shadingCredit: '' } }, t('shading.panel.credit', { credit: m.source.attribution || m.source.license })));
-    box.append(el('p', { className: 'mc-note' }, t('shading.panel.tile', { w: String(b.size[0]), h: String(b.size[1]), mapping: t('shading.opt.' + ['uv', 'box', 'triplanar'][b.mapping]) })));
+    if (b.geo) {
+      const value = (a) => t('shading.geo.' + (a.q === 'slope' ? 'slope' : a.q + a.i)) + ' (' + t('shading.opt.' + a.space) + ')';
+      box.append(el('p', { className: 'mc-note', dataset: { shadingGeo: '' } }, t('shading.panel.geo', { values: b.geo.axes.map(value).join(', ') })));
+      if (b.geo.dropped) box.append(el('p', { className: 'mc-note', dataset: { shadingGeoMany: '' } }, t('shading.panel.geo_many', { n: String(b.geo.dropped) })));
+    } else box.append(el('p', { className: 'mc-note' }, t('shading.panel.tile', { w: String(b.size[0]), h: String(b.size[1]), mapping: t('shading.opt.' + ['uv', 'box', 'triplanar'][b.mapping]) })));
   }
   facePanel(host, box);
   // an editable copy of a library material
   const sel = el('select', { className: 'mc-select', id: 'mc-shading-lib', dataset: { shadingLib: '' } }, el('option', { value: '' }, t('shading.panel.copy_choose')));
+  sel.append(el('optgroup', { label: t('shading.panel.ready') }, READY.map((k) => el('option', { value: 'ready:' + k }, t('shading.ready.' + k)))));
   for (const c of MAT_CATS) {
     const ms = MATERIALS.filter((m) => m.cat === c);
     if (ms.length) sel.append(el('optgroup', { label: t('render.matcat.' + c) }, ms.map((m) => el('option', { value: m.id }, t('render.mat.' + m.id)))));
   }
   sel.addEventListener('change', () => {
     if (!sel.value) return;
-    const id = materials.create(t('render.mat.' + sel.value), libraryGraph(sel.value, t));
-    onEdit(); open(host, id); host.print(t('shading.copied', { name: t('render.mat.' + sel.value) }));
+    const ready = sel.value.startsWith('ready:') ? sel.value.slice(6) : null, name = t(ready ? 'shading.ready.' + ready : 'render.mat.' + sel.value);
+    const id = materials.create(name, ready ? readyGraph(ready, name) : libraryGraph(sel.value, t));
+    onEdit(); open(host, id); host.print(t(ready ? 'shading.made' : 'shading.copied', { name }));
   });
   box.append(el('label', { for: 'mc-shading-lib' }, t('shading.panel.copy')), sel);
   libraryPanel(host, box);

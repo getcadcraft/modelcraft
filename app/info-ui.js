@@ -81,7 +81,7 @@ export function mountInfo(mnt) {
   }
 
   const { infoModel, infoCurve, infoMany, INFO_ONE } = mountInfoSections({
-    setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, mnt,
+    setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, attrsBox, mnt,
   });
 
   function renderInfo() {
@@ -213,6 +213,11 @@ export function mountInfo(mnt) {
       }
     });
     props.after(box);
+  }
+  // ---- 0.16: components with attributes and formulas (comp-attrs-ui.js) ----
+  async function attrsBox(which, iid) {
+    const U = await import('./comp-attrs-ui.js');
+    U[which]({ model, host, t: (k, v) => mnt.t(k, v), el, root, print, afterHistory, focusView, ctxDef }, iid);
   }
   async function stretchDialog(iid) {
     const D = await dynLib(), def0 = ctxDef(), inst = def0.insts.get(iid);

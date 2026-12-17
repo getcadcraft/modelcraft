@@ -3,7 +3,7 @@ title: Use ModelCraft with an AI assistant
 summary: Let your own AI assistant or script look at the model and build simple solids: permissions, connecting through CadCraft Studio, and the activity log.
 section: tasks
 order: 125
-keywords: ai, assistant, agent, mcp, model context protocol, script, automation, modeling, box, cylinder, render, render queue, permissions, disconnect, activity
+keywords: ai, assistant, agent, mcp, model context protocol, script, automation, modeling, box, cylinder, render, render queue, permissions, disconnect, activity, suggest, suggestions, kept suggestions, drafts, reopen, closed the app, come back later
 ---
 
 ## What you will learn
@@ -27,6 +27,12 @@ Assistants connect through **CadCraft Studio** on your computer: Studio runs a s
 :::note
 A browser tab can't open a connection for an assistant: in the browser apps the switch has no effect until you use CadCraft Studio on your computer.
 :::
+
+## Let it only suggest (in the lab)
+
+To check an assistant's changes before they are made, open the {{ui:Suggestions}} panel (search commands for "Suggestions" if its button is not in the top bar) and, under **In this file**, choose **Assistants may only suggest here**. The file needs to have been saved. Its changes then wait in the panel until you accept or reject them.
+
+What you have not decided is kept in this browser, not in the file, and offered again when you open the file: **Bring back** lists it as waiting and **Discard** removes it. It is kept for 30 days, for up to 20 files; a file never saved keeps none.
 
 ## You stay in charge
 
@@ -65,6 +71,10 @@ Solids an assistant makes come in as groups, so they never merge with what you d
 - **The assistant sees no ModelCraft tools:** check that the switch is on in this window, and that the window is open in Studio.
 - **"needs the edit permission":** tick **Edit** under {{ui:Assistants}}, then ask again.
 - **"401" or "token" errors:** the token changed (Studio restarted, or {{ui:New token}}). Copy the new one into the assistant's settings.
+
+## Pictures with no window (in the lab)
+
+In the lab, and not yet part of the published packages: the CadCraft command line and its own assistant server (`cadcraft-mcp`) can render a model file on a computer with no screen and no graphics card, such as a server. You do not need ModelCraft or Studio open. The tool is `render_still` (permission **Export**): it takes a `.modelcraft`, `.gltf`, `.glb` or `.obj` file in a folder you allowed and writes a `.png` or `.exr` there, with `width`, `height`, `samples`, `scene`, `seconds`, `denoise` and `overwrite`. The `render_still` of an open ModelCraft window (in the table above) renders the model you have open instead. See [Render a picture](topic:render) for the command and what differs from the window.
 
 ## Start with what it can do, and long jobs
 
@@ -136,6 +146,24 @@ for await (const piece of stream.body) {               // stays open: pieces arr
 ```
 
 Change notices come from ModelCraft's tools (an assistant's edit) and from the undo steps you make by hand. The stream needs Studio 0.14 or later.
+
+## For programmers: pictures of the window and pressing controls (in the lab)
+
+An assistant or a script can also work ModelCraft's own window, as you would with a mouse and keyboard. This has its own switch in Settings, under Assistants: **Press buttons and take pictures of the window**. It is off until you tick it, and it is as strong as sitting at the keyboard: a pressed button or a typed command can edit, save and export, whatever the other boxes say. While it is off, each of these calls is refused and the answer says how to switch it on. No call can reach the Assistants switches themselves.
+
+The calls go the same way as every other tool (`tools/call`, or `tools.call` on the control channel):
+
+| Tool | What it does |
+|---|---|
+| `ui_list` | The app's commands and the controls on screen, each with an id, its kind, its label and its state. `filter` narrows the list. |
+| `ui_run` | Starts a command by name: `{"command": "line"}`. |
+| `ui_type` | Answers what the running command asks, for example `{"text": "0,0"}`. With an `id` it fills that box. Enter is pressed unless `enter` is `false`. |
+| `ui_press` | Clicks a control: `{"id": "..."}` with an id from `ui_list`. |
+| `ui_screenshot` | A PNG of the whole window (`"window"`), the drawing or model view (`"view"`), or one panel or control by its id. The browser does not ask to share the screen. |
+
+The picture is drawn from the page itself, so a few things can differ from what is on your screen: pictures from other web sites and some decorations may be missing.
+
+Each of these calls is listed in {{ui:Activity}} with the others. A project rule that narrows what assistants may do also takes this permission away. In the lab: the switch reaches ModelCraft in CadCraft Studio with a later Studio build, and Studio run with no display cannot be started with this permission.
 
 ## See also
 

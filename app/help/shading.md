@@ -3,7 +3,7 @@ title: Make materials with nodes
 summary: Build a material from textures, pictures and math in the Shading workspace, see it in the view as you go, and paint faces with it.
 section: tasks
 order: 62
-keywords: shading, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr, erase texture paint, fill an island, eyedropper, save picture as png, paint across seams
+keywords: shading, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr, erase texture paint, fill an island, eyedropper, save picture as png, paint across seams, color by height, slope, position, normal, terrain, snow line
 ---
 
 A material made in the **Shading** workspace belongs to the file. It is a small graph: **nodes** that make textures, pictures and numbers, linked into the **Material output**, whose inputs are the surface's look — base color, roughness, metalness, normal, opacity, emission and the rest of the OpenPBR model. You paint faces with it like any library material, and every change shows in the view at once.
@@ -103,6 +103,7 @@ Drag a node by its title to move it, drag empty space to pan, and use the wheel 
 |---|---|
 | Texture coordinates | Where on the tile a point is: repeat it, offset it, turn it a quarter. |
 | Value, Color | A number, a color. |
+| Position, Surface direction, Height, Slope | Values of the surface itself: see [Color by height, slope and position](topic:shading#color-by-height-slope-and-position). |
 | Picture | A picture of the file (one that came with an imported model, or one you added with {{ui:Add a picture…}}). Choose **Colors** for a photo and **Data** for a roughness or normal map. |
 | Library texture | A library material's texture, roughness and height. |
 | Checker, Noise | Squares; smooth fractal noise with its detail, roughness and seed. |
@@ -113,6 +114,28 @@ Drag a node by its title to move it, drag empty space to pan, and use the wheel 
 | Mix colors, Color ramp, Hue/saturation/value, Brightness and contrast, Invert, Gamma, Separate and Combine RGB | Color work. |
 | Math, Map range | Arithmetic on numbers (add, multiply, power, smooth step and more). |
 | Bump, Normal map | A normal from a height (Bump) or from a normal-map picture (Normal map: pick the green channel's direction). |
+
+## Color by height, slope and position
+
+Four input nodes read the surface itself, so a shape gets believable color with no painting: a hill is green where it is flat, gray where it is steep and white near the top.
+
+- **Height**: meters up (**Meters**), and the same as 0 to 1 between **Lowest** and **Highest**.
+- **Slope**: the angle from straight up in degrees (**Angle from up**: 0 is a flat floor, 90 a wall, 180 a ceiling), and 0 to 1 from flat to upright.
+- **Position**: X, Y and Z in meters, between **Lowest** and **Highest**. Values outside that range stay at its ends.
+- **Surface direction (normal)**: which way the surface faces, as X, Y and Z.
+
+Link **Position** into the coordinates of a texture such as Noise to place it by X and Y in meters, with no UVs.
+
+**Measured from** chooses what the values belong to. **Object** measures from the origin and along the axes of the group or component, so moving or turning it keeps its colors. **World** measures in the model, so moving it changes them. Loose faces that are not in a group have no origin of their own: moving them changes their colors either way.
+
+For a ready-made one, choose **Terrain by height and slope** under **Make an editable copy of a built-in material** in the Shading panel, then {{ui:Paint with it}}. It is green on flat ground, turns gray between 25° and 35° of slope and white between 1.9 m and 2.1 m above the object's origin. To move the snow line, change **B** and **C** of the second Math (smooth step) node, and keep **Highest** of the Height node above them.
+
+These colors show the same in the shaded view, fast renders and high-quality pictures. Some limits:
+
+- One material can follow **two** values (for example height and slope). With more, the extra ones are held at the middle and the panel says so.
+- Each vertex gets its values and they blend across the face. Height and position are exact; slope on a smoothed surface follows its smoothed directions.
+- Textures such as Noise in the same material are read along those values, not along the surface. Normal and displacement are not used.
+- MaterialX export writes plain colors for these materials.
 
 ## The Material output
 

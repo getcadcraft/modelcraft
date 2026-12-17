@@ -43,7 +43,7 @@ Ces trois éléments sont des modules complémentaires, désactivés jusqu'à ce
 - **Titres d'onglet.** Lorsqu'un document est ouvert, l'onglet du navigateur commence par le nom du document, puis ModelCraft et CadCraft. Un point apparaît en premier tant que le document n'est pas enregistré.
 - **Disposition.** {{ui:Paramètres}} › {{ui:Général}} › Disposition regroupe les dispositions dans une liste, avec un choix pour utiliser une disposition pour cette seule application et un bouton pour réinitialiser la disposition.
 - **Langues.** La liste des langues dans les Paramètres suit les fichiers de langue inclus dans la version. Les langues autres que l'anglais sont des brouillons traduits par machine.
-- **Live et Bibliothèque.** Live TeamWork affiche les curseurs et les noms en direct, et les collections de la Bibliothèque donnent à chaque application une collection par défaut.
+- **Live et Bibliothèque.** TeamWork affiche les curseurs et les noms en direct, et les collections de la Bibliothèque donnent à chaque application une collection par défaut.
 
 ## Corrigé
 
@@ -97,7 +97,7 @@ Voici ce qui a changé dans ModelCraft 0.8 (2026-11-01) et 0.8.1 (2026-11-02), p
 - **Lignes de barre d'outils.** {{ui:Paramètres}} › {{ui:Général}} › Lignes de barre d'outils règle Retour à la ligne (comme avant), 2 lignes ou 1 ligne. Une barre qui ne tient pas défile latéralement au lieu de prendre de la place sur le dessin. Retour à la ligne reste la valeur par défaut.
 - **Grille des propriétés.** Les champs des lampes de ModelCraft utilisent la grille commune : catégories repliables, colonnes d'étiquette et de valeur, et densité Compacte. Les calculs saisis, comme `2*450`, continuent de fonctionner.
 - **Problèmes.** Le panneau Problèmes (le bouton d'avertissement dans la barre d'application) est commun à toutes les applications. Dans ModelCraft, il contient le contrôle d'impression et les avertissements de continuité des surfaces.
-- **Live.** Une session Live TeamWork montre qui se trouve où. Voir [Modéliser à plusieurs avec Live TeamWork](topic:work-live).
+- **Live.** Une session TeamWork montre qui se trouve où. Voir [Modéliser à plusieurs avec TeamWork](topic:work-live).
 - **Modules complémentaires.** Les modules complémentaires peuvent ajouter des moteurs de rendu, comme indiqué plus haut.
 - **Connecter votre IA.** Le contrat des outils et les vérifications des huit applications sont réussis, avec 454 outils au total. La connexion en un clic dans Studio, un connecteur hébergé pour les assistants du navigateur, votre propre clé dans Studio et un paquet publié ne sont pas encore promis. Les applications ne contiennent aucune IA propre. Voir [Utiliser ModelCraft avec des assistants IA](topic:use-with-ai-assistants).
 

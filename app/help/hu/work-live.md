@@ -1,13 +1,13 @@
 ---
-title: Közös modellezés a Live TeamWork-kel
-summary: Ami változik a ModelCraft-ban, amíg a CadCraft Studio Live TeamWork munkamenetében van: mindenki csoportjai és komponensei egy modellben, ki alakíthat át mit egyszerre, a saját visszavonás, és csatlakozás böngészőből ugyanazon a hálózaton.
+title: Közös modellezés a TeamWork-kel
+summary: Ami változik a ModelCraft-ban, amíg a CadCraft TeamWork TeamWork munkamenetében van: mindenki csoportjai és komponensei egy modellben, ki alakíthat át mit egyszerre, a saját visszavonás, és csatlakozás böngészőből ugyanazon a hálózaton.
 keywords: live, live teamwork, studio live, együtt, együttműködés, munkamenet, megosztás, csatlakozás, csoport, komponens, nyomás/húzás, kurzor, mutató, egymás látása, nevek, szín, kijelölés, visszavonás, házigazda
 from: 6da85965
 ---
 
 ## Mit fog megtudni
 
-Mi történik egy modellel, amikor többen egyszerre dolgoznak rajta. A CadCraft Studio indítja és csatlakoztatja a Live TeamWork munkamenetet (Megosztás, Csatlakozás); ez az oldal magáról a modellről szól.
+Mi történik egy modellel, amikor többen egyszerre dolgoznak rajta. A CadCraft Studio indítja és csatlakoztatja a TeamWork munkamenetet (Megosztás, Csatlakozás); ez az oldal magáról a modellről szól.
 
 ## Munka a saját csoportban
 

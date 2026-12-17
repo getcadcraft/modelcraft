@@ -24,16 +24,26 @@ import { JOIN_LIMIT, estimate as patternEstimate } from './pattern-skin.js';
 /** MW.300: a Pattern of struts or balls that is to be joined into one shape (the page's mesh boolean does it, not the pool). */
 const joinsPieces = (m) => m.type === 'pattern' && m.params.join && (m.params.kind === 'wireframe' || m.params.kind === 'balls');
 import { curveMesh, curveLines, cleanCurve } from './curve.js';
+import { softMesh, meshOfSkin } from '../soft/soft-mesh.js';
+import { cleanSoft, FINENESS } from '../soft/field.js';
+import { growMesh, cleanGrow } from '../grow/grow-mesh.js';
 import { effectiveCurve } from './inflate.js';
 import { apply, invert, mmul, ident } from '../vec.js';
 import { faceTris, curveInfo, MESH_HOOKS } from '../model.js';
 
-export { cleanMods, cleanCurve };
+export { cleanMods, cleanCurve, cleanSoft, cleanGrow };
+// a recipe is replaced, never written into, so its number stands for its contents (a recipe may hold many surface triangles)
+const growNumbers = new WeakMap();
+let growCount = 0;
+const growKey = (g) => { let n = growNumbers.get(g); if (!n) { n = ++growCount; growNumbers.set(g, n); } return 'g' + n; };
+// cells along the longest side up to which a soft object's skin is made at once on the page; finer ones go to the pool
+const SOFT_INLINE = 96;
 const INLINE_FACES = 40000;   // up to this many faces (in times out) a stack runs at once on the page
 /** Faces per mesh the view takes before Subdivision's adaptive level comes down, by compute's real-time level (probe.js TIER_DEFAULTS). */
 export const VIEW_FACES = { high: 4000000, medium: 1000000, low: 300000 };
 
 /** The first placement of definition id: its world matrix (null when it is placed nowhere). */
+const now = () => globalThis.performance?.now() ?? Date.now();
 export function worldOf(model, id) {
   let found = null;
   model.walk((d, m) => { if (!found && d.id === id) { found = m; return false; } return undefined; });
@@ -167,6 +177,8 @@ export class ModEval {
     this.cache = new Map();   // def id → {key, mesh, notes, info}
     this.bases = new Map();   // def id → {key, mesh, lines}: curve objects' made meshes (MD.6)
     this.busy = new Map();    // def id → key being worked out
+    this.softDrag = ''; this.softMs = new Map(); this.softBusy = new Map();   // soft objects: the one dragged, ms per skin, pool jobs
+    this.softJobUrl = jobUrl ? new URL('../soft/soft-job.js', jobUrl).href : null;
     this.manifold = null; this.loadingManifold = false; this.said = new Set();
     this.resolving = new Set();   // def ids whose references are being read: two objects that refer to each other must not loop
   }
@@ -180,7 +192,56 @@ export class ModEval {
   }
   /** The curve a curve object is made from: an inflated one that follows its source takes the source's splines (0.13 MW.84). */
   curveOf(def) { return effectiveCurve(this.model.defs, def.curve); }
+  /**
+   * A soft object's skin (soft/soft-mesh.js), cached. While its shapes are dragged (softDrag = its id) it is coarser; a fine
+   * one is made in the pool and the last (or a coarse) skin shows meanwhile. `full`: at once, at its own fineness.
+   */
+  softBase(def, full = false) {
+    const drag = !full && this.softDrag === def.id;
+    const fineness = drag ? Math.min(def.soft.fineness, FINENESS.dragging) : def.soft.fineness;
+    const normals = !def.mods.some((m) => m.on);
+    const key = fineness + (normals ? 'n' : '') + JSON.stringify(def.soft), c = this.bases.get(def.id);
+    if (c && c.key === key) return c.mesh;
+    if (full || fineness <= SOFT_INLINE || !this.poolFn || !this.softJobUrl) {
+      const t0 = now(), mesh = softMesh(def.soft, { fineness, normals });
+      this.softMs.set(def.id, now() - t0);
+      this.bases.set(def.id, { key, mesh, lines: null });
+      return mesh;
+    }
+    if (this.softBusy.get(def.id) !== key) this.runSoft(def, key, fineness, normals);
+    if (c) return c.mesh;
+    const mesh = softMesh(def.soft, { fineness: FINENESS.dragging, normals });
+    this.bases.set(def.id, { key: 'coarse:' + key, mesh, lines: null });
+    return mesh;
+  }
+  async runSoft(def, key, fineness, normals) {
+    this.softBusy.set(def.id, key);
+    const soft = structuredClone(def.soft), t0 = now();
+    let mesh = null;
+    try {
+      const pool = await this.poolFn();
+      mesh = meshOfSkin(await pool.run(this.softJobUrl, 'skin', { soft, fineness }, { priority: 5 }), { normals });
+    } catch { /* no workers here: below */ }
+    if (this.softBusy.get(def.id) !== key) return;   // something newer was asked for
+    this.softBusy.delete(def.id);
+    if (!mesh) mesh = softMesh(soft, { fineness, normals });
+    this.softMs.set(def.id, now() - t0);
+    this.bases.set(def.id, { key, mesh, lines: null });
+    this.onReady();
+  }
+  /** A grown object's mesh (grow/), cached with what was made: growFacts gives the counts. */
+  growBase(def) {
+    const key = growKey(def.grow), c = this.bases.get(def.id);
+    if (c && c.key === key) return c.mesh;
+    const t0 = now(), made = growMesh(def.grow), ms = Math.max(1, Math.round(now() - t0));
+    const { mesh, ...facts } = made;
+    this.bases.set(def.id, { key, mesh, lines: null, facts: { ...facts, ms } });
+    return mesh;
+  }
+  growFacts(def) { this.growBase(def); return this.bases.get(def.id).facts; }
   curveBase(def) {
+    if (def.soft) return this.softBase(def);
+    if (def.grow) return this.growBase(def);
     if (!def.curve) return def.mesh;
     const cv = this.curveOf(def), key = JSON.stringify(cv), c = this.bases.get(def.id);
     if (c && c.key === key) return c.mesh;
@@ -197,7 +258,7 @@ export class ModEval {
   }
   keyOf(def, render = false) {
     const refs = refsOf(def.mods);
-    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.some((r) => r.kind !== 'picture') ? ':' + this.model.version : '') + refs.map((r) => (r.kind === 'picture' ? ':' + (this.picture(r.ref) ? 'p' : '-') : '')).join('') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
+    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (def.grow ? ':' + growKey(def.grow) : '') + (def.soft ? ':' + (this.softDrag === def.id ? 'd' : '') + JSON.stringify(def.soft) + (this.bases.get(def.id)?.mesh.uid || '') : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.some((r) => r.kind !== 'picture') ? ':' + this.model.version : '') + refs.map((r) => (r.kind === 'picture' ? ':' + (this.picture(r.ref) ? 'p' : '-') : '')).join('') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
   }
   /** A new view budget (the machine's tier is known): what shows is worked out again. */
   setBudget(faces) { if (faces > 0 && faces !== this.faceBudget) { this.faceBudget = faces; this.onReady(); } }
@@ -235,12 +296,13 @@ export class ModEval {
     this.manifoldFn().then((m) => { this.manifold = m; this.cache.clear(); this.onReady(); }).catch(() => {}).finally(() => { this.loadingManifold = false; });
   }
   /** Evaluate now, on the page. */
-  now(def, { render = false, upTo = Infinity, budget = 0 } = {}) {
+  now(def, { render = false, upTo = Infinity, budget = 0, full = false } = {}) {
     if (this.wantsManifold(def)) this.loadManifold();
-    return evaluate(this.base(def), def.mods, { render, refs: this.refsFor(def), manifold: this.manifold, upTo, budget });
+    return evaluate((render || full) && def.soft ? this.softBase(def, true) : this.base(def), def.mods, { render, refs: this.refsFor(def), manifold: this.manifold, upTo, budget });
   }
   /** What shows for def (MESH_HOOKS.shown): the evaluated mesh, the last one while a new one is worked out, or null. */
   shown(def) {
+    if (def.soft) this.softBase(def);   // first, so the key below sees the skin it is made from
     if (!def.mods.some((m) => m.on && m.view)) { const b = this.base(def); return b !== def.mesh ? b : null; }
     if (this.resolving.has(def.id)) return this.cache.get(def.id)?.mesh || null;
     const key = this.keyOf(def), c = this.cache.get(def.id);
@@ -260,11 +322,11 @@ export class ModEval {
   /** What shows already, when it is what applying the stack up to `upTo` would make (all of it, on, nothing lowered for the view), else null. */
   done(def, upTo) {
     const c = this.cache.get(def.id);
-    return c && upTo === def.mods.length - 1 && def.mods.every((m) => m.on && m.view && m.render && m.type !== 'subsurf') && c.key === this.keyOf(def) ? c.mesh : null;
+    return !def.soft && !def.grow && c && upTo === def.mods.length - 1 && def.mods.every((m) => m.on && m.view && m.render && m.type !== 'subsurf') && c.key === this.keyOf(def) ? c.mesh : null;
   }
   /** What renders (MESH_HOOKS.rendered): worked out at once on the page, kept until the mesh or stack changes. */
   rendered(def) {
-    if (!def.mods.some((m) => m.on && m.render)) return this.base(def);
+    if (!def.mods.some((m) => m.on && m.render)) return def.soft ? this.softBase(def, true) : this.base(def);
     const key = this.keyOf(def, true), c = this.cache.get(def.id + ':r');
     if (c && c.key === key) return c.mesh;
     const r = this.now(def, { render: true });
