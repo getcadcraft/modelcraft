@@ -2,18 +2,18 @@
 /**
  * picture-frame-dialog.js — Picture frame… (0.14 MW.463; maths in picture-frame-solid.js). One <dialog>: the picture (a paper size
  * or typed sizes), the outline, the moulding profile and outer edge, the rabbet (glass, mat, backing, lip, clearance), the overhang
- * limit, turn tabs, a hanging slot and a split into four pieces; a turnable grey preview, a line of sizes and a warning line.
+ * limit, turn tabs, keyhole hangers and a split into four pieces; a turnable grey preview, a line of sizes and a warning line.
  * OK places the frame (or its four pieces, laid apart) as groups, one undo step. Lengths are typed in the unit the app shows
  * (parseLength) and built in millimetres. Last settings kept in localStorage.
  * ctx = {root, t, units, formatLength, parseLength, solidsLib, cutTris, joinTris, placeParts, say, done}.
  */
 import { el } from './ui-util.js';
-import { frameSolid, splitFrame, PROFILES, EDGES, OUTLINES, PAPERS } from './picture-frame-solid.js';
+import { frameSolid, splitFrame, PROFILES, EDGES, OUTLINES, PAPERS, HANGERS } from './picture-frame-solid.js';
 
 const STORE = 'mc.pframe.v1';
 const DEFAULTS = {
   paper: 'custom', picW: 100, picH: 150, outline: 'rect', cornerR: 15, profile: 'ogee', mouldW: 20, mouldH: 12, edge: 'round',
-  glassT: 2, matT: 0, backT: 3, lip: 5, clear: 0.5, maxOverhang: 45, tabs: 0, hang: false, split: false,
+  glassT: 2, matT: 0, backT: 3, lip: 5, clear: 0.5, maxOverhang: 45, tabs: 0, hangers: 'none', split: false,
 };
 const LEN = ['picW', 'picH', 'cornerR', 'mouldW', 'mouldH', 'glassT', 'matT', 'backT', 'lip', 'clear'];
 
@@ -21,6 +21,8 @@ export function openPictureFrameDialog(ctx) {
   const { root, t, units: u, formatLength, parseLength } = ctx;
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { saved = {}; }
+  if (saved.hangers === undefined && saved.hang) saved.hangers = 'middle';   // 0.16 MW.1018: settings kept with the older tick
+  delete saved.hang;
   const S = { ...DEFAULTS, ...saved };
   let built = null, yaw = -0.6, pitch = 0.6, timer = 0;
   const mmTxt = (v) => formatLength(v / 1000, u);
@@ -48,7 +50,7 @@ export function openPictureFrameDialog(ctx) {
     head(t('frame.h.moulding')), row('profile', t('frame.profile'), profileSel), row('mouldW', t('frame.mouldw'), input('mouldW')), row('mouldH', t('frame.mouldh'), input('mouldH')), row('edge', t('frame.edge'), edgeSel),
     head(t('frame.h.rabbet')), row('glassT', t('frame.glasst'), input('glassT')), row('matT', t('frame.matt'), input('matT')), row('backT', t('frame.backt'), input('backT')),
     row('lip', t('frame.lip'), input('lip')), row('clear', t('frame.clear'), input('clear')), row('maxOverhang', t('frame.maxover'), input('maxOverhang', { inputMode: 'numeric' })),
-    head(t('frame.h.options')), row('tabs', t('frame.tabs'), input('tabs', { inputMode: 'numeric' })), row('hang', t('frame.hang'), check('hang')), row('split', t('frame.split'), check('split')),
+    head(t('frame.h.options')), row('tabs', t('frame.tabs'), input('tabs', { inputMode: 'numeric' })), row('hangers', t('frame.hangers'), choice('hangers', HANGERS, 'frame.hangers.')), row('split', t('frame.split'), check('split')),
   ];
 
   const num = (key) => { const v = Number(String(f[key].value).replace(',', '.')); if (!Number.isFinite(v)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v; };
@@ -56,7 +58,7 @@ export function openPictureFrameDialog(ctx) {
   const read = () => ({
     picW: len('picW'), picH: len('picH'), outline: outlineSel.value, cornerR: len('cornerR'), profile: profileSel.value, edge: edgeSel.value,
     mouldW: len('mouldW'), mouldH: len('mouldH'), glassT: len('glassT'), matT: len('matT'), backT: len('backT'), lip: len('lip'), clear: len('clear'),
-    maxOverhang: num('maxOverhang'), tabs: Math.max(0, Math.min(6, Math.round(num('tabs')))), hang: f.hang.checked, split: f.split.checked,
+    maxOverhang: num('maxOverhang'), tabs: Math.max(0, Math.min(6, Math.round(num('tabs')))), hangers: f.hangers.value, split: f.split.checked,
   });
   const saveState = () => {
     const out = { ...S };
@@ -71,7 +73,7 @@ export function openPictureFrameDialog(ctx) {
   };
   const say = (e) => {
     const p = { min: e.min != null ? +(+e.min).toFixed(1) : '', max: e.max != null ? +(+e.max).toFixed(1) : '', need: e.need != null ? +(+e.need).toFixed(1) : '', depth: e.depth != null ? +(+e.depth).toFixed(1) : '', triangles: e.triangles ?? '', limit: 100000, what: e.what ? t('frame.f.' + String(e.what).toLowerCase()) : '', error: e.message };
-    return t('frame.err.' + (e.code || 'x'), p);
+    return t('frame.err.' + (e.why || e.code || 'x'), p);
   };
 
   /** A preview of the grey solid: painter's order, flat shading, turned with the pointer. */
@@ -110,7 +112,7 @@ export function openPictureFrameDialog(ctx) {
   prev.addEventListener('pointermove', (ev) => { if (!turn) return; yaw += (ev.clientX - turn[0]) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (ev.clientY - turn[1]) * 0.01)); turn = [ev.clientX, ev.clientY]; if (built) draw(built.frame.tris); });
   prev.addEventListener('pointerup', () => { turn = null; prev.style.cursor = 'grab'; });
 
-  // the preview has no solid library: a stand-in that hands the solid back runs every check (tabs, hanging slot) without cutting
+  // the preview has no solid library: a stand-in that hands the solid back runs every check (tabs, hangers) without cutting
   const build = () => { const o = read(); o.n = 14; o.cut = (keep) => keep; const frame = frameSolid(o); return { o, frame }; };
   const refresh = () => {
     const show = (k, v) => { f['row.' + k].hidden = !v; };
@@ -160,7 +162,7 @@ export function openPictureFrameDialog(ctx) {
     try {
       const o = read();
       o.n = 16;
-      const need = o.tabs > 0 || o.hang || o.split;
+      const need = o.tabs > 0 || o.hangers !== 'none' || o.split;
       if (need) {
         ctx.say?.(t('frame.loading'));
         const L = await ctx.solidsLib(), M = await L.manifold();

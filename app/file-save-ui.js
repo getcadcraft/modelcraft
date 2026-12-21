@@ -63,7 +63,7 @@ export function mountFileSave(ctx) {
   const MODEL_TYPES = [{ description: ctx.t('app.file.type.model'), extensions: ['.modelcraft'] }];
   // 0.7 XF.9: USD opens as the model too (Open) and is a choice in Save as — never the default (owner, 2026-10-20)
   const OPEN_TYPES = [...MODEL_TYPES, { description: ctx.t('ifc.file.type'), extensions: ['.ifc', '.ifczip'] }, { description: ctx.t('usd.file.type'), extensions: ['.usd', '.usda', '.usdc', '.usdz'] }];
-  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.ifc', '.ifczip', '.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft', '.igs', '.iges', '.fcstd', '.sldprt', '.f3d', '.f3z', '.ipt', '.iam', '.catpart', '.prt', '.ics', '.sat', '.sab', '.smt', '.smb', '.ad_prt', '.par', '.psm', '.asm', '.pvz', '.eprt', '.easm', '.3ds', '.wrl', '.x3d', '.off', '.amf', '.vtk', '.vtu', '.vtp', '.splat', '.spz', '.wrz', '.blend', '.scad', '.u3d', '.pdf', '.unitypackage', '.ksplat', '.b3d', '.rlf', '.prisma', '.nas', '.bdf', '.dat', '.las', '.laz', '.e57', '.xyz', '.pts', '.pcd', '.ptx'] }];
+  const IMPORT_TYPES = [{ description: ctx.t('app.file.type.import'), extensions: ['.ifc', '.ifczip', '.skp', '.dae', '.obj', '.glb', '.gltf', '.dwg', '.dxf', '.ccbundle', '.ply', '.stl', '.abc', '.fbx', '.usd', '.usda', '.usdc', '.usdz', '.step', '.stp', '.3dm', '.sc', '.solidcraft', '.igs', '.iges', '.fcstd', '.sldprt', '.f3d', '.f3z', '.ipt', '.iam', '.catpart', '.prt', '.ics', '.sat', '.sab', '.smt', '.smb', '.ad_prt', '.par', '.psm', '.asm', '.pvz', '.eprt', '.easm', '.3ds', '.wrl', '.x3d', '.off', '.amf', '.vtk', '.vtu', '.vtp', '.splat', '.spz', '.wrz', '.blend', '.scad', '.csg', '.zip', '.u3d', '.pdf', '.unitypackage', '.ksplat', '.b3d', '.rlf', '.prisma', '.nas', '.bdf', '.dat', '.las', '.laz', '.e57', '.xyz', '.pts', '.pcd', '.ptx'] }];
 
   // 0.8 AL.6 "This file uses …": before a save the shell records which add-ons the file's data came from ({ id: version } under `usesAddons`);
   // after an open it offers the ones this computer lacks, in a bar above the stage. The file's `addons` stay each add-on's own data.
@@ -161,10 +161,10 @@ export function mountFileSave(ctx) {
     return r && typeof r.text === 'string' ? r : { text: modelText(), slots: {} };
   }
   /** An export (glb | obj | dae) written in the worker pool; null = do it on the page (no workers, or the job failed). */
-  async function exportInWorker(kind, { gameSet } = {}) {
+  async function exportInWorker(kind, { gameSet, up = 'auto' } = {}) {
     const j = model.toJSON(false, { raw: true, shown: kind === 'dae' });   // DAE writes meshes as they show; glTF and OBJ their own mesh
     j.images = [...model.images].map(([id, im]) => ({ id, ...im }));
-    return inWorker('exportFile', { j, kind, name: base(), lang: i18n.catalog(), gameSet });
+    return inWorker('exportFile', { j, kind, name: base(), lang: i18n.catalog(), gameSet, up });
   }
   ST.usdOpenNote = '';
   /**
@@ -226,6 +226,8 @@ export function mountFileSave(ctx) {
     view.draw();
     fileHost.recentPicture(ST.docFile, [ui.gl, ui.over]);
   };
+  // MW.1212 (lab): the open model for About > Report a problem's "Attach a copy of the open file": what Save writes now, built only at Send
+  window.ccAboutFile = { name: () => base() + '.modelcraft', size: () => null, bytes: () => new Blob([modelText(true)], { type: 'application/json' }) };   // i18n-ignore: a file name
   let asking = false;
   async function saveModel() {
     tools.escape();

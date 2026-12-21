@@ -17,6 +17,10 @@
  *                                           (a slot adds stats.slot: the size a label plate must have and where it sits)
  *                                           o.label also 'pocket-front' | 'pocket-back': a recess in the outside of that wall with a
  *                                           pad behind it, for one label plate (stats.pocket), read while bins stand stacked
+ *                                           o.label also 'wedge-front' | '-back' | '-left' | '-right' with o.wedgeAngle (30 to 60 from
+ *                                           upright): a sloped holder outside that wall, its slot open at the top (stats.wedge)
+ *   binSolid o.scoops = {front, back, left, right} and o.scoopR (mm, 0 = automatic): finger scoops on those sides of every
+ *                                           compartment (o.scoop = true alone is the front one); stats.scoop = {r, asked} when cut
  *   evenLayout / joinCells / splitCell / resizeLayout / layoutRects   compartments drawn from above (MW.679): a grid of small
  *                                           cells, {cols, rows, cells: rows × cols of compartment ids, the first row at the back}
  *   binSolid o.ridge = {front, back, left, right}: a pull ridge's height in mm on the outside of a wall (0 or absent = none),
@@ -25,7 +29,7 @@
  *   labelSolid(o)                        → {tris, stats}   a label plate for stats.slot with raised or cut letters
  *   baseplateSolids(o)                   → [{tris, stats, at, index}]
  *   Refusals throw an Error with .code: wall, compartment, height, floor, holes, size, cut, bed, tabs, units, margin, slot, labels, shape,
- *   pocket, ridge
+ *   pocket, ridge, scoop, wedge
  */
 export const MAX_TRIS = 100000;   // = SOLID_MAX_TRIS in print-solid.js
 export const GROUP_MAX_TRIS = 8000;   // as picture-solid.js: above it the result goes straight to a mesh
@@ -55,6 +59,9 @@ export const GRID = {
   // pull ridge on the outside of a wall (ours): where it starts above the top of the foot, how far it stands out, its heights,
   // how far it stops short of the corner rounding, its least upright face, the least straight wall it goes on, the room to the rim
   ridgeBase: 1.0, ridgeOut: 3.0, ridgeMin: 2, ridgeMax: 15, ridgeEnd: 1.0, ridgeFace: 1.0, ridgeWall: 10, ridgeRim: 1.0,
+  // sloped label holder outside a wall (ours): how thick at its top, the floor wall under the plate, its angle from upright,
+  // how far past the top end the slot's cutter runs; the slot itself has the sizes of the label slot above
+  wedgeTop: 2.2, wedgeFoot: 1.2, wedgeMin: 30, wedgeMax: 60, wedgeAngle: 45, wedgeOver: 6,
   letterH: 6, letterRise: 0.6, letterMin: 2.5, maxLabels: 24,
   // limits of ours
   seat: 0.1, stackSeat: 0.1,
@@ -286,9 +293,15 @@ export function binSolid(o = {}) {
   // a layout drawn from above takes the place of nx and ny; with one, an open box (a tray) has dividers, scoops and labels too
   const rects = o.layout ? layoutRects(o.layout) : null;
   const parts = rects ? rects.length : nx * ny;
-  const lip = kind === 'bin' && o.lip !== false, scoop = (kind === 'bin' || !!rects) && !!o.scoop;
-  const label = kind !== 'bin' && !rects ? 'none' : ['none', 'shelf', 'slot-front', 'slot-back', 'pocket-front', 'pocket-back'].includes(o.label) ? o.label : o.shelf ? 'shelf' : 'none';
+  const lip = kind === 'bin' && o.lip !== false;
+  // the scoops asked for, one per side; the older single choice o.scoop is the front one
+  const sides = ['front', 'back', 'left', 'right'], asks = o.scoops && typeof o.scoops === 'object' ? o.scoops : { front: !!o.scoop };
+  const scoops = Object.fromEntries(sides.map((k) => [k, (kind === 'bin' || !!rects) && !!asks[k]]));
+  const scoop = sides.some((k) => scoops[k]);
+  const wedged = /^wedge-(front|back|left|right)$/.test(o.label);   // outside a wall: an open box takes one too
+  const label = wedged ? o.label : kind !== 'bin' && !rects ? 'none' : ['none', 'shelf', 'slot-front', 'slot-back', 'pocket-front', 'pocket-back'].includes(o.label) ? o.label : o.shelf ? 'shelf' : 'none';
   const shelf = label === 'shelf', slotted = label.startsWith('slot'), pocketed = label.startsWith('pocket');
+  if (shelf && scoops.back) throw refuse('scoop', 'a scoop at the back and the label shelf are in the same place', { why: 'shelf' });
   const nUnits = kind === 'bin' ? ints(o.n ?? 3, 1, 20, 'height') : 0;
   const H = kind === 'bin' ? nUnits * G.unit : num(o.height, 30);
   if (!(wall >= G.minWall)) throw refuse('wall', 'wall under ' + G.minWall, { min: G.minWall });
@@ -392,6 +405,25 @@ export function binSolid(o = {}) {
     }
     ridges.push({ side, h, out: Math.min(fit.ridgeOut, h - G.ridgeFace), len: straight - 2 * G.ridgeEnd, z0 });
   }
+  // the sloped holder, in the plane square to its wall: s outward from the wall's outside face, z up. The top is ridgeRim
+  // under the rim, the face runs down and out at the angle, the underside comes back to the wall at 45°
+  let wedge = null;
+  if (wedged) {
+    const side = label.slice(6), gap = fit.labelGap;
+    if (ridges.some((r) => r.side === side)) throw refuse('wedge', 'a pull ridge and a label holder cannot share a wall', { why: 'ridge' });
+    const straight = (side === 'front' || side === 'back' ? W : D) - 2 * G.binR;
+    const width = Math.min(straight - 2 * G.ridgeEnd, G.pocketMaxW), pw = width - 2 * G.slotRail - 2 * gap;
+    if (!(pw >= G.slotMinW)) throw refuse('wedge', 'the wall is too short for a label holder', { why: 'wall', min: G.slotMinW + 2 * G.slotRail + 2 * gap });
+    const angle = clamp(num(o.wedgeAngle, G.wedgeAngle), G.wedgeMin, G.wedgeMax), sin = Math.sin(angle * Math.PI / 180), cos = Math.cos(angle * Math.PI / 180);
+    const d = G.slotDepth, face = d + gap + G.wedgeFoot, out = G.wedgeTop + face * sin;
+    const zt = H - G.ridgeRim, z2 = zt - face * cos, z3 = z2 - out, low = FOOT_H + G.ridgeBase;
+    if (z3 < low - 1e-9) {
+      const need = low + (zt - z3) + G.ridgeRim;
+      if (kind === 'bin') throw refuse('wedge', 'the bin is too low for this label holder', { why: 'low', min: Math.ceil(need / G.unit - 1e-9) });
+      throw refuse('wedge', 'the box is too low for this label holder', { why: 'lowopen', min: need });
+    }
+    wedge = { side, w: width, h: zt - z3, out, angle, z0: z3, zt, face, slot: { side: 'wedge', w: pw, d, t: G.labelT, gap, over: G.slotOver, hidden: 0 } };
+  }
   // the outside pocket: s runs from the wall's outside face inward. A lip slotLip thick over a channel labelT + gap deep, then
   // at least the wall's own thickness. Under a stacking lip the pocket is closed at the top (the lip is left as it is) and the
   // plate is bowed in past the side lips; with no lip it runs out through the rim and the plate slides down into it
@@ -436,16 +468,33 @@ export function binSolid(o = {}) {
       fills.push(prismXZ([L[0], ...L.slice(1).reverse()].map(([x, z]) => [xl + bw - x, z]), y0, y1));
     }
   }
+  // a scoop on a side: a quarter-circle fill from wall to floor. Across a box the radius is at most half its size, a quarter
+  // when the other side has one too, so a flat floor of 2 mm or more stays between them
+  const asked = num(o.scoopR, 0) > 0 ? num(o.scoopR, 0) : 0;
+  let cutTo = null;
   if (hasCavity && (scoop || shelf)) {
     const inner = H - floor;
     for (const { x: xl, y: yl, w: bw, d: bd, shelf: atBack } of boxes) {
-      const yr = yl + bd, R = clamp(Math.min(G.scoopMax, inner / 2), 1, bd / 2);
+      const yr = yl + bd;
       const d = Math.min(G.shelfDepth, Math.max(2, inner - 1), bd * 0.6);
-      if (scoop) {
-        const poly = [[yl - 0.2, floor - 0.2], [yl + R, floor - 0.2], [yl + R, floor]];
-        for (let k = 1; k < 10; k++) { const a = (-90 - 90 * k / 10) * Math.PI / 180; poly.push([yl + R + R * Math.cos(a), floor + R + R * Math.sin(a)]); }
-        poly.push([yl, floor + R], [yl - 0.2, floor + R]);
-        fills.push(prismYZ(poly, xl - 0.2, xl + bw + 0.2));
+      // each side has its own overlap into wall and floor, so no two fills end on the same plane (under 0.1 stays inside the
+      // outer corner's rounding; the front one is kept as it always was)
+      for (const [side, e] of [['front', 0.2], ['back', 0.09], ['left', 0.08], ['right', 0.07]]) {
+        if (!scoops[side]) continue;
+        const alongX = side === 'front' || side === 'back', far = side === 'back' || side === 'right';
+        const ext = alongX ? bd : bw, both = alongX ? scoops.front && scoops.back : scoops.left && scoops.right;
+        const R = clamp(asked || Math.min(G.scoopMax, inner / 2), 1, Math.max(1, Math.min(ext / (both ? 4 : 2), inner - 1)));
+        if (ext - R * (both ? 2 : 1) < (both ? 2 : 0) - 1e-9) throw refuse('scoop', 'the compartments are too narrow for these scoops', { why: 'narrow' });
+        if (asked && R < asked - 1e-9) cutTo = Math.min(cutTo ?? R, R);
+        // s runs from the wall into the compartment
+        const wallAt = alongX ? (far ? yr : yl) : (far ? xl + bw : xl), h = (s) => (far ? wallAt - s : wallAt + s);
+        const sect = [[-e, floor - e], [R, floor - e], [R, floor]];
+        for (let k = 1; k < 10; k++) { const a = (-90 - 90 * k / 10) * Math.PI / 180; sect.push([R + R * Math.cos(a), floor + R + R * Math.sin(a)]); }
+        sect.push([0, floor + R], [-e, floor + R]);
+        let poly = sect.map(([s, z]) => [h(s), z]);
+        if (far) poly = [poly[0], ...poly.slice(1).reverse()];
+        const from = alongX ? xl : yl, to = from + (alongX ? bw : bd);
+        fills.push((alongX ? prismYZ : prismXZ)(poly, from - e, to + e));
       }
       if (shelf && atBack) fills.push(prismYZ([[yr - d, Ht], [yr + 0.2, H - d - 0.2], [yr + 0.2, Ht]], xl - 0.2, xl + bw + 0.2));
     }
@@ -471,6 +520,24 @@ export function binSolid(o = {}) {
     if (low) poly = [poly[0], ...poly.slice(1).reverse()];
     fills.push((alongX ? prismYZ : prismXZ)(poly, -len / 2, len / 2));
   }
+  if (wedge) {
+    // the holder is made by itself (the slot's cutters run past its top and must not reach the wall), then joined to the bin
+    const { side, w: width, out, z0, zt, angle, slot: sl } = wedge, alongX = side === 'front' || side === 'back', low = side === 'front' || side === 'left';
+    const face = (alongX ? D : W) / 2, sin = Math.sin(angle * Math.PI / 180), cos = Math.cos(angle * Math.PI / 180);
+    const run = (sect, a0, a1) => {
+      let poly = sect.map(([s, z]) => [(low ? -1 : 1) * (face + s), z]);
+      if (low) poly = [poly[0], ...poly.slice(1).reverse()];
+      return (alongX ? prismYZ : prismXZ)(poly, a0, a1);
+    };
+    // u runs down the sloped face from its top edge, n out of the face
+    const at = (u, n) => [G.wedgeTop + u * sin + n * cos, zt - u * cos + n * sin];
+    const bar = (n0, n1, half) => { const u0 = -G.wedgeOver, u1 = sl.d + sl.gap; return run([at(u0, n0), at(u1, n0), at(u1, n1), at(u0, n1)], -half, half); };
+    const half = sl.w / 2 + sl.gap, deep = G.slotLip + sl.t + sl.gap;
+    let body = run([[-0.2, z0], [0, z0], [out, z0 + out], [G.wedgeTop, zt], [-0.2, zt]], -width / 2, width / 2);
+    body = cut(body, bar(-deep, -G.slotLip, half));
+    body = cut(body, bar(-G.slotLip - 0.2, 1, half - sl.over));
+    fills.push(body);
+  }
   if (fills.length) tris = join([tris, ...fills]);
   if (pk) {
     // the opening between the two lips, from 0.5 outside the face, then the wider channel behind them
@@ -492,7 +559,7 @@ export function binSolid(o = {}) {
     tris = cut(tris, hs.flat());
   }
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes ' + tris.length + ' triangles, more than ' + MAX_TRIS + ' allowed', { triangles: tris.length });
-  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}), ...(pocket ? { pocket } : {}), ...(ridges.length ? { ridges } : {}) }) };
+  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}), ...(pocket ? { pocket } : {}), ...(ridges.length ? { ridges } : {}), ...(wedge ? { wedge: { side: wedge.side, w: wedge.w, h: wedge.h, out: wedge.out, angle: wedge.angle, z0: wedge.z0, slot: wedge.slot } } : {}), ...(cutTo !== null ? { scoop: { r: cutTo, asked } } : {}) }) };
 }
 
 /** A hole going up from z0: magnet (wide, magnetH deep), screw (narrow, screwH deep) or both stepped; `base` = the z the depth

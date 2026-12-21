@@ -19,10 +19,11 @@
  * face warped (equal steps of angle) so equal areas of the ball get nearly equal areas of pattern: one size from pole to pole.
  */
 import { vertexNormals } from './ops.js';
+import { Mesh } from '../mesh.js';
 
-export const PATTERNS = ['grooves', 'knurl', 'honeycomb', 'bumps', 'cells', 'bricks', 'picture'];
+export const PATTERNS = ['grooves', 'knurl', 'honeycomb', 'bumps', 'cells', 'bricks', 'woodgrain', 'picture'];
 const R3 = Math.sqrt(3), CELLS = 8;   // the cell pattern repeats after 8 cells each way
-export const PERIOD = { grooves: [1, 1], knurl: [1, 1], honeycomb: [1, R3], bumps: [1, 1], cells: [CELLS, CELLS], bricks: [1, 2 / 3], picture: [1, 1] };
+export const PERIOD = { grooves: [1, 1], knurl: [1, 1], honeycomb: [1, R3], bumps: [1, 1], cells: [CELLS, CELLS], bricks: [1, 2 / 3], picture: [1, 1], woodgrain: [4, 1] };
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const frac = (x) => x - Math.floor(x);
@@ -40,6 +41,39 @@ export function samplePicture(im, u, v) {
   const xi = Math.floor(x), yi = Math.floor(y), tx = x - xi, ty = y - yi;
   const x0 = mod(xi, w), x1 = mod(xi + 1, w), y0 = mod(yi, h) * w, y1 = mod(yi + 1, h) * w;
   return ((data[y0 + x0] * (1 - tx) + data[y0 + x1] * tx) * (1 - ty) + (data[y1 + x0] * (1 - tx) + data[y1 + x1] * tx) * ty) / 255;
+}
+
+// MW.1158 wood grain: lines of constant s = LINES·v + wobble(u, v) (whole-number frequencies over the 4 × 1 period, so it tiles) with a
+// ridge across each line; one or two knots per period bend the lines round a smooth bump of limited reach (closed rings at its middle).
+const GRAIN_LINES = 5, TAU = 2 * Math.PI;
+const grainFor = { seed: NaN, ph: new Float64Array(5), cu: new Float64Array(2), cv: new Float64Array(2), kk: new Float64Array(2), kr: new Float64Array(2), n: 1 };
+function grainSetup(seed) {
+  const g = grainFor;
+  if (g.seed === seed) return g;
+  g.seed = seed;
+  for (let k = 0; k < 5; k++) g.ph[k] = TAU * hash(k, 7, seed, 11);
+  g.n = hash(0, 1, seed, 12) < 0.5 ? 1 : 2;   // one or two knots per period
+  for (let k = 0; k < 2; k++) {
+    g.cu[k] = (k ? 2.4 : 0.8) + 0.8 * hash(k, 2, seed, 13);   // keeps 0.6 clear of the period's ends and of the other knot
+    g.cv[k] = 0.35 + 0.3 * hash(k, 3, seed, 14);
+    g.kk[k] = 2 + 1.2 * hash(k, 4, seed, 15);
+    g.kr[k] = 0.24 + 0.06 * hash(k, 5, seed, 16);   // reach in v; twice that along u
+  }
+  return g;
+}
+function grain(u, v, seed) {
+  const g = grainSetup(seed), ph = g.ph;
+  const U = u / 4;
+  let s = GRAIN_LINES * v + 0.55 * Math.sin(TAU * (U + v) + ph[0]) + 0.35 * Math.sin(TAU * (2 * U - 2 * v) + ph[1]) + 0.2 * Math.sin(TAU * (3 * U + v) + ph[2])
+    + 0.4 * Math.sin(TAU * (U * 4) + ph[3] + 1.3 * Math.sin(TAU * v + ph[4]));
+  const uu = u - 4 * Math.floor(U), vv = v - Math.floor(v);
+  for (let k = 0; k < g.n; k++) {
+    const dx = (uu - g.cu[k]) / 2, dy = vv - g.cv[k], q = (dx * dx + dy * dy) / (g.kr[k] * g.kr[k]);
+    if (q < 1) s += g.kk[k] * (1 - q) * (1 - q);
+  }
+  const r = wave(s);   // 0 on a line, 1 between lines
+  const t = clamp01(1 - r * 1.15);
+  return t * t * (3 - 2 * t);
 }
 
 const BASE = {
@@ -77,6 +111,7 @@ const BASE = {
     const d = Math.min(Math.min(fu, 1 - fu), Math.min(fv, 1 - fv) / 3);
     return clamp01((d - 0.02) / 0.04);
   },
+  woodgrain: grain,
 };
 
 export function height(pattern, u, v, { sharp = 0, seed = 1, image = null } = {}) {
@@ -101,7 +136,7 @@ export function edgeLengths(m) {
 
 // the mesh must be finer than the narrowest thing in the pattern: mortar and honeycomb walls are thin, and a picture carries
 // its detail inside one copy. [too coarse above size / a, subdivide to size / b]
-const FINE = { picture: [32, 64], bricks: [8, 12], honeycomb: [4, 8] };
+const FINE = { picture: [32, 64], bricks: [8, 12], honeycomb: [4, 8], woodgrain: [10, 16] };
 export const coarseLimit = (pattern, size) => size / (FINE[pattern]?.[0] || 2);
 
 export function levelsFor(longest, pattern, size, corners) {
@@ -147,6 +182,40 @@ function uvScale(m, uv) {
     a2 += Math.abs((uv[c1 * 2] - uv[c0 * 2]) * (uv[c2 * 2 + 1] - uv[c0 * 2 + 1]) - (uv[c2 * 2] - uv[c0 * 2]) * (uv[c1 * 2 + 1] - uv[c0 * 2 + 1]));
   }
   return a2 > 0 ? Math.sqrt(a3 / a2) : 0;
+}
+
+/** Smallest height (0…1, after the mask) that belongs to the part. */
+export const PART_MIN = 0.05;
+/**
+ * The raised pattern as a closed mesh of its own: the triangles whose three points all stand above PART_MIN, moved out along
+ * the normals by depth × height (the top), a copy on the body's surface turned the other way (the floor), and a wall of two
+ * triangles along every border edge. Every edge then has two faces. → Mesh | null (nothing stands up). `m` is not changed.
+ */
+export function reliefPart(m, N, H, W, depth) {
+  const T = m.triangulate({ hidden: true }), P = m.P, hh = (v) => (W ? H[v] * W[v] : H[v]);
+  const keep = [];
+  for (let t = 0; t < T.n; t++) {
+    const a = m.hV[T.tri[t * 3]], b = m.hV[T.tri[t * 3 + 1]], c = m.hV[T.tri[t * 3 + 2]];
+    if (hh(a) > PART_MIN && hh(b) > PART_MIN && hh(c) > PART_MIN) keep.push(a, b, c);
+  }
+  if (!keep.length) return null;
+  const id = new Map(), ids = [];
+  for (const v of keep) if (!id.has(v)) { id.set(v, ids.length); ids.push(v); }
+  const n = ids.length, pts = [], faces = [];
+  for (const v of ids) { const d = depth * hh(v); pts.push([P[v * 3] + N[v * 3] * d, P[v * 3 + 1] + N[v * 3 + 1] * d, P[v * 3 + 2] + N[v * 3 + 2] * d]); }
+  for (const v of ids) pts.push([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
+  const dir = new Map();   // directed edge a→b (a, b local) → count; a border edge has no b→a
+  for (let i = 0; i < keep.length; i += 3) {
+    const a = id.get(keep[i]), b = id.get(keep[i + 1]), c = id.get(keep[i + 2]);
+    faces.push([a, b, c], [n + a, n + c, n + b]);
+    dir.set(a * n + b, 1); dir.set(b * n + c, 1); dir.set(c * n + a, 1);
+  }
+  for (const k of dir.keys()) {
+    const a = Math.floor(k / n), b = k % n;
+    if (dir.has(b * n + a)) continue;
+    faces.push([b, a, n + a], [b, n + a, n + b]);   // the wall: b→a on top, down to the floor and back, so each edge has its two
+  }
+  return Mesh.fromLists(pts, faces);
 }
 
 export function relief(mesh, p, image = null, weights = null) {
@@ -202,6 +271,11 @@ export function relief(mesh, p, image = null, weights = null) {
     }
   }
   const W = weights ? weights(m) : null;   // on the positions before anything moves
+  if (p.part && p.depth > 0) {   // MW.1158: the pattern as a part of its own; the body's points stay
+    out.part = reliefPart(m, N, H, W, p.depth);
+    if (m.hasAttr('normal')) m.removeAttr('normal');
+    return out;
+  }
   for (let v = 0; v < m.nv; v++) {
     if (m.vertDead(v)) continue;
     const d = W ? p.depth * H[v] * W[v] : p.depth * H[v];

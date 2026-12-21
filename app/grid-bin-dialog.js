@@ -6,7 +6,9 @@
  * Lengths are typed in the unit the app shows (parseLength), built in millimetres. Last settings kept in localStorage.
  * A bin's label: none, the fixed shelf, or a slot at the front or back with printed label plates beside the bin, one for each
  * name typed (grid-bin-solid.js labelSolid; the letters are the app's own, ctx.letterTris → triangles from z = 0 to 1). Or a
- * pocket in the outside of the front or back wall, with one plate.
+ * pocket in the outside of the front or back wall, with one plate. Or a sloped holder outside any wall (a wall and an angle),
+ * with one plate. Each plate placed keeps its text and sizes (grid-label.js), so its text can be changed afterwards.
+ * Finger scoops on any of a compartment's four sides, with one radius (empty = automatic).
  * A bin or open box can have a pull ridge on the outside of any wall, its height typed for each (0 = none).
  * Compartments of a bin or open box: even (across × along), or drawn from above on a grid of small cells (MW.679): drag joins
  * cells, a click splits, layouts are saved by name (grid-bin-solid.js evenLayout / joinCells / splitCell / layoutRects).
@@ -21,17 +23,18 @@ const STORE = 'mc.gridbin.v1';
 const LAYOUTS = 'mc.gridbin.layouts.v1';   // saved layouts by name, kept apart so Save layout stays even when the window is closed
 const KINDS = ['bin', 'open', 'plate'];
 const DEFAULTS = {
-  kind: 'bin', u: 2, v: 1, n: 3, lip: true, nx: 1, ny: 1, wall: GRID.wall, divider: GRID.divider, floor: GRID.floor, scoop: false, label: 'shelf', labelText: '', labelStyle: 'raised', textH: GRID.letterH, textWeight: 'regular', holes: 'none',
+  kind: 'bin', u: 2, v: 1, n: 3, lip: true, nx: 1, ny: 1, wall: GRID.wall, divider: GRID.divider, floor: GRID.floor, scoopFront: false, scoopBack: false, scoopLeft: false, scoopRight: false, scoopRad: 0, wedgeSide: 'front', wedgeAngle: GRID.wedgeAngle, label: 'shelf', labelText: '', labelStyle: 'raised', textH: GRID.letterH, textWeight: 'regular', holes: 'none',
   ridgeF: 0, ridgeB: 0, ridgeL: 0, ridgeR: 0, ridgeOut: GRID.ridgeOut,
   layoutMode: 'even', cols: 4, rows: 3,
   openH: 30, margin: GRID.margin, plateMode: 'plain', plateFloor: GRID.plateFloor, split: false, bedW: 220, bedD: 220, tabs: true, tabGap: GRID.tabGap,
   clearance: GRID.clearance, labelGap: GRID.labelGap, magnetD: GRID.magnetD, magnetH: GRID.magnetH, screwD: GRID.screwD, screwH: GRID.screwH,
 };
-const LEN = ['wall', 'divider', 'floor', 'openH', 'margin', 'plateFloor', 'bedW', 'bedD', 'tabGap', 'clearance', 'magnetD', 'magnetH', 'screwD', 'screwH', 'textH', 'labelGap', 'ridgeF', 'ridgeB', 'ridgeL', 'ridgeR', 'ridgeOut'];
+const LEN = ['wall', 'divider', 'floor', 'openH', 'margin', 'plateFloor', 'bedW', 'bedD', 'tabGap', 'clearance', 'magnetD', 'magnetH', 'screwD', 'screwH', 'textH', 'labelGap', 'ridgeF', 'ridgeB', 'ridgeL', 'ridgeR', 'ridgeOut', 'scoopRad'];
 const FITKEYS = ['clearance', 'labelGap', 'magnetD', 'magnetH', 'screwD', 'screwH', 'ridgeOut'];
 const RIDGES = { ridgeF: 'front', ridgeB: 'back', ridgeL: 'left', ridgeR: 'right' };   // field → wall
+const SCOOPS = { scoopFront: 'front', scoopBack: 'back', scoopLeft: 'left', scoopRight: 'right' };   // tick box → side
 const PIECE_GAP = 15;
-const LABELS = { none: 'none', shelf: 'shelf', slotFront: 'slot-front', slotBack: 'slot-back', 'pocket-front': 'pocket-front', 'pocket-back': 'pocket-back' };
+const LABELS = { none: 'none', shelf: 'shelf', slotFront: 'slot-front', slotBack: 'slot-back', 'pocket-front': 'pocket-front', 'pocket-back': 'pocket-back', wedge: 'wedge' };
 const WEIGHTS = { thin: 0.1, regular: 0.14, bold: 0.18 };
 const LABEL_GAP = 8, LABEL_ROW = 4, LABEL_COL = 8;   // label plates beside the bin: from the bin, between each other, plates in one column
 
@@ -42,6 +45,8 @@ export function openGridBinDialog(ctx) {
   const S = { ...DEFAULTS, ...saved };
   if (!('label' in saved) && 'shelf' in saved) S.label = saved.shelf ? 'shelf' : 'none';   // settings kept by the shelf tick box
   delete S.shelf;
+  if (saved.scoop === true && !('scoopFront' in saved)) S.scoopFront = true;   // settings kept by the one scoop tick box
+  delete S.scoop;
   if (!KINDS.includes(S.kind)) S.kind = 'bin';
   if (!['even', 'drawn'].includes(S.layoutMode)) S.layoutMode = 'even';
   // the drawing as last edited; on a smaller grid it is shown cut off (resizeLayout), and nothing is lost until the next edit
@@ -66,6 +71,8 @@ export function openGridBinDialog(ctx) {
   const holesSel = choice('holes', ['none', 'magnet', 'screw', 'both'], 'gridbin.holes.');
   const plateSel = choice('plateMode', ['plain', 'magnet', 'screw', 'both'], 'gridbin.plate.');
   const labelSel = choice('label', Object.keys(LABELS), 'gridbin.label.');
+  const wedgeSel = choice('wedgeSide', ['front', 'back', 'left', 'right'], 'gridbin.wedge.');
+  let ownLabel = null;   // the label choice put aside while an open box offers only the sloped holder
   const styleSel = choice('labelStyle', ['raised', 'cut'], 'gridbin.letters.');
   const weightSel = choice('textWeight', Object.keys(WEIGHTS), 'gridbin.weight.');
   const prev = el('canvas', { width: 300, height: 260, className: 'mc-gridbin-prev', role: 'img', 'aria-label': t('gridbin.preview'), dataset: { gPreview: '' }, style: 'background:#f4f4f4;border:1px solid #888;touch-action:none;max-width:100%;cursor:grab' });
@@ -223,7 +230,16 @@ export function openGridBinDialog(ctx) {
     (f['row.layout'] = el('div', { className: 'span', dataset: { gRow: 'layout' } }, el('p', { className: 'mc-note' }, t('gridbin.layout.how')), editor, count,
       el('div', { className: 'mc-row' }, resetEven), el('div', { className: 'mc-row' }, savedSel, delBtn), el('div', { className: 'mc-row' }, nameBox, saveBtn), layoutMsg)),
     row('wall', t('gridbin.wall'), input('wall')), row('divider', t('gridbin.divider'), input('divider')), row('floor', t('gridbin.floor'), input('floor')),
-    row('scoop', t('gridbin.scoop'), check('scoop')), row('label', t('gridbin.label'), labelSel),
+    // i18n-ignore: CSS style text
+    row('scoop', t('gridbin.scoop.h'), el('span', { style: 'display:flex;flex-wrap:wrap;gap:.3em .6em;min-width:0' }, ...Object.entries(SCOOPS).map(([key, side]) =>
+      // i18n-ignore: CSS style text
+      el('label', { style: 'white-space:nowrap' }, check(key), ' ' + t('gridbin.scoop.' + side))),
+      // i18n-ignore: CSS style text
+      el('label', { style: 'white-space:nowrap' }, t('gridbin.scoop.radius') + ' ', input('scoopRad', { style: 'width:5.5em', placeholder: t('gridbin.scoop.auto') })))),
+    (f['row.scoopnote'] = el('p', { className: 'mc-note', dataset: { gRow: 'scoopnote' } })),
+    row('label', t('gridbin.label'), labelSel),
+    row('wedgeSide', t('gridbin.wedge.side'), wedgeSel), row('wedgeAngle', t('gridbin.wedge.angle'), input('wedgeAngle', cnt)),
+    (f['row.wedgenote'] = el('p', { className: 'mc-note', dataset: { gRow: 'wedgenote' } })),
     row('labelText', t('gridbin.labeltext'), input('labelText')), row('labelStyle', t('gridbin.letters'), styleSel),
     row('textH', t('gridbin.texth'), input('textH')), row('textWeight', t('gridbin.weight'), weightSel),
     (f['row.slotnote'] = el('p', { className: 'mc-note', dataset: { gRow: 'slotnote' } }, t('gridbin.slot.note'))),
@@ -246,6 +262,7 @@ export function openGridBinDialog(ctx) {
   f['row.fitnote'] = sections.find((e) => e.dataset && e.dataset.gRow === 'fitnote');
   f['row.pages'] = sections[0]; f['row.resetrow'] = sections[sections.length - 1];
 
+  if (!(Number(S.scoopRad) > 0)) f.scoopRad.value = '';   // empty = the automatic size
   const num = (key) => { const v = Number(String(f[key].value).replace(',', '.')); if (!Number.isFinite(v)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v; };
   const len = (key) => { const v = parseLength(f[key].value, u); if (v === null || !(v * 1000 >= 0)) throw Object.assign(new Error(key), { code: 'num', what: key }); return Math.round(v * 1e9) / 1e6; };
   const readFit = () => cleanFit(Object.fromEntries(FITKEYS.map((k) => [k, len(k)])));
@@ -262,9 +279,13 @@ export function openGridBinDialog(ctx) {
     o.ridge = Object.fromEntries(Object.entries(RIDGES).map(([key, side]) => [side, f[key].value.trim() === '' ? 0 : len(key)]));   // an empty field is no ridge
     if (kind === 'bin') Object.assign(o, { n: Math.round(num('n')), lip: f.lip.checked });
     else o.height = len('openH');
+    if (labelSel.value === 'wedge') Object.assign(o, { label: 'wedge-' + wedgeSel.value, wedgeAngle: num('wedgeAngle') });
     if (drawn) o.layout = layoutNow();
     else if (kind === 'bin') Object.assign(o, { nx: Math.round(num('nx')), ny: Math.round(num('ny')) });
-    if (kind === 'bin' || drawn) Object.assign(o, { divider: len('divider'), scoop: f.scoop.checked, label: LABELS[labelSel.value] });
+    if (kind === 'bin' || drawn) {
+      Object.assign(o, { divider: len('divider'), scoops: Object.fromEntries(Object.entries(SCOOPS).map(([key, side]) => [side, f[key].checked])), scoopR: f.scoopRad.value.trim() === '' ? 0 : len('scoopRad') });
+      if (labelSel.value !== 'wedge') o.label = LABELS[labelSel.value];
+    }
     return { kind, o };
   };
   const saveState = () => {
@@ -272,11 +293,12 @@ export function openGridBinDialog(ctx) {
     for (const k of Object.keys(DEFAULTS)) {
       const e = f[k]; if (!e) continue;
       if (e.type === 'checkbox') out[k] = e.checked;
-      else if (RIDGES[k] && e.value.trim() === '') out[k] = 0;
+      else if ((RIDGES[k] || k === 'scoopRad') && e.value.trim() === '') out[k] = 0;
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = Math.round(v * 1e9) / 1e6; }
       else if (e.tagName === 'SELECT' || k === 'labelText') out[k] = e.value;
       else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
     }
+    if (ownLabel !== null && out.label === 'none') out.label = ownLabel;   // an open box hid the choice; a holder picked there stays
     try { out.layout = layoutNow(); } catch { if (master) out.layout = master; }
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* storage off */ }
   };
@@ -340,7 +362,7 @@ export function openGridBinDialog(ctx) {
     if (b.kind !== 'plate') {
       const parts = [{ tris: b.res.tris, name: t('gridbin.name.' + b.kind), dx: 0, dy: 0, dz: 0 }], s = b.res.stats;
       const lw = Math.max(0, ...(b.labels || []).map((p) => p.stats.width)), ld = Math.max(0, ...(b.labels || []).map((p) => p.stats.depth));
-      (b.labels || []).forEach((p, i) => parts.push({ tris: p.tris, name: p.words ? t('gridbin.name.label', { text: p.words }) : t('gridbin.name.blank'),
+      (b.labels || []).forEach((p, i) => parts.push({ tris: p.tris, name: p.words ? t('gridbin.name.label', { text: p.words }) : t('gridbin.name.blank'), label: p.keep,
         dx: s.hi[0] + LABEL_GAP + lw / 2 + Math.floor(i / LABEL_COL) * (lw + LABEL_ROW), dy: s.lo[1] + (i % LABEL_COL) * (ld + LABEL_ROW), dz: 0 }));
       return parts;
     }
@@ -352,18 +374,24 @@ export function openGridBinDialog(ctx) {
     if (typeof ctx.cutTris !== 'function') throw Object.assign(new Error('lib'), { code: 'cut' });
     const res = kind === 'plate' ? baseplateSolids(o) : binSolid(o);
     let labels = null;
-    if (kind !== 'plate' && (res.stats.slot || res.stats.pocket)) {
+    if (kind !== 'plate' && (res.stats.slot || res.stats.pocket || res.stats.wedge)) {
       const height = len('textH'), weight = WEIGHTS[weightSel.value] || WEIGHTS.regular;
       const font = { strokes: (s, h) => textStrokes(s, { h }), solid: ctx.letterTris };
       // a drawn layout: name 1, 2, 3 … goes to compartment 1, 2, 3 … (round again when there are more names); no name at all
       // gives one blank plate of every size of slot
-      const pocket = res.stats.pocket, slot = res.stats.slot || { w: pocket.w, d: pocket.h }, sizes = slot.sizes || [[slot.w, slot.d]];
-      let words = pocket ? pocketWords(f.labelText.value) : labelWords(f.labelText.value), at = words.map((_, i) => sizes[i % sizes.length]);
+      const pocket = res.stats.pocket, wedge = res.stats.wedge, slot = wedge ? wedge.slot : res.stats.slot || { w: pocket.w, d: pocket.h }, sizes = slot.sizes || [[slot.w, slot.d]];
+      let words;
+      try { words = pocket || wedge ? pocketWords(f.labelText.value) : labelWords(f.labelText.value); } catch (e) { if (wedge && e.pocket) e.why = 'wedge'; throw e; }
+      let at = words.map((_, i) => sizes[i % sizes.length]);
       if (words.length === 1 && !words[0].length) {
         at = [...new Map(sizes.map((z) => [z.map((v) => v.toFixed(3)).join('×'), z])).values()];
         words = at.map(() => []);
       }
-      labels = words.map((lines, i) => ({ ...labelSolid({ ...(pocket ? { pocket } : { slot: { ...slot, w: at[i][0], d: at[i][1] } }), lines, style: styleSel.value, height, weight, font, join: ctx.joinTris, cut: ctx.cutTris }), words: lines.join(' ') }));
+      labels = words.map((lines, i) => {
+        const size = { ...(pocket ? { pocket } : { slot: { ...slot, w: at[i][0], d: at[i][1] } }), style: styleSel.value, height, weight };
+        return { ...labelSolid({ ...size, lines, font, join: ctx.joinTris, cut: ctx.cutTris }), words: lines.join(' '),
+          keep: { v: 1, text: lines.join('|'), kind: pocket ? 'pocket' : wedge ? 'wedge' : 'slot', size } };   // kept on the placed plate (grid-label.js)
+      });
     }
     return { kind, o, res, labels };
   };
@@ -382,7 +410,14 @@ export function openGridBinDialog(ctx) {
       if (bin || open) on('ridge');
       if (bin && !drawn) on('nx', 'ny');
       if (drawn) on('cols', 'rows', 'layout', 'divider', 'scoop', 'label');
-      const pocketed = labelSel.value.startsWith('pocket');
+      // an open box without a drawing has no compartments to label, but takes the sloped holder outside a wall
+      const bare = open && !drawn;
+      if (bare) on('label');
+      for (const opt of labelSel.options) { opt.disabled = opt.hidden = bare && opt.value !== 'none' && opt.value !== 'wedge'; }
+      if (bare && labelSel.selectedOptions[0]?.disabled) { ownLabel = labelSel.value; labelSel.value = 'none'; }
+      else if (!bare && ownLabel !== null) { if (labelSel.value === 'none') labelSel.value = ownLabel; ownLabel = null; }
+      const pocketed = labelSel.value.startsWith('pocket'), wedged = !plate && labelSel.value === 'wedge';
+      if (wedged) on('wedgeSide', 'wedgeAngle', 'labelText', 'labelStyle', 'textH', 'textWeight');
       if ((bin || drawn) && (pocketed || labelSel.value.startsWith('slot'))) on('labelText', 'labelStyle', 'textH', 'textWeight', 'slotnote');
       f['row.slotnote'].textContent = t(pocketed ? (bin && f.lip.checked ? 'gridbin.pocket.note' : 'gridbin.pocket.note.open') : drawn ? 'gridbin.slot.note.drawn' : 'gridbin.slot.note');
       if (drawn) drawEditor();
@@ -410,11 +445,13 @@ export function openGridBinDialog(ctx) {
       } else {
         drawPlan(null);
         const s = b.res.stats;
+        if (s.scoop) { on('scoopnote'); f['row.scoopnote'].textContent = t('gridbin.scoop.cut', { r: mmTxt(s.scoop.r), asked: mmTxt(s.scoop.asked) }); }
+        if (s.wedge) { on('wedgenote'); f['row.wedgenote'].textContent = t('gridbin.wedge.note', { out: mmTxt(+s.wedge.out.toFixed(2)), angle: s.wedge.angle }); }
         if (s.ridges) { on('ridgenote'); f['row.ridgenote'].textContent = t('gridbin.ridge.note', { out: mmTxt(Math.max(...s.ridges.map((r) => r.out))) }); }
         line.textContent = t('gridbin.size', { w: mmTxt(s.width), d: mmTxt(s.depth), h: mmTxt(s.height), n: s.triangles, v: s.volume.toFixed(1) }) + ' ' + t(s.triangles > GROUP_MAX_TRIS ? 'gridbin.mesh' : 'gridbin.group');
         if (b.labels) {
           const short = (v) => +(+v).toFixed(2) + ' mm';
-          const plate = s.slot || { w: s.pocket.w, d: s.pocket.h, t: s.pocket.t };
+          const plate = s.wedge ? s.wedge.slot : s.slot || { w: s.pocket.w, d: s.pocket.h, t: s.pocket.t };
           const mixed = (plate.sizes || []).some(([w, d]) => Math.abs(w - plate.w) > 1e-6 || Math.abs(d - plate.d) > 1e-6);
           pieces.textContent = mixed ? t('gridbin.labels.sizes', { n: b.labels.length, h: short(plate.t) }) : t('gridbin.labels', { n: b.labels.length, w: short(plate.w), d: short(plate.d), h: short(plate.t) });
           const notes = b.labels.filter((p) => p.stats.shrunk).map((p) => t('gridbin.warn.shrunk', { text: p.words, size: short(p.stats.letter) }));

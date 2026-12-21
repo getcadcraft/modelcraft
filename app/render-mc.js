@@ -37,12 +37,15 @@ import { invert, dot, mmul, IDENT } from './vec.js';
 import { colorKey } from './render/looks.js';
 import { material, planarUV } from './render/materials.js';
 import { MAPPING } from './render/pt-spec.js';
+import { colorView } from './mesh/paint.js';   // MW.1145: the painted corner colors the 3D view shows
 import { cameraAt, propsAt } from './render/anim.js';
 import { deformerOf, modelReadVar, animateDeformer } from './anim/deform.js';
 import { objectPoses, rigCtx } from './anim/cns-model.js';
 import { decalItems } from './decals-mc.js';
 import { furOf } from './grow/fur-grown.js';
 import { strandSegments, strandRibbons, bandColours } from './grow/fur.js';
+import { DOT_LOOK, DOT_IMAGE, DOT_LIMIT, thinScans, clipScan, dotGeometry, paletteBytes } from './render/scan-dots.js';
+import { pngBase64 } from './render/png-store.js';
 
 export const DEFAULT_FACE = '#e6e3dc';   // unpainted faces in a render: a warm light grey, whatever the page theme
 
@@ -77,8 +80,8 @@ function heightAt(D, u, v) {   // bilinear, wrapping, texel centres (as the kern
 }
 
 /** A mesh definition (0.7): def.rendered → [{look, geometry}] per paint, plus its sharp and open edges. */
-function buildMeshDef(def, paint) {
-  const R = def.rendered, T = R.triangulate(), N = R.cornerNormals(), P = R.P, hV = R.hV, uvA = R.attrArray('uv');
+function buildMeshDef(def, paint, show = 'over') {
+  const R = def.rendered, vc = colorView(R, show === 'off' ? 'off' : 'over'), T = R.triangulate(), N = R.cornerNormals(), P = R.P, hV = R.hV, uvA = R.attrArray('uv');
   const by = new Map(), fn = [0, 0, 0];
   // MW.633: baked normal and occlusion pictures, read through their own UV set ('uv1': as baked, no material tiling)
   const bakeUv = def.maps ? R.attrArray(def.maps.set || 'uv') : null;
@@ -87,10 +90,10 @@ function buildMeshDef(def, paint) {
   let vn = null;
   const disp = new Map();
   for (let i = 0; i < T.n; i++) {
-    const f = T.face[i], fp = R.facePaint(f) || paint, k = isMaterialPaint(fp) ? (material(fp.slice(4)) ? fp : 'default') : isImagePaint(fp) ? 'img:' + imageId(fp) : colorKey(fp) || 'default';
+    const f = T.face[i], fp = vc && vc.white(f) ? '#ffffff' : R.facePaint(f) || paint, k = isMaterialPaint(fp) ? (material(fp.slice(4)) ? fp : 'default') : isImagePaint(fp) ? 'img:' + imageId(fp) : colorKey(fp) || 'default';
     let b = by.get(k);
     if (!b) {
-      b = { pos: [], nor: [], uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null, uv1: maps ? [] : null, tile: tileOf(k), own: k.startsWith('img:') ? fp : null };
+      b = { pos: [], nor: [], uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null, uv1: maps ? [] : null, pc: vc ? [] : null, tile: tileOf(k), own: k.startsWith('img:') ? fp : null };
       if (!disp.has(k)) disp.set(k, displacementOf(k));
       by.set(k, b);
     }
@@ -121,6 +124,7 @@ function buildMeshDef(def, paint) {
       b.pos.push(p[0], p[1], p[2]); b.nor.push(N[h * 3], N[h * 3 + 1], N[h * 3 + 2]);
       if (b.uv) b.uv.push(w[0], w[1]);
       if (b.uv1) b.uv1.push(bakeUv[h * 2], bakeUv[h * 2 + 1]);
+      if (b.pc) { const c4 = vc.at(h); b.pc.push(c4[0], c4[1], c4[2]); }   // linear Rec.709, as the 3D view tints with
     }
   }
   const meshes = [];
@@ -131,6 +135,7 @@ function buildMeshDef(def, paint) {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     if (b.uv1) g.setAttribute('uv1', new THREE.Float32BufferAttribute(b.uv1, 2));
+    if (b.pc) g.setAttribute('paintcolor', new THREE.Float32BufferAttribute(b.pc, 3));
     meshes.push({ look, geometry: g, ...(b.uv1 ? { maps } : {}) });
   }
   const ep = [];
@@ -145,8 +150,8 @@ function buildMeshDef(def, paint) {
 }
 
 /** One definition, one placement paint → [{look, geometry}] per colour, plus its edges. */
-function buildDef(def, paint) {
-  if (def.mesh) return buildMeshDef(def, paint);
+function buildDef(def, paint, show) {
+  if (def.mesh) return buildMeshDef(def, paint, show);
   const by = new Map();
   const smooth = smoothNormals(def);
   for (const [fid, f] of def.faces) {
@@ -245,7 +250,25 @@ function camSpec(state, radius, aspect) {
   return { world: invert(c.view()), proj: c.proj() };
 }
 
-export function mcScene(model, cam, style, settings, { anim = null } = {}) {
+/**
+ * MW.1190: the shown scans as dots. The Point clouds add-on registers `renderExtra` on the page's host (the core never imports it):
+ *   renderExtra.scans({ planes: [{n, d}] (the section cut, model metres), limit }) → [{ id, positions, colors, matrix, spacing (mm), count }]  (sync; from what prepare() read)
+ *   renderExtra.prepare() → Promise     reads the points once (the dialog does this when it opens)
+ * Only the Render dialog's picture asks for them (`extra` is given by modelcraft.js's render hook); the exports, the headset view and videos do not.
+ * Dots are facing the eye of THIS picture, so a video (one scene, many cameras) keeps the first frame's facing: not supported.
+ */
+function scanDots(settings, planes, eye, extra) {
+  if (!extra || !settings || settings.scans === false || typeof extra.scans !== 'function') return null;
+  let scans = [];
+  try { scans = extra.scans({ planes, limit: DOT_LIMIT }) || []; } catch { scans = []; }
+  scans = thinScans(scans.map((s) => clipScan(s, planes)), DOT_LIMIT).filter((s) => s.positions.length);
+  if (!scans.length) return null;
+  const size = (Number(settings.dotSize) || 0) / 1000;
+  const parts = scans.map((s) => ({ g: dotGeometry(s, { size, eye }), s }));
+  return { parts, drawn: scans.reduce((a, s) => a + s.positions.length / 3, 0), total: scans.reduce((a, s) => a + (s.count || s.positions.length / 3), 0) };
+}
+
+export function mcScene(model, cam, style, settings, { anim = null, extra = null, colorShow = 'over' } = {}) {
   const built = new Map(), geos = [];
   const items = [], visitOf = [], defOf = [];
   let visit = 0;
@@ -254,7 +277,7 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
     const k = def.id + '|' + (paint || '');
     let b = built.get(k);
     if (!b) {
-      b = buildDef(def, paint);
+      b = buildDef(def, paint, colorShow);
       built.set(k, b);
       for (const x of b.meshes) geos.push(x.geometry);
       if (b.edges) geos.push(b.edges);
@@ -274,9 +297,23 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
     for (const x of decalItems(model, def, path, m)) { geos.push(x.geometry); items.push(x); visitOf.push(visit); defOf.push(null); }
     visit++;
   });
-  const bb = model.bbox();
+  let bb = model.bbox();
   const cut = model.activeCut ? model.activeCut() : null;
   const sbox = model.activeBox ? model.activeBox() : null;
+  const clipPlanes = sbox ? boxFaces(sbox).map((fc) => ({ n: fc.n, d: fc.d })) : cut ? [{ n: cut.n, d: dot(cut.n, cut.p) }] : [];   // 0.14 MW.317: the section box's six faces (it wins over a plane)
+  const dots = scanDots(settings, clipPlanes, cam.eye, extra);
+  let dotImages = {};
+  if (dots) {
+    const mn = bb ? bb.min.slice() : [Infinity, Infinity, Infinity], mx = bb ? bb.max.slice() : [-Infinity, -Infinity, -Infinity];
+    for (const { g } of dots.parts) {
+      const geo = new THREE.BufferGeometry(), P = g.position;
+      geo.setAttribute('position', new THREE.BufferAttribute(g.position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(g.normal, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(g.uv, 2));
+      geos.push(geo); items.push({ geometry: geo, look: DOT_LOOK, shadow: false }); visitOf.push(-1); defOf.push(null);
+      for (let i = 0; i < P.length; i += 9) for (let a = 0; a < 3; a++) { if (P[i + a] < mn[a]) mn[a] = P[i + a]; if (P[i + a] > mx[a]) mx[a] = P[i + a]; }
+    }
+    bb = { min: mn, max: mx };
+    dotImages = { [DOT_IMAGE]: { mime: 'image/png', data: pngBase64(512, 512, paletteBytes(), true) } };
+  }
   const state = cam.toJSON();
   // AN.4: meshes whose shape keys change over the animation, rebuilt per frame into their own geometry objects
   const deformed = anim ? new Set([...(anim.shapes || []).map((sh) => sh.def), ...(anim.rigs || []).filter((r) => r.bones.length).map((r) => r.def)]) : new Set();
@@ -288,7 +325,7 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
     for (const [k, b] of built) {
       const def = model.defs.get(k.slice(0, k.indexOf('|')));
       if (!def || !def.mesh || !deformed.has(def.id)) continue;
-      const nb = buildMeshDef(def, k.slice(k.indexOf('|') + 1) || null);
+      const nb = buildMeshDef(def, k.slice(k.indexOf('|') + 1) || null, colorShow);
       // the same mesh, other points: the same triangles in the same order, so copy into the geometry the renderer holds
       nb.meshes.forEach((x, j) => {
         const g = b.meshes[j]?.geometry;
@@ -335,8 +372,9 @@ export function mcScene(model, cam, style, settings, { anim = null } = {}) {
       return out;
     },
     sun: mcSun(style, settings),
-    clip: sbox ? boxFaces(sbox).map((fc) => ({ n: fc.n, d: fc.d })) : cut ? [{ n: cut.n, d: dot(cut.n, cut.p) }] : [],   // 0.14 MW.317: the section box's six faces (it wins over a plane)
-    images: Object.fromEntries([...model.images].map(([id, im]) => [id, { mime: im.mime, data: im.data }])),
+    clip: clipPlanes,
+    ...(dots ? { scanInfo: { drawn: dots.drawn, total: dots.total } } : {}),
+    images: { ...Object.fromEntries([...model.images].map(([id, im]) => [id, { mime: im.mime, data: im.data }])), ...dotImages },
     lights: [...model.lights.values()].filter((L) => L.on).map((L) => ({ ...L, p: L.p.slice(), dir: L.dir.slice(), size: L.size.slice() })),   // RC.11 (d), world = Z up
     dispose() {
       for (const g of geos) g.dispose();

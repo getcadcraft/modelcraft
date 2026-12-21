@@ -64,7 +64,7 @@ export class PaintColorsTool extends Tool {
     return (this.px(ev) * this.h.cam.pixelSize(w)) / scale;
   }
   px(ev) { return this.set.radius * (ev?.pen ? Math.max(0.1, ev.pressure ?? 1) : 1); }
-  overlay(ev, hit) { this.h.overlay({ brush: { x: ev.x, y: ev.y, r: this.set.picking || ev.alt ? 4 : this.px(ev), off: !hit, inner: this.set.edge === 'soft' ? 0.5 : 1 } }); }
+  overlay(ev, hit) { this.h.overlay({ brush: { x: ev.x, y: ev.y, r: this.set.picking || ev.alt ? 4 : this.px(ev), off: !hit, inner: this.set.edge === 'soft' || this.set.edge === 'linear' ? 0.5 : 1 } }); }
 
   /** Take the color under the pointer as the brush's color (kept exactly, shown in the color field as sRGB). */
   pickAt(hit) {
@@ -271,7 +271,7 @@ export function paintPanel(host, box, tool, back) {
       btn('pick', t('app.colors.pick'), () => { set.picking = !set.picking; redraw(); }, set.picking),
       btn('back', t('app.colors.back'), back)),
     el('p', { className: 'mc-note' }, t(brush ? 'app.colors.panel.how' : 'app.colors.panel.how_faces')),
-    el('p', { className: 'mc-note' }, t('app.colors.panel.show_note')));
+    el('p', { className: 'mc-note' }, t('app.colors.panel.show_note_render')));
 }
 
 registerTool('meshcolors', PaintColorsTool);

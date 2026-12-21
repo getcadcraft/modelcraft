@@ -12,6 +12,7 @@ import { cleanScene } from './model.js';   // 0.14 MW.390: the ready cameras sav
 import { el } from './ui-util.js';   // 0.14 MW.389
 import { cleanExportChoice, FACES_AS, SUBDIV_AS } from './drawing-data.js';
 import { exportObj } from './io/obj.js';
+import { cleanUp, upFor, follows } from './io/mesh-up.js';   // 0.16 MW.1142
 import { exportStl } from './io/stl.js';
 import { exportPly } from './io/ply.js';
 import { exportFbx } from './io/fbx-export.js';   // 0.13 ORS5.2
@@ -22,6 +23,14 @@ export function mountExport(ctx) {
   const { ST, ui, model, cam, host, view, tools, print, printView, closeMenus, openVideo, download, base, modelText, exportInWorker, saveAs, root } = ctx;
 
   const lightsTick = () => { const c = root.querySelector('[data-export-lights]'); return !c || c.checked; };   // 0.14 MW.394: the export menu's Lights tick, on by default
+  // 0.16 MW.1142: the Up axis choice of the mesh files (kept in this browser); the select sits in the Export menu beside the Lights tick
+  const upSel = root.querySelector('[data-export-up]');
+  if (upSel) {
+    try { upSel.value = cleanUp(localStorage.getItem('modelcraft.meshUp')); } catch { /* private window */ }
+    upSel.addEventListener('change', () => { try { localStorage.setItem('modelcraft.meshUp', cleanUp(upSel.value)); } catch { /* private window */ } print(ctx.t('io.export.up.set', { what: upSel.selectedOptions[0]?.textContent || '' })); });
+  }
+  const upNow = () => cleanUp(upSel ? upSel.value : 'auto');
+  const upSaid = (k) => (follows(k) ? ' ' + ctx.t('io.export.up.said', { axis: upFor(k, upNow()).toUpperCase() }) : '');
   ST.liveView = null;   // 0.7 RT.3 (session realtime): the live view, one at a time
   root.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', async () => {
     closeMenus();
@@ -43,10 +52,12 @@ export function mountExport(ctx) {
       if (kind === 'video') { await openVideo(); return; }   // 0.6 LC.10
       if (kind === 'render') {
         // a rendered picture of the view (0.5 RC.11): the shared renderer in render/, ModelCraft's adapter render-mc.js
-        if (!model.root.faces.size && !model.root.insts.size) { print(ctx.t('app.export.empty')); return; }
+        if (!model.root.faces.size && !model.root.insts.size && !host.renderExtra?.info?.()) { print(ctx.t('app.export.empty')); return; }
         const [{ openRenderDialog }, { mcScene, mcColors }] = await Promise.all([import('./render/render-ui.js'), import('./render-mc.js')]);
         openRenderDialog({
-          scene: (s) => mcScene(model, cam, view.style, s),
+          scene: (s) => mcScene(model, cam, view.style, s, { extra: host.renderExtra, colorShow: view.colorShow }),
+          prepare: async () => { try { await host.renderExtra?.prepare?.(); } catch { /* the scan stays out of the picture */ } },   // MW.1190: the Point clouds add-on's points, read once
+          scans: () => host.renderExtra?.info?.() || null,
           viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }),
           colors: () => mcColors(model),
           modelSun: () => { const s = view.style.sun || {}; return { month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15, ...(Number.isFinite(s.lat) ? { lat: s.lat } : {}), ...(Number.isFinite(s.lon) ? { lon: s.lon } : {}), ...(Number.isFinite(s.tz) ? { tz: s.tz } : {}) }; },
@@ -118,19 +129,19 @@ export function mountExport(ctx) {
       if (['step', 'iges', 'fcstd', 'sldprt', 'f3d', '3dm', 'usd-exact'].includes(kind)) { await (await import('./engine-export.js')).writeCadFile(kind, { model, t: ctx.t, print, download, base: base() }); return; }
       // 0.14 MW.149: a model with a game engine set asks whether FBX and glTF write it (game-set-dialog.js)
       let gameSet;
-      if ((kind === 'glb' || kind === 'fbx') && hasGameSet(model)) {
+      if ((kind === 'glb' || kind === 'fbx' || kind === 'fbx-z') && hasGameSet(model)) {
         const { askWriteSet } = await import('./game-set-dialog.js');
         gameSet = await askWriteSet({ root, t: ctx.t });
         if (gameSet === null) return;
       }
       // 0.10 PERF.38: glTF, DAE and OBJ are written in the worker pool (file-text.js exportFile); without one, here
-      const w = kind === 'glb' || kind === 'dae' || kind === 'obj' ? await exportInWorker(kind, { gameSet }) : null;
+      const w = kind === 'glb' || kind === 'dae' || kind === 'obj' ? await exportInWorker(kind, { gameSet, up: upNow() }) : null;
       if (kind === 'glb') download(w ? w.bytes : exportGltf(model, { gameSet }).bytes, base() + '.glb', 'model/gltf-binary');
-      else if (kind === 'dae') download(w ? w.text : exportDAE(model, { name: base() }), base() + '.dae', 'model/vnd.collada+xml');
+      else if (kind === 'dae') download(w ? w.text : exportDAE(model, { name: base(), up: upNow() }), base() + '.dae', 'model/vnd.collada+xml');
       else if (kind === 'obj') {
         // 0.7 XF.3 (io/obj.js): meshes with their UVs and normals; colours as a .mtl beside it (M8); with imported textures,
         // the .obj, the .mtl and the pictures go out together as one .zip
-        const r = w ? { obj: w.text, ...w.extra } : exportObj(model, { base: base() });
+        const r = w ? { obj: w.text, ...w.extra } : exportObj(model, { base: base(), up: upNow() });
         if (!r.mtl) download(r.obj, base() + '.obj', 'text/plain');
         else if (!r.images.length) { download(r.obj, base() + '.obj', 'text/plain'); setTimeout(() => download(r.mtl, r.mtlName, 'text/plain'), 400); }
         else {
@@ -143,8 +154,24 @@ export function mountExport(ctx) {
         const brushed = w ? r.brushed : r.report.brushed;   // 0.15 MW.746: say how many colors the brushed paint became
         if (brushed) print(ctx.t('io.export.obj.brushed', { n: brushed }));
       }
-      else if (kind === 'stl') download(exportStl(model).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
-      else if (kind === 'ply') { const r = exportPly(model); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
+      else if (kind === 'stl') download(exportStl(model, { up: upNow() }).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
+      else if (kind === 'ply') { const r = exportPly(model, { up: upNow() }); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
+      else if (kind === 'scad') {   // 0.16 MW.1195: a script of polyhedrons, millimeters, Z up (io/mesh-writers.js)
+        const W = await import('./io/mesh-writers.js');
+        let r; try { r = W.exportScad(model, { name: base() }); } catch (e) { print(ctx.t('io.export.mesh.failed', { error: e && e.message ? e.message : String(e) })); return; }
+        if (r.text === null) { print(ctx.t('io.export.mesh.nothing')); return; }
+        download(new TextEncoder().encode(r.text), base() + '.scad', 'text/plain');
+        print(ctx.t(r.report.open ? 'io.export.scad.open' : 'io.export.scad', { file: base() + '.scad', objects: r.report.objects, triangles: r.report.triangles.toLocaleString(), open: r.report.open }));
+        return;
+      }
+      else if (kind === 'wrl' || kind === 'amf') {   // 0.16 MW.1087: one object per top-level group or component (io/mesh-writers.js)
+        const W = await import('./io/mesh-writers.js');
+        let r; try { r = kind === 'wrl' ? W.exportVrml(model, { name: base(), up: upNow() }) : W.exportAmf(model, { name: base(), up: upNow() }); } catch (e) { print(ctx.t('io.export.mesh.failed', { error: e && e.message ? e.message : String(e) })); return; }
+        if (r.text === null) { print(ctx.t('io.export.mesh.nothing')); return; }
+        download(new TextEncoder().encode(r.text), base() + '.' + kind, kind === 'wrl' ? 'model/vrml' : 'application/x-amf');
+        print(ctx.t(kind === 'wrl' ? (upNow() === 'z' ? 'io.export.wrl.zup' : 'io.export.wrl') : 'io.export.amf', { file: base() + '.' + kind, objects: r.report.objects, triangles: r.report.triangles.toLocaleString() }) + (kind === 'amf' ? upSaid('amf') : ''));
+        return;
+      }
       else if (kind === 'bdf') {   // NASTRAN bulk data: the faces as shell elements (io/nastran-io.js)
         const r = (await import('./io/nastran-io.js')).exportBdf(model);
         if (!r) { print(ctx.t('nas.nothing')); return; }
@@ -152,15 +179,16 @@ export function mountExport(ctx) {
         print(ctx.t('nas.saved', { file: base() + '.bdf', nodes: r.report.nodes, elements: r.report.elements }));
         return;
       }
-      else if (kind === 'fbx') {
-        // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up
-        const r = exportFbx(model, { name: base(), gameSet });
+      else if (kind === 'fbx' || kind === 'fbx-z') {
+        // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up; 0.16 MW.1104: 'fbx-z' writes it Z up
+        const zUp = kind === 'fbx-z';
+        const r = exportFbx(model, { name: base(), gameSet, up: zUp ? 'Z' : 'Y' });
         // MW.633: with baked maps, a .zip: the .fbx (pictures inside it too) and the pictures beside it
         const zipped = r.pictures.length > 0, file = base() + (zipped ? '.zip' : '.fbx');
         const zip = zipped ? (await import('./bcf.js')).zip : null;
         if (zipped) download(zip([{ name: base() + '.fbx', data: r.bytes }, ...r.pictures.map((p) => ({ name: p.name, data: p.bytes }))]), file, 'application/zip');
         else download(r.bytes, file, 'application/octet-stream');
-        print(ctx.t('io.export.fbx', { file, meshes: r.report.objects, triangles: r.report.triangles.toLocaleString(), nodes: r.report.nodes, materials: r.report.materials, unit: ctx.unitWords(r.report.units === 'in' ? 'in' : r.report.units) })
+        print(ctx.t(zUp ? 'io.export.fbx.zup' : 'io.export.fbx', { file, meshes: r.report.objects, triangles: r.report.triangles.toLocaleString(), nodes: r.report.nodes, materials: r.report.materials, unit: ctx.unitWords(r.report.units === 'in' ? 'in' : r.report.units) })
           + (zipped ? ' ' + ctx.t('io.export.fbx.maps', { n: r.pictures.length }) : r.report.textures ? ' ' + ctx.t('io.export.fbx.tex', { n: r.report.textures }) : ''));
         return;
       }
@@ -221,7 +249,7 @@ export function mountExport(ctx) {
         return;
       }
       if (kind === 'stl') window.ccLessons?.emit('print.export');   // MW.223
-      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : ''));
+      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'stl' || kind === 'ply' || kind === 'obj' || kind === 'dae' ? upSaid(kind) : '') + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : ''));
     } catch (err) { print(ctx.t('app.export.failed', { error: err.message })); }
   }));
 }

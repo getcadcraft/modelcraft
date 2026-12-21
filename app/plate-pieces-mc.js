@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * plate-pieces-mc.js — "One piece per plate" (0.14 MW.474): the pieces of a split, or of a split grid baseplate, each square in the
- * middle of a print plate of its own. DOM-free; ModelCraft's alone. The plate maths is the print stage's (addons/print3d/printstage/
+ * middle of a print plate of its own. DOM-free; ModelCraft's alone. The plate maths is the print stage's (printstage/
  * ps-plates.js: plateOrigin, plateOf, piecePlates); nothing of it is copied here. The plate count is kept where the stage keeps it
  * (the model file's add-on data `print3d` › `plates`), written only when the switch was used.
  *
@@ -13,7 +13,7 @@
  *       items: [{ tris (world mm), near?: index of the piece a loose item belongs beside }]
  *   keep(docData, layout)                  sets the model's plate count (never lowered)
  */
-import { piecePlates, plateOf, plateOrigin, cleanPlates, bedsOf, MAX_PLATES, DEFAULT_GAP } from './addons/print3d/printstage/ps-plates.js';
+import { piecePlates, plateOf, plateOrigin, cleanPlates, bedsOf, MAX_PLATES, DEFAULT_GAP } from './printstage/ps-plates.js';
 import { placementTris } from './print-solid.js';
 
 const MM = 1000;

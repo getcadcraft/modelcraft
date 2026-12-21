@@ -60,6 +60,8 @@ Notes:
    - **One hatch**: every cut gets the same hatch, set below the choice.
 2. Under By material, every material the file uses has a row: the hatch kind, its line color and its scale. Change a row and the cut follows at once. {{ui:Use the material's own}} puts a row back to what the material's kind gives.
 
+*(0.16, in the lab)* An add-on that asks for hatch patterns adds its own to every hatch list, under its own name. The file keeps the lines of the ones in use, so the cut looks the same without the add-on. See Hatch patterns in the add-on help.
+
 Good to know:
 
 - A material with no row takes the hatch of its kind: concrete, brick, wood, earth (ground), insulation; stone and metal get lines. Tile, glass and plain colors keep the dark fill. **None** is the dark fill, **Solid tone** fills in the line color.

@@ -150,7 +150,7 @@ export function mountScenes(ctx) {
     ST.timeline.stop();
     const [{ openVideoDialog }, { mcScene }] = await Promise.all([import('./render/video-ui.js'), import('./render-mc.js')]);
     openVideoDialog({
-      scene: (s) => mcScene(model, cam, view.style, s, { anim: ST.timeline.anim }),
+      scene: (s) => mcScene(model, cam, view.style, s, { anim: ST.timeline.anim, colorShow: view.colorShow }),
       length: () => ST.timeline.anim.length,
       fps: ST.timeline.anim.fps,
       viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }),

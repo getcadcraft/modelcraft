@@ -18,7 +18,8 @@ import { t } from '../i18n.js';
 
 export function mountAddonToolGrants(addons, { root = typeof document !== 'undefined' ? document : null } = {}) {
   const set = root?.querySelector?.('[data-addons-set]');
-  if (!set || set.parentElement?.querySelector('[data-addon-tools-box]')) return null;
+  const anchor = set && (set.closest('fieldset') || set);   // the add-on list sits inside the one Add-ons section (owner 2026-12-20): the grants box follows that section
+  if (!set || anchor.parentElement?.querySelector('[data-addon-tools-box]')) return null;
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? '' : v);
@@ -48,6 +49,6 @@ export function mountAddonToolGrants(addons, { root = typeof document !== 'undef
   hub?.on(render);
   addons?.onChange?.(render);
   render();
-  set.after(box);
+  anchor.after(box);
   return { render };
 }

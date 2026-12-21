@@ -22,7 +22,7 @@ const tagName = (ownerName, group) => (String(ownerName || 'add-on') + ' / ' + g
 const okNum = (v) => Number.isFinite(v) && Math.abs(v) <= LIMITS.coord;
 
 /** One body → faces in `def` (metres). Returns the number of triangles-worth made, 0 when the body cannot be read. */
-function addBody(def, b) {
+export function addBody(def, b) {
   const color = /^#[0-9a-f]{6}$/i.test(String(b.color)) ? b.color : '#c9c2b4';
   if (b.prism && Array.isArray(b.prism.pts)) {
     const pts = b.prism.pts.map((p) => [Number(p[0]), Number(p[1])]);

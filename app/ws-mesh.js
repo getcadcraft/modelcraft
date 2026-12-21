@@ -32,7 +32,7 @@ export const MESH_WS = registerWorkspace({
     { labelKey: 'app.mesh.group.transform', items: [G('grab', 'arrows-move'), G('rotate', 'arrow-clockwise'), G('scale', 'arrows-angle-expand'), G('edge-slide', 'arrow-left-right'), G('prop-toggle', 'bullseye')] },
     { labelKey: 'app.mesh.group.shape', items: [G('extrude', 'box-arrow-up'), G('inset', 'bounding-box-circles'), G('bevel', 'bezier'), G('loopcut', 'distribute-vertical'), G('knife', 'scissors'), G('bisect', 'slash-square'), G('spin', 'arrow-counterclockwise'), G('subdivide', 'grid-3x3'), G('crease', 'vector-pen')] },
     { labelKey: 'app.mesh.group.join', items: [G('merge', 'intersect'), G('dissolve', 'eraser'), G('fill', 'square'), G('grid-fill', 'grid'), G('bridge', 'bezier2'), G('flip', 'arrow-down-up'), G('smooth', 'droplet'), G('separate', 'box-arrow-up-right'), G('delete', 'trash')] },
-    { labelKey: 'app.mesh.group.mesh', items: [G('add', 'plus-square'), G('remesh', 'grid-3x3-gap'), G('paintcolors', 'palette'), G('done', 'box-arrow-left')] },
+    { labelKey: 'app.mesh.group.mesh', items: [G('add', 'plus-square'), G('remesh', 'grid-3x3-gap'), G('quadremesh', 'grid'), G('paintcolors', 'palette'), G('done', 'box-arrow-left')] },
   ],
   enter(host) { return enter(host); },
   exit(host) { leave(host); },
@@ -137,6 +137,7 @@ function command(name, host) {
   if (name !== 'add') stopPainting(host);
   if (name === 'add') { addDialog(host); return true; }
   if (name === 'remesh') { remesh(host); return true; }
+  if (name === 'quadremesh') { quadRemesh(host); return true; }
   const tool = editing(host);
   if (!tool) { host.print(t('app.mesh.why.no_mesh')); return false; }
   if (!COMMANDS.includes(name)) return false;
@@ -238,6 +239,71 @@ async function remesh(host) {
     m.appendMesh(res.mesh);
   }, () => tool.sel.clear());
   host.print([t('app.mesh.remesh.done', { faces: res.mesh.faceCount }), ...res.notes.map((n) => t('app.mesh.remesh.note.' + n))].join(' '));
+  host.renderPanel();
+}
+
+/**
+ * Quad remesh (MW.1199): the whole mesh made again as mostly four-sided faces of even size, to a face count, following the shape,
+ * the sharp edges, the selected edges and a guide curve. The selected edges are read before the faces are replaced. The work runs
+ * in the pool when there is one (the page otherwise), under the busy card. One undo step; UVs, paint and creases are not kept (said).
+ */
+async function quadRemesh(host) {
+  const { t, model } = host, tool = editing(host);
+  if (!tool) return;
+  const me = tool.mesh;
+  if (!me.bounds()) return;
+  const [D, G] = await Promise.all([import('./quad-remesh-dialog.js'), import('./mesh/quad-guides.js')]);
+  const tris = me.info().tris;
+  let hasSharp = false;
+  { const cr = me.attrArray('crease'); for (let h = 0; h < me.nh && !hasSharp; h++) if (!me.heDead(h) && me.edgeOf(h) === h && me.hTw[h] >= 0 && (me.edgeFlag(h, G.FL_SHARP) || (cr && cr[h] > 0))) hasSharp = true; }
+  const selEdges = tool.sel.edges().map((h) => [me.hV[h], me.head(h)]);
+  const guides = G.guideChoices(model, tool.defId, t);
+  const pick = await new Promise((done) => D.openQuadRemeshDialog({ root: document.body, t, faces: D.defaultFaces(tris), min: 20, max: 200000, hasSharp, hasSelected: selEdges.length > 0, guides, done }));
+  if (!pick) return;
+  const segs = [];
+  for (const [a, b] of pick.selected ? selEdges : []) segs.push({ a: [me.P[a * 3], me.P[a * 3 + 1], me.P[a * 3 + 2]], b: [me.P[b * 3], me.P[b * 3 + 1], me.P[b * 3 + 2]] });
+  if (pick.guide) segs.push(...G.guideSegments(model, tool.defId, pick.guide));
+  const opts = { faces: pick.faces, sharp: !!pick.sharp, edges: [], guides: segs, seed: 1 };
+  host.print(t('app.mesh.quad.working'));
+  const { busy, painted } = await import('./app-busy.js');
+  let res = null;
+  try {
+    res = await busy({ title: t('app.mesh.quad.working'), delayMs: 0 }, async () => {
+      await painted();
+      const Q = await import('./mesh/quad-job.js');
+      // the pool when there is one; if it is not answering within 30 s (or there are no workers) the page does the work
+      const ac = new AbortController();
+      let timer = 0;
+      try {
+        const viaPool = (async () => {
+          const pool = await import('./compute/runtime.js').then((r) => r.pagePool());
+          const arr = me.toArrays();
+          return pool.run(new URL('./mesh/quad-job.js', import.meta.url).href, 'quadRemesh', { mesh: arr, opts }, { transfer: [arr.p.buffer, arr.fi.buffer, arr.fc.buffer].filter(Boolean), signal: ac.signal });
+        })();
+        viaPool.catch(() => {});   // a job given up on may still end in an error: nobody is waiting for it
+        const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('pool slow')), 30000); });
+        return await Promise.race([viaPool, late]);
+      } catch (e) {
+        void e;
+        ac.abort();
+        return Q.quadRemesh({ mesh: me.toArrays(), opts }, null);
+      } finally { clearTimeout(timer); }
+    });
+  } catch (e) { host.print(t('app.mesh.quad.failed')); return; }
+  if (!res || res.cancelled) return;
+  if (res.error) { host.print(t('app.mesh.quad.err.' + res.error)); return; }
+  const out = (await import('./mesh.js')).Mesh.fromArrays(res.mesh);
+  if (!out.faceCount) { host.print(t('app.mesh.quad.empty')); return; }
+  const edited = tool.edit(t('app.mesh.undo.quadremesh'), (m) => {
+    const all = [];
+    for (let f = 0; f < m.nf; f++) if (!m.faceDead(f)) all.push(f);
+    if (all.length) m.removeFaces(all);
+    m.appendMesh(out);
+  }, () => tool.sel.clear());
+  if (edited === null) return;   // the edit failed and the tool already said why: never follow it with "done"
+  const notes = (res.notes || []).map((n) => t('app.mesh.quad.note.' + n)).filter(Boolean);
+  if (Math.abs(res.faces - pick.faces) / pick.faces > 0.1) notes.push(t('app.mesh.quad.note.count', { asked: pick.faces, made: res.faces }));
+  host.print([t('app.mesh.quad.done', { faces: res.faces, quads: res.quads, tris: res.tris }), ...notes].join(' '));
   host.renderPanel();
 }
 

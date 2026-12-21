@@ -9,12 +9,14 @@ import { el } from './ui-util.js';
 import { switcher as wsSwitcher, listWorkspaces, toolbarGroups, getWorkspace, workspaceOfCmd } from './workspaces.js';
 import { dist, mmul, invert, apply } from './vec.js';
 import { Mesh } from './mesh.js';
+import { takeFaces } from './mesh/pieces.js';
 import { formatLength, parseLength } from './units.js';
 import { textCurve } from './ws-curve.js';
 import { GROUP_TYPES, setModifiers, modifierDef } from './group-mods.js';
 import { worldOf, makeLattice } from './mesh/mod-eval.js';
 import { busy, painted } from './app-busy.js';
 import { addSoftObject } from './soft/soft-mc.js';
+import { mountRecipes } from './recipe-ui.js';   // 0.16 MW.1095
 
 export function mountContextMenu(mnt) {
   const { ST, ui, model, cam, modEval, host, view, tools, print, hideHint, afterHistory, ctxDef, scheduleInfo, focusView, root } = mnt;
@@ -23,6 +25,7 @@ export function mountContextMenu(mnt) {
   // A right click picks as a plain left click would (unless the thing is already selected), then lists what can be done
   // with the selection; every item runs the same function as its menu or key. Looks like the shell's toolbar menu (.shell-ctx).
   ST.ctxMenu = null;
+  const recipes = mountRecipes(mnt);   // 0.16 MW.1095: Mirror, Array, Array around an axis and Cut as a recipe, Back to the original (ST.recipe)
   function ctxItems() {
     const sel = host.sel, has = (...ts) => sel.some((x) => ts.includes(x.t)), one = sel.length === 1 ? sel[0] : null;
     const out = [];
@@ -41,6 +44,7 @@ export function mountContextMenu(mnt) {
       if (ids.length > 1 && host.meshParts.takes(ids, true)) it('combine', 'bi-union', mnt.t('input.cmd.organize.combine'), () => mnt.act('mesh-combine'));
     }
     if (has('e', 'f')) { it('group', 'bi-collection', mnt.t('input.cmd.organize.group'), () => mnt.act('group')); it('component', 'bi-boxes', mnt.t('input.cmd.organize.component'), () => mnt.act('component')); }
+    if (has('e', 'f', 'i')) { const r = recipes.menu(); if (r) { r.sub.unshift({ k: 'recipe-up', icon: 'bi-chevron-left', label: mnt.t('app.recipe.menu.up'), sub: ctxItems }); out.push(r); } }   // 0.16 MW.1095: one sub-menu
     if (sel.length) {
       sep();
       it('cut', 'bi-scissors', mnt.t('input.cmd.edit.cut'), () => mnt.act('cut'));
@@ -72,6 +76,18 @@ export function mountContextMenu(mnt) {
     ST.ctxMenu.hidden = true;
     if (refocus) ui.over.focus({ preventScroll: true });
   }
+  /** The items in the menu; an item with `sub` opens that list (the first of it goes back). */
+  function fillCtx(list) {
+    ST.ctxMenu.replaceChildren(...list.map((x) => {
+      if (x === '-') return el('hr');
+      const b = el('button', { type: 'button', role: 'menuitem', tabIndex: -1, dataset: { ctx: x.k } }, el('i', { className: 'bi ' + x.icon, 'aria-hidden': 'true' }), el('span', {}, x.label));
+      if (x.off) b.setAttribute('aria-disabled', 'true');
+      b.__run = x.run;
+      if (x.sub) b.__sub = x.sub;
+      return b;
+    }));
+    (ST.ctxMenu.querySelector('[role="menuitem"]:not([aria-disabled="true"])') || ST.ctxMenu.querySelector('[role="menuitem"]'))?.focus();
+  }
   /** p: a point in the view (canvas pixels). pick: a right click (pick what is under it first). */
   function openCtxMenu(p, pick) {
     hideHint();
@@ -85,6 +101,7 @@ export function mountContextMenu(mnt) {
       ST.ctxMenu.addEventListener('click', (e) => {
         const b = e.target.closest('[role="menuitem"]');
         if (!b || b.getAttribute('aria-disabled') === 'true') return;
+        if (b.__sub) { fillCtx(typeof b.__sub === 'function' ? b.__sub() : b.__sub); return; }   // 0.16 MW.1095: a sub-menu opens in the same menu
         closeCtxMenu(true);
         b.__run?.();
         scheduleInfo(); view.invalidate();
@@ -103,13 +120,7 @@ export function mountContextMenu(mnt) {
       ui.over.addEventListener('wheel', () => closeCtxMenu(false), { passive: true });
       document.body.append(ST.ctxMenu);
     }
-    ST.ctxMenu.replaceChildren(...ctxItems().map((x) => {
-      if (x === '-') return el('hr');
-      const b = el('button', { type: 'button', role: 'menuitem', tabIndex: -1, dataset: { ctx: x.k } }, el('i', { className: 'bi ' + x.icon, 'aria-hidden': 'true' }), el('span', {}, x.label));
-      if (x.off) b.setAttribute('aria-disabled', 'true');
-      b.__run = x.run;
-      return b;
-    }));
+    fillCtx(ctxItems());
     ST.ctxMenu.hidden = false;
     const r = ui.over.getBoundingClientRect(), m = ST.ctxMenu.getBoundingClientRect();
     ST.ctxMenu.style.left = Math.max(4, Math.min(r.left + p.x, innerWidth - m.width - 4)) + 'px';
@@ -284,6 +295,13 @@ export function mountContextMenu(mnt) {
         const d = model.def(id);
         if (!modEval.picturesReady(d, i)) { print(mnt.t('app.mod.relief.loading')); return; }
         const put = (made) => {
+          // MW.1158: a Relief with its pattern as a part: the faces painted the part color leave as an object beside the body
+          const rm = d.mods[i], rp = rm?.on && rm.type === 'relief' && rm.params.part && rm.params.depth > 0 ? rm.params : null;
+          if (rp) {
+            const part = [], body = [];
+            for (let f = 0; f < made.nf; f++) if (!made.faceDead(f)) (made.facePaint(f) === rp.partColor ? part : body).push(f);
+            if (part.length && body.length) { putSplit(made, part, body, rp); return; }
+          }
           try {
             model.meshEdit(id, mnt.t('app.mod.undo.apply'), (me, dd) => {
               const all = [];
@@ -297,6 +315,35 @@ export function mountContextMenu(mnt) {
             });
           } catch (e) { print(e.message); return; }
           print(mnt.t('app.mod.applied'));
+          redraw();
+        };
+        const putSplit = (made, part, body, rp) => {
+          try {
+            const ctx = model.context(host.path), found = ctx && [...ctx.def.insts].find(([k, x]) => x.def === id && host.sel.some((q) => q.t === 'i' && String(q.id) === String(k))) || ctx && [...ctx.def.insts].find(([, x]) => x.def === id);
+            if (!found) throw new Error(mnt.t('app.mod.relief.part_where'));
+            const [iid, inst] = found, partMesh = takeFaces(made, part), bodyMesh = takeFaces(made, body);
+            const bb = bodyMesh.bounds(), gap = bb ? (bb.max[0] - bb.min[0]) * 1.15 * Math.abs(inst.m[0] || 1) : 0.05;
+            let newIid = null;
+            model.change(mnt.t('app.mod.undo.apply'), (mm) => {
+              const dd = mm.def(id), me = dd.mesh;
+              me.begin();
+              try {
+                const all = [];
+                for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
+                if (all.length) me.removeFaces(all);
+                me.appendMesh(bodyMesh);
+                dd.mods = dd.mods.slice(i + 1); dd.curve = null; dd.soft = null; dd.grow = null;
+              } catch (e) { me.cancel(); throw e; }
+              me.end();
+              const parent = mm.context(host.path).def, nd = mm.newMeshDef(partMesh, mm.uniqueName(mnt.t('app.mod.relief.part_name', { body: inst.name || dd.name, pattern: mnt.t('app.mod.o.' + rp.pattern) })));
+              for (let f = 0; f < nd.mesh.nf; f++) if (!nd.mesh.faceDead(f)) nd.mesh.fMat[f] = -1;   // the color is the placement's
+              const M = inst.m.slice(); M[12] += gap;
+              newIid = mm.place(parent, nd.id, M);
+              parent.insts.get(newIid).color = rp.partColor;
+            });
+            host.setSel([{ t: 'i', id: iid }, { t: 'i', id: newIid }]);
+          } catch (e) { print(e.message); return; }
+          print(mnt.t('app.mod.relief.part_made'));
           redraw();
         };
         const made = modEval.done(d, i);

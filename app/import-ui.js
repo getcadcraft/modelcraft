@@ -15,7 +15,7 @@ import { engineExtensions, extensionOf } from './convert/host.js';
 
 // 0.14 CVT.1: CAD formats read by the conversion engine (engine-import.js, loaded on the first such file)
 // 0.14 CVT.3 (lane B): mesh / scene formats read by the shared readers (./io/meshfmt/, master lib/meshfmt)
-const SCENE_EXTS = new Set(['3ds', 'wrl', 'x3d', 'off', 'amf', 'vtk', 'vtu', 'vtp', 'splat', 'spz', 'wrz', 'blend', 'scad', 'u3d', 'pdf', 'unitypackage', 'ksplat', 'b3d', 'rlf', 'prisma']);
+const SCENE_EXTS = new Set(['3ds', 'wrl', 'x3d', 'off', 'amf', 'vtk', 'vtu', 'vtp', 'splat', 'spz', 'wrz', 'blend', 'scad', 'csg', 'u3d', 'pdf', 'unitypackage', 'ksplat', 'b3d', 'rlf', 'prisma']);
 const ENGINE_EXTS = new Set(engineExtensions(['step', 'stp', 'p21', '3dm', 'usd', 'usda', 'usdc', 'usdz', 'cadir']));
 
 export function mountImport(ctx) {
@@ -147,8 +147,14 @@ export function mountImport(ctx) {
       print(ctx.t('bundle.drawing', { file: file.name }));
       return importFile(r.files[0], companions);
     }
+    if (/\.zip$/i.test(file.name)) {   // MW.1101: a .zip that holds .scad scripts: the one the others include is the main file, the rest go with it
+      const S = await import('./component-scad-mc.js'), z = await S.scadFilesOfZip(await bytesOf(file)).catch(() => []);
+      if (z.length) { const main = z.find((x) => x.name === S.pickMain(z, z[0].name)) || z[0], mk = (x) => new File([x.text], x.name, { type: 'text/plain' }); return importFile(mk(main), z.filter((x) => x !== main).map(mk)); }
+    }
     // MW.974: a point cloud scan opens in the Point clouds add-on (offered when it is off or not added)
     { const S = await import('./scan-route.js'); if (await S.isScan(file)) { await S.openScanFile(file, { t: ctx.t, ask, print }); return; } }
+    // MW.1213: a Gaussian splat capture is drawn as true splats by the same add-on; with it off or not added the import below goes its old way (colored marks)
+    { const S = await import('./scan-route.js'); if (await S.isSplat(file) && await S.openSplatFile(file, { t: ctx.t, ask, print })) return; }
     keepOriginal(file);   // 0.14 CVT.1: Export > Original file, unchanged
     const ext = extensionOf(file.name);   // "part.prt.5" is a .prt
     const name = file.name.replace(/\.[^.]+$/, '').slice(0, 80) || ctx.t('app.import.default');
@@ -180,7 +186,7 @@ export function mountImport(ctx) {
       } else if (ext === 'ifc' || ext === 'ifczip') {
         // 0.16: an IFC building model, read in a worker: levels, elements as named groups, a tag per class (io/ifc-import.js)
         const { importIfc } = await import('./io/ifc-import.js');
-        r = await importIfc(file, { model, path: host.path, name, bytes: await bytesOf(file), t: ctx.t, print, ask });
+        r = await importIfc(file, { model, path: host.path, name, bytes: await bytesOf(file), t: ctx.t, print, ask, refresh: () => { ctx.tagsDrawn = ''; afterHistory(); } });
         if (!r) { print(ctx.t('ifc.in.stopped')); return; }
         ctx.tagsDrawn = ''; afterHistory();   // the Tags panel lists the class tags
       } else if (ext === 'dxf' || ext === 'dwg') {
@@ -330,6 +336,8 @@ export function mountImport(ctx) {
           m.place(m.context(host.path).def, top.id, ident()); return { def: top, report: { faces, meshes: got.length, skipped: {} } };
         }, [model.context(host.path).def.id]);
         print(ctx.t('io.import.unity', { file: file.name, n: got.length, faces: r.report.faces, of: pkg.models.length, other: pkg.assets.length - pkg.models.length }));
+      } else if ((ext === 'scad' || ext === 'csg') && (r = await (await import('./component-scad-mc.js')).importScad({ model, host, file, companions, name, bytesOf, print, ctx }))) {
+        // MW.1101: a .scad script becomes ONE component whose values are fields (component-scad-mc.js); a script too big for that is read below as before
       } else if (SCENE_EXTS.has(ext)) {
         // 0.14 CVT.3 (lane B): the shared mesh / scene readers (io/meshfmt/), one group, an object each
         const bytes = await bytesOf(file);

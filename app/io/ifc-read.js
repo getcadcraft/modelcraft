@@ -2,7 +2,7 @@
 /* i18n-ignore-file: codes only; the words a person reads come from ifc-import.js on the page */
 /**
  * ifc-read.js — an IFC file (cc-ifc, ../ifc/) read into one plain package for ModelCraft: the levels, the shapes (each
- * repeated shape once) and the elements that place them, with class, type, materials and properties. DOM-free: the
+ * repeated shape once) and the elements that place them, with class, type, layer, materials and properties. DOM-free: the
  * worker (ifc-worker.js) and the Node test run it. Lengths are meters, Z up, as ModelCraft holds them.
  *
  *   readIfc(bytes, { onProgress(done, total) }) → { schema, levels [{name, elevation}], shapes [{pos, idx}], elements
@@ -13,6 +13,8 @@ import { IfcAPI } from '../ifc/api.js';
 import { makeSharer } from '../ifc/mesh-share.js';
 
 export const MAX_PROPS = 200;
+export const MAX_LAYERS = 500;   // different layer names kept; the rest read as no layer
+export const cleanLayer = (v) => String(v ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim().slice(0, 80).trim();
 const FAR = 10000;   // meters: a model placed farther out is moved to the origin, and the report says by how much
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -92,6 +94,45 @@ function setRows(f, id) {
   return rows;
 }
 
+/** Layers (IfcPresentationLayerAssignment, also the with-style form): one map from a representation or item id to its layer name, made once. */
+function layerIndex(f) {
+  const of = new Map(), names = new Set();
+  let extra = 0;
+  for (const id of f.ofType('IFCPRESENTATIONLAYERASSIGNMENT', true)) {
+    const p = f.params(id), nm = cleanLayer(val(p[0]));
+    if (!nm) continue;
+    if (!names.has(nm)) { if (names.size >= MAX_LAYERS) { extra++; continue; } names.add(nm); }
+    for (const r of refs(p[2])) if (!of.has(r)) of.set(r, nm);
+  }
+  /** The layer of a product: the one most of its representation items sit on (ties: the lower name); a mapped item counts through its source. */
+  const layerOf = (id) => {
+    if (!of.size) return '';
+    const votes = new Map();
+    const vote = (n) => votes.set(n, (votes.get(n) || 0) + 1);
+    const rep = (r, inherited, depth) => {
+      if (f.type(r)) {
+        const own = of.get(r) ?? inherited, p = f.params(r);
+        if (!p) return;
+        for (const it of refs(p[3])) item(it, own, depth);
+      }
+    };
+    const item = (it, inherited, depth) => {
+      const l = of.get(it) ?? inherited;
+      if (f.type(it) === 'IFCMAPPEDITEM' && depth < 4 && !of.has(it)) {
+        const src = ref(f.params(it)[0]), mp = src !== null ? f.params(src) : null, mr = mp ? ref(mp[1]) : null;
+        if (mr !== null) { rep(mr, inherited, depth + 1); return; }
+      }
+      if (l) vote(l);
+    };
+    const p = f.params(id), pds = ref(p[6]), sp = pds !== null && f.type(pds) === 'IFCPRODUCTDEFINITIONSHAPE' ? f.params(pds) : null;
+    if (sp) for (const r of refs(sp[2])) rep(r, undefined, 0);
+    let best = '', n = 0;
+    for (const [k, v] of votes) if (v > n || (v === n && k < best)) { best = k; n = v; }
+    return best;
+  };
+  return { layerOf, count: names.size + extra, kept: names.size };
+}
+
 const hex = (c) => '#' + [c.x, c.y, c.z].map((x) => Math.max(0, Math.min(255, Math.round(x * 255))).toString(16).padStart(2, '0')).join('');
 
 /** An .ifczip is a ZIP holding one .ifc file: that file's bytes; any other bytes come back as they are. */
@@ -116,6 +157,7 @@ export async function readIfc(bytes, { api = null, onProgress = () => {} } = {})
   geo.tracking = true;
   const u = geo.g.lengthUnit;
   const ix = indexes(f);
+  const lay = layerIndex(f);   // built once; an element looks its layer up through its own representations
 
   // levels: storeys of the same name and height are one level (a file of several buildings)
   const levels = [], levelKey = new Map(), levelOfStorey = new Map();
@@ -165,6 +207,7 @@ export async function readIfc(bytes, { api = null, onProgress = () => {} } = {})
       for (const m of ix.material.get(id) || (typeId !== null ? ix.material.get(typeId) : null) || []) materialNames(f, m, mats);
       const up = f.type(id), st = storeyOf(f, ix, id);
       elements.push({
+        ...(lay.kept ? (() => { const l = lay.layerOf(id); return l ? { layer: l } : {}; })() : {}),
         name: val(p[2]), cls: f.schema.entity(up)?.name || up, type: tp ? val(tp[2]) : val(p[4]), tag: val(p[7]), guid: val(p[0]),
         level: st === null ? -1 : levelOfStorey.get(st) ?? -1, materials: mats, props, pieces: out,
       });
@@ -175,5 +218,5 @@ export async function readIfc(bytes, { api = null, onProgress = () => {} } = {})
   const notes = [...geo.notes].map(([text, n]) => (n > 1 ? text + ' (' + n + ')' : text)).slice(0, 20);
   const schema = f.schemaName;
   api.CloseModel(mid);
-  return { schema, levels, shapes, elements, origin, notes, noShape };
+  return { schema, levels, shapes, elements, origin, notes, noShape, layers: lay.kept, layersOver: lay.count - lay.kept };
 }

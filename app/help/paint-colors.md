@@ -3,7 +3,7 @@ title: Paint colors onto a mesh
 summary: Brush colors straight onto a mesh, fill a lasso loop or a height band, smooth, erase and pick, mirrored across X if you like. The colors are saved with the model and go out in glTF, FBX, OBJ and 3MF.
 section: tasks
 order: 64
-keywords: lasso fill, lasso paint, height band, level painting, color by height, multi color print, filament, obj colors, 3mf colors, paint colors, paint colours, vertex colors, vertex colours, vertex paint, color brush, brush color, airbrush, soft edge, fill mesh, pick color, eyedropper, mirror, symmetry, glb, gltf, fbx, texture without uv, unwrap
+keywords: lasso fill, lasso paint, height band, level painting, color by height, multi color print, filament, obj colors, 3mf colors, paint colors, paint colours, vertex colors, vertex colours, vertex paint, color brush, brush color, airbrush, soft edge, linear edge, rendered colors, render painted colors, fill mesh, pick color, eyedropper, mirror, symmetry, glb, gltf, fbx, texture without uv, unwrap
 ---
 
 **Paint colors** brushes color straight onto a [mesh](topic:meshes), with no unwrapping and no picture: a green creature with a soft yellow belly, a part marked red where it needs work.
@@ -44,6 +44,7 @@ Ten minutes with a sphere shows most of the brush. The steps use the PRO-cad1 Ri
 | {{ui:Smooth}} | Softens the change between colors; the average color stays the same |
 | {{ui:Erase}} | Takes the color back to white, which is unpainted |
 | {{ui:Soft}} edge | Full in the middle, fading to nothing at the rim |
+| {{ui:Linear}} edge | Full in the middle, fading in a straight line to nothing at the rim: half strength at half the radius. Paint, Blend, Smooth and Erase all use it the same way |
 | {{ui:Even}} edge | The same strength right to the rim |
 | {{ui:Hard faces}} edge | Colors each face whose middle is under the brush, and the face you point at, so colors meet cleanly on edges |
 
@@ -73,6 +74,10 @@ The list {{ui:Drag paints}} at the top of the panel says what a drag does: {{ui:
 
 Colors a file brought in with its meshes show the same way.
 
+### In a rendered picture
+
+[Rendered pictures](topic:render) show the painted colors: the color multiplies the color of the material or the texture under it, before the light falls on it, in the fast render and in high quality. A render has no look of its own for {{ui:Colors alone}}: both {{ui:Over the material}} and {{ui:Colors alone}} give the same picture, with the colors over the material. {{ui:Off}} renders the materials as if nothing had been brushed. A mesh that was never painted renders exactly as before. Light paths that bend through glass (caustics) read the painted surface without its colors.
+
 ## In files
 
 - The ModelCraft file keeps the colors.
@@ -81,7 +86,7 @@ Colors a file brought in with its meshes show the same way.
 - **3MF** and **OBJ** take one color per triangle or face: the average of its corners, over the material under it. A model is brought down to at most **16 brushed colors** (the most used stay, the others take the nearest), and the status line says how many there are. In OBJ, a face whose triangles differ is written as triangles. In the 3MF colors list you can merge further, name each color and give it a [filament number](topic:print-3d).
 
 :::note
-[Rendered pictures](topic:render) do not show painted colors yet. Modifiers and later mesh edits may need a touch-up where they make new faces.
+Modifiers and later mesh edits may need a touch-up where they make new faces.
 :::
 
 See also [Sculpt a mesh](topic:sculpt), [Meshes](topic:meshes) and [Not built yet](topic:not-built-yet).

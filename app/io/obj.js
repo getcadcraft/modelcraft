@@ -276,7 +276,8 @@ export function markSharp(mesh, N, smoothOf = null) {
 // ------------------------------------------------------------------------------------------------- export
 
 const f6 = (x) => { const v = +x.toFixed(6); return Object.is(v, -0) ? '0' : String(v); };
-const zy = (p) => [p[0], p[2], -p[1]];
+let zUpFile = false;   // 0.16 MW.1142: exportObj sets it for a file that stays Z up (the Up axis choice); the points and normals are then written as the model has them
+const zy = (p) => (zUpFile ? p : [p[0], p[2], -p[1]]);
 const extOf = (mime) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[mime] || 'png');
 const safe = (s) => String(s).replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 60) || 'texture';
 
@@ -313,11 +314,15 @@ function anyPainted(model, brushed) {
  * The OBJ text; 0.11 PERF.26: `obj` is out.output() of a TextChunks: the same string as before up to 300 M characters, a Blob
  * past that (the host's download takes either). The lines are exactly those of 0.10's join (tools/modelcraft-test/test-writers-11.mjs).
  */
-export function exportObj(model, { base = 'model' } = {}) {
+export function exportObj(model, { base = 'model', up = 'auto' } = {}) {
+  zUpFile = up === 'z';
+  try { return exportObjFile(model, base); } finally { zUpFile = false; }
+}
+function exportObjFile(model, base) {
   const brushed = brushedOf(model);
   const painted = anyPainted(model, brushed);
   const lines = new TextChunks('\n');
-  lines.add('# ModelCraft OBJ export — meters, Y up (converted from the model\'s Z up)');   // i18n-ignore: written into the file
+  lines.add(zUpFile ? '# ModelCraft OBJ export — meters, Z up' : '# ModelCraft OBJ export — meters, Y up (converted from the model\'s Z up)');   // i18n-ignore: written into the file
   if (painted) lines.add('mtllib ' + safe(base) + '.mtl');
   const report = { objects: 0, faces: 0, textures: 0, brushed: new Set([...brushed.values()].flatMap((b) => b.hex.filter(Boolean))).size };
   const matNames = new Map();

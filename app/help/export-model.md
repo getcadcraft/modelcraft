@@ -46,6 +46,10 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 
 The status bar confirms each export, for example "Exported House.stl (millimeters)." or "Exported House.dae (Collada 1.4.1, Z up, meters; components stay shared)."
 
+## A script of the shapes (.scad)
+
+{{ui:Export}} › {{ui:SCAD script, for script-based modelers (.scad)}} saves a text script: a module for each group and each component, and a call for each place a component stands (written once, called many times). Millimeters, Z up, always. It is the shape and not the steps that made it. Shapes that are not closed are written and counted in the status line. Our own Import reads the file back at the same size, without the colors. See [Formats](topic:formats).
+
 ## Before you export
 
 - **Group your objects.** Collada, glTF and IFC keep groups and components as separate objects. Loose geometry goes out as one lump; in IFC it becomes one element called "Loose geometry".

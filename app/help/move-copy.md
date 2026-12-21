@@ -3,7 +3,7 @@ title: Move, copy and make arrays
 summary: Move things by clicking or by an exact distance, copy them with a modifier key, and make a row of evenly spaced copies.
 section: tasks
 order: 50
-keywords: move, copy, duplicate, array, row, spacing, divide, offset, stretch, columns, repeat, multiple copy, scatter, random, seed, sunflower, spiral, distribute
+keywords: move, copy, duplicate, array, row, spacing, divide, offset, stretch, columns, repeat, multiple copy, scatter, random, seed, sunflower, spiral, distribute, position, coordinates, place by numbers, turning point
 ---
 
 {{ui:Move}} ({{key:M}}) moves whatever is selected from one point to another. Holding a modifier key makes it a copy, and after a copy you can type how many more you want.
@@ -21,6 +21,8 @@ keywords: move, copy, duplicate, array, row, spacing, divide, offset, stretch, c
 A typed distance goes in the direction you are pointing. You can also type an exact offset, `<2m,0,0>` (2 m along red), or an exact destination for the point you picked, `[0,0,0]` (the origin). See [Type exact sizes](topic:value-box).
 
 To move along one axis only, press an arrow key after the first click: {{key:Right}} locks to red, {{key:Left}} to green, {{key:Up}} to blue. Press the same arrow again to unlock.
+
+To place a group or component by numbers, select it and type a {{ui:Position}} in {{ui:Entity info}}: it moves so that its [turning point](topic:rotate-scale#a-turning-point-you-type) lands there.
 
 ## Moving part of a shape stretches it
 
@@ -81,6 +83,10 @@ Three layouts:
 
 **Try it.** Draw a 2 m square face and a small cone, and make the cone a group. Select the square face and choose {{ui:Scatter copies…}}. Tick the cone, choose Random, set count 50, least distance 100 mm, seed 7, and press OK: fifty cones stand on the face, none closer than 100 mm, and one {{ui:Undo}} removes them all. Do it again with seed 7 for the same places, or seed 8 for others. Then choose Sunflower with count 200 and spacing 60 mm for the seed-head pattern about the middle of the face. On a smaller face the window tells you how many fall outside before you press OK.
 
+**Tufts.** {{ui:Copies in a tuft}} (1 to 50) turns each place into a small cluster: the first copy stands on the place itself, the others at seeded spots within {{ui:Tuft radius}} of it, measured in the plane of that place and spread evenly over the disc. All three layouts take tufts. 50 places with 5 in a tuft and a radius of 0.3 m make 250 copies, and the line under the fields says 250 before anything is built. Places × copies is checked against the most allowed (20000) and refused in words with the full number. The places do not move when you change the tuft. Tufts near an edge may reach past it by the tuft radius, since a spot keeps to the plane of its place and is not cut to the faces.
+
+**A pattern across the area.** {{ui:Pattern strength}} (0 to 100 %) makes size, turn and tilt follow a smooth pattern, so copies that stand close together are alike and the differences come in patches, instead of every copy being independent. {{ui:Patch size}} (shown when the strength is above 0) is about how wide a patch is; it must be above 0. At 100 % size, turn and tilt follow patterns of their own (not the same patches); at 50 % they lie halfway between the pattern and the independent differences; at 0 the result is what it was without a pattern, copy for copy. The pattern is fixed by the seed. With Random, {{ui:Thickness follows the pattern}} makes the copies stand thick in some patches and thin in others; the number you typed is still reached when there is room, and what could not be placed is reported as usual. Sunflower and Spiral leave this tick off, since their layout fixes where the copies stand.
+
 **Seed.** The places and the differences come from a number, the seed. The same seed and settings give the same result, so you can come back to it; {{ui:New seed}} picks another. The places and the variation have separate streams, so changing the size range or the turn does not move any copy.
 
 **How each copy differs.** A size factor between two numbers, a turn about its own upright axis (up to the angle you give either way), a tilt up to an angle, and "bigger outwards" to make copies larger (or smaller) away from the middle. Copies stand square to the face; tick Upright to stand them along the vertical even on a sloping face.
@@ -89,7 +95,7 @@ The window works out "n copies" on every change without building anything. Above
 
 This is different from the live view's Scatter, which only draws library plants, rocks and people in the live view: see [Scatter plants, rocks and people](topic:live-view#scatter-plants-rocks-and-people). Scatter copies makes real copies in the model.
 
-Not built: branching forms such as trees and corals, tufts, scattering along a drawn curve, copies that keep away from other objects, a noise field from a picture. Faces are taken in the group you are editing; faces of a group you have not opened are not used.
+Not built: branching forms such as trees and corals, scattering along a drawn curve, copies that keep away from other objects, a pattern taken from a picture, a scatter that can be changed later. Faces are taken in the group you are editing; faces of a group you have not opened are not used.
 
 ## Things to know
 

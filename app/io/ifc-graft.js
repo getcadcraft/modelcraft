@@ -71,18 +71,66 @@ export async function buildMeshes(shapes, { onProgress = () => {}, signal = null
   return out;
 }
 
-export function graftIfc(model, pkg, meshes, { name, t }) {
-  const report = { elements: 0, levels: pkg.levels.length, shapes: 0, byClass: {}, materials: new Set(), schema: pkg.schema };
+/** The modes of the Tags choice; anything else is 'class'. */
+export const TAG_MODES = ['class', 'layer', 'none'];
+export const tagMode = (v) => (TAG_MODES.includes(v) ? v : 'class');
+
+/**
+ * A tag by name: the model's own when it has one, else a new one marked `ifcMade` (saved with the tag), which retag() may
+ * remove again once nothing uses it. A tag the person made, or that was already there, is never marked and never removed.
+ */
+function tagNamed(model, word) {
+  const had = model.tag(word);
+  if (had) return had.name;
+  if (model.tags.length >= 1000) return '';
+  model.tags.push({ name: word, ifcMade: true });
+  return word;
+}
+const classWord = (cls, t) => { const info = classInfo(cls); return info ? t('ifc.in.tag.' + info[0]) : cls.replace(/^Ifc/, ''); };
+
+/** The tag a placement of this IFC data gets in a mode ('' = none). `ifc` is inst.ifc: cls and layer. */
+function wantedTag(model, ifc, mode, t, memo) {
+  if (mode === 'none') return '';
+  const key = mode === 'layer' ? ifc.layer : ifc.cls;
+  if (!key) return '';
+  let nm = memo.get(key);
+  if (nm === undefined) memo.set(key, (nm = tagNamed(model, mode === 'layer' ? key : classWord(key, t))));
+  return nm;
+}
+
+/**
+ * Tags of an import changed afterwards, inside the caller's model.change(): every element under `def` (the import's group)
+ * gets its tag from its class, its layer or none; then tags marked as made by an import that no placement uses any more are
+ * removed. Elements are the placements that carry inst.ifc. Tags of the person's own are kept. Returns the removed names.
+ */
+export function retag(model, def, mode, t) {
+  mode = tagMode(mode);
+  const seen = new Set(), memo = new Map();
+  const walk = (d) => {
+    if (seen.has(d.id)) return;
+    seen.add(d.id);
+    for (const inst of d.insts.values()) {
+      if (inst.ifc) {
+        const nm = wantedTag(model, inst.ifc, mode, t, memo);
+        if (nm) inst.tag = nm; else delete inst.tag;
+      } else { const c = model.defs.get(inst.def); if (c && c.kind !== 'mesh') walk(c); }
+    }
+  };
+  walk(def);
+  const used = new Set();
+  for (const d of model.defs.values()) for (const i of d.insts.values()) if (i.tag) used.add(i.tag);
+  const gone = model.tags.filter((g) => g.ifcMade && !used.has(g.name)).map((g) => g.name);
+  if (gone.length) model.tags = model.tags.filter((g) => !gone.includes(g.name));
+  return gone;
+}
+
+export function graftIfc(model, pkg, meshes, { name, t, tags = 'class' }) {
+  tags = tagMode(tags);
+  const report = { elements: 0, levels: pkg.levels.length, shapes: 0, byClass: {}, materials: new Set(), schema: pkg.schema, layers: pkg.layers || 0, layersOver: pkg.layersOver || 0 };
   const tagNames = new Map();
   const tagFor = (cls) => {
     let nm = tagNames.get(cls);
-    if (nm) return nm;
-    const info = classInfo(cls);
-    const word = info ? t('ifc.in.tag.' + info[0]) : cls.replace(/^Ifc/, '');
-    const had = model.tag(word);
-    if (had) nm = had.name;
-    else { model.tags.push({ name: word }); nm = word; }
-    tagNames.set(cls, nm);
+    if (nm === undefined) tagNames.set(cls, (nm = tagNamed(model, classWord(cls, t))));
     return nm;
   };
 
@@ -129,18 +177,19 @@ export function graftIfc(model, pkg, meshes, { name, t }) {
     const inst = into.insts.get(model.place(into, defId, m));
     inst.name = label.slice(0, 120);
     if (color) inst.color = color;
-    inst.tag = tagFor(e.cls);
+    const ctag = tagFor(e.cls);   // made for the report's class line whatever the mode; retag below drops what the mode does not use
     const bc = classInfo(e.cls)?.[1];
     if (bc) inst.ifcClass = bc;
     inst.ifc = { cls: e.cls, ...(e.type ? { type: e.type } : {}), ...(e.tag ? { mark: e.tag } : {}), ...(e.guid ? { guid: e.guid } : {}),
-      ...(e.level >= 0 ? { level: levelName(e.level) } : {}), ...(e.materials.length ? { materials: e.materials } : {}), ...(e.props.length ? { props: e.props } : {}) };
+      ...(e.level >= 0 ? { level: levelName(e.level) } : {}), ...(e.layer ? { layer: e.layer } : {}), ...(e.materials.length ? { materials: e.materials } : {}), ...(e.props.length ? { props: e.props } : {}) };
     report.elements++;
-    report.byClass[inst.tag] = (report.byClass[inst.tag] || 0) + 1;
+    report.byClass[ctag] = (report.byClass[ctag] || 0) + 1;
     for (const mat of e.materials) report.materials.add(mat);
   }
   for (const i of [...order, -1]) { const g = groups.get(i); if (g && g.insts.size) model.place(top, g.id, ident()); else if (g) model.defs.delete(g.id); }
   if (!report.elements) throw Object.assign(new Error('nothing to draw'), { code: 'ifc.empty' });   // i18n-ignore: a code; the page says it in the person's language
   if (!model.storeys.length && pkg.levels.length) model.storeys = order.slice(0, 500).map((i) => ({ name: levelName(i), elevation: pkg.levels[i].elevation - (pkg.origin ? pkg.origin[2] : 0) }));
   report.materials = [...report.materials];
+  retag(model, top, tags, t);   // the mode's tags (class: as built above), and no tag left over from the other modes
   return { def: top, report };
 }

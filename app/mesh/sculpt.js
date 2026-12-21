@@ -144,7 +144,7 @@ export class Sculptor {
     else this.tree.ray(o, d, test);
     return best;
   }
-  /** Vertices within r of p → [{v, w (falloff)}]. */
+  /** Vertices within r of p → [{v, w (falloff), x (distance over r)}]. */
   near(p, r) {
     const m = this.m, T = this.tri, P = m.P, out = [], r2 = r * r, s = this.slack;
     this.tick = (this.tick + 1) >>> 0 || 1;
@@ -155,7 +155,7 @@ export class Sculptor {
         if (st[v] === tk) continue;
         st[v] = tk;
         const dx = P[v * 3] - p[0], dy = P[v * 3 + 1] - p[1], dz = P[v * 3 + 2] - p[2], d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 <= r2) out.push({ v, w: falloff(Math.sqrt(d2) / r) });
+        if (d2 <= r2) out.push({ v, w: falloff(Math.sqrt(d2) / r), x: Math.sqrt(d2) / r });
       }
     });
     return out;

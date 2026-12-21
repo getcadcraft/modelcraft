@@ -3,7 +3,7 @@ title: Rotate and scale
 summary: Turn things about a point by clicking or by typing degrees, and resize them evenly by a factor.
 section: tasks
 order: 60
-keywords: scale grips, stretch, non-uniform, per axis, flip, mirror, mirrored copy, flip along, rotate, turn, angle, degrees, protractor, scale, resize, enlarge, shrink, factor, uniform scale, scale each, random size, gradient, vary an array, pivot, hinge, turn about an edge, turn about a diagonal, axis
+keywords: scale grips, stretch, non-uniform, per axis, flip, mirror, mirrored copy, flip along, rotate, turn, angle, degrees, protractor, scale, resize, enlarge, shrink, factor, uniform scale, scale each, random size, gradient, vary an array, pivot, turning point, origin of rotation, position, coordinates, place by numbers, rotate about a typed point, hinge, turn about an edge, turn about a diagonal, axis
 ---
 
 ## Rotate
@@ -12,7 +12,7 @@ keywords: scale grips, stretch, non-uniform, per axis, flip, mirror, mirrored co
 
 1. Select what you want to turn. If nothing is selected, Rotate takes the thing you click first.
 2. Press {{key:Q}}. A ring follows the pointer, showing the plane you will turn in.
-3. Click the center of rotation.
+3. Click the center of rotation, or type it as `[x,y,z]` and press {{key:Enter}}: `[0,0,0]` is the origin. With a selection made, the typed point works like a click there; inside an open group the numbers are the group's own.
    - On the ground or in empty space, the ring lies flat (blue): the turn is about a vertical axis, like turning a building on its site.
    - On a face, the ring lies in that face's plane: the turn is about the face's own direction. Click on a wall to turn something about a horizontal axis.
 4. Click a point that sets where the angle starts, for example along an edge of the thing you are turning.
@@ -30,6 +30,21 @@ Like Move, rotating part of connected geometry twists the faces attached to it. 
 :::note
 The tip says arrow keys pick the rotation axis, but in this build they orbit the view instead before the first click. To choose the axis, click the center on a face that faces the way you want. See [Not built yet](topic:not-built-yet).
 :::
+
+### A turning point you type
+
+Select one group or component and open {{ui:Entity info}}. Under the sizes, {{ui:Position}} shows:
+
+- {{ui:Pivot X}}, {{ui:Pivot Y}}, {{ui:Pivot Z}}: the object's turning point. It starts at the middle of the bottom of the object's box, and a small cross marks it in the view. Type a value to move the point; the object stays where it is.
+- {{ui:Position X}}, {{ui:Position Y}}, {{ui:Position Z}}: the same point, read as the place of the object. Type a value and the object moves so that its turning point lands there.
+- {{ui:Turn by}}: type an angle in degrees (`90`, `-30`), choose {{ui:Blue}}, {{ui:Red}} or {{ui:Green}}, and press {{ui:Turn}} or {{key:Enter}}. The object turns about the cross.
+- {{ui:Reset pivot}}: shown once you have set a point; it goes back to the middle of the bottom.
+
+Lengths may be below zero, and the numbers are in the axes of the group you are working in. The point belongs to that one placement: it moves, turns and scales with it, a copy keeps it, two placements of a component each have their own, and it is saved with the model. Retyping the object's width, depth or height does not move the point. A mesh has no Position block, and an object in a locked Outliner folder shows it read only.
+
+The cross shows while that one object is selected and no tool is drawing its own marks on the view. It is left out of saved pictures. A positive angle in {{ui:Turn by}} turns counterclockwise, seen looking back along the axis (for blue, from above). Each value you type is one undo step.
+
+For example, to stand the corner edge of a 200 × 100 × 10 mm plate at X 500: make the plate a group at the origin and select it, type `0` in {{ui:Pivot X}} (the cross moves to the middle of the left edge; the plate stays), then type `500` in {{ui:Position X}}.
 
 ### Turn about a point and axis you choose
 

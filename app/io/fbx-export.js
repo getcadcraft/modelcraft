@@ -4,7 +4,8 @@
  * fbx-export.js — ModelCraft → FBX binary 7.4 (0.13 ORS5.2, lane mw-fbx). DOM-free; the file itself is written by cc-fbx
  * (./fbx-write.js, canonical copy lib/fbx/fbx-write.js, `node tools/fbx/sync.mjs`).
  *
- *   exportFbx(model, { name, gameSet }) → { bytes: Uint8Array, report, pictures: [{name, bytes}] }
+ *   exportFbx(model, { name, gameSet, up }) → { bytes: Uint8Array, report, pictures: [{name, bytes}] }
+ *   up (0.16 MW.1104): 'Z' writes the file Z up (UpAxis 2, nothing turned: the model is Z up); anything else writes it Y up, as before. report.up says which.
  *   pictures (MW.633): the normal, occlusion and colour pictures of meshes with baked maps, also inside the .fbx (NormalMap,
  *   AmbientColor = occlusion, DiffuseColor), for the caller to save beside it.
  *   gameSet (0.14 MW.149): true writes levels of detail and collision shapes also on hidden tags, false leaves them out.
@@ -28,7 +29,7 @@ const hex3 = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return Numb
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
 const unb64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 
-export function exportFbx(model, { name = 'Model', date = new Date(), gameSet } = {}) {
+export function exportFbx(model, { name = 'Model', date = new Date(), gameSet, up } = {}) {
   const report = { objects: 0, placements: 0, triangles: 0, materials: 0, textures: 0, hidden: 0 };
   const materials = [];            // fbx-write materials
   const matOf = new Map();         // paint ('' = none) → material id
@@ -163,6 +164,6 @@ export function exportFbx(model, { name = 'Model', date = new Date(), gameSet } 
 
   const out = writeFbx({
     name, up: 'Z', unit: unitOf(model.units), materials, meshes, nodes, images: [...pictures.values()],
-  }, { date, creator: 'ModelCraft', outUp: 'Y' });
-  return { bytes: out.bytes, pictures: [...pictures.values()].map(({ name: file, bytes }) => ({ name: file, bytes })), report: { ...report, nodes: out.report.nodes, units: out.report.units, unitScaleFactor: out.report.unitScaleFactor, sheared: out.report.sheared, baked: out.report.baked, mirrored: out.report.mirrored } };
+  }, { date, creator: 'ModelCraft', outUp: up === 'Z' ? 'Z' : 'Y' });
+  return { bytes: out.bytes, pictures: [...pictures.values()].map(({ name: file, bytes }) => ({ name: file, bytes })), report: { ...report, up: up === 'Z' ? 'Z' : 'Y', nodes: out.report.nodes, units: out.report.units, unitScaleFactor: out.report.unitScaleFactor, sheared: out.report.sheared, baked: out.report.baked, mirrored: out.report.mirrored } };
 }

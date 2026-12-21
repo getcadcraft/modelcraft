@@ -1776,22 +1776,27 @@ class RotateTool extends ClickTool {
     this.h.changed();
     this.h.vcb(t('m3d.vcb.angle'), (a * 180 / Math.PI).toFixed(1));
   }
+  /** The centre of rotation is set (a click, or a typed [x,y,z]): on to the axis (Edge, Two points) or the start direction. */
+  centerAt(c, n, copy) {
+    this.c = c;
+    this.n = norm(n);
+    this.copy = copy;
+    this.sc0 = this.h.scene();
+    this.skip = new MoveTool(this.T, 'move').moving();
+    this.stage = this.T.rotAxis === 'edge' || this.T.rotAxis === 'two' ? 3 : 1;
+    this.busy = true;
+    this.h.tip(this.hint);
+  }
+  turnable() { return this.h.sel.some((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's'); }
   pickPoint(ev) {
     if (this.stage === 0) {
-      if (!this.h.sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's').length) {
+      if (!this.turnable()) {
         const s = pick(this.h.scene(), this.h.cam, ev.x, ev.y, { path: this.h.path });
         if (!s || s.t === 'g') { this.h.print(t('m3d.tool.select_something_to_rotate_first_or')); return; }
         this.h.setSel(s.t === 'f' ? faceWithEdges(this.T.ctx().def, s.id) : [s]);
       }
       const r = this.cur || this.T.snap(ev);
-      this.c = r.p;
-      this.n = norm(this.axis(r));
-      this.copy = !!ev.ctrl || !!ev.alt;
-      this.sc0 = this.h.scene();
-      this.skip = new MoveTool(this.T, 'move').moving();
-      this.stage = this.T.rotAxis === 'edge' || this.T.rotAxis === 'two' ? 3 : 1;
-      this.busy = true;
-      this.h.tip(this.hint);
+      this.centerAt(r.p, this.axis(r), !!ev.ctrl || !!ev.alt);
       return;
     }
     if (this.stage === 3) {   // 0.14 MW.328: Edge = the picked edge's direction, Two points = from the centre to this point; through the centre
@@ -1871,8 +1876,18 @@ class RotateTool extends ClickTool {
     if ((k === 'Control' || k === 'Alt') && this.stage) { this.copy = !this.copy; this.h.tip(this.hint); if (this.stage === 2 && this.lastEv) this.hover(this.lastEv); return true; }
     return false;
   }
-  canType() { return this.stage === 0 && !!this.T.lastCopy?.rot && this.T.copyIsSel(); }
+  canType() { return this.stage === 0 && (this.turnable() || (!!this.T.lastCopy?.rot && this.T.copyIsSel())); }
   value(v) {
+    // MW.1014: a typed [x,y,z] is the centre, exactly as a click there (no face under it: the axis hold, else blue)
+    if (this.stage === 0 && v.kind === 'abs') {
+      if (!this.turnable()) { this.h.print(t('m3d.tool.select_something_to_rotate_first_or')); return true; }
+      const c = this.T.world(v.p);
+      this.cur = null;
+      this.centerAt(c, this.axis(null), false);
+      this.h.print(t('m3d.tool.rotate_center_typed', { p: v.p.map((x) => formatLength(Math.abs(x) < 1e-9 ? 0 : x, this.h.units)).join(', ') }));
+      if (this.lastEv) this.hover(this.lastEv);
+      return true;
+    }
     // 3x or /3 straight after a rotated copy: more copies around the same centre
     if (this.stage === 0 && this.T.lastCopy?.rot && (v.kind === 'array' || v.kind === 'divide')) return new MoveTool(this.T, 'move').value(v);
     if (this.stage !== 2) return false;

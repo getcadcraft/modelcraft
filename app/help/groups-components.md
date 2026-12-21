@@ -3,7 +3,7 @@ title: Groups and components
 summary: Keep objects from sticking together, edit one copy to change them all, and use the Outliner and Components panels.
 section: tasks
 order: 70
-keywords: stands on a face, fit to the face, group, component, make group, make component, explode, make unique, outliner, instances, copies, block, nested, edit group, place
+keywords: stands on a face, fit to the face, opening, window, cut a hole, wall, group, component, make group, make component, explode, make unique, outliner, instances, copies, block, nested, edit group, place
 ---
 
 Loose geometry in ModelCraft sticks together: lines that touch split each other, and faces that share an edge move together. That is what makes drawing on faces work, but it also means a box drawn against another box merges with it. **Groups** and **components** keep things apart.
@@ -92,7 +92,22 @@ Select a component and set {{ui:Stands on}} in {{ui:Entity info}}: {{ui:Any face
 - **Fit to the face:** for a component made of parts that can stretch (see {{ui:Stretch this copy}}, no modifier stack), tick {{ui:Fit to the face}} and type a {{ui:Margin}}. A copy placed on a face takes the face's width and height less the margin on each side; its fixed parts keep their size, and its thickness is unchanged. A face that is not a rectangle uses the largest rectangle about your click, and says so.
 - **Fit again** (in {{ui:Entity info}} of the fitted copy) measures the face again after you changed it. It is not automatic.
 
-Curved surfaces are made of triangles here: the component stands on the flat triangle under the pointer. Cutting an opening in the face is not part of this.
+Curved surfaces are made of triangles here: the component stands on the flat triangle under the pointer.
+
+## A component that cuts its own opening
+
+In the lab build, a window or other component can cut the hole it needs, and the hole follows it.
+
+1. Select the component, set {{ui:Stands on}} (for a window, {{ui:Upright faces}}) and {{ui:Back side}} (the side that lies on the wall).
+2. Set {{ui:Cuts an opening}} to {{ui:Size of its back}}.
+3. Place it on a wall. The opening goes through the face it stands on and the parallel face behind it, with side faces in the wall's color. A single face with nothing behind it just gets a hole.
+
+- **It follows.** Move the component and the hole moves; the old place closes. Change its width or height (with [attributes](topic:groups-components#components-with-attributes-and-formulas), {{ui:Stretch this copy}} or {{ui:Scale}}) and the hole changes with it. Delete it and the wall is whole again. Every copy cuts its own. The hole and the change that made it are one undo step.
+- **The hole belongs to the component.** Its edges and side faces cannot be selected, pushed, erased or painted. They are drawn and you can snap to them.
+- **Another shape.** Open the component, click a face that is parallel to its back and click {{ui:Use as the opening outline}} in {{ui:Entity info}}. When the component's size changes, the distances from that outline to the sides of the component stay.
+- **Sunk into the wall.** A component pushed into the wall (no deeper than the component is) still cuts from that face.
+- **When it cannot cut,** {{ui:Entity info}} says why: the component is not on a flat face; the opening would touch the edge of the face or another opening (so a door down to the floor edge does not cut: draw the wall a little below, or cut that opening [by hand](topic:openings)); the far side is not flat and wide enough behind it; the wall is thicker than 2 m; or the wall is part of a component with several copies.
+- A line you draw from a corner of the hole to the edge of the wall joins the hole to the wall; the hole is then no longer closed up when the component moves. Erase such lines first.
 
 ## Components with attributes and formulas
 
@@ -128,7 +143,11 @@ Attributes are saved in the file and go with a copy when you paste it into anoth
 - A formula sees the attributes of its own component and the model's variables, not those of another component.
 - A part that is itself a component with attributes is sized as a plain part.
 - [My objects](topic:my-objects) holds single objects, not components: keep a component under **My shapes**, or copy and paste it.
-- A component with attributes does not cut an opening in a wall.
+- Formulas do not set the opening apart from the size: it follows the size attributes (see [the opening](topic:groups-components#a-component-that-cuts-its-own-opening)).
+
+## A component made from a script
+
+A `.scad` script that you import is one component whose values are fields in {{ui:Entity info}}; changing one runs the script again for every copy. See [.scad scripts](topic:scad-scripts).
 
 ## Make one copy different
 
@@ -153,5 +172,5 @@ Erasing the last copy of a component also removes it from the {{ui:Components}} 
 ## Things to know
 
 - Copies of a **group** made with Move share their contents in this build, like component copies do: editing one changes the others. To make one independent, click {{ui:Make component}}, then {{ui:Make unique}}. See [Troubleshooting](topic:troubleshooting#editing-one-group-changed-another).
-- Components do not cut openings in walls, but the {{ui:Shapes}} shelf (see [Shapes](topic:shapes)) has ready shapes, letters, starter models and your own kept shapes. Other components you make yourself, or import them.
+- A component cuts an opening only when you set it to (see [the opening](topic:groups-components#a-component-that-cuts-its-own-opening)). The {{ui:Shapes}} shelf (see [Shapes](topic:shapes)) has ready shapes, letters, starter models and your own kept shapes. Other components you make yourself, or import them.
 - Imported files arrive as a group. Collada files keep their own groups and components inside it.

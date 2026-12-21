@@ -6,6 +6,7 @@
  */
 import { solidProblems, fixSolid, softenEdges, curveInfo, cleanStoreys, eraseSel } from './model.js';
 import { el } from './ui-util.js';
+import { mountPivotCross } from './pivot-ui.js';   // MW.1014
 import { getWorkspace } from './workspaces.js';
 import { formatLength, parseLength, formatVolume, calcLength } from './units.js';
 import { sectionBoxPanel } from './section-box-ui.js';   // 0.14 MW.317
@@ -80,6 +81,7 @@ export function mountInfo(mnt) {
     classPicker(props, mnt);   // 0.14 MW.313: the building class and status of the same placements
   }
 
+  mountPivotCross({ view, model, host });   // MW.1014: the cross at the selected object's turning point
   const { infoModel, infoCurve, infoMany, INFO_ONE } = mountInfoSections({
     setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, attrsBox, mnt,
   });
@@ -890,6 +892,7 @@ export function mountInfo(mnt) {
             const r = PS.solidFromTris(m, tris, pt.name, { max: GS.GROUP_MAX_TRIS });
             let nd = r.def; if (nd) solids++;
             if (!nd) nd = m.newMeshDef(PS.meshFromTris(tris, { sharpDeg: 30 }), pt.name);
+            if (pt.label) nd.gridLabel = structuredClone(pt.label);   // a label plate keeps its text, to be changed later (grid-label-ui.js)
             m.place(d, nd.id, V3.translation([0, 0, 0]));
           }
           m.purge?.();

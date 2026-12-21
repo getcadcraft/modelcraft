@@ -3,8 +3,10 @@ title: Modifiers on a mesh, a group or a component
 summary: Scale, mirror, array, smooth, bevel, cut and bend a mesh without changing it, and repeat or scale a group or component with the same stack; make it permanent when you are ready.
 section: tasks
 order: 60
-keywords: triangle count, triangles, thin walls, modifier, modifiers, stack, group, component, scale, bake, edit source, non-destructive, mirror, array, radial array, subdivision, subdivision surface, smooth, bevel, solidify, thickness, boolean, cut, displace, noise, weld, decimate, simplify, lattice, cage, curve deform, bend, shrinkwrap, deform, twist, taper, stretch, pattern, wireframe, struts, perforated, lampshade, balls, dual, relief, knurl, knurling, grip, honeycomb, bumps, cells, bricks, grooves, picture, height map, emboss, texture as shape, apply, mask, part of the surface, limit, region, band, texture area, only inside
+keywords: triangle count, triangles, thin walls, modifier, modifiers, stack, group, component, scale, bake, edit source, non-destructive, mirror, array, radial array, subdivision, subdivision surface, smooth, bevel, solidify, thickness, boolean, cut, displace, noise, weld, decimate, simplify, lattice, cage, curve deform, bend, shrinkwrap, deform, twist, taper, stretch, pattern, wireframe, struts, perforated, lampshade, balls, dual, relief, knurl, knurling, grip, honeycomb, bumps, cells, bricks, wood grain, grain, board, own part, color, grooves, picture, height map, emboss, texture as shape, apply, mask, part of the surface, limit, region, band, texture area, only inside
 ---
+
+A component an add-on [builds from values](topic:addon-api#component-kinds) takes modifiers too and can still be changed by its values.
 
 A **modifier** changes what a mesh shows without changing the mesh itself. Mirror one half of a part and model only that half; round a box with a subdivision surface and keep editing the box. Modifiers sit in a **stack** and work in order, top to bottom. What you see, export, print and render is the mesh with every modifier that is on.
 
@@ -75,20 +77,22 @@ Not yet tried: animating the settings, very dense meshes, touch. A copy of Model
 A **Relief** moves the points of the surface, so the pattern is part of the shape: it is in the export, the print check and the print, not just painted on. A grip gets knurling, the back of a stand a honeycomb, a plaque a raised picture. Relief is in the lab build.
 
 1. Select a mesh (turn a group or component into one first with {{ui:Convert to mesh}}) and pick {{ui:Relief (pattern or picture)}} from {{ui:Add a modifier…}}.
-2. Pick the **Pattern**: Grooves, Knurling (diamonds), Honeycomb, Bumps, Cells, Bricks or Picture.
+2. Pick the **Pattern**: Grooves, Knurling (diamonds), Honeycomb, Bumps, Cells, Bricks, Wood grain or Picture.
 3. Type the **Pattern size** (one repeat: one diamond, one hexagon across, one brick long, one copy of the picture wide) and the **Depth**. A positive depth stands out; a negative one such as `-0.3mm` goes in.
 4. If it says the mesh is too coarse, press {{ui:Add Subdivision above}}. A relief can only move points that are there.
 
 **Try it: a knurled knob.** In a millimeter model, draw a circle of radius `20mm` ({{key:C}}) and push/pull it up `20mm` ({{key:P}}). Triple-click it, press {{key:Shift+G}}, then click {{ui:Convert to mesh}} in {{ui:Entity info}}. Add the Relief, leave the pattern on Knurling, type a size of `2mm` and a depth of `0.5mm`, and press {{ui:Add Subdivision above}}. The result is a closed mesh of about 74,000 triangles with diamonds all over it, the top and bottom too: with no mask a Relief works on the whole surface.
 
 - **Sharpness** goes from soft slopes (0) to steep sides with flat tops (1).
-- **Angle** turns the pattern. **Seed** picks another arrangement of Cells; the same seed gives the same cells every time.
+- **Angle** turns the pattern. **Seed** picks another arrangement of Cells, or another board of Wood grain; the same seed gives the same cells or grain every time. **Wood grain** is long, slightly wavy lines with one or two knots, running along the length of the pattern; the lines do not repeat inside one size, and **Angle** turns them.
 - **Lay** {{ui:From three sides}} measures the pattern along red, green and blue from the corner of the mesh and blends where the surface turns. It needs no preparation; round a cylinder the pattern changes over in four narrow bands. {{ui:Along the UVs}} follows the mesh's UVs (see [UV unwrapping](topic:uv)): stretched UVs stretch the pattern. {{ui:Evenly on a ball}} lays the pattern on the directions from the middle of the mesh, so it is the same size from pole to pole with no star of slivers at the top: use it for a ball knob or a dome. It takes the mean radius of the mesh as the ball, so the size means millimeters on that ball; it nudges the size so that a whole number of repeats fits across each side, and says so under the settings when the change is over 5 percent. On a shape that is far from round (a long bar) it says that From three sides fits better. A file saved with this lay and opened in a ModelCraft from before it shows the pattern From three sides.
 - **Picture** takes a PNG or JPEG: light is high, dark is low, color is read as lightness. The picture is kept in the file. Its shape is kept, so a size of 100 mm gives a copy 100 mm wide, starting at the lower left corner of each side.
 - The small square shows the pattern (light stands out, dark goes in). Under it is the number of triangles of the result.
 - Several Reliefs in one stack add up; turn one off to take only its pattern away.
 
 {{ui:Add Subdivision above}} adds a Subdivision surface with {{ui:Keep the shape (no rounding)}} ticked, which cuts the faces finer without rounding the box or cylinder. Fine meshes are big: a knurl of 2 mm on a small part is tens or hundreds of thousands of triangles. A deep sunk pattern on a thin wall can cut through it; run [Check and download](topic:print-3d) before printing.
+
+**The pattern as a part of its own.** Tick {{ui:Pattern as its own part}} and pick a {{ui:Part color}}: the body's points do not move, and the raised pattern, wherever it stands above a small threshold, becomes a closed shape of its own sitting on the body, so a print can take the pattern in a second color or material. While the Relief is live the part is shown in the same mesh, in its color. {{ui:Apply}} then makes two ordinary meshes: the body unchanged and the part, in its color and moved to the side, with one undo step to bring the modifier back; Save as 3MF writes both. The tick is grey when the depth is negative: a pattern sunk in has nothing standing up to make a part of.
 
 **On part of the surface only.** Make a second object that reaches over the part you want shaped, for example a box round the upper half of the knob. In the Relief, choose it under {{ui:Only inside}}: the pattern is raised only where the surface is inside that shape.
 
@@ -135,6 +139,21 @@ The stack runs top to bottom on the original's own axes about its origin, so ord
 - The stack is saved in the file, carried by copy and paste and by undo, and Purge unused keeps the original. A program that does not know modifiers still shows the copies.
 - Until Bake, the result cannot be entered, exploded, resized or stretched: it would be rebuilt on the next change. Each says so.
 - The limits are 32 modifiers and 1,000 copies. A component made to stretch (Stretch) and a stack cannot share a definition yet.
+
+### In one step: Mirror, Array, Array around an axis and Cut as a recipe
+
+Select what you drew (loose faces and edges, a group, a component or several things), right-click, choose {{ui:Recipe}} and pick one of four commands. Each makes the result **in one step**, as one component that is kept by its recipe, and opens its settings under {{ui:Modifiers}} in {{ui:Entity info}}. The same commands are in {{ui:Edit}} › {{ui:More}} and in the command search ({{key:Ctrl+K}}).
+
+- {{ui:Mirror as a recipe}}: the other half appears across the green-blue plane through the original's origin, and {{ui:Across X (red)}} is ticked. Draw half a bracket, select it and mirror it; edit the source and both halves follow.
+- {{ui:Array as a recipe}}: three copies in a line, one size of the result apart. Change {{ui:Copies}} or the step in Entity info.
+- {{ui:Array around an axis as a recipe}}: six copies in a ring about the blue axis through the original's origin. {{ui:Pick}} moves the center.
+- {{ui:Cut as a recipe}}: a Boolean that cuts the original with a second solid. It asks for the cutter in {{ui:Object}} under Modifiers; both must be closed solids, and the solid tools load the first time (nothing is made if they cannot).
+
+If the selection is not one group or component, it is first made into a group (as {{key:G}} does), **in the same undo step**: one Undo gives back the loose faces, with no group left behind. A group's origin is the lowest corner of what was grouped, so the mirror plane and the ring's center start there. A component that already has a stack takes the new item **under** the ones it has. A component made to stretch is refused, with the words the Modifiers section uses.
+
+{{ui:Back to the original}} (in the same menus, when a recipe is selected) takes the recipe away in one undo step and puts the original back as an ordinary group where the result's origin is. It differs from {{ui:Bake modifiers}}, which keeps the result as plain geometry and loses the original. Another placement of the same component keeps its recipe (as with {{ui:Make unique}}), and the status line says how many do.
+
+**Try it.** Draw half a bracket as loose faces away from the origin, select it, right-click, {{ui:Recipe}} › {{ui:Mirror as a recipe}}. Open the source with {{ui:Edit source}}, push a face, close it: both halves change. Then {{ui:Back to the original}}.
 
 ### Copies around an axis
 

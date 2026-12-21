@@ -67,11 +67,12 @@ export function mountActions(ctx) {
     'saveas': () => { ctx.saveAs(); },   // 0.7 XF.9: .modelcraft or USD
     'import-sketch': async () => { await ctx.importSketchPhoto(); },   // 0.8 EG.36
     'furnish': async () => { await ctx.furnishSelected(); },   // 0.8 EG.60
-    'import': async () => { const [f] = await ctx.fileHost.openFile({ types: ctx.IMPORT_TYPES }).catch((err) => { print(ctx.t('app.open.failed', { error: err.message })); return []; }); if (f) await ctx.importFile(f); },
+    'import': async () => { const [f, ...more] = await ctx.fileHost.openFile({ types: ctx.IMPORT_TYPES, multiple: true }).catch((err) => { print(ctx.t('app.open.failed', { error: err.message })); return []; }); if (f) await ctx.importFile(f, more); },   // MW.1101: several files picked together (a script and what it includes)
     'undo': () => { if (tools.name === 'meshedit' && tools.tool.undoSelection?.()) { print(ctx.t('app.undid', { what: ctx.t('app.mesh.undo.paintselect') })); return; }   // 0.14: a paint-select stroke first
       tools.escape(); { const l = model.undo(); print(l ? ctx.t('app.undid', { what: l }) : ctx.t('app.undo.nothing')); } afterHistory(); },
     'redo': () => { tools.escape(); { const l = model.redo(); print(l ? ctx.t('app.redid', { what: l }) : ctx.t('app.redo.nothing')); } afterHistory(); },
     'group': () => { makeGroup('group'); },
+    'recipe-mirror': () => ST.recipe('mirror'), 'recipe-array': () => ST.recipe('array'), 'recipe-radial': () => ST.recipe('radial'), 'recipe-cut': () => ST.recipe('cut'), 'recipe-back': () => ST.recipe('back'),   // 0.16 MW.1095 (recipe-ui.js)
     'text3d': () => { text3dDialog(); },
     'inflate': () => { closeMenus(); inflateSelected(ST.wsHost, setWorkspace); },   // 0.13 MW.84
     'scale-by': () => { scaleByDialog(); },   // 0.8 SU.934
@@ -132,6 +133,7 @@ export function mountActions(ctx) {
     'select-same-look': () => { selectSameLook(); },   // 0.13 ORS4.34
     'select-similar-solids': () => { selectSimilarSolids(); },   // 0.13 MW.110
     'select-sharp-edges': () => { selectSharpEdges(); },
+    'select-near': () => { selectNear(); },   // 0.16 MW.1196 (near-ui.js, near-mc.js)
     'my-objects': () => { closeMenus(); myObjects().open(); },   // 0.13 PO.3
     'axes-place': () => { closeMenus(); setTool('axes'); },
     'contours': async () => {   // 0.13 MW.57: outlines of the selected objects at a typed spacing, as closed curves
@@ -408,6 +410,17 @@ export function mountActions(ctx) {
         print(ctx.t(ids.length === 1 ? 'sim.done.one' : 'sim.done.many', { n: ids.length }) + (o.skipped ? ' ' + ctx.t(o.skipped === 1 ? 'sim.skip.one' : 'sim.skip.many', { n: o.skipped }) : ''));
       },
       done: () => { focusView(); } });
+  }
+  // 0.16 MW.1196: Find nearby: the objects of this level within a typed distance of the selected one, nearest first (near-ui.js); a selection is not an edit
+  async function selectNear() {
+    closeMenus(); tools.escape();
+    const sel = host.sel, items = sel.filter((s) => s.t === 'i');
+    if (sel.length !== 1 || items.length !== 1) { print(ctx.t(!sel.length ? 'near.err.none' : items.length ? 'near.err.many' : 'near.err.faces')); return; }
+    const { openNearPanel } = await import('./near-ui.js');
+    openNearPanel({ root, t: ctx.t, model, level: host.path.slice(), id: items[0].id, formatLength, parseLength, say: print,
+      select: (ids) => { host.setSel(ids.map((id) => ({ t: 'i', id }))); view.invalidate(); },
+      show: (pa, pb, tip) => { host.overlay(pa ? { lines: [{ a: pa, b: pb, kind: 'axis', dash: true }], points: [pa, pb], tip } : null); },
+      focus: (id) => { host.setSel([{ t: 'i', id }]); view.invalidate(); } });
   }
   async function selectSharpEdges() {
     closeMenus();

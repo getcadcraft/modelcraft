@@ -42,7 +42,7 @@ async function start(host) {
   const [{ createIpr }, { mcScene }] = await Promise.all([import('./render/ipr.js'), import('./render-mc.js')]);
   ipr = createIpr({
     stage: host.stage,
-    scene: (s) => mcScene(host.model, host.cam, host.view.style, s),
+    scene: (s) => mcScene(host.model, host.cam, host.view.style, s, { colorShow: host.view.colorShow }),
     camera: (aspect) => camSpec(host, aspect),
     version: () => host.model.version,
     cameraKey: () => JSON.stringify(host.cam.toJSON()),

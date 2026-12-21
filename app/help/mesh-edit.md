@@ -98,13 +98,26 @@ Each is one undo step. Texture coordinates, colors and weights follow onto the n
 
 {{ui:Remesh}} makes the whole mesh again as even triangles of one size, asked for when you press it (smaller is finer and slower). It closes holes, joins pieces that overlap, and evens out a mesh that sculpting has stretched. Sharp edges come out very slightly rounded. UVs, paint and creases start again. One undo step.
 
+## Quad remesh
+
+{{ui:Quad remesh…}} makes the whole mesh again as mostly four-sided faces of even size, in rows that follow the shape, lying on the old surface. Use it to turn a sculpt, a scan or a mesh of triangles into a clean mesh you can go on to edit or smooth. In the Mesh workspace, with a mesh open, press it and fill in:
+
+- **Faces:** about how many faces to make (20 to 200,000). The result is close to the number you type, usually within a few percent and always asked to be within ten; the status line tells how many were made, how many of them are four-sided, and what was lost. It starts at the nearest of 500, 1,000, 2,000, 5,000 and 10,000 to a quarter of the triangles there are.
+- **Follow sharp and creased edges:** rows run along the edges you marked sharp or creased and new points land on them. It is off, with the reason shown, when the mesh has none. Hard edges can still come out very slightly short of exact at a corner.
+- **Follow the selected edges:** rows run along the edges selected before you pressed the command (they are read first). Off, with the reason, when none are selected.
+- **Guide curve:** none, or a curve of the model; rows run along it and across it.
+
+Some faces come out three-sided where the rows have to turn (the poles of a ball, where guides cross), and a few five-sided points are normal there; they are not removed. A mesh with holes, pieces that overlap or faces that pass through each other: use {{ui:Remesh}} first, which closes and joins it, then Quad remesh. Pieces are not joined by it, and a piece smaller than about four faces across may be left out (the status line says so). UVs, paint, creases and selection sets are not kept and start again. The result replaces the mesh in one undo step; to keep the old one, duplicate it first. It does not make a result with no three-sided face at all, keep symmetry, or take a density painted by hand.
+
 ## Retopology
 
-To build a new, cleaner mesh over a detailed one (a sculpt, a scan), choose the detailed one under {{ui:Retopology}} › **Build on** in the panel, then:
+To build a new, cleaner mesh over a detailed one (a sculpt, a scan) by hand, choose the detailed one under {{ui:Retopology}} › **Build on** in the panel, then:
 
 - **Snap moved points onto it:** points you move, and edges you extrude, land on its surface.
 - **Put the selected points on it** moves the selected points onto it now (one undo step).
 - **Show this mesh's edges in front** draws the mesh you are building over the surface, so you can see it.
+
+To have the new faces made for you instead, use {{ui:Quad remesh…}}.
 
 ## Adjust the last operation
 

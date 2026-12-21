@@ -45,7 +45,7 @@ const FIELDS = {
   deform: [['kind', 'select', ['twist', 'bend', 'taper', 'stretch']], ['axis', 'select', ['x', 'y', 'z']], ['angle', 'num', [-3600, 3600]], ['factor', 'num', [-0.95, 100]], ['lo', 'num', [0, 1]], ['hi', 'num', [0, 1]], ['lockA', 'bool'], ['lockB', 'bool']],
   shrinkwrap: [['target', 'object'], ['offset', 'len']],
   pattern: [['kind', 'select', PATTERN_KINDS], ['thickness', 'len'], ['section', 'select', ['round', 'square']], ['detail', 'int', [6, 12]], ['join', 'bool'], ['outline', 'bool'], ['coplanar', 'num', [0, 90]], ['wall', 'len'], ['hole', 'len'], ['dual', 'bool'], ['ball', 'len'], ['struts', 'bool']],
-  relief: [['pattern', 'select', PATTERNS], ['size', 'len'], ['depth', 'len'], ['sharp', 'num', [0, 1]], ['angle', 'num', [-3600, 3600]], ['lay', 'select', ['box', 'uv', 'ball']], ['seed', 'int', [0, 1e6]], ['mask', 'object'], ['maskSide', 'select', ['inside', 'outside']], ['maskFade', 'len', [0, 1e4]]],
+  relief: [['pattern', 'select', PATTERNS], ['size', 'len'], ['depth', 'len'], ['sharp', 'num', [0, 1]], ['angle', 'num', [-3600, 3600]], ['lay', 'select', ['box', 'uv', 'ball']], ['seed', 'int', [0, 1e6]], ['mask', 'object'], ['maskSide', 'select', ['inside', 'outside']], ['maskFade', 'len', [0, 1e4]], ['part', 'bool'], ['partColor', 'color']],
 };
 // 0.14 MW.212: a group's or component's array has two modes of its own (group-mods.js): a row, or around an axis
 const GROUP_MODE = ['mode', 'select', ['linear', 'radial']], COUNT = ['count', 'int', [1, 1000]];
@@ -58,7 +58,7 @@ const GROUP_MIRROR = [['x', 'bool'], ['y', 'bool'], ['z', 'bool']];
 /** Which settings matter for an array in its mode. */
 const SHOWS = { decimate: (p, k) => k === 'mode' || k === (p.mode === 'count' ? 'count' : 'ratio'), pattern: (p, k) => ({ wireframe: ['kind', 'thickness', 'section', 'detail', 'join', 'outline', 'coplanar'], perforated: ['kind', 'thickness', 'detail', 'coplanar', 'wall', 'hole'], honeycomb: ['kind', 'thickness', 'coplanar', 'wall', 'dual'],
     balls: ['kind', 'ball', 'struts', 'detail', ...(p.struts ? ['thickness', 'section', 'join', 'outline', 'coplanar'] : [])] }[p.kind] || []).includes(k),
-  relief: (p, k) => (k === 'seed' ? p.pattern === 'cells' : k === 'maskSide' || k === 'maskFade' ? !!p.mask : true), deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
+  relief: (p, k) => (k === 'seed' ? p.pattern === 'cells' || p.pattern === 'woodgrain' : k === 'maskSide' || k === 'maskFade' ? !!p.mask : k === 'partColor' ? !!p.part : true), deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
   array: (p, k) => (p.mode === 'radial' ? ['mode', 'count', 'axis', 'angle', 'merge', 'dist'] : p.mode === 'curve' ? ['mode', 'count', 'rel', 'abs', 'curve', 'merge', 'dist'] : ['mode', 'count', 'rel', 'abs', 'merge', 'dist']).includes(k) };
 
 /** Things a modifier can refer to: placed definitions other than def (objects), curves in them, lattice cages. */
@@ -231,7 +231,11 @@ export function modPanel(ctx) {
       });
       let input;
       const v = m.params[k];
-      if (kind === 'bool') input = el('input', { type: 'checkbox', id: fid, checked: !!v, onchange: (e) => put(e.target.checked) });
+      if (kind === 'bool') {
+        input = el('input', { type: 'checkbox', id: fid, checked: !!v, onchange: (e) => put(e.target.checked) });
+        // MW.1158: sunk into the body there is no raised pattern to make a part of
+        if (m.type === 'relief' && k === 'part' && m.params.depth < 0) { input.disabled = true; input.title = t('app.mod.relief.part_in'); label.title = t('app.mod.relief.part_in'); }
+      } else if (kind === 'color') input = el('input', { type: 'color', id: fid, className: 'mc-color', value: v, onchange: (e) => put(e.target.value) });
       else if (kind === 'select' || kind === 'object' || kind === 'curve' || kind === 'lattice') {
         const opts = kind === 'select' ? extra.map((o) => [o, t(G && o === 'radial' ? 'app.gmod.o.radial' : 'app.mod.o.' + o)]) : [['', t('app.mod.o.none')], ...(kind === 'object' ? cand.objects : kind === 'curve' ? cand.curves : cand.lattices)];
         input = el('select', { id: fid, className: 'mc-select', onchange: (e) => put(e.target.value) }, ...opts.map(([val, lab]) => el('option', { value: val }, lab)));

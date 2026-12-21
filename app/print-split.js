@@ -20,6 +20,9 @@
  *             (holes dowelL/2 + clearance deep each side, pins made too) · magnetD 6, magnetH 3 (a pocket each side)
  *             jigsawW 8 (head diameter), jigsawNeck 0 (= 0.55 × head), jigsawL 0 (= head + neck: how far the tab reaches
  *             across the cut), jigsawH 0 (= through the whole thickness; else that deep from the face it slides in from)
+ *             teeth: teethShape square | saw, teethN (cells along the joint; 0 = from teethW), teethW 10 (mm, a tooth's width at the
+ *             cut), teethD 6 (how far a tooth reaches across the cut, half each side), teethDir auto | axis index (the way the teeth
+ *             run along); clearance is the gap at each flank and tip
  *             numbers (true: the joint's number engraved on both mating faces), textH 5 (shrinks to textMin 2.5 to fit),
  *             textDepth 0.6 · segments 32 (round connectors) · samples 64 (grid across a cut face)
  *             place {'a-b': [[x, y, z] …]} (world mm): connector points for the joint between pieces a and b instead of the
@@ -33,7 +36,7 @@
  *   hi, size, volume, fits, joints [joint ids]}], pins [{number, tris, mesh, check}], joints [{id, a, b, label, plane, area,
  *   connectors [{kind, at, n, dir? (a dovetail's slide), open? (its open ends: 1 = a stopped dovetail)}], labels [{at, h}],
  *   notes ['small' (no connector fits) | 'no-label' (no room for the number) | 'placed-misfit' (a placed spot didn't fit)]}],
- *   planes, counts, volume (the original's), size, notes ['dovetail-directions' | 'jigsaw-directions'], opts}
+ *   planes, counts, volume (the original's), size, notes ['dovetail-directions' | 'jigsaw-directions' | 'teeth-directions'], opts}
  *
  * How it works: the model is cut by each plane (manifold splitByPlane); a cell that falls apart is one piece per part. For
  * each plane the cut through the ORIGINAL model is sampled on a grid in the plane (inside by crossings, distance to the
@@ -43,6 +46,11 @@
  * never meet that plane's, and checked in 3D along their depth (inside the model, wall all round). The male part goes on the
  * piece below the plane (the plane's normal points out of it). Numbers are our stroke font, engraved, reading the right way
  * on each face. Then piece = (cut ∪ male parts) − holes − numbers, in one manifold pass per piece.
+ *
+ * Teeth: for a joint, ONE closed outline in the (run u, cut normal n) plane: everything on piece a's side of a square wave
+ * (or zigzag) of cells `w` wide and `teethD` high about the cut plane, drawn only over the touching area (flat zero outside),
+ * extruded along s = u × n across the whole model: the solid T. Piece a = (a ∪ b) ∩ T; piece b = (a ∪ b) − (T grown by the
+ * clearance). So every flank and tip leaves one clearance. A sawtooth tip is cut flat at 0.4 mm. Pieces lie with s up: no overhang.
  *
  * The jigsaw connector is a flat outline (a neck and a round head) on the face of a plate, reaching across the cut and run
  * straight through the thickness along the slide direction: the thickness is the joint's short axis (or, with cuts in two
@@ -60,15 +68,22 @@ export const SPLIT_DEFAULTS = Object.freeze({
   pegD: 5, pegL: 6, keyW: 5, keyL: 6, dovetailW: 6, dovetailH: 4, dovetailAngle: 15,
   dowelD: 5, dowelL: 20, magnetD: 6, magnetH: 3,
   jigsawW: 8, jigsawNeck: 0, jigsawL: 0, jigsawH: 0,
+  teethShape: 'square', teethN: 0, teethW: 10, teethD: 6, teethDir: 'auto',
   numbers: true, textH: 5, textMin: 2.5, textDepth: 0.6,
   segments: 32, samples: 64, place: null,
 });
-export const CONNECTORS = ['peg', 'key', 'dovetail', 'dowel', 'magnet', 'jigsaw', 'none'];
+export const CONNECTORS = ['peg', 'key', 'dovetail', 'dowel', 'magnet', 'jigsaw', 'teeth', 'none'];
 
 /**
  * The jigsaw tab's sizes (mm) from the options, 0 meaning "from the head": {head, neck, len}. The neck is kept narrower than
  * the head, and the tab long enough that the head stands clear of the cut with some neck between.
  */
+export function teethSizes(o, length) {
+  const w0 = o.teethW > 0 ? o.teethW : SPLIT_DEFAULTS.teethW;
+  const n = o.teethN > 0 ? Math.floor(o.teethN) : Math.max(2, Math.floor(length / w0 + 1e-9));
+  const w = n ? length / n : 0;
+  return { n, pitch: 2 * w, w, depth: o.teethD > 0 ? o.teethD : SPLIT_DEFAULTS.teethD };
+}
 export function jigsawSizes(o) {
   const head = o.jigsawW > 0 ? o.jigsawW : SPLIT_DEFAULTS.jigsawW;
   const neck = Math.min(0.9 * head, o.jigsawNeck > 0 ? o.jigsawNeck : 0.55 * head);
@@ -291,6 +306,7 @@ function connSpec(o) {
     case 'dowel': return { kind: 'dowel', lateral: o.dowelD / 2 + c + w, depthA: o.dowelL / 2 + c, depthB: o.dowelL / 2 + c };
     case 'magnet': return { kind: 'magnet', lateral: o.magnetD / 2 + c + w, depthA: o.magnetH + c, depthB: o.magnetH + c };
     case 'jigsaw': { const j = jigsawSizes(o); return { kind: 'jigsaw', lateral: j.head / 2 + c + w, depthA: 0, depthB: j.len + c, ...j }; }
+    case 'teeth': { const D = (o.teethD > 0 ? o.teethD : SPLIT_DEFAULTS.teethD) / 2 + c; return { kind: 'teeth', lateral: 0, depthA: D, depthB: D, half: D - c }; }
     default: return null;
   }
 }
@@ -373,7 +389,7 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
   const size = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
   const org = lo.map((v, k) => (v + hi[k]) / 2);
   const spec = connSpec(o);
-  const maleExtra = spec ? (spec.kind === 'peg' ? o.pegL : spec.kind === 'key' ? o.keyL : spec.kind === 'dovetail' ? o.dovetailH : spec.kind === 'jigsaw' ? spec.len : 0) : 0;
+  const maleExtra = spec ? (spec.kind === 'peg' ? o.pegL : spec.kind === 'key' ? o.keyL : spec.kind === 'dovetail' ? o.dovetailH : spec.kind === 'jigsaw' ? spec.len : spec.kind === 'teeth' ? spec.half + o.clearance : 0) : 0;
   let planes, counts = null;
   if (o.planes && o.planes.length) planes = o.planes.map((p) => { const n = norm(p.n); const l = Math.hypot(...p.n) || 1; return { n, d: p.d / l }; });
   else if (o.bed) {
@@ -382,6 +398,7 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
     counts = g.counts;
     planes = gridPlanes(lo, hi, counts);
   } else planes = [];
+  if (spec && spec.kind === 'teeth' && planes.some((p) => Math.max(Math.abs(p.n[0]), Math.abs(p.n[1]), Math.abs(p.n[2])) < 1 - 1e-9)) { const e = new Error('teeth-slant'); e.code = 'teeth-slant'; throw e; }
   const lp = planes.map((p) => ({ n: p.n, d: p.d - dot(p.n, org) }));   // planes in local coordinates
   const L = tris.map((tri) => tri.map((p) => [p[0] - org[0], p[1] - org[1], p[2] - org[2]]));
 
@@ -499,7 +516,8 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
       // the face itself: the axis point a hair inside each side
       return ok(add(x, n, 0.05)) && ok(add(x, n, -0.05));
     };
-    const slide = spec && spec.kind === 'jigsaw' ? sharedSlide(lp) : null;
+    const slide = spec && (spec.kind === 'jigsaw' || spec.kind === 'teeth') ? sharedSlide(lp) : null;
+    let teethSkipped = false;
     const tabs = [];   // jigsaw tabs made so far, so two never meet at a corner
     for (const J of joints) {
       J._regions.sort((p, q) => q.reg.length - p.reg.length);
@@ -507,6 +525,7 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
       for (const R of J._regions) {
         const { reg, S, n, others, sign, at, B } = R;
         const xy = (id) => [id % S.nu, (id - (id % S.nu)) / S.nu];
+        let teethDone = false;
         const occupied = [];   // {x, r} circles and {x, dir, r} strips in the plane, for the numbers to keep clear of
         if (spec && spec.kind === 'jigsaw') {
           const W = slideAxis(R, slide), U = norm(cross(n, W));
@@ -520,6 +539,21 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
             R.pb.cuts.push(tf(sol.holeB));
             J.connectors.push({ kind: 'jigsaw', at: add(tab.x, org), n: n.slice(), dir: W.slice(), open: tab.open });
             occupied.push({ x: tab.x, dir: W, r: spec.neck / 2 + o.clearance });
+          }
+        } else if (spec && spec.kind === 'teeth') {
+          if (!slide && Math.abs(dot(lp[J.plane].n, lp[0].n)) < 0.999) teethSkipped = true;   // cuts in another direction stay flat
+          else {
+            const made = teethMake(M, o, spec, R, { slide, O, T0, L, keep, lp, J });
+            if (!made) { if (!J.connectors.length) J.notes.push('small'); }
+            else {
+              teethDone = true;
+              R.pa.adds.push(made.addA); R.pa.cuts.push(made.cutA); R.pb.adds.push(made.addB); R.pb.cuts.push(made.cutB);
+              J.connectors.push({ kind: 'teeth', at: add(made.mid, org), n: n.slice(), dir: made.s.slice(), shape: o.teethShape === 'saw' ? 'saw' : 'square', count: made.sizes.n, w: made.sizes.w, depth: made.sizes.depth, lines: made.lines.map((ln) => ln.map((q) => add(q, org))) });
+              if (o.numbers && !J.labels.length) {
+                const lab = made.label(J.label, o);
+                if (lab) { R.pa.cuts.push(lab.a); R.pb.cuts.push(lab.b); J.labels.push({ at: add(lab.at, org), h: lab.h }); } else J.notes.push('no-label');
+              }
+            }
           }
         } else if (spec) {
           const lat = spec.lateral;
@@ -566,7 +600,7 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
           }
         }
         // the number, on both faces, where it fits clear of the connectors
-        if (o.numbers && !J.labels.length) {
+        if (o.numbers && !J.labels.length && !teethDone) {
           let done = false;
           for (let h = o.textH; h >= o.textMin - 1e-9 && !done; h -= 0.5) {
             const bx = textBox(J.label, h), half = Math.hypot(bx.w, bx.h) / 2;
@@ -637,6 +671,7 @@ export async function splitForPrint(M, trisIn, optsIn = {}) {
     // jigsaw pieces go together along the slide direction: joints that slide different ways may lock each other out
     const slides = joints.flatMap((j) => j.connectors).filter((c) => c.kind === 'jigsaw').map((c) => c.dir);
     if (slides.some((d) => Math.abs(dot(d, slides[0])) < 0.999)) notes.push('jigsaw-directions');
+    if (teethSkipped) notes.push('teeth-directions');
     return { ok, pieces: outPieces, pins: outPins, joints, planes, counts, volume, size, notes, opts: o };
   } finally {
     for (const m of bin) m.delete?.();
@@ -728,6 +763,118 @@ function dovetailRun(R, id, spec, o, Dmax) {
   if (!tries.length) return null;
   tries.sort((a, b) => b.open - a.open || a.span - b.span);
   return tries[0];
+}
+
+
+// ---------------------------------------------------------------- the teeth connector
+
+const TIP = 0.4;   // mm: a sawtooth tip is cut flat this wide (a pointed tip thinner than a nozzle does not print)
+
+/** The wave's outline in (run u, across h), closed far below: flat zero outside [u0, u1], n cells inside. → {pts, flats [{c, w, hi}]} */
+function teethProfile(shape, u0, u1, n, D, ext, H) {
+  const w = (u1 - u0) / n, hi = D / 2, lev = (i) => (i % 2 === 0 ? hi : -hi), pts = [[u0 - ext, 0], [u0, 0]], flats = [];
+  if (shape === 'saw') {
+    const tt = Math.min(TIP / 2, w / 4);
+    for (let i = 0; i < n; i++) {
+      const c = u0 + (i + 0.5) * w, l = lev(i);
+      if (i === 0) { pts.push([u0, l], [c + tt, l]); flats.push({ c: (u0 + c + tt) / 2, w: c + tt - u0, hi: l > 0 }); }
+      else if (i === n - 1) { pts.push([c - tt, l], [u1, l]); flats.push({ c: (c - tt + u1) / 2, w: u1 - c + tt, hi: l > 0 }); }
+      else { pts.push([c - tt, l], [c + tt, l]); flats.push({ c, w: 2 * tt, hi: l > 0 }); }
+    }
+    if (n === 1) pts.push([u1, lev(0)]);
+  } else {
+    for (let i = 0; i < n; i++) { const l = lev(i); pts.push([u0 + i * w, l], [u0 + (i + 1) * w, l]); flats.push({ c: u0 + (i + 0.5) * w, w, hi: l > 0 }); }
+  }
+  pts.push([u1, 0], [u1 + ext, 0], [u1 + ext, -H], [u0 - ext, -H]);
+  return { pts: pts.reverse(), flats };   // counter-clockwise
+}
+
+/**
+ * The teeth for one touching area R: the solids to add to and cut from each piece. → null when the area is too short
+ * for two teeth of at least `wall` width. Frame: u (the run), n (the cut normal), s = u × n (the through and print direction).
+ */
+function teethMake(M, o, spec, R, { slide, O, T0, L, keep }) {
+  const { reg, S, n, d, at, pa, pb, dPl } = R;
+  let u = null;
+  if (!slide && o.teethDir !== 'auto' && o.teethDir !== '' && o.teethDir != null && Number.isInteger(+o.teethDir) && +o.teethDir >= 0 && +o.teethDir < 3) {
+    const ax = [0, 0, 0]; ax[+o.teethDir] = 1;
+    if (Math.abs(dot(ax, n)) < 1e-6) u = ax;
+  }
+  if (!u) u = norm(cross(n, slideAxis(R, slide)));
+  { const k = [0, 1, 2].find((i) => Math.abs(u[i]) > 1e-6); if (u[k] < 0) u = u.map((x) => -x); }   // runs toward the positive side: the first tooth is piece a's
+  const s = cross(u, n), org = n.map((x) => x * d);
+  const guard = spec.half + o.clearance + 0.25;
+  let fLo = Infinity, fHi = -Infinity, gLo = Infinity, gHi = -Infinity, sLo = Infinity, sHi = -Infinity;
+  for (const id of reg) {
+    const i = id % S.nu, x = at(i, (id - i) / S.nu), uu = dot(x, u), ss = dot(x, s);
+    fLo = Math.min(fLo, uu); fHi = Math.max(fHi, uu); sLo = Math.min(sLo, ss); sHi = Math.max(sHi, ss);
+    if (dPl[id] >= guard) { gLo = Math.min(gLo, uu); gHi = Math.max(gHi, uu); }
+  }
+  if (!(gHi > gLo)) return null;
+  const h2 = S.step / 2;
+  // each end: a snap to a corner of the piece's face on the plane when the end was not cut short by another plane
+  const verts = [], vs = [];
+  for (const P of [pa.lm.positions, pb.lm.positions]) for (let i = 0; i < P.length; i += 3) {
+    if (Math.abs(P[i] * n[0] + P[i + 1] * n[1] + P[i + 2] * n[2] - d) < 1e-4) { verts.push(P[i] * u[0] + P[i + 1] * u[1] + P[i + 2] * u[2]); vs.push(P[i] * s[0] + P[i + 1] * s[1] + P[i + 2] * s[2]); }
+  }
+  const snap = (v, free, edge) => { if (!free) return edge; let b = v; let bd = 1.5 * S.step; for (const x of verts) if (Math.abs(x - v) < bd) { bd = Math.abs(x - v); b = x; } return b; };
+  const u0 = snap(gLo - h2, gLo - fLo < S.step, gLo), u1 = snap(gHi + h2, fHi - gHi < S.step, gHi);   // an end cut short by another plane stops at the last sample clear of it
+  // the through size at the teeth, from the face's own corners (the samples are coarser)
+  let vLo = Infinity, vHi = -Infinity;
+  verts.forEach((x, i) => { if (x >= u0 - 1 && x <= u1 + 1) { vLo = Math.min(vLo, vs[i]); vHi = Math.max(vHi, vs[i]); } });
+  if (vHi > vLo) { sLo = vLo; sHi = vHi; }
+  const sizes = teethSizes(o, u1 - u0);
+  if (sizes.n < 2 || sizes.w < o.wall) return null;
+  const c = o.clearance, D = sizes.depth;
+  let sMin = Infinity, sMax = -Infinity, uMin = Infinity, uMax = -Infinity, nMin = Infinity, nMax = -Infinity;
+  for (const tri of L) for (const p of tri) { const a = dot(p, s), b = dot(p, u), e = dot(p, n); sMin = Math.min(sMin, a); sMax = Math.max(sMax, a); uMin = Math.min(uMin, b); uMax = Math.max(uMax, b); nMin = Math.min(nMin, e); nMax = Math.max(nMax, e); }
+  const H = (nMax - nMin) + D + 2, ext = 1;
+  const prof = teethProfile(o.teethShape === 'saw' ? 'saw' : 'square', u0, u1, sizes.n, D, ext, H);
+  const F = frameMat(org, u, n, s);
+  const z0 = sMin - 1, zh = sMax - sMin + 2;
+  const cs = M.CrossSection.ofPolygons([prof.pts], 'NonZero'), cg = cs.offset(c, 'Miter', 4);
+  const place = (m) => { const r = keep(m.translate([0, 0, z0]).transform(F)); return r; };
+  const T = place(M.Manifold.extrude(cs, zh)), Tg = place(M.Manifold.extrude(cg, zh));
+  cs.delete?.(); cg.delete?.();
+  const slab = (lo, hi) => place(M.Manifold.cube([u1 - u0 + 2 * ext, hi - lo, zh]).translate([u0 - ext, lo, 0]));
+  const hi = D / 2;
+  const addA = keep(pb.m.intersect(T));
+  const cutA = keep(slab(-hi - 1, hi + 1).subtract(T));
+  const addB = keep(pa.m.intersect(slab(-hi - 1, 0.5)));
+  const cutB = Tg;
+  const mid = add(org, u, (u0 + u1) / 2);
+  const label = (text, oo) => {
+    const sc = (sLo + sHi) / 2;
+    for (let h = oo.textH; h >= oo.textMin - 1e-9; h -= 0.5) {
+      const bx = textBox(text, h);
+      const find = (wantHi) => {
+        const cand = prof.flats.filter((f) => f.hi === wantHi && f.w >= bx.w + 1).sort((p, q) => q.w - p.w);
+        for (const f of cand) {
+          const lvl = wantHi ? hi : -hi, dirN = wantHi ? 1 : -1;
+          const ok = [[-1, -1], [-1, 1], [1, -1], [1, 1], [0, 0]].every(([a, b]) => insideT(T0, add(add(add(org, u, f.c + a * bx.w / 2), s, sc + b * bx.h / 2), n, lvl - dirN * 0.1)));
+          if (ok && sHi - sLo >= bx.h + 1) return { f, lvl, dirN };
+        }
+        return null;
+      };
+      const fa = find(true), fb = find(false);
+      if (!fa || !fb) continue;
+      const mk = (q) => {
+        const tx = textSolid(M, text, h, -oo.textDepth, 0.5);
+        if (!tx) return null;
+        const x = add(add(org, u, q.f.c), s, sc), nn = n.map((v) => v * q.dirN);
+        x[0] += n[0] * q.lvl; x[1] += n[1] * q.lvl; x[2] += n[2] * q.lvl;
+        const ax = q.dirN > 0 ? u : u.map((v) => -v), ay = s.map((v) => -v);
+        const r = keep(tx.transform(frameMat(x, ax, ay, nn))); tx.delete?.();
+        return r;
+      };
+      const a = mk(fa), b = mk(fb);
+      if (a && b) return { a, b, at: add(add(org, u, fa.f.c), s, sc), h };
+    }
+    return null;
+  };
+  const wave = prof.pts.slice().reverse().filter((q) => q[0] >= u0 - 1e-9 && q[0] <= u1 + 1e-9 && q[1] > -H + 1);
+  const lines = [sLo, sHi].map((sv) => wave.map(([uu, hh]) => add(add(add(org, u, uu), n, hh), s, sv)));
+  return { addA, cutA, addB, cutB, mid, s, u, sizes, label, lines };
 }
 
 // ---------------------------------------------------------------- the jigsaw connector
@@ -968,7 +1115,7 @@ export function sheetRows(res) {
   const rows = [];
   for (const p of res.pieces) rows.push(t('sx.split.sheet.piece', { n: p.number, x: f1(p.size[0]), y: f1(p.size[1]), z: f1(p.size[2]), cm3: f1(p.volume / 1000) }));
   for (const j of res.joints.slice().sort((a, b) => a.a - b.a || a.b - b.b)) {
-    const kinds = j.connectors.length ? t('sx.split.sheet.conn.' + j.connectors[0].kind, { n: j.connectors.length }) : t('sx.split.sheet.conn.none');
+    const kinds = j.connectors.length ? t('sx.split.sheet.conn.' + j.connectors[0].kind, { n: j.connectors[0].kind === 'teeth' ? j.connectors.reduce((a, c) => a + c.count, 0) : j.connectors.length }) : t('sx.split.sheet.conn.none');
     rows.push(t('sx.split.sheet.joint', { a: j.a, b: j.b, label: j.label, what: kinds }));
   }
   if (res.pins.length) rows.push(t('sx.split.sheet.pins', { n: res.pins.length, d: f1(res.opts.dowelD), l: f1(res.opts.dowelL - res.opts.clearance) }));
@@ -988,7 +1135,7 @@ export function splitFiles(res, { format = 'stl', name = 'model', bed = null, sh
   for (const p of res.pins) put(`${safe}-pin-${pad2(p.number, res.pins.length)}`, p.mesh);   // i18n-ignore: file names in the zip
   if (sheet) {
     files.push({ name: 'assembly.svg', data: assemblySheet(res) });
-    const how = res.opts.connector === 'jigsaw' ? t('sx.split.sheet.note.jigsaw') : t('sx.split.sheet.note');
+    const how = res.opts.connector === 'jigsaw' ? t('sx.split.sheet.note.jigsaw') : res.opts.connector === 'teeth' ? t('sx.split.sheet.note.teeth') : t('sx.split.sheet.note');
     files.push({ name: 'assembly.txt', data: [t('sx.split.sheet.title', { n: res.pieces.length }), '', ...sheetRows(res), '', how].join('\n') + '\n' });
   }
   for (const f of extra) files.push(f);

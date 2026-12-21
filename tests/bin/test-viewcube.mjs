@@ -263,7 +263,7 @@ section('mounted on a stand-in DOM');
   cube.update();
   ok(root.findAll((e) => e.attrs.class === 'vc-face' && e.attrs.display !== 'none').length === 1, 'face-on: one face drawn');
   const letterEl = (t) => root.findAll((e) => e.tag === 'text' && e.textContent === t)[0];
-  ok(Number(letterEl('N').attrs.opacity) === 0 && Number(letterEl('S').attrs.opacity) === 0 && Number(letterEl('E').attrs.opacity) === 1, 'front view mounted: N and S faded out, E shown');
+  ok(Number(letterEl('N').attrs.opacity) === 0 && Number(letterEl('S').attrs.opacity) === 1 && Number(letterEl('E').attrs.opacity) === 1, 'front view mounted: the far N is gone behind the cube, the near S and the side E are solid (owner 2026-12-20)');
   ok(root.find((e) => e.attrs.class === 'vc-letter-hit' && e.attrs['data-vc-letter'] === 'n').attrs.display === 'none', 'front view mounted: the hidden N cannot be clicked');
   ok(/translate\(0 -16\)/.test(root.find((e) => e.attrs.class === 'vc-stage').attrs.transform), 'front view mounted: the stage is shifted up 16 units', root.find((e) => e.attrs.class === 'vc-stage').attrs.transform);
   const stepsG = root.find((e) => e.attrs.class === 'vc-steps');

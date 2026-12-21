@@ -85,6 +85,10 @@ Under **Print settings**, **Brim width in mm** adds loops round the first layer 
 
 A second line is about wide flat parts. The stage looks at the faces lying on the bed: when their outline has a sharp outward corner (a turn of about 60 degrees or more; a corner rounded to a radius of 5 mm or more does not count) and measures more across than 150 mm in PLA or PETG, or 80 mm in ABS, it names the part and says its corners may lift, with the same {{ui:Use a brim}} button. TPU gets no such line, and neither does a part while a brim is on. Holes and inward corners are not counted. These limits are a rule of thumb, not a calculation: whether a print lifts also depends on the bed surface, the temperatures and draughts round the printer.
 
+Tick {{ui:Add a brim by itself when a part may lift}}, just under the brim width, to have the brim chosen for you. While the brim width is 0, each plate whose printed things trip either check above is sliced, previewed, sent and saved (G-code and 3MF) with a 5 mm brim, and the stage says so by name instead of showing {{ui:Use a brim}}. A brim width you type yourself is always used as typed, and the number in the box is never changed. The tick is kept in this browser and is off until you tick it.
+
+The first save link is {{ui:Save as 3MF}}, and {{ui:Save all plates}} starts on 3MF; the format you choose there is kept.
+
 ## Vase mode, pauses and stronger regions
 
 These are in the card under **Vase mode, pauses and stronger regions**, and each plate keeps its own. CadCraft basic slices them. Other slicers in the **Slicer** list leave them out of their G-code, and the card says so.
@@ -94,6 +98,14 @@ These are in the card under **Vase mode, pauses and stronger regions**, and each
 **Pauses** stop the printer so you can drop in a magnet or a nut. When a pocket with a floor gets covered over, the card offers that height: press {{ui:Add pause}}. Or type a height under **Pause at height (mm)**, or move the layer slider in the preview and press {{ui:Pause before this layer}}. The pause goes before the first layer that reaches the height. The line sent is `M601` (`PAUSE` for the Klipper printer profile). Change it under {{ui:Start and end G-code}} › **Pause**, and check that your printer really stops on it: some ignore it.
 
 **Stronger regions** give part of the print its own walls and infill, for example round a screw boss. Press {{ui:Add a box region}}, then drag the box in the small view from above (drag a corner to size it), or type its place and size. You can also pick a thing on the bed as the region: it then marks the region and is not printed itself. Inside a region, CadCraft basic adds walls on top of the print's own and fills with the region's infill. It does not take walls away.
+
+## Advanced settings
+
+Open {{ui:Advanced}} under the print settings to set what the material and quality would otherwise decide: {{ui:Layer height (mm)}}, {{ui:Top layers}}, {{ui:Bottom layers}}, {{ui:Nozzle temperature (°C)}}, {{ui:Bed temperature (°C)}}, {{ui:Fan (%)}}, {{ui:Retraction (mm)}}, and the speeds: {{ui:Speed, inner walls (mm/s)}}, {{ui:First layer speed (mm/s)}}, {{ui:Outer wall speed (mm/s)}}, {{ui:Infill speed (mm/s)}}, {{ui:Travel speed (mm/s)}} and {{ui:Retraction speed (mm/s)}}. {{ui:Lift on travel (mm)}} raises the nozzle by that much after a retraction and lowers it again before the filament is pushed back (0 is off, and vase mode never lifts). {{ui:Line width (mm)}} runs from 0.6 to 2 times the nozzle, and {{ui:Infill angle (°)}} turns the infill lines, the next layer crossing at 90° to it.
+
+Every box starts empty and shows, in gray, the figure it follows. Type a number to use your own. It stays when you change the material or quality, it is saved with the part, and settings saved under a name keep it. Empty a box to follow again, or press {{ui:Clear all}} to empty them all. With nothing typed the G-code is the same as before these boxes existed. Our own slicer uses every one of them, and they are written into a 3MF (the table below says which other programs read each one). The group is hidden when the stage is linked to an outside slicer program, which has its own.
+
+The first layer speed is the speed of every move on the first layer. The first layer's own height is worked out from the nozzle and has no box. A typed figure applies to the whole part, not to a single stronger region.
 
 ## Walls
 
@@ -111,6 +123,8 @@ The two families of slicers keep stronger regions differently, so when you have 
 | OrcaSlicer 2.4.2 | read | read | read | read, from the OrcaSlicer file |
 | Bambu Studio 2.9.2 | not taken | not taken | not taken | read, from the OrcaSlicer file |
 | Cura and others | not written for them | no | no | no |
+
+Advanced settings in the 3MF: layer height, temperatures, retraction length, first layer, outer wall, infill and travel speed, retraction speed, lift on travel, line width, infill angle and the seam position are written under the public setting names of both families. Sliced from the command line, PrusaSlicer 2.9.7 and OrcaSlicer 2.4.2 opened the file and read the layer height, first layer speed, travel speed and lift on travel; PrusaSlicer also the retraction length. Bambu Studio 2.9.2 opened it and kept its own settings. The other figures are written under the same public names but were not checked one by one. The choice of bridges is written to our own settings part only, and no other program reads it. Our own parts, `Metadata/cc-print.ini` and `Metadata/cc-process.json`, always carry every setting.
 
 These three programs were tried by slicing our files from their command line, not by opening them on screen, and other versions have not been tried. They may show their own notice about settings from another program. Bambu Studio kept its own settings: set vase mode, the pause and the print settings there by hand. Its command line did not slice the vase file at all. G-code and STL do not carry any of this beyond what is printed.
 

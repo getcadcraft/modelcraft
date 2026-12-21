@@ -7,6 +7,7 @@
  *   hatchSegments(kind, loops, scale) → [[[u,v],[u,v]]…]   loops = the cap's loops in plane coordinates (holes included: even-odd)
  */
 import { SPACING_M } from '../section-hatch.js';
+import { isCustomKind, familyGeom, halfWidth, dashRuns } from '../section-hatch-custom.js';   // 0.16 MW.1103
 
 const MAX_LINES = 4000;   // per loop set: a very large cut takes a wider pattern instead of an endless file
 
@@ -31,10 +32,38 @@ export function clipToLoops(a, b, loops) {
   return out;
 }
 
-export function hatchSegments(kind, loops, scale = 1) {
+/**
+ * 0.16 MW.1103: a pattern of an add-on as segments: each family's lines clipped to the loops, dashes cut along the line from its
+ * foot point at the origin. A very large cut takes wider spacing (and longer dashes) instead of an endless file.
+ */
+export function customSegments(lines, loops, scale, box) {
+  const [x0, y0, x1, y1] = box, out = [], cs = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]];
+  for (const f of lines) {
+    const g = familyGeom(f, scale);
+    const ds = cs.map(([u, v]) => u * g.nx + v * g.ny), ts = cs.map(([u, v]) => u * g.dx + v * g.dy);
+    const lo = Math.min(...ds), hi = Math.max(...ds), ta = Math.min(...ts) - g.sp, tb = Math.max(...ts) + g.sp;
+    let sp = g.sp;
+    while ((hi - lo) / sp > MAX_LINES) sp *= 2;
+    let P = g.on + g.offd;
+    while (f.dash && (tb - ta) / P > MAX_LINES) { P *= 2; }
+    const k = P / (g.on + g.offd || 1);
+    for (let n = Math.ceil((lo - g.off) / sp); n * sp + g.off <= hi; n++) {
+      const d = n * sp + g.off, a = [d * g.nx + ta * g.dx, d * g.ny + ta * g.dy], b = [d * g.nx + tb * g.dx, d * g.ny + tb * g.dy];
+      for (const [p, q] of clipToLoops(a, b, loops)) {
+        if (!f.dash) { out.push([p, q]); continue; }
+        const t0 = p[0] * g.dx + p[1] * g.dy, t1 = q[0] * g.dx + q[1] * g.dy;
+        for (const [r0, r1] of dashRuns(Math.min(t0, t1), Math.max(t0, t1), g.on * k, g.offd * k)) out.push([[d * g.nx + r0 * g.dx, d * g.ny + r0 * g.dy], [d * g.nx + r1 * g.dx, d * g.ny + r1 * g.dy]]);
+      }
+    }
+  }
+  return out;
+}
+
+export function hatchSegments(kind, loops, scale = 1, lines = null) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const lp of loops) for (const [u, v] of lp) { x0 = Math.min(x0, u); y0 = Math.min(y0, v); x1 = Math.max(x1, u); y1 = Math.max(y1, v); }
   if (!(x1 > x0) || !(y1 > y0) || kind === 'solid' || kind === 'none') return [];
+  if (isCustomKind(kind)) return lines ? customSegments(lines, loops, scale, [x0, y0, x1, y1]) : [];
   let s = SPACING_M * scale;
   while ((x1 - x0 + y1 - y0) / s > MAX_LINES) s *= 2;
   const out = [];

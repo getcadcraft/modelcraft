@@ -98,7 +98,7 @@ export function prism(group, frame, z0, h, name, { d0 = 0, d1 = 0, lean = null }
   const n = frame.n, vertices = [], edges = [], faces = [], taper = d0 !== 0 || d1 !== 0;
   if (lean && (taper || [group.outer, ...group.holes].some((l) => l.segs.some((s) => s.type !== 'line')))) refuse('lean_round');
   // the way the outline travels per unit of height: the normal, or the normal plus the lean
-  const rise = lean ? add(n, lean) : n, riseLen = len(rise), u = lean ? mul(rise, 1 / riseLen) : n;
+  const rise = lean ? add(n, lean) : n, riseLen = lean ? len(rise) : 1, u = lean ? mul(rise, 1 / riseLen) : n;
   const W = (p, z) => add(add(add(frame.o, mul(frame.x, p[0])), mul(frame.y, p[1])), mul(rise, z));
   const dir = (d) => add(mul(frame.x, d[0]), mul(frame.y, d[1]));
   const vtx = (p) => { vertices.push(p); return vertices.length - 1; };

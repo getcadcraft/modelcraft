@@ -12,6 +12,8 @@
  *   scatterSpiral(area, {turns, r0, r1, step, rise})        → {points, unplaced}   straight distance `step` between neighbours
  *   vary(points, {sizeMin, sizeMax, turnMax, tiltMax, ramp, upright, seed}) → [matrix]  (second stream: places do not move)
  *   pickWeighted(n, weights, seed) → [index]
+ *   tufts(points, {tuft, radius, seed}) → points   each place becomes `tuft` copies: the first on the place, the others inside `radius` in its plane (0.16 MW.1146)
+ *   patternAt(p, size, seed) → 0…1   a smooth seeded pattern with patches about `size` wide; vary's `pattern: {size, strength}` and scatterRandom's `thick: {size, strength}` use it
  *   countFor(area, opts) → the number of copies a random layout asks for
  * Too many copies (above MAX_POINTS) throws a ScatterError with code 'too-many' and .count; the window says it in words.
  */
@@ -74,6 +76,23 @@ export function areaOfShape(shape) {
   throw new ScatterError('bad-shape');
 }
 
+// smooth seeded value noise, the same as noise3 of mesh/modifiers.js (copied here so this file stays free of the mesh code)
+function hash3(x, y, z, seed) { let h = (x * 374761393 + y * 668265263 + z * 1274126177 + seed * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function noise3(x, y, z, seed = 1) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const sm = (t) => t * t * (3 - 2 * t), u = sm(xf), v = sm(yf), w = sm(zf);
+  const L = (a, b, t) => a + (b - a) * t;
+  const c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz, seed);
+  return 2 * L(L(L(c(0, 0, 0), c(1, 0, 0), u), L(c(0, 1, 0), c(1, 1, 0), u), v), L(L(c(0, 0, 1), c(1, 0, 1), u), L(c(0, 1, 1), c(1, 1, 1), u), v), w) - 1;
+}
+/** The pattern's value 0…1 at point p: patches about `size` wide; stretched (the raw noise seldom nears its ends) so small and large values both occur. */
+export function patternAt(p, size, seed) {
+  if (!(size > 0)) throw new ScatterError('bad-patch');
+  const sd = ((Number(seed) | 0) % 100003) + 1;
+  return Math.min(1, Math.max(0, 0.5 + 0.9 * noise3(p[0] / size + 0.37, p[1] / size + 0.61, p[2] / size + 0.13, sd)));
+}
+const mixSeedP = (seed, salt) => ((Number(seed) | 0) ^ salt) >>> 0;
+
 const checkCount = (n) => { if (!(n <= MAX_POINTS)) throw new ScatterError('too-many', { count: n, max: MAX_POINTS }); };
 
 export function countFor(area, opts = {}) {
@@ -101,14 +120,20 @@ export function scatterRandom(area, opts = {}) {
   };
   const points = [];
   let unplaced = 0;
+  // thickness follows the pattern: a tried place is kept with the chance 1 - strength × (1 - pattern there), from a stream of its own
+  const th = opts.thick && Number(opts.thick.strength) > 0 ? opts.thick : null;
+  if (th && !(Number(th.size) > 0)) throw new ScatterError('bad-patch');
+  const keepRnd = th ? mulberry(mixSeedP(opts.seed ?? 1, 0x1b873593)) : null;
+  const maxTries = th ? 500 : minDist ? 30 : 1;
   for (let n = 0; n < count; n++) {
     let got = null;
-    for (let tries = 0; tries < (minDist ? 30 : 1) && !got; tries++) {
+    for (let tries = 0; tries < maxTries && !got; tries++) {
       const x = rnd() * s, r1 = rnd(), r2 = rnd();
       let lo = 0, hi = cum.length - 1;
       while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] > x) hi = mid; else lo = mid + 1; }
       const T = area.tris[lo], q = Math.sqrt(r1), w0 = 1 - q, w1 = q * (1 - r2), w2 = q * r2;
       const p = [0, 1, 2].map((i) => w0 * T[0][i] + w1 * T[1][i] + w2 * T[2][i]);
+      if (th && keepRnd() >= 1 - Math.min(1, Number(th.strength)) * (1 - patternAt(p, Number(th.size), mixSeedP(opts.seed ?? 1, 0x2545f491)))) continue;
       if (minDist && near(p)) continue;
       got = { p, n: area.normals[lo].slice() };
     }
@@ -204,6 +229,25 @@ export function scatterSpiral(area, opts = {}) {
   return { points, unplaced };
 }
 
+/** Each place becomes `tuft` copies (1 to 50): the first on the place, the others at seeded spots inside `radius` in the place's own plane, spread evenly over the disc. A stream of its own: the places do not move. A spot may fall past the edge of the faces by up to `radius`. */
+export function tufts(points, o = {}) {
+  const k = Math.max(1, Math.floor(Number(o.tuft)) || 1), R = Number(o.radius);
+  checkCount(points.length * k);
+  if (k === 1) return points;
+  if (!(R > 0)) throw new ScatterError('bad-tuft-radius');
+  const rnd = mulberry(mixSeed(o.seed ?? 1, 0x3c6ef372)), out = [];
+  for (const q of points) {
+    out.push(q);
+    const [u, v] = frameOf(q.n);
+    for (let i = 1; i < k; i++) {
+      const d = R * Math.sqrt(rnd()), a = rnd() * 2 * Math.PI, c = d * Math.cos(a), s = d * Math.sin(a);
+      const c2 = { p: [0, 1, 2].map((j) => q.p[j] + u[j] * c + v[j] * s), n: q.n.slice() };
+      out.push(c2);
+    }
+  }
+  return out;
+}
+
 const rotAbout = (a, ang) => {   // 3 × 3 rows, Rodrigues
   const c = Math.cos(ang), s = Math.sin(ang), t = 1 - c, [x, y, z] = a;
   return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]];
@@ -222,8 +266,13 @@ export function vary(points, o = {}) {
   for (const q of points) for (let i = 0; i < 3; i++) cen[i] += q.p[i] / points.length;
   const dist = points.map((q) => len(sub(q.p, cen)));
   const dmax = Math.max(1e-12, ...dist);
+  // a smooth pattern across the area (strength 0 to 1): size, turn and tilt each follow patches of their own; strength 0 draws and changes nothing
+  const pat = o.pattern && Number(o.pattern.strength) > 0 ? o.pattern : null;
+  if (pat && !(Number(pat.size) > 0)) throw new ScatterError('bad-patch');
+  const ps = pat ? Math.min(1, Number(pat.strength)) : 0;
   return points.map((q, idx) => {
     const r = [rnd(), rnd(), rnd(), rnd()];
+    if (pat) for (let i = 0; i < 3; i++) r[i] = (1 - ps) * r[i] + ps * patternAt(q.p, Number(pat.size), mixSeed(o.seed ?? 1, [0x68e31da4, 0xb5297a4d, 0x1b56c4e9][i]));
     const z = o.upright ? [0, 0, 1] : unit(q.n), [x, y] = frameOf(z);
     const d = dist[idx] / dmax;
     const mix = clamp01((1 - Math.abs(ramp)) * r[0] + (ramp >= 0 ? ramp * d : -ramp * (1 - d)));

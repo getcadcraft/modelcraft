@@ -12,6 +12,7 @@ export function ifcPanel({ mnt }, inst) {
   box.style.overflowWrap = 'anywhere';   // property names are long single words
   const row = (label, value) => { if (value) box.append(el('p', { className: 'mc-note' }, el('strong', {}, label), ' ', el('span', {}, value))); };
   row(mnt.t('ifc.data.class'), d.cls);
+  row(mnt.t('ifc.data.layer'), d.layer);
   row(mnt.t('ifc.data.type'), d.type);
   row(mnt.t('ifc.data.mark'), d.mark);
   row(mnt.t('ifc.data.level'), d.level);

@@ -48,9 +48,11 @@ import { cleanPens, writePens } from './io/view-pens.js';
 import { emptySheets, cleanSheets, writeSheets } from './sheet-model.js';
 import { cleanVariables } from './variables.js';
 import { cleanAttrs, cleanValues } from './comp-attrs.js';   // 0.16: components with attributes and formulas
+import { cleanMade, cleanGridLabel } from './component-made.js';   // MW.593: a component an add-on's kind built from inputs (def.made)
 import { cleanBox, copyBox } from './section-box.js';   // 0.14 MW.317
 import { cleanPins } from './pinned-sizes.js';   // 0.14 MW.466
 import { cleanStands } from './stands-on.js';   // 0.14 MW.518
+import { cleanCuts, syncOpenings } from './openings.js';   // 0.16: components that cut their own opening
 import { cleanDrawing } from './drawing-data.js';   // 0.14 MW.389
 import { cleanBeams } from './beams-mc.js';   // 0.14 MW.597
 import { readSets as readObjectSets, writeSets as writeObjectSets } from './object-sets.js';   // 0.14 MW.379: objects kept under a name
@@ -144,7 +146,7 @@ export class MeshDef extends Def {
  * `deform(def, mesh)` → the mesh deformed (or null: as it is), the start of the modifier stack, `deformKey(def)` → a stamp of
  * the pose (part of the modifiers' cache key). ModelCraft sets them (anim/deform.js); without them nothing deforms.
  */
-export const MESH_HOOKS = { refreshGroups: null, prepareGroups: null, cutters: null, needBool: null, clean: null, cleanGroup: null, cleanLattice: null, cleanCurve: null, cleanSoft: null, cleanGrow: null, cleanFur: null, shown: null, rendered: null, lines: null, deform: null, deforms: null, deformKey: null };
+export const MESH_HOOKS = { refreshGroups: null, prepareGroups: null, cutters: null, needBool: null, openings: syncOpenings, clean: null, cleanGroup: null, cleanLattice: null, cleanCurve: null, cleanSoft: null, cleanGrow: null, cleanFur: null, shown: null, rendered: null, lines: null, deform: null, deforms: null, deformKey: null };
 export function setMeshHooks(h) { Object.assign(MESH_HOOKS, h); }
 /**
  * 0.8 GH.2: a group or component can carry a modifier stack, `def.mods = {src, ops}` (an object; a mesh's `mods` is the array above):
@@ -2450,7 +2452,7 @@ export class Model {
     const before = this.snap(), locks = this.lockState();   // 0.14 MW.470: placements in a locked folder
     let r;
     this._editing++;
-    try { r = fn(this); MESH_HOOKS.refreshGroups?.(this); } catch (e) { this._editing--; for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before); throw e; }   // 0.14 MW.514 (a refused Boolean comes after in-place edits: nothing kept from before is known to be right): stacks with a Boolean are worked out again in the same step (group-bool.js)
+    try { r = fn(this); MESH_HOOKS.refreshGroups?.(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before, true); throw e; }   // FX.1057: fresh = compare each definition's JSON again, so one the edit left as it was keeps its object (the root too)   // 0.14 MW.514 (a refused Boolean comes after in-place edits: nothing kept from before is known to be right): stacks with a Boolean are worked out again in the same step (group-bool.js)
     this._editing--;
     const broke = locks && this.lockBroken(locks);
     if (broke !== null && broke !== undefined) { for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before);   // the edit may have changed definitions in place: none of their kept copies is right
@@ -2517,7 +2519,7 @@ export class Model {
     if (!step || this.lastStep() !== step || this._pv) return false;
     this.restore(step.b);
     this._editing++;
-    try { fn(this); } catch (e) { this._editing--; this.restore(step.a); this.bumpSafe(); return false; }
+    try { fn(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; this.restore(step.a); this.bumpSafe(); return false; }
     this._editing--;
     this.version++;
     step.a = this.snap();
@@ -2579,7 +2581,10 @@ export class Model {
   }
   commit(label) {
     if (this._pv) {
-      const before = this.baseSnap(), after = this.snap();
+      const start = this.baseSnap();
+      this._editing++;
+      try { MESH_HOOKS.openings?.(this); } finally { this._editing--; }   // holes follow what the preview moved, in the same step
+      const before = start, after = this.snap();
       if (!sameSnap(after, before)) {
         this.undoStack.push(new Step(label, before, after));
         if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
@@ -2663,18 +2668,19 @@ export class Model {
    */
   snapshot() { return JSON.stringify(this.toJSON()); }
   /** Back to a copy (a Snap or a snapshot string). From a Snap, a definition whose JSON is unchanged keeps its object. */
-  restore(s) {
+  restore(s, fresh = false) {
     if (!(s instanceof Snap)) { this.load(JSON.parse(s), { keepHistory: true }); return; }
-    const defs = new Map(), made = [];
+    const defs = new Map(), made = [], same = [];
     for (const [id, str] of s.parts) {
       const cur = this.defs.get(id), c = cur && defStrs.get(cur);
       if (c && c.s === str && this.kept(cur, c)) { defs.set(id, cur); continue; }
       if (cur?.mesh && !cur.mesh.recording && this.defString(cur) === str) { defs.set(id, cur); continue; }   // the mesh is in that state
+      if (fresh && cur && !cur.mesh && JSON.stringify(defToJSON(cur)) === str) { defs.set(id, cur); same.push([cur, str]); continue; }   // FX.1057: edited in place and back to the same JSON, or not touched: keep the object
       const d = this.defFrom(JSON.parse(str));
       defs.set(id, d); if (!d.mesh) made.push([d, str]);
     }
     this.load(JSON.parse(s.head), { keepHistory: true, defs });
-    for (const [d, str] of made) defStrs.set(d, { ...this.stamp(d), s: str });
+    for (const [d, str] of made.concat(same)) defStrs.set(d, { ...this.stamp(d), s: str });
   }
 
   // ---- meshes (0.7 MD.1) ----
@@ -3519,7 +3525,7 @@ export class Model {
       ...(writeSectionHatch(this.sectionHatch) ? { sectionHatch: writeSectionHatch(this.sectionHatch) } : {}),   // 0.15 MW.417: absent = One color (an older file)
       ...(writePens(this.drawingPens) ? { drawingPens: writePens(this.drawingPens) } : {}),   // 0.16: the pens of a line drawing; only when changed
       ...(this.sectionStyles.length ? { sectionStyles: this.sectionStyles.map((x) => ({ id: x.id, name: x.name, fill: x.fill, outline: x.outline, weight: x.weight })) } : {}),   // 0.14 MW.487: only when used
-      ...(this.tags.length ? { tags: this.tags.map((g) => ({ name: g.name, ...(g.hidden ? { hidden: true } : {}), ...(g.secStyle ? { secStyle: g.secStyle } : {}), ...(cleanTagColor(g.color) ? { color: cleanTagColor(g.color) } : {}) })) } : {}),
+      ...(this.tags.length ? { tags: this.tags.map((g) => ({ name: g.name, ...(g.hidden ? { hidden: true } : {}), ...(g.secStyle ? { secStyle: g.secStyle } : {}), ...(cleanTagColor(g.color) ? { color: cleanTagColor(g.color) } : {}), ...(g.ifcMade ? { ifcMade: true } : {}) })) } : {}),
       ...(this.objectSets.length ? { objectSets: writeObjectSets(this.objectSets) } : {}),   // 0.14 MW.379: only when used; older builds ignore it
       ...(this.folders.length ? { folders: this.folders.map((f) => ({ id: f.id, name: f.name, parent: f.parent, ...(f.open === false ? { open: false } : {}), ...(f.locked ? { locked: true } : {}) })) } : {}),   // 0.14 MW.470: only when used
     };
@@ -3632,7 +3638,7 @@ export class Model {
     this.tags = [];
     for (const g of Array.isArray(j.tags) ? j.tags.slice(0, 1000) : []) {
       const nm = cleanText(g?.name, 80);
-      if (nm && !this.tag(nm)) this.tags.push({ name: nm, ...(g.hidden === true ? { hidden: true } : {}), ...(Number.isInteger(g.secStyle) && g.secStyle > 0 ? { secStyle: g.secStyle } : {}), ...(cleanTagColor(g.color) ? { color: cleanTagColor(g.color) } : {}) });
+      if (nm && !this.tag(nm)) this.tags.push({ name: nm, ...(g.hidden === true ? { hidden: true } : {}), ...(Number.isInteger(g.secStyle) && g.secStyle > 0 ? { secStyle: g.secStyle } : {}), ...(cleanTagColor(g.color) ? { color: cleanTagColor(g.color) } : {}) , ...(g.ifcMade === true ? { ifcMade: true } : {}) });
     }
     this.sectionStyles = cleanSectionStyles(j.sectionStyles);   // 0.14 MW.487
     this.sectionHatch = cleanSectionHatch(j.sectionHatch);   // 0.15 MW.417: absent in an older file = One color, so nothing changes on open
@@ -3768,12 +3774,12 @@ export function copyOwnGeometry(src, dst) {
 export function defToJSON(d, raw = false, shown = false) {
   if (d.mesh) return { ...meshHead(d), mesh: (shown ? d.shown : d.mesh).toJSON({ raw }) };
   return {
-    id: d.id, kind: d.kind, name: d.name, next: d.next, ...(d.starter ? { starter: d.starter } : {}), ...(d.texScale && d.texScale !== 1 ? { texScale: d.texScale } : {}), ...(d.stands ? { stands: { ...d.stands } } : {}), ...(d.drawing ? { drawing: structuredClone(d.drawing) } : {}), ...(d.dyn ? { dyn: { src: d.dyn.src, size: d.dyn.size.slice(), ...(d.dyn.values ? { values: { ...d.dyn.values } } : {}) } } : {}), ...(d.attrs ? { attrs: structuredClone(d.attrs) } : {}),
+    id: d.id, kind: d.kind, name: d.name, next: d.next, ...(d.starter ? { starter: d.starter } : {}), ...(d.texScale && d.texScale !== 1 ? { texScale: d.texScale } : {}), ...(d.stands ? { stands: structuredClone(d.stands) } : {}), ...(d.cuts?.length ? { cuts: structuredClone(d.cuts) } : {}), ...(d.drawing ? { drawing: structuredClone(d.drawing) } : {}), ...(d.dyn ? { dyn: { src: d.dyn.src, size: d.dyn.size.slice(), ...(d.dyn.values ? { values: { ...d.dyn.values } } : {}) } } : {}), ...(d.attrs ? { attrs: structuredClone(d.attrs) } : {}), ...(d.made ? { made: structuredClone(d.made) } : {}), ...(d.gridLabel ? { gridLabel: structuredClone(d.gridLabel) } : {}),
     ...(isStacked(d) ? { mods: { src: d.mods.src, ops: structuredClone(d.mods.ops) } } : {}),
     verts: [...d.verts].map(([id, p]) => [id, p[0], p[1], p[2]]),
     edges: [...d.edges].map(([id, e]) => (e.hidden ? [id, e.a, e.b, e.soft ? 1 : 0, e.curve || 0, 1] : e.curve ? [id, e.a, e.b, e.soft ? 1 : 0, e.curve] : e.soft ? [id, e.a, e.b, 1] : [id, e.a, e.b])),
     faces: [...d.faces].map(([id, f]) => { const o = { id, loops: f.loops }; if (f.color) o.color = f.color; if (f.hidden) o.hidden = true; return o; }),
-    insts: [...d.insts].map(([id, i]) => { const o = { id, def: i.def, m: i.m }; if (i.name) o.name = i.name; if (i.color) o.color = i.color; if (i.hidden) o.hidden = true; if (i.zone) o.zone = true; if (i.tag) o.tag = i.tag; if (i.secStyle) o.secStyle = i.secStyle; if (i.folder) o.folder = i.folder; if (i.ifcClass) o.ifcClass = i.ifcClass; if (i.ifcStatus) o.ifcStatus = i.ifcStatus; if (i.ifc) o.ifc = i.ifc; if (i.userText && i.userText.length) o.userText = i.userText.map((x) => ({ key: x.key, value: x.value, ...(x.on ? { on: x.on } : {}) })); if (i.link) o.link = i.link; if (i.rule) o.rule = { ...i.rule }; if (i.pins && i.pins.length) o.pins = i.pins.slice(); return o; }),
+    insts: [...d.insts].map(([id, i]) => { const o = { id, def: i.def, m: i.m }; if (i.name) o.name = i.name; if (i.color) o.color = i.color; if (i.hidden) o.hidden = true; if (i.zone) o.zone = true; if (i.tag) o.tag = i.tag; if (i.secStyle) o.secStyle = i.secStyle; if (i.folder) o.folder = i.folder; if (i.ifcClass) o.ifcClass = i.ifcClass; if (i.ifcStatus) o.ifcStatus = i.ifcStatus; if (i.ifc) o.ifc = i.ifc; if (i.userText && i.userText.length) o.userText = i.userText.map((x) => ({ key: x.key, value: x.value, ...(x.on ? { on: x.on } : {}) })); if (i.link) o.link = i.link; if (i.rule) o.rule = { ...i.rule }; if (i.pins && i.pins.length) o.pins = i.pins.slice(); if (i.pivot) o.pivot = i.pivot.slice(); return o; }),
     ...(d.splines.size ? { splines: [...d.splines].map(([id, sp]) => ({ id, pts: sp.pts, closed: !!sp.closed, segs: sp.segs })) } : {}),
   };
 }
@@ -3801,7 +3807,7 @@ export function clipDefs(clip) {
 
 /** A mesh definition's JSON without its mesh (the shape older readers expect: no geometry of its own, no placements). */
 export function meshHead(d) {
-  return { id: d.id, kind: 'mesh', name: d.name, next: 1, verts: [], edges: [], faces: [], insts: [], ...(d.starter ? { starter: d.starter } : {}), ...(d.mods?.length ? { mods: d.mods } : {}), ...(d.lattice ? { lattice: d.lattice } : {}), ...(d.curve ? { curve: d.curve } : {}), ...(d.soft ? { soft: d.soft } : {}), ...(d.grow ? { grow: d.grow } : {}), ...(d.fur ? { fur: d.fur } : {}), ...(d.maps ? { maps: d.maps } : {}), ...(d.shape ? { shape: d.shape } : {}) };
+  return { id: d.id, kind: 'mesh', name: d.name, next: 1, verts: [], edges: [], faces: [], insts: [], ...(d.starter ? { starter: d.starter } : {}), ...(d.mods?.length ? { mods: d.mods } : {}), ...(d.lattice ? { lattice: d.lattice } : {}), ...(d.curve ? { curve: d.curve } : {}), ...(d.soft ? { soft: d.soft } : {}), ...(d.grow ? { grow: d.grow } : {}), ...(d.fur ? { fur: d.fur } : {}), ...(d.maps ? { maps: d.maps } : {}), ...(d.shape ? { shape: d.shape } : {}), ...(d.gridLabel ? { gridLabel: d.gridLabel } : {}) };
 }
 /** A definition as undo keeps it: a mesh only as {ref: its uid, v: its state} (MD.1 delta undo); the rest as defToJSON. */
 function snapJSON(d) { return d.mesh ? { ...meshHead(d), mesh: { ref: d.mesh.uid, v: d.mesh.v } } : defToJSON(d); }
@@ -3833,7 +3839,7 @@ class Step {
 function cleanIfcData(x) {
   if (!x || typeof x !== 'object' || typeof x.cls !== 'string') return null;
   const o = { cls: cleanText(x.cls, 80) };
-  for (const k of ['type', 'mark', 'guid', 'level']) if (typeof x[k] === 'string' && x[k]) o[k] = cleanText(x[k], 200);
+  for (const k of ['type', 'mark', 'guid', 'level', 'layer']) if (typeof x[k] === 'string' && x[k]) o[k] = cleanText(x[k], 200);
   if (Array.isArray(x.materials)) o.materials = x.materials.filter((v) => typeof v === 'string').slice(0, 50).map((v) => cleanText(v, 200));
   if (Array.isArray(x.props)) o.props = x.props.filter((p) => Array.isArray(p) && typeof p[0] === 'string' && typeof p[1] === 'string').slice(0, 200).map((p) => [cleanText(p[0], 200), cleanText(p[1], 4000)]);
   return o;
@@ -3847,6 +3853,7 @@ function defOf(dj, fail) {
     const d = new MeshDef(dj.id, cleanText(dj.name, 120) || 'Mesh', mesh);   // i18n-ignore: a fallback name only for a broken file
     d.mods = modsOf(dj); d.lattice = latticeOf(dj, mesh); d.curve = curveOf(dj); d.soft = softOf(dj); d.grow = growOf(dj); d.fur = furOfJSON(dj); d.maps = mapsOf(dj); d.shape = shapeOf(dj);
     starterFrom(d, dj);
+    { const gl = cleanGridLabel(dj.gridLabel); if (gl) d.gridLabel = gl; }
     return d;
   }
   const kind = dj.id === 'root' ? 'root' : dj.kind === 'component' ? 'component' : 'group';
@@ -3864,6 +3871,8 @@ function defFromJSON(d, j, fail = (m) => { throw new Error(m); }) {
   // 0.4 M26: a stretched copy remembers its original and size
   if (j.dyn && typeof j.dyn.src === 'string' && /^d\d{1,16}$/.test(j.dyn.src) && Array.isArray(j.dyn.size) && j.dyn.size.length === 3 && j.dyn.size.every((x) => Number.isFinite(x) && x >= 0)) { const v = cleanValues(j.dyn.values); d.dyn = { src: j.dyn.src, size: j.dyn.size.slice(), ...(v ? { values: v } : {}) }; }
   { const at = cleanAttrs(j.attrs); if (at) d.attrs = at; }   // 0.16: attributes and formulas (comp-attrs.js)
+  { const made = cleanMade(j.made); if (made) d.made = made; }   // MW.593 (component-made.js)
+  { const gl = cleanGridLabel(j.gridLabel); if (gl) d.gridLabel = gl; }   // a Grid bin label plate's text and sizes
   if (j.mods && !Array.isArray(j.mods)) { const m = groupModsOf(j.mods); if (m) d.mods = m; }   // 0.8 GH.2
   const intId = (x) => Number.isSafeInteger(x) && x > 0;   // 0.11 DC.27: up to 2^53 (session tags; was below 1e9)
   let max = 0;
@@ -3891,6 +3900,7 @@ function defFromJSON(d, j, fail = (m) => { throw new Error(m); }) {
     d.next = Math.max(d.next, max + 1);
     fAdd(d, loops.map((l) => l.slice()), isPaint(f.color) ? f.color.toLowerCase() : undefined, f.id, f.hidden === true);
   }
+  { const cuts = cleanCuts(j.cuts, d); if (cuts.length) d.cuts = cuts; }   // 0.16: holes cut by components (openings.js)
   for (const i of Array.isArray(j.insts) ? j.insts : []) {
     if (!i || !intId(i.id) || typeof i.def !== 'string' || !Array.isArray(i.m) || i.m.length !== 16 || !i.m.every(isNum)) fail(t('m3d.model.an_instance_is_wrong'));
     const ins = { def: i.def, m: i.m.slice() };
@@ -3910,6 +3920,7 @@ function defFromJSON(d, j, fail = (m) => { throw new Error(m); }) {
         .map((x) => ({ key: cleanText(x.key, 200), value: cleanText(x.value, 4000), ...(x.on === 'attributes' || x.on === 'geometry' ? { on: x.on } : {}) }));
       if (ut.length) ins.userText = ut;
     }
+    if (Array.isArray(i.pivot) && i.pivot.length === 3 && i.pivot.every(isNum)) ins.pivot = i.pivot.slice();   // MW.1014: the placement's own turning point, in its definition's coordinates (pivot.js)
     { const pn = cleanPins(i.pins); if (pn) ins.pins = pn; }   // 0.14 MW.466: pinned sizes (pinned-sizes.js); an older reader ignores the key
     if (typeof i.link === 'string' && /^[A-Za-z0-9_.:{}-]{1,200}$/.test(i.link)) ins.link = i.link;   // 0.9 SU.810b: what a live link brought (link-mc.js)
     if (i.rule && typeof i.rule === 'object') {

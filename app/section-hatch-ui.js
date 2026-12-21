@@ -7,6 +7,7 @@
  */
 import { el } from './ui-util.js';
 import { material } from './render/materials.js';
+import { listPatterns, onPatternsChange, isCustomKind, splitKind } from './section-hatch-custom.js';   // 0.16 MW.1103
 import { HATCH_KINDS, HATCH_MODES, HATCH_INK, SCALE_MIN, SCALE_MAX, defaultKind, setMode, setOne, setMaterial, clearMaterial } from './section-hatch.js';
 
 const KEY = /^mat:[a-z0-9][a-z0-9-]{0,39}$/;
@@ -30,7 +31,13 @@ export function sectionHatchBox(ctx) {
   const go = (fn) => { try { model.change(mnt.t('app.undo.sechatch'), fn, []); } catch (e) { print(e.message); } afterHistory(); scheduleInfo(); };
   const nameOf = (key) => { const k = 'render.mat.' + key.slice(4), w = mnt.t(k); return w && w !== k ? w : key.slice(4); };
   const kindSelect = (value, attrs, onPick) => {
-    const sel = el('select', { className: 'mc-select', ...attrs }, ...HATCH_KINDS.map((k) => el('option', { value: k }, mnt.t('app.sechatch.kind.' + k))));
+    // 0.16 MW.1103: after the nine, the patterns of the add-ons that are running, a group for each add-on under its name; a pattern the file holds lines for but no add-on offers shows only where it is in use (here)
+    const groups = new Map();
+    for (const p of listPatterns()) (groups.get(p.addonName) || groups.set(p.addonName, []).get(p.addonName)).push(p);
+    const opts = [...HATCH_KINDS.map((k) => el('option', { value: k }, mnt.t('app.sechatch.kind.' + k)))];
+    for (const [name, list] of groups) opts.push(el('optgroup', { label: name, dataset: { shGroup: name } }, ...list.map((p) => el('option', { value: p.kind, dataset: { shCustom: p.kind } }, p.name))));
+    if (isCustomKind(value) && !listPatterns().some((p) => p.kind === value)) opts.push(el('optgroup', { label: mnt.t('app.sechatch.group.file') }, el('option', { value }, splitKind(value).id)));
+    const sel = el('select', { className: 'mc-select', ...attrs }, ...opts);
     sel.value = value; sel.addEventListener('change', () => onPick(sel.value));
     return sel;
   };

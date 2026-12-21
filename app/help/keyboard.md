@@ -59,7 +59,7 @@ Tool letters work without modifier keys only: {{key:Shift}} with a letter does n
 | {{key:F1}} | Open or close this help (also {{ui:Help}} in the app bar; {{key:Esc}} inside the help closes it) |
 | {{key:Ctrl+Shift+F}} | Screen mode: full screen, then bars hidden, then normal (Control on a Mac too) |
 
-The File menu (and the Help menu of the menu styles) also holds {{ui:About ModelCraft}}, which shows the version and edition you are running, a link to the app's page and a {{ui:Report a problem}} button; the command palette finds it too.
+The File menu (and the Help menu of the menu styles) also holds {{ui:About ModelCraft}}, which shows the version and edition you are running, a link to the app's page and a {{ui:Report a problem}} button; the command palette finds it too. In the lab build, {{ui:Report a problem}} also asks what kind of report it is ({{ui:A problem}}, {{ui:An idea}} or {{ui:A question}}) and has two boxes, both off until you tick them: {{ui:Attach the activity log}} (what the page noted: errors with file names only, the Problems list, your steps if that box is ticked; never your email, keys, paths, what you typed into a drawing or the file's contents; {{ui:See what is sent}} shows the exact text) and {{ui:Attach a copy of the open file}} (the whole file, as Save would write it now, with its name and size beside the box; a file over the limit is not sent and the rest of the report still goes; the box is grayed with the reason when no file is open). Only our staff see them and they are deleted after 14 days. Nothing is read or sent until you press {{ui:Send}}.
 
 ## Esc
 

@@ -32,6 +32,7 @@
  *   orbitSpeed, panSpeed  0.25–3 (default 1): cam.orbitSpeed / cam.panSpeed for every orbit and pan (mouse, trackpad, touch, keys)
  * `window.modelcraft` = {model, cam, tools, view, host, ui, settings, clip()} for tests and the console.
  */
+import { ownedOf } from './openings.js';   // 0.16: openings cut by components
 import { createViewports } from './viewports-mc.js';
 import { mountFloatViews } from './float-view-mc.js';   // 0.14 MW.156
 import { mountVariables } from './variables-ui.js';   // 0.14 MW.274
@@ -61,6 +62,8 @@ import * as i18n from "./i18n.js";
 import { cameraCubeOptions } from './viewcube-camera.js';
 import { getHost } from "./host.js";
 import { installAgents } from './agents.js';
+import { mountKinds } from './component-kinds-mc.js';
+import { mountHatches } from './addon-hatches-mc.js';   // 0.16 MW.1103
 import { installAddonTools } from './addon-tools-mc.js';   // MW.599: assistant tools from add-ons (api.tools), behind the person's grant
 import { cleanSay } from './scene-say.js';
 import { Autosave } from "./app-autosave.js";
@@ -262,6 +265,9 @@ function init(root) {
         s = s.filter((x) => { const f = x.t === 'i' ? model.lockOf(def, x.id) : null; if (f) names.add(f.name); return !f; });
         if (names.size) print(t('app.tree.folder.skipped', { folder: [...names].join(', ') }));
       }
+      // 0.16: the edges and side faces of a component's opening belong to the component (openings.js)
+      const own = s.length ? ownedOf(model.context(host.path)?.def) : null;
+      if (own) s = s.filter((x) => !(x.t === 'f' && own.faces.has(x.id)) && !(x.t === 'e' && own.edges.has(x.id)));
       host.sel = s; scheduleInfo(); view.invalidate(); announcePick();
     },
     toolSet(name) {
@@ -384,7 +390,17 @@ function init(root) {
     } };   // 0.7 WS.9: the layouts' adapter (workspace-modelcraft.js)
   ST.layouts = null;   // 0.7 WS.9: the shell's workspace layouts, once mounted (bottom of init)   // Studio Live (0.5 LV.22, live.js): redraw after others' edits, its messages
   // ---- AI assistants and scripts (0.4 part 2 X.7, session agents; agents.js on host.js's control channel): off until Settings › Assistants ----
-  installAddonTools({ getModel: () => model });   // MW.599: before the shell starts the add-on loader
+  // 0.16 MW.1103: the place of the model (Model info, Location: kept with the sun settings) for add-ons with the "location" permission; a change by an add-on is one undo step
+  const placeNow = () => { const s = view.style.sun || {}; return { lat: Number.isFinite(s.lat) ? s.lat : 40, lon: Number.isFinite(s.lon) ? s.lon : -105, tz: Number.isFinite(s.tz) ? s.tz : -7 }; };
+  const placeListeners = new Set(), placeTell = () => { for (const f of [...placeListeners]) { try { f(); } catch (e) { console.warn('onLocation:', e); } } };
+  window.addEventListener('mc-location', placeTell);
+  const place = { get: placeNow, on: (fn) => { placeListeners.add(fn); return () => placeListeners.delete(fn); },
+    set: (next) => {
+      const prev = placeNow(), put = (p) => () => { view.style = { ...view.style, sun: { ...view.style.sun, ...p } }; styleToUi(); view.invalidate(); host.changed(); placeTell(); };
+      put(next)();
+      model.sideStep(t('app.undo.location'), put(prev), put(next));
+    } };
+  installAddonTools({ getModel: () => model, place });   // MW.599: before the shell starts the add-on loader
   installAgents({ model, changed: () => host.changed(),
     // 0.14 MW.282: the four-views picture, for the assistant's view_four_views (the Export dialog uses the same drawing)
     fourViews: async (opts) => { const { makeFourViews } = await import('./four-views-gl.js'); const r = await makeFourViews({ view, model, t, formatLength, opts }); return { blob: await r.blob(), width: r.width, height: r.height, software: r.software, seconds: r.seconds }; },
@@ -401,7 +417,7 @@ function init(root) {
     file: () => JSON.parse(modelText()), base,   // 0.7 AS.6: usd_export
     say: print, frame: zoomExtents,   // 0.9 SU.810b: a live link's update in the status bar; the first one comes into view
     // 0.7 AS.6 (assistants-gaps): render_still / render_queue get the Render dialog's own hooks (as kind === 'render' opens it)
-    render: async () => { const { mcScene } = await import('./render-mc.js'); return { scene: (s) => mcScene(model, cam, view.style, s), viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft',
+    render: async () => { const { mcScene } = await import('./render-mc.js'); const rx = host.renderExtra; try { await rx?.prepare?.(); } catch { /* the scan stays out of the picture */ } return { scene: (s) => mcScene(model, cam, view.style, s, { extra: host.renderExtra, colorShow: view.colorShow }), prepare: () => host.renderExtra?.prepare?.(), scans: () => host.renderExtra?.info?.() || null, viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft',
       // 0.14 MW.390: view_render moves the view camera for one picture and puts it back; the sun is the model's own place and date
       camera: () => ({ eye: cam.eye.slice(), target: cam.target.slice(), fov: cam.fov, persp: cam.persp, aspect: cam.aspect, ...(cam.up ? { up: cam.up.slice() } : {}) }),
       setCamera: (c) => { cam.set({ eye: c.eye || cam.eye, target: c.target || cam.target, fov: c.fov || cam.fov, persp: c.persp !== undefined ? c.persp : cam.persp, ...(c.up ? { up: c.up } : {}) }); cam.clip(cam.sceneRadius); view.invalidate(); },
@@ -1174,6 +1190,9 @@ function init(root) {
     const ctxLabel = (visible) => t(visible ? 'app.undo.unhide' : 'app.undo.hide');
     import('./addon-bodies-mc.js').then((m) => { addonBodiesLoaded = m; }).catch(() => {});
   }
+  // MW.593: component kinds from add-ons place and rebuild through this page (component-kinds-mc.js)
+  mountKinds({ model, host, tools, setTool, print, scheduleInfo, afterHistory });
+  mountHatches({ scheduleInfo });   // 0.16 MW.1103
   const skipped = (rep) => {
     const s = rep && rep.skipped ? Object.entries(rep.skipped).filter(([, n]) => n) : [];
     return s.length ? ' ' + t('app.import.skipped', { list: s.map(([k, n]) => n + ' ' + k).join(', ') }) : '';

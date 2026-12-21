@@ -20,6 +20,7 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 | glTF (`.glb`, `.gltf`) | no | yes | `.glb` only | Web viewers, game engines, AR. |
 | STL (`.stl`) | no | yes | yes | 3D printing (in millimeters). |
 | PLY (`.ply`) | no | yes | yes | Meshes with colors: scans, color printing. |
+| Gaussian splats (`.splat` `.spz` `.ksplat`, and a PLY in the splat layout) | no | yes | no | Colored marks, or true splats with the Point clouds add-on: see [Open a point cloud scan and model over it](topic:point-clouds). |
 | NASTRAN mesh (`.nas`, `.bdf`, `.dat`) | yes | yes | `.bdf` | Analysis meshes, in millimeters with Z up (lab build). See [File formats](topic:formats). |
 | FBX (`.fbx`) | no | yes | yes | Models from and for animation and game programs (read: FBX 2011 and newer; written: binary FBX 7.4). |
 | Alembic (`.abc`) | no | yes | no | Geometry caches, at their first sample. |
@@ -28,7 +29,7 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 | IGES, FreeCAD, SolidWorks part, Fusion, Inventor, CATIA part, NX, Creo, ACIS, Alibre, IronCAD, Solid Edge, Creo View, eDrawings | no | yes | no | Solids as triangle meshes through the conversion engine (lab build). See [File formats](topic:formats). |
 | `.3dm` | no | yes | yes (lab build) | NURBS models: polysurfaces, meshes, curves, blocks and layers, as meshes, edges, components and tags. See [Bring in a .3dm model](topic:import-3dm-files). |
 | 3MF (`.3mf`) | no | no | yes | 3D printing, with colors (in millimeters). From {{ui:Check for 3D printing (STL or 3MF)…}}: see [Get a model ready for 3D printing](topic:print-3d). |
-| IFC (`.ifc`, `.ifczip`) | yes | yes | `.ifc` only | BIM programs, and BimCraft. Opening or importing one brings the building in by level and class (lab build), see [File formats](topic:formats#ifc-ifc). Lamps are written as light fixtures (tick {{ui:Lights}} in the Export menu); only BimCraft reads them back. |
+| IFC (`.ifc`, `.ifczip`) | yes | yes | `.ifc` only | BIM programs, and BimCraft. Opening or importing one brings the building in by level and class (lab build; the report can tag by layer or not at all), see [File formats](topic:formats#ifc-ifc). Lamps are written as light fixtures (tick {{ui:Lights}} in the Export menu); only BimCraft reads them back. |
 | DWG (`.dwg`) | no | yes | yes | A site plan or floor plan to model on; sending the model to a CAD program. |
 | DXF (`.dxf`) | no | yes | yes | The same, for any CAD program. |
 

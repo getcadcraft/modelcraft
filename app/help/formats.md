@@ -3,7 +3,7 @@ title: File formats in detail
 summary: Exactly what each format ModelCraft opens, imports and exports keeps, converts and leaves out.
 section: reference
 order: 50
-keywords: formats, file types, modelcraft, json, 3dm, nurbs, skp, collada, dae, obj, mtl, gltf, glb, stl, step, stp, ap214, ap242, ply, alembic, abc, cache, fbx, 3mf, ifc, dwg, dxf, units, axes, y up, z up, millimeters, limits, nastran, nas, bdf, analysis mesh, finite element
+keywords: formats, file types, vrml, wrl, amf, scad, csg, script, modelcraft, json, 3dm, nurbs, skp, collada, dae, obj, mtl, gltf, glb, stl, step, stp, ap214, ap242, ply, alembic, abc, cache, fbx, 3mf, ifc, dwg, dxf, units, axes, y up, z up, millimeters, limits, nastran, nas, bdf, analysis mesh, finite element
 ---
 
 ModelCraft's model is in meters with Z (blue) up. Every format below is converted to or from that.
@@ -112,8 +112,36 @@ Import; export in the lab build. `.3dm` files hold NURBS models: polysurfaces, s
 
 Import and export, for meshes with colors (scans, 3D printing in color, other modelers).
 
-- **Import:** ASCII and binary. Faces become a [mesh](topic:meshes) with their normals, texture coordinates and vertex colors kept; each face is painted the nearest of 4,096 colors so you see the colors now. PLY has no unit or axis convention: coordinates come in as they are (meters, Z up). A PLY with points only is a point cloud: it opens with the Point clouds add-on, which snaps and measures on its points (so do LAS, LAZ, E57, XYZ, PTS, PCD and PTX).
+- **Import:** ASCII and binary. Faces become a [mesh](topic:meshes) with their normals, texture coordinates and vertex colors kept; each face is painted the nearest of 4,096 colors so you see the colors now. PLY has no unit or axis convention: coordinates come in as they are (meters, Z up). A PLY with points only is a point cloud: it opens with the Point clouds add-on, which snaps and measures on its points (so do LAS, LAZ, E57, XYZ, PTS, PCD and PTX). See [Open a point cloud scan](topic:point-clouds).
 - **Export:** binary PLY with positions, normals and colors (and texture coordinates when the model has them), in meters, Z up.
+
+## OpenSCAD scripts (.scad)
+
+- **Open:** {{ui:Import}}. A `.scad` script comes in as one component whose values at the top are fields in {{ui:Entity info}}. See [.scad scripts](topic:scad-scripts) for the fields, other files it includes, and what does not run.
+
+## Script files (.scad) and .csg
+
+Open and save. A text script of shapes, read by script-based modelers.
+
+- **Save:** {{ui:Export}} › {{ui:SCAD script, for script-based modelers (.scad)}}. One `module` for each top-level group and for each component, each holding one `polyhedron` in its main paint color, then the calls at the end. A component placed more than once is written **once** and called once for each place, each call inside its own `multmatrix`. The first lines are comments: the model's name, "millimeters, Z up", and the counts. The file is always millimeters and Z up, whatever the {{ui:Up axis}} choice says.
+- **It is the shape, not the steps.** Every object is written as its triangles. A component that was made from a script (Import of a `.scad` file, with its values as fields) is written as its shape too, not as the script it came from.
+- **Open shapes.** Faces that close no volume are still written; the status line says how many shapes are open, and the file has a comment `// OPEN:` above each one. A script modeler will not treat those as solids, and nothing is healed here.
+- **Open:** {{ui:Import}} reads `.scad` files and `.csg` files (the tree files such programs save, the same language). Each comes in as one component that keeps its text: {{ui:Edit script}} in Entity info changes it and runs it again. A file with no values at the top has no fields, only the Edit script button.
+- **Colors do not come back.** Our own reader does not apply `color`, so a model saved here and opened again has its shape and size but no paint. Shapes that touch come back as one, since the script is a union.
+
+
+## VRML (.wrl) and AMF (.amf)
+
+Open and save. Two plain-text mesh formats that many viewers, 3D printing programs and other modelers read.
+
+- **Open:** {{ui:Import}} (or drop the file on the view). VRML 97 and VRML 1.0 ascii (`.wrl`, also `.wrz`) and AMF (`.amf`, plain or zipped) come in as one group with one mesh for each object or shape, in its color. VRML numbers are meters unless the file says another unit in its second line (ours do); AMF names its unit. VRML is Y up and comes in Z up. A VRML 1.0 file is read in file order, as the format says: a Separator keeps what is inside it (moves, turns, colors) from the shapes after it, a Group does not. Not read from a VRML 1.0 file, and said in the import report: textures, lines, points, lights, cameras and Inline files; normals are computed.
+- **Save:** {{ui:Export}} › {{ui:VRML, for viewers and other 3D programs (.wrl)}} or {{ui:AMF, for 3D printing and other 3D programs (.amf)}}. One shape (VRML) or object (AMF) for each top-level group or component, and one more, named Model, for faces drawn loose in the model. Each has its main paint color, the color that covers most of its surface: **a face painted another color keeps the main color in these files**. VRML is written in meters, Y up (the VRML standard); AMF in millimeters, as plain XML (not zipped). Hidden items are written too, as in OBJ.
+- With nothing to write (an empty model, or only edges) the status line says so and no file is made.
+- Not written: normals, textures and materials other than the color.
+
+### Which way is up in the files
+
+The Export menu has {{ui:Up axis}} with {{ui:As each format expects}}, {{ui:Y up}} and {{ui:Z up}}. It applies to OBJ, STL, PLY, VRML, AMF and Collada (.dae); the two FBX entries keep their own axes and GLB is always Y up. The model is Z up. As each format expects writes today's files: STL, PLY, AMF and Collada stand on Z, OBJ and VRML stand on Y. The choice only turns the file (never a mirror, so sizes, volume and the way out of every face stay), is kept in this browser, and the status line says which axis the file has.
 
 ## FBX (.fbx)
 
@@ -125,7 +153,7 @@ Import and export. FBX 7 files (from 2011 on), binary or ASCII, are read by Mode
 - Point and spot lights become [lamps](topic:lights) (an FBX intensity of 100 is ModelCraft's default lamp, 800 lumens: FBX intensities have no unit). Cameras become [scenes](topic:scenes).
 - Skinned characters come in at rest; bones and animations are counted and not kept yet. Directional and area lights, and geometry other than meshes (NURBS, curves), are counted and left out.
 - FBX 6 and older files are refused: save them again as FBX 2011 or newer.
-- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates (a [second UV set](topic:uv#a-second-uv-set-for-baked-light) as a second UV layer), one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. Hidden placements and hidden faces are left out. A mesh with [baked maps](topic:uv#bake-maps) takes its pictures with it: the color picture, the normal map and the occlusion map (connected as the material's ambient color) are held inside the `.fbx`, and the download is a `.zip` with the `.fbx` and the pictures beside it. Unzip it before use; ModelCraft opens the `.fbx` with the maps on the mesh. Other pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep them. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
+- **Export:** {{ui:Export}} › {{ui:FBX with colors (.fbx)}} writes one binary FBX 7.4 file with the meshes, their normals and texture coordinates (a [second UV set](topic:uv#a-second-uv-set-for-baked-light) as a second UV layer), one material per paint with its base color, the names of groups and components as named objects, and the nesting of the model as the file's tree. A component placed several times stays one shared mesh. The file is in the model's own unit (the unit is written in the file, so a program that converts to its own unit gets the real size) and Y up; the file says so in its settings. {{ui:FBX with colors, Z up (.fbx)}} writes the same file Z up (UpAxis 2 in its settings), with nothing turned, for a program that stands models up along Z; the Y up entry is unchanged, and you choose the one your program expects. Hidden placements and hidden faces are left out. A mesh with [baked maps](topic:uv#bake-maps) takes its pictures with it: the color picture, the normal map and the occlusion map (connected as the material's ambient color) are held inside the `.fbx`, and the download is a `.zip` with the `.fbx` and the pictures beside it. Unzip it before use; ModelCraft opens the `.fbx` with the maps on the mesh. Other pictures (textures) are not written: a face painted with a picture carries the picture's average color; export glTF to keep them. The base color is written as linear values, the way ModelCraft reads them back; if another program shows a color a little differently, check one color there the first time.
 
 ## Painted colors
 
@@ -182,8 +210,9 @@ For a file the conversion engine opened, {{ui:Export}} > **IFC from the opened f
 
 - The file becomes one group, with a group per level in it, and in each level every element as a named group.
 - Each element is tagged by its class (Walls, Doors, Windows, Slabs and so on). Hide a tag in {{ui:Tags}} to hide that class.
+- **Tags** in the report chooses how the elements are tagged: **By class** (the default), **By layer** (the layers the file's author sorted it by, such as `A-WALL-EXT`) or **None**. Changing it is one step of its own that Undo takes back, and the choice is kept for the next file you open. An element on no layer gets no tag under By layer. Layer names are cut to 80 characters and at most 500 layers are read. A file with no layers says so and By layer is off. Tags of your own are kept: one named like a layer is used, and it stays when you switch away; only the tags the import made are removed once nothing uses them.
 - Walls, slabs, doors, windows and the other classes ModelCraft knows also get that building class, so they export as such again.
-- Select an element (open its level group first) to read its class, type, mark, level, materials, property and quantity values under **From the IFC file** in Entity info. They are read-only.
+- Select an element (open its level group first) to read its class, layer, type, mark, level, materials, property and quantity values under **From the IFC file** in Entity info. They are read-only.
 - A level with more than 500 elements lists them in the Outliner once you open it.
 - A shape used many times is stored once. Sizes are true: the file's units become meters. A model placed more than 10 km from the origin is moved there, and the report says by how much.
 - A panel shows the progress, with Cancel; a report then says what came in. Undo removes it in one step.

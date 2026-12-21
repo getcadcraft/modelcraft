@@ -3,7 +3,7 @@ title: Type exact sizes in the value box
 summary: Every way to type lengths, sizes, points, offsets, angles, sides and copies, and how units and bare numbers are read.
 section: reference
 order: 40
-keywords: value box, measurements box, vcb, type, exact, dimension, length, units, feet, inches, metric, millimeters, coordinates, offset, array, sides, angle, decimal comma
+keywords: value box, measurements box, vcb, type, exact, dimension, length, units, feet, inches, metric, millimeters, coordinates, offset, array, sides, angle, decimal comma, typed center, rotate about a typed point
 ---
 
 The value box sits in the status bar at the bottom, with a label that changes with the tool. While you work it shows the live size; at any moment you can type an exact one.
@@ -94,6 +94,8 @@ For {{ui:Line}} and {{ui:Move}}, after the first click:
 - `<dx,dy,dz>` goes that far from the first point along red, green and blue. Example: `<0,0,10'>` is 10 feet straight up.
 
 Each of the three values can have its own unit: `<12',0,6">`.
+
+For {{ui:Rotate}}, before the first click: `[x,y,z]` is the center of rotation, the same point a click there would give. See [A turning point you type](topic:rotate-scale#a-turning-point-you-type).
 
 ## Copies after a move
 

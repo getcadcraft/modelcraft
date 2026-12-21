@@ -20,7 +20,7 @@ export function mountFileOpen(mnt) {
 
   // the hidden inputs stay for browsers without the host picker's handles (and for tests: setInputFiles)
   ui.fileOpen.addEventListener('change', () => { const f = ui.fileOpen.files[0]; ui.fileOpen.value = ''; if (f) openFile(f); });
-  ui.fileImport.addEventListener('change', () => { const f = ui.fileImport.files[0]; ui.fileImport.value = ''; if (f) mnt.importFile(f); });
+  ui.fileImport.addEventListener('change', () => { const all = [...ui.fileImport.files]; ui.fileImport.value = ''; if (all[0]) mnt.importFile(all[0], all.slice(1)); });   // MW.1101: several files picked together (a script and the files it includes)
   const isModelFile = (f) => /\.(modelcraft|json|usd|usda|usdc|usdz)$/i.test(f.name);
   const isUsdFile = (f) => /\.(usd|usda|usdc|usdz)$/i.test(f.name);
   const bytesOf = async (f) => (typeof f.bytes === 'function' ? new Uint8Array(await f.bytes()) : new Uint8Array(await f.arrayBuffer()));
@@ -96,6 +96,7 @@ export function mountFileOpen(mnt) {
       if (recovered) { model.dirty = true; print(mnt.t('app.open.recovered', { file: file.name })); }
       else { mnt.adoc.clean(); print(mnt.t('app.open.done', { file: file.name }) + (ST.usdOpenNote ? ' ' + ST.usdOpenNote : '')); }
       if (attached.dropped) print(mnt.t('attach.open.dropped', { n: attached.dropped }));
+      if (model.sectionHatch?.fallbacks) print(mnt.t('app.sechatch.open_lost', { n: model.sectionHatch.fallbacks }));   // 0.16 MW.1103
       ST.usdOpenNote = '';
       if (cut?.n) { ST.leftOut = { n: cut.n, file: ST.fileName }; print(mnt.t('restore.open.left', { name: file.name, n: cut.n, size: sizeText(cut.size) })); }
       else if (cut) print(mnt.t('restore.open.none', { name: file.name }));

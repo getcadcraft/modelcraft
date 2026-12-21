@@ -23,6 +23,7 @@ import { shapeMesh, placeMatrix, iconFaces, typedSizes, recipeOf, keepMiddle, lo
 import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine, TAG_SIZES, TAG_SIDES, NAME_MAX, loadRecent, noteRecent, clearRecent, loadHiddenTabs, saveHiddenTabs } from './shapes-shelf-extra.js';
 import { textStrokes } from './strokefont.js';
 import { printTriangles } from './print-mc.js';
+import { touchDrag } from './shapes-shelf-touch.js';
 
 const MIME = 'application/x-modelcraft-shape';
 const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null, tag: { name: '', side: 'left', logo: null, file: '', ...Object.fromEntries(TAG_SIZES.map((q) => [q.k, q.def])) } };
@@ -353,10 +354,86 @@ function dropAt(e) {
   if (!active || !e.dataTransfer?.types?.includes(MIME)) return;
   e.preventDefault(); e.stopPropagation();
   const [kind, id] = e.dataTransfer.getData(MIME).split(':');
-  if (!pick(kind, id)) return;
+  dropPoint(kind, id, e.clientX, e.clientY);
+}
+/** Choose a picture and put it down where the point (client coordinates) is in the view; the mouse drop and the touch drop both end here. */
+function dropPoint(kind, id, clientX, clientY) {
+  if (!active || !pick(kind, id)) return false;
   const r = window.modelcraft.ui.over.getBoundingClientRect();
-  const l = landing(active, { x: e.clientX - r.left, y: e.clientY - r.top, shift: false, ctrl: false, alt: false });
+  const l = landing(active, { x: clientX - r.left, y: clientY - r.top, shift: false, ctrl: false, alt: false });
   place(active, l.p, l.n);
+  return true;
+}
+/** 0.16 MW.1091: is this client point on the view itself (not on the shelf or another panel)? */
+function overView(x, y) {
+  const over = window.modelcraft?.ui?.over, hit = document.elementFromPoint(x, y);
+  return !!(over && hit && over.contains(hit) && !hit.closest('.mc-sh, .mc-panel, dialog, [role="dialog"]'));
+}
+/**
+ * 0.16 MW.1091: a finger or a pen on a tile. Press and hold a quarter second, then drag: a ghost follows the pointer a little above
+ * it and lifting over the view puts the shape down at the pointer's point. A quick swipe stays the browser's scroll. Mouse unchanged.
+ */
+function touchTile(b, kind, id) {
+  let hold = null, pid = null, ghost = null, drag = null, armedNow = false;
+  const end = (place) => {
+    const g = ghost;
+    clearTimeout(hold); hold = null;
+    if (g) g.remove();
+    ghost = null;
+    if (pid != null) { try { b.releasePointerCapture(pid); } catch {} }
+    pid = null; drag = null;
+    document.removeEventListener('keydown', onKey, true);
+    document.removeEventListener('pointerdown', onOther, true);
+    if (armedNow) { armedNow = false; b.draggable = true; }
+    return place;
+  };
+  const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); end(false); } };
+  const onOther = (e) => { if (e.pointerId !== pid) end(false); };   // a second finger ends it, nothing placed
+  const follow = (x, y) => { if (ghost) { ghost.style.left = x + 'px'; ghost.style.top = y + 'px'; } };
+  const arm = (x, y) => {
+    if (!drag || armedNow) return;
+    armedNow = true;
+    pick(kind, id);
+    b.dispatchEvent(new Event('touchdragstart'));   // a recent entry brings its sizes back
+    try { b.setPointerCapture(pid); } catch {}
+    const src = b.querySelector('canvas'), cv = el('canvas', { width: 64, height: 64, className: 'mc-sh-ghost', 'aria-hidden': 'true', dataset: { shGhost: '' } });
+    if (src) cv.getContext('2d').drawImage(src, 0, 0);
+    document.body.append(cv); ghost = cv; follow(x, y);
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onOther, true);
+  };
+  b.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    if (e.isPrimary === false) return;
+    end(false);
+    pid = e.pointerId; drag = touchDrag();
+    drag.down(e.clientX, e.clientY, e.timeStamp);
+    b.draggable = false;
+    const x = e.clientX, y = e.clientY;
+    hold = setTimeout(() => { hold = null; if (drag && drag.arm(performance.now() + 5)) arm(x, y); }, 250);
+    b.addEventListener('pointerup', up, { once: true }); b.addEventListener('pointercancel', cancel, { once: true });
+  });
+  const lastXY = { x: 0, y: 0 };
+  b.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== pid) return;
+    lastXY.x = e.clientX; lastXY.y = e.clientY;
+    const r = drag.move(e.clientX, e.clientY, e.timeStamp);
+    if (r === 'scroll') { clearTimeout(hold); hold = null; end(false); return; }   // the browser keeps the gesture
+    if (armedNow) { e.preventDefault(); follow(e.clientX, e.clientY); }
+  });
+  function up(e) {
+    b.removeEventListener('pointercancel', cancel);
+    if (!armedNow) { end(false); b.draggable = true; return; }   // a tap: the click event chooses it
+    const x = e.clientX, y = e.clientY, r = b.getBoundingClientRect();
+    const onTile = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    end(true);
+    if (!onTile && overView(x, y)) dropPoint(kind, id, x, y);
+    b.draggable = true;
+  }
+  function cancel() { b.removeEventListener('pointerup', up); end(false); b.draggable = true; }
+  // once armed the page must neither scroll nor open its own drag or menu
+  b.addEventListener('touchmove', (e) => { if (armedNow && e.cancelable) e.preventDefault(); }, { passive: false });
+  b.addEventListener('contextmenu', (e) => { if (drag || armedNow) e.preventDefault(); });
 }
 
 const sizeText = (p, v, units) => (p.auto && !v ? t('sh.auto') : p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : p.fine ? fineLength(v, units) : p.exact ? exactLength(v, units) : formatLength(v, units));
@@ -497,6 +574,7 @@ function tile(kind, id, label, draw, extra = null) {
   const b = el('button', { type: 'button', className: 'mc-sh-tile', title: label, draggable: 'true', 'aria-pressed': String(cur.kind === kind && ({ shape: cur.id, letter: cur.letter, starter: cur.start, mine: cur.mine })[kind] === id), dataset: { shPick: kind + ':' + id, ...(kind === 'shape' ? { shShape: id } : {}) } }, cv, el('span', {}, label));
   draw(cv);
   b.addEventListener('click', () => pick(kind, id));
+  touchTile(b, kind, id);
   b.addEventListener('dragstart', (e) => { pick(kind, id); e.dataTransfer.setData(MIME, kind + ':' + id); e.dataTransfer.setData('text/plain', label); e.dataTransfer.effectAllowed = 'copy'; });
   return extra ? el('div', { className: 'mc-sh-cell' }, b, extra) : b;
 }
@@ -516,7 +594,7 @@ function recentTile(e, mine) {
     : e.kind === 'starter' ? starterTile(STARTERS.find((s) => s.id === e.id)) : mineTile(mine.find((m) => m.id === e.id));
   const b = node.matches('[data-sh-pick]') ? node : node.querySelector('[data-sh-pick]');
   // after the tile's own listeners, which choose it
-  if (e.sizes) for (const type of ['click', 'dragstart']) b.addEventListener(type, () => recall(e));
+  if (e.sizes) for (const type of ['click', 'dragstart', 'touchdragstart']) b.addEventListener(type, () => recall(e));
   return node;
 }
 

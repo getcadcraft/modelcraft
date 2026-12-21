@@ -3,7 +3,7 @@ title: Grid bin and baseplate
 summary: Make storage bins and baseplates that fit the 42 mm storage grid, with compartments, magnet and screw holes, and baseplates split to fit your printer, each as a closed solid.
 section: tasks
 order: 105
-keywords: grid, bin, baseplate, sorting tray, dividers, draw compartments, compartment layout, saved layout, label, label slot, label pocket, outside label, stacked bins, printed label, storage, drawer, organizer, compartments, magnets, screw holes, 42 mm, split, puzzle tabs, 3d print, pull ridge, finger ridge, grip, handle, pull out, shelf, drawer front
+keywords: grid, bin, baseplate, sorting tray, dividers, draw compartments, compartment layout, saved layout, label, label slot, label pocket, outside label, stacked bins, printed label, storage, drawer, organizer, compartments, magnets, screw holes, 42 mm, split, puzzle tabs, 3d print, pull ridge, finger ridge, grip, handle, pull out, shelf, drawer front, finger scoop, scoop radius, wedge label, sloped label, angled label, label holder, edit label text
 ---
 
 {{ui:Grid bin and baseplate…}} makes storage bins and baseplates that fit the 42 mm storage grid, from a few typed numbers. Each bin and each baseplate piece is one closed solid, so each passes the print check and saves as STL and 3MF.
@@ -20,7 +20,7 @@ The grid is a 42 mm square for every unit. A bin has a stepped foot under each u
 
 ## The three kinds
 
-- **Bin**: units wide and deep (1 to 8), the height in 7 mm units, a stacking lip on or off, compartments (see below) with a wall and a divider thickness, a floor height, a scoop at the front of each compartment, a label (see below), and holes in the feet: none, magnets, screws or both. It can also have a pull ridge on the outside of any wall (see below). The lip is 4.4 mm high and stands above the height you chose, so a bin 3 units high with a lip is 25.4 mm tall.
+- **Bin**: units wide and deep (1 to 8), the height in 7 mm units, a stacking lip on or off, compartments (see below) with a wall and a divider thickness, a floor height, finger scoops in each compartment (see below), a label (see below), and holes in the feet: none, magnets, screws or both. It can also have a pull ridge on the outside of any wall (see below). The lip is 4.4 mm high and stands above the height you chose, so a bin 3 units high with a lip is 25.4 mm tall.
 - **Open box**: the same feet and floor, with walls up to a typed outside height in mm. It has no lip. It is the floor for a box of your own, or a sorting tray when you draw its compartments from above (see below).
 - **Baseplate**: units wide and deep (1 to 12), a margin on every side to fill a drawer, and either a plain frame that is open through the middle, or a floor under the sockets with magnet holes, screw holes or both. The floor under the sockets is 3.4 mm to start (2.4 mm for the magnet and 1 mm of material).
 
@@ -33,13 +33,21 @@ In the lab only for now. {{ui:Compartments}} has two choices. {{ui:Equal sizes}}
 3. Click a joined compartment to split it into single cells again. {{ui:Reset to even}} splits them all.
 4. With the keyboard: the arrows move from cell to cell, Shift with the arrows selects, and Enter joins the selection or splits the compartment.
 
-Each compartment is numbered, back left first. A divider of the {{ui:Divider}} thickness stands between two compartments. {{ui:Scoop at the front}} and the {{ui:Label}} choice apply to every compartment, in a bin and in an open box: each gets its own scoop, and its own shelf or slot (an outside pocket is one per bin). When you make the grid smaller, the drawing is shown cut off at the edge; nothing is lost until you change it.
+Each compartment is numbered, back left first. A divider of the {{ui:Divider}} thickness stands between two compartments. {{ui:Finger scoops}} and the {{ui:Label}} choice apply to every compartment, in a bin and in an open box: each gets its own scoops at its own sides, and its own shelf or slot (an outside pocket or a sloped holder is one per bin). When you make the grid smaller, the drawing is shown cut off at the edge; nothing is lost until you change it.
 
 **An example: a screw tray with one long place and eight small ones.** Choose {{ui:Bin}} or {{ui:Open box}}, set the width to 3 units and the depth to 2, and set {{ui:Compartments}} to {{ui:Drawn from above}}. Type 4 grid cells across and 3 along. Drag along the top row from the first cell to the last: the count under the drawing reads 9 compartments, one long one at the back and eight small ones. Type "Screws" as the layout name, click {{ui:Save layout}}, then {{ui:Make}}.
 
 **Keep a layout.** Type a {{ui:Layout name}} and click {{ui:Save layout}}. Choose it under {{ui:Saved layouts}} to use it on any other bin or open box: the grid cells come with it, and the compartments stretch to the size of that bin. {{ui:Delete}} removes the chosen one. Layouts are kept in this browser, beside the window's other settings.
 
 Very small compartments have not been tried on a printer. A compartment must be at least twice the wall across inside, a label slot needs much more (see below), and a very large bin with many compartments can reach the triangle limit, which the window says.
+
+## Finger scoops
+
+A finger scoop is a rounded fill from the wall down to the floor, so that small parts slide up and out under a finger. In the {{ui:Finger scoops}} row tick the sides of each compartment that get one: {{ui:Front}}, {{ui:Back}}, {{ui:Left}} and {{ui:Right}}. The front is the wall nearest you in the first view, the one with {{ui:Slot at the front}}.
+
+{{ui:Radius}} is one size for all of them. Leave it empty for the automatic size: half the depth inside the bin, at most 12 mm. A radius never takes more than half of a compartment across, or a quarter when the opposite side has a scoop too, and it stays 1 mm under the rim's base. When a typed radius is too large the window makes it smaller and says the size it used.
+
+A scoop at the back and the fixed label shelf are in the same place, so the two together are refused. Two opposite scoops need compartments at least 4 mm across.
 
 ## Labels
 
@@ -49,6 +57,7 @@ Very small compartments have not been tried on a printer. A compartment must be 
 - {{ui:Fixed shelf at the back}} (the starting choice): a slanted shelf in each column of compartments to stick or write a label on.
 - {{ui:Slot at the front}} or {{ui:Slot at the back}}: a ledge just under the rim with two side walls and two small lips. A separately printed label plate slides in toward the wall and can be swapped later. Each column of compartments has its own slot.
 - {{ui:Pocket outside, front}} or {{ui:Pocket outside, back}}: a recess in the outside of that wall for one label plate (see below).
+- {{ui:Sloped holder outside a wall}}: a wedge on the outside of one wall with a sloped face that holds one label plate (see below).
 
 With a slot, type the words in {{ui:Label text}}. A plate is made beside the bin for each name, sized to the slot: "M3 screws" makes one, "M3, M4, M5" makes three. Separate names with commas or semicolons (a comma between two digits, as in 1,5, stays part of the name), and type | to start a second line. With the box empty you get one blank plate. Up to 24 plates are made at once. When there are several columns of compartments, the plates are not tied to a particular slot: put each where you want it. In a drawn layout every compartment has its own slot, sized to it: the first name makes the plate for compartment 1, the second for compartment 2 and so on; with the box empty you get one blank plate of each size.
 
@@ -70,7 +79,7 @@ For example, a parts bin that says what it holds:
 2. Under {{ui:Label}} choose {{ui:Pocket outside, front}}.
 3. Type "M3 screws" in {{ui:Label text}} and click {{ui:Make}}. The bin has the recess in the middle of its front wall, and the plate lies beside it.
 
-The window keeps the choice for next time, with its other settings. {{ui:Scoop at the front}} can be on with a pocket at the front.
+The window keeps the choice for next time, with its other settings. A front scoop can be on with a pocket at the front.
 
 How the plate goes in depends on the stacking lip:
 
@@ -79,9 +88,25 @@ How the plate goes in depends on the stacking lip:
 
 The pocket needs a bin 2 units high or more (a rim at least 13.35 mm up with the lip, 12.15 mm without it), and compartments along that wall deep enough to hold the pad and still be twice the wall across. **The pocket and its plate have not been tried on a printer**, and neither has bowing the plate in: print one bin and one plate first.
 
+### A sloped holder outside the wall
+
+In the lab only for now. {{ui:Sloped holder outside a wall}} puts the label on a face that leans toward you, so that you can read it from above and in front: a wedge under the rim on the outside of the wall you choose in {{ui:Holder wall}}. It is offered for a bin and for an open box.
+
+{{ui:Angle from upright}} is how far the face leans, 30 to 60 degrees (45 to start). The top of the wedge is 1 mm under the rim (under the lip, when there is one), the face has a slot 12 mm high with two side lips and a floor the plate rests on, and the underside comes back to the wall at 45 degrees, so it should print without supports with the bin upright. The side lips are a 1 mm overhang along the slope. The wedge is as long as the straight part of the wall less 1 mm at each end, at most 80 mm.
+
+One plate is made beside the bin, for the name in {{ui:Label text}} (type | for a second line). **The wall goes on above the holder, so the plate cannot slide down the slope from above:** put it in by bowing it a little and letting its two ends spring in behind the side lips. The open top end of the slot leaves its edge free, to push it out with a fingernail. **The holder and its plate have not been tried on a printer.**
+
+**The holder leaves the bin's grid square.** At 45 degrees it stands about 11.7 mm out from the wall (about 9 mm at 30 degrees, 14 mm at 60), and the size line shows the real size. Keep the next square free on that side, or put that side at the open front of a shelf or drawer.
+
+A bin needs 4 height units or more (with the usual floor and gap); the window says the least height when it is too low. A holder and a pull ridge cannot be on the same wall; a ridge on another wall is fine. A bin above stands on the lip as usual: its feet are clear of the wedge below.
+
+## Change a plate's text afterwards
+
+In the lab only for now. Each label plate keeps its words and its sizes. Click one plate: {{ui:Entity info}} has a box, {{ui:Text}}, with the words on it (up to 24 characters; | starts a second line). Type new words and press Enter, or click elsewhere. The plate is made again where it lies, with the same size, letters and color, and its name follows. One {{ui:Undo}} brings the old words back. When the words are too long to print legibly, or hold a semicolon or a comma between names, the window says so and the plate stays as it was. With several plates selected there is no box. Plates made before this have no {{ui:Text}} box: make them again to get it.
+
 ## A pull ridge
 
-In the lab only for now. A pull ridge is a rib on the outside of a wall, near its foot, to draw a bin out of a shelf by. A bin or open box has one row, {{ui:Pull ridge}}, with a height in mm for each wall: {{ui:Front}}, {{ui:Back}}, {{ui:Left}} and {{ui:Right}}. Type 0 (the starting value) for no ridge on that wall. The front is the wall with the scoop and {{ui:Slot at the front}}. A baseplate has no ridges.
+In the lab only for now. A pull ridge is a rib on the outside of a wall, near its foot, to draw a bin out of a shelf by. A bin or open box has one row, {{ui:Pull ridge}}, with a height in mm for each wall: {{ui:Front}}, {{ui:Back}}, {{ui:Left}} and {{ui:Right}}. Type 0 (the starting value) for no ridge on that wall. The front is the wall with {{ui:Slot at the front}}. A baseplate has no ridges.
 
 A height is 2 to 15 mm. The ridge starts 1 mm above the top of the feet, runs along the straight part of the wall (74 mm on a wall 2 units long) and ends 1 mm short of each rounded corner. Its underside slopes at 45 degrees, so it should print without supports with the bin upright.
 
@@ -115,6 +140,6 @@ The feet are made to sit 0.1 mm lower than the bottom of the plate, so the foot'
 
 ## What is not built
 
-Half-unit and odd sizes, bins with slanted or round walls, lids, weighted baseplates, and opening the settings again after the solids are made. Not tried: a printed bin on a bought or a printed baseplate, magnets pressed into the holes, and the Studio windows.
+Half-unit and odd sizes, bins with slanted or round walls, lids, weighted baseplates, and opening a bin's settings again after the solids are made (only a label plate's text can be changed, and not on plates made earlier). Not tried: a printed bin on a bought or a printed baseplate, magnets pressed into the holes, and the Studio windows.
 
 Related: [Get a model ready for 3D printing](topic:print-3d) · [Supports, wall thickness, hollowing and repair](topic:print-tools) · [Vase and pot](topic:vase-and-pot)

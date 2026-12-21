@@ -79,6 +79,7 @@ export function openModelInfo(ctx) {
     drive(ui.sunTz, tz.value);
     const s = view.style.sun;   // read back what the page kept (it clamps)
     lat.value = String(s.lat); lon.value = String(s.lon); tz.value = String(s.tz);
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('mc-location'));   // 0.16 MW.1103: api.model.onLocation
   };
   for (const x of [lat, lon, tz]) x.addEventListener('change', place);
   pane.location = [el('div', { className: 'mc-props' }, ...field('mc-mi-lat', t('mi.loc.lat'), lat), ...field('mc-mi-lon', t('mi.loc.lon'), lon), ...field('mc-mi-tz', t('mi.loc.tz'), tz)),

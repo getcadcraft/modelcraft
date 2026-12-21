@@ -1,9 +1,9 @@
 ---
 title: Split a big model for printing
-summary: Cut a model too big for your printer into pieces that fit the bed, with pegs, keys, dovetails, dowel or magnet holes or jigsaw tabs and the joint's number on both faces, and download every piece and an assembly sheet in one zip.
+summary: Cut a model too big for your printer into pieces that fit the bed, with pegs, keys, dovetails, dowel or magnet holes, jigsaw tabs or interlocking teeth and the joint's number on both faces, and download every piece and an assembly sheet in one zip.
 section: tasks
 order: 104
-keywords: 3d print, jigsaw, puzzle, interlocking tabs, split, slant, slanted cut, angled cut, oblique, splitter, cut, too big, bed size, build volume, pieces, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, licence, license, usb key, dongle
+keywords: 3d print, teeth, interlocking teeth, finger joint, sawtooth, box joint, jigsaw, puzzle, interlocking tabs, split, slant, slanted cut, angled cut, oblique, splitter, cut, too big, bed size, build volume, pieces, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, licence, license, usb key, dongle
 ---
 
 When a model is bigger than your printer's bed, **Split for printing** cuts it into pieces that fit, adds connectors so the pieces line up when you put them together, and engraves the same number on both faces of every joint. Open {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; the dialog's **Print tools** line has {{ui:Split for printing}}. It opens as a card over the view.
@@ -37,6 +37,23 @@ Each place where two pieces touch gets connectors, placed by themselves where th
 The **clearance** is the gap on each side between a peg and its hole (0.2 mm to start). It is true to the number you give: round holes are made a little larger so their flat sides, not their corners, keep that gap. Raise it if your printer's parts come out tight.
 
 When a joint has no room for a connector (a thin wall, a small touching area), the card says so: glue that one.
+
+## Teeth along the cut
+
+(0.16, in the lab.) Pick **Teeth** and the whole cut becomes a toothed line instead of a few pegs: the two pieces mesh along the full joint, like the fingers of a box joint, so they cannot slide sideways and they glue over a much bigger area.
+
+- **Shape**: **Square fingers** (flat tops, straight sides) or **Sawtooth** (pointed teeth). A pointed tip thinner than a nozzle does not print, so each sawtooth tip is cut flat at 0.4 mm.
+- **Teeth**: how many teeth along the joint, counting the teeth of both pieces together (6 gives 3 fingers on one piece and 3 on the other). **0** works it out from the **Tooth width**: as many as fit, at least 2. The line under the numbers says, for example, "6 teeth of 20 mm" before you run it.
+- **Tooth width**: the width of one tooth at the cut, in mm (10 to start). Used when **Teeth** is 0.
+- **Depth**: how far a tooth reaches across the cut (6 mm to start). The teeth sit on the cut plane, so each piece gets half the depth added on its side and loses half on the other.
+- **Run along**: the way the teeth run along the cut, so they alternate across the other direction. **Automatic** is the long way of the joint; X, Y, Z are offered only for axes that lie in the cut. On a thick block, run along the thickness and the teeth alternate across the thickness instead of across the width.
+- **Clearance**: the gap at every flank and every tooth tip, 0.2 mm to start. A tooth is made 2 × clearance narrower than its slot, the same way a peg is smaller than its hole.
+
+**How the pieces print and go together.** The teeth are cut straight through the part, in the direction the pieces slide together. Lay each piece with that direction up and neither piece has an overhang, so nothing needs supports. Slide the pieces together along that direction, or press them straight in from the side.
+
+**When a joint stays flat.** If the joint is too short for two teeth at least as wide as the **least wall** (2 mm to start), it gets no teeth, the card says "no room for a connector here" and the cut is flat: glue it. Near another cut the teeth stop short, so two sets of teeth never meet at a corner. Teeth take the whole joint, so **Connectors by hand** is off for them, and a **slanted cut** is refused in words: set the slant to 0.
+
+**Several cuts.** Parallel cuts all get teeth. When the cuts run in two directions the teeth slide along the direction both cuts share (up through a flat plate). When they run in three, only the cuts of the first direction get teeth, the others stay flat, and the card says so.
 
 ## Part numbers
 

@@ -100,13 +100,19 @@ export function mountViewMenu(ctx) {
 
   // 0.13 ORS4.33: the floor grid, the axes switch and the turntable. How you look at the model, not part of the file (like Hidden objects).
   const gridBtn = $('[data-floor-grid]'), axesBtn = $('[data-hide-axes]'), spinBtn = $('[data-spin]');
+  const gridCorner = $('[data-grid-btn]');   // FX.1194: the same switch, always in view; the choice is kept on this computer (how you look, not the file)
+  try { if (ST.floorGrid === undefined && localStorage.getItem('modelcraft.floorGrid') === '1') ST.floorGrid = true; } catch { /* private window */ }
   const syncFloor = () => {
     gridBtn?.setAttribute('aria-checked', String(!!ST.floorGrid));
+    gridCorner?.setAttribute('aria-pressed', String(!!ST.floorGrid));
     axesBtn?.setAttribute('aria-checked', String(!ST.hideAxes));
     spinBtn?.setAttribute('aria-checked', String(!!ST.spin?.on));
   };
   const redraw = () => { view.builtFor = null; view.invalidate(); };
-  gridBtn?.addEventListener('click', () => { closeMenus(); ST.floorGrid = !ST.floorGrid; syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); });
+  const flipGrid = () => { ST.floorGrid = !ST.floorGrid; try { localStorage.setItem('modelcraft.floorGrid', ST.floorGrid ? '1' : '0'); } catch { /* fine */ } syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); };
+  gridCorner?.addEventListener('click', flipGrid);
+  syncFloor();
+  gridBtn?.addEventListener('click', () => { closeMenus(); ST.floorGrid = !ST.floorGrid; try { localStorage.setItem('modelcraft.floorGrid', ST.floorGrid ? '1' : '0'); } catch { /* fine */ } syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); });
   axesBtn?.addEventListener('click', () => { closeMenus(); ST.hideAxes = !ST.hideAxes; syncFloor(); redraw(); print(ST.hideAxes ? ctx.t('app.view.axes.off') : ctx.t('app.view.axes.on')); });
   ST.spin = createSpin({ cam, onFrame: () => { view.invalidate(); try { viewports.fitOthers?.(); } catch { /* four views follow the active one only */ } syncFloor(); } });
   // the first touch of the view or key ends the turn (a person who grabs the model wants it where it is)

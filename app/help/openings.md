@@ -15,6 +15,8 @@ An opening needs a wall with two sides: a box, or a wall you made by pulling a l
 
 You have a wall 300 mm (12 in) thick.
 
+In the lab build a window component can also cut the opening itself, and the hole follows it: see [A component that cuts its own opening](topic:groups-components#a-component-that-cuts-its-own-opening). The steps below cut one by hand.
+
 ## Draw the opening
 
 1. Orbit so you can see the long side of the wall.

@@ -493,7 +493,7 @@ export async function viewSvg(model, camJson, opts = {}) {
       for (const f of capObj.get(oi)) {
         const { ex, ey } = planeAxes(f.n), d = dot(f.n, f.loops[0][0]);
         const to3 = ([u, v]) => [0, 1, 2].map((i) => ex[i] * u + ey[i] * v + f.n[i] * d);
-        for (const [a, b] of hatchSegments(h.kind, f.loops.map((lp) => lp.map((p) => [dot(p, ex), dot(p, ey)])), h.scale)) {
+        for (const [a, b] of hatchSegments(h.kind, f.loops.map((lp) => lp.map((p) => [dot(p, ex), dot(p, ey)])), h.scale, h.lines)) {
           for (const x of stretches({ a: to3(a), b: to3(b) }).vis) hatch.push(x);
         }
       }

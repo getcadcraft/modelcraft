@@ -17,6 +17,7 @@
 import { Mesh } from '../mesh.js';
 import { markSharp } from './obj.js';
 import { worldFaces, paintFromLinear, srgbToLin } from './ply.js';
+import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
 import { t } from '../i18n.js';
 import { decodeParts, partsOf, isParts } from '../textin.js';   // 0.10 PERF.20: ASCII STL is read a part at a time
 
@@ -148,12 +149,13 @@ export function importStl(model, stl, name, { unit = 'mm' } = {}) {
   return { def: top, report };
 }
 
-export function exportStl(model, { color = true } = {}) {
+export function exportStl(model, { color = true, up = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' stands the file on the Y axis
   const tris = [];
   let painted = false;
-  worldFaces(model, (cs) => { tris.push(cs); }, { triangles: true });
+  const yUp = toY('stl', up);
+  worldFaces(model, (cs) => { tris.push(yUp ? cs.map((c) => ({ ...c, pos: zy(c.pos) })) : cs); }, { triangles: true });
   const out = new Uint8Array(84 + tris.length * 50);
-  const head = 'ModelCraft STL, millimeters';   // i18n-ignore: the STL header
+  const head = yUp ? 'ModelCraft STL, millimeters, Y up' : 'ModelCraft STL, millimeters';   // i18n-ignore: the STL header
   for (let i = 0; i < head.length; i++) out[i] = head.charCodeAt(i);
   const dv = new DataView(out.buffer);
   dv.setUint32(80, tris.length, true);

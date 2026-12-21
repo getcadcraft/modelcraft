@@ -1,34 +1,3 @@
 {
-  "addons": [
-    "flow",
-    "trusscraft",
-    "cabinetcraft",
-    "factory",
-    "twin",
-    "print3d",
-    "slicer-kiri",
-    "slicer-prusaslicer",
-    "slicer-orcaslicer",
-    "printer-bambu",
-    "slicer-resin",
-    "printer-resin-goo",
-    "printer-resin-sl1",
-    "resin-calibration",
-    "printer-resin-chitu",
-    "printer-resin-anycubic",
-    "lightdesign",
-    "exact-solids",
-    "plcprog",
-    "robotcell",
-    "dome",
-    "dome-spec-us",
-    "dome-spec-eu",
-    "dome-spec-uk",
-    "dome-spec-au",
-    "dome-spec-in",
-    "lightdesign-catalogue-generic",
-    "harness3d",
-    "dome-spec-se",
-    "python"
-  ]
+    "addons": []
 }

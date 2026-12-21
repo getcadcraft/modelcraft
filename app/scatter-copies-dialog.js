@@ -42,10 +42,17 @@ export function thingsOf(model, path) {
 /** Everything the window knows → {points, unplaced, mats(), picks} or throws a ScatterError. cfg is the window's numbers. */
 export function planScatter(area, cfg) {
   let r;
+  const tuft = Math.max(1, Math.floor(Number(cfg.tuft)) || 1), pat = Number(cfg.patStrength) > 0 ? { size: cfg.patSize, strength: cfg.patStrength } : null;
+  // places × copies in a tuft is checked before any place is found
+  if (tuft > 1 && cfg.layout !== 'spiral') {
+    const n = cfg.layout === 'sunflower' ? Math.max(0, Math.floor(Number(cfg.count)) || 0) : S.countFor(area, cfg.by === 'area' ? { perArea: cfg.count } : { count: cfg.count });
+    if (!(n * tuft <= S.MAX_POINTS)) throw new S.ScatterError('too-many', { count: n * tuft, max: S.MAX_POINTS });
+  }
   if (cfg.layout === 'sunflower') r = S.scatterSunflower(area, { count: cfg.count, spacing: cfg.spacing });
   else if (cfg.layout === 'spiral') r = S.scatterSpiral(area, { turns: cfg.turns, r0: cfg.r0, r1: cfg.r1, step: cfg.step, rise: cfg.rise });
-  else r = S.scatterRandom(area, cfg.by === 'area' ? { perArea: cfg.count, minDist: cfg.minDist, seed: cfg.seed } : { count: cfg.count, minDist: cfg.minDist, seed: cfg.seed });
-  const vo = { sizeMin: cfg.sizeMin, sizeMax: cfg.sizeMax, turnMax: cfg.turn, tiltMax: cfg.tilt, ramp: cfg.ramp, upright: cfg.upright, seed: cfg.seed };
+  else r = S.scatterRandom(area, cfg.by === 'area' ? { perArea: cfg.count, minDist: cfg.minDist, seed: cfg.seed, thick: cfg.thick && pat ? pat : null } : { count: cfg.count, minDist: cfg.minDist, seed: cfg.seed, thick: cfg.thick && pat ? pat : null });
+  if (tuft > 1) r = { ...r, points: S.tufts(r.points, { tuft, radius: cfg.tuftRadius, seed: cfg.seed }) };
+  const vo = { pattern: pat,  sizeMin: cfg.sizeMin, sizeMax: cfg.sizeMax, turnMax: cfg.turn, tiltMax: cfg.tilt, ramp: cfg.ramp, upright: cfg.upright, seed: cfg.seed };
   return { points: r.points, unplaced: r.unplaced, mats: () => S.vary(r.points, vo), picks: () => (cfg.weights.length > 1 ? S.pickWeighted(r.points.length, cfg.weights, cfg.seed) : r.points.map(() => 0)) };
 }
 
@@ -99,11 +106,14 @@ export function openScatterCopiesDialog(ctx) {
     step: input('sStep', fl(0.08), { 'aria-label': t('scatter.copies.step') }), rise: input('sRise', fl(0), { 'aria-label': t('scatter.copies.rise') }),
     sizeMin: input('sSizeMin', '1', { 'aria-label': t('scatter.copies.size.from') }), sizeMax: input('sSizeMax', '1', { 'aria-label': t('scatter.copies.size.to') }),
     turn: input('sTurn', '0', { 'aria-label': t('scatter.copies.turn') }), tilt: input('sTilt', '0', { 'aria-label': t('scatter.copies.tilt') }),
+    tuft: input('sTuft', '1', { inputMode: 'numeric', 'aria-label': t('scatter.copies.tuft') }), tuftR: input('sTuftR', fl(0.3), { 'aria-label': t('scatter.copies.tuftr') }),
+    patStrength: input('sPatStrength', '0', { 'aria-label': t('scatter.copies.pat.strength') }), patSize: input('sPatSize', fl(5), { 'aria-label': t('scatter.copies.pat.size') }),
     ramp: input('sRamp', '0', { 'aria-label': t('scatter.copies.ramp') }),
     seed: input('sSeed', String(newSeed()), { inputMode: 'numeric', 'aria-label': t('scatter.copies.seed') }),
     shape: select('sShape', ['circle', 'rect'], 'scatter.copies.shape.'),
     r: input('sRadius', fl(1), { 'aria-label': t('scatter.copies.radius') }), w: input('sWidth', fl(2), { 'aria-label': t('scatter.copies.width') }), h: input('sDepth', fl(2), { 'aria-label': t('scatter.copies.depth') }),
   };
+  const thick = el('input', { type: 'checkbox', dataset: { sThick: '' }, 'aria-label': t('scatter.copies.pat.thick') });
   const upright = el('input', { type: 'checkbox', dataset: { sUpright: '' }, 'aria-label': t('scatter.copies.upright') });
   const reseed = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { sNewSeed: '' } }, t('scatter.copies.newseed'));
   const again = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { sAgain: '' } }, t('scatter.copies.again'));
@@ -122,7 +132,10 @@ export function openScatterCopiesDialog(ctx) {
     by: field(t('scatter.copies.by'), by), count: field(t('scatter.copies.count'), f.count), minDist: field(t('scatter.copies.mindist'), f.minDist),
     spacing: field(t('scatter.copies.spacing'), f.spacing), turns: field(t('scatter.copies.turns'), f.turns), r0: field(t('scatter.copies.r0'), f.r0), r1: field(t('scatter.copies.r1'), f.r1),
     step: field(t('scatter.copies.step'), f.step), rise: field(t('scatter.copies.rise'), f.rise),
+    tuft: field(t('scatter.copies.tuft'), f.tuft), tuftR: field(t('scatter.copies.tuftr'), f.tuftR),
+    patStrength: field(t('scatter.copies.pat.strength'), f.patStrength), patSize: field(t('scatter.copies.pat.size'), f.patSize), thick: field(t('scatter.copies.pat.thick'), thick),
   };
+  const thickTip = el('p', { className: 'mc-note', dataset: { sThickTip: '' }, hidden: true }, t('scatter.copies.pat.thick.tip'));
   const num = (v) => { const x = Number(String(v).trim().replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(x) ? x : null; };
   const len = (v) => ctx.parseLength(v, units);
   let made = null, plan = null, cur = null;
@@ -133,11 +146,17 @@ export function openScatterCopiesDialog(ctx) {
     if (!(weights.reduce((a, b) => a + b, 0) > 0)) return { bad: 'scatter.copies.bad.weight' };
     const c = { layout: layout.value, by: layout.value === 'random' ? by.value : 'count', count: num(f.count.value), minDist: f.minDist.value.trim() ? len(f.minDist.value) : 0, spacing: len(f.spacing.value), turns: num(f.turns.value),
       r0: len(f.r0.value), r1: len(f.r1.value), step: len(f.step.value), rise: len(f.rise.value), sizeMin: num(f.sizeMin.value), sizeMax: num(f.sizeMax.value), turn: num(f.turn.value), tilt: num(f.tilt.value),
-      ramp: num(f.ramp.value), upright: upright.checked, seed: Math.trunc(Number(f.seed.value)) || 0, weights };
+      ramp: num(f.ramp.value), upright: upright.checked,
+      tuft: num(f.tuft.value), tuftRadius: f.tuftR.value.trim() ? len(f.tuftR.value) : 0, patStrength: num(f.patStrength.value), patSize: f.patSize.value.trim() ? len(f.patSize.value) : 0, thick: thick.checked && layout.value === 'random', seed: Math.trunc(Number(f.seed.value)) || 0, weights };
     const need = { random: ['count'], sunflower: ['count', 'spacing'], spiral: ['turns', 'r0', 'r1', 'step', 'rise'] }[c.layout].concat(['sizeMin', 'sizeMax', 'turn', 'tilt', 'ramp']);
     for (const k of need) if (c[k] === null || !Number.isFinite(c[k])) return { bad: 'scatter.copies.bad.number' };
     if (c.layout === 'random' && (c.count < 0 || c.minDist === null || c.minDist < 0)) return { bad: 'scatter.copies.bad.number' };
     if (!(c.sizeMin > 0 && c.sizeMax > 0)) return { bad: 'scatter.copies.bad.size' };
+    if (c.tuft === null || !Number.isInteger(c.tuft) || c.tuft < 1 || c.tuft > 50) return { bad: 'scatter.copies.bad.tuft' };
+    if (c.tuft > 1 && !(c.tuftRadius > 0)) return { bad: 'scatter.copies.bad.tuftr' };
+    if (c.patStrength === null || c.patStrength < 0 || c.patStrength > 100) return { bad: 'scatter.copies.bad.patstrength' };
+    c.patStrength /= 100;
+    if (c.patStrength > 0 && !(c.patSize > 0)) return { bad: 'scatter.copies.bad.patsize' };
     return { cfg: c, use };
   };
   const theArea = () => {
@@ -152,8 +171,12 @@ export function openScatterCopiesDialog(ctx) {
     for (const k of ['shape', 'r', 'w', 'h']) rows[k].hidden = !!area || (k === 'r' && f.shape.value !== 'circle') || ((k === 'w' || k === 'h') && f.shape.value !== 'rect');
     rows.by.hidden = L !== 'random'; rows.minDist.hidden = L !== 'random'; rows.count.hidden = L === 'spiral';
     rows.spacing.hidden = L !== 'sunflower';
+    rows.patSize.hidden = !(num(f.patStrength.value) > 0);
+    thick.disabled = L !== 'random'; if (L !== 'random') thick.checked = false;
+    thickTip.hidden = L === 'random';
     for (const k of ['turns', 'r0', 'r1', 'step', 'rise']) rows[k].hidden = L !== 'spiral';
     line.textContent = ''; warn.textContent = ''; err.textContent = ''; plan = null; cur = null;
+    again.disabled = true;
     const r = read();
     if (r.bad) { err.textContent = t(r.bad); return; }
     let a;
@@ -167,13 +190,13 @@ export function openScatterCopiesDialog(ctx) {
     } catch (e) {
       plan = null;
       if (e instanceof S.ScatterError) {
-        const key = { 'too-many': 'scatter.copies.bad.toomany', 'bad-spacing': 'scatter.copies.bad.number', 'bad-spiral': 'scatter.copies.bad.spiral', 'bad-weights': 'scatter.copies.bad.weight', 'bad-size': 'scatter.copies.bad.size' }[e.code] || 'scatter.copies.bad.number';
+        const key = { 'too-many': 'scatter.copies.bad.toomany', 'bad-spacing': 'scatter.copies.bad.number', 'bad-spiral': 'scatter.copies.bad.spiral', 'bad-weights': 'scatter.copies.bad.weight', 'bad-size': 'scatter.copies.bad.size', 'bad-patch': 'scatter.copies.bad.patsize', 'bad-tuft-radius': 'scatter.copies.bad.tuftr' }[e.code] || 'scatter.copies.bad.number';
         err.textContent = t(key, { n: e.count ?? 0, max: S.MAX_POINTS });
       } else err.textContent = t('scatter.copies.bad.number');
     }
     again.disabled = !plan;
   };
-  const inputs = [layout, by, upright, f.shape, ...Object.values(f).filter((x) => x.tagName === 'INPUT'), ...rowsT.flatMap((r) => [r.cb, r.wt])];
+  const inputs = [layout, by, upright, thick, f.shape, ...Object.values(f).filter((x) => x.tagName === 'INPUT'), ...rowsT.flatMap((r) => [r.cb, r.wt])];
   for (const i of inputs) i.addEventListener(i.tagName === 'SELECT' || i.type === 'checkbox' ? 'change' : 'input', refresh);
   const build = () => {
     if (!plan || !cur) return false;
@@ -191,8 +214,8 @@ export function openScatterCopiesDialog(ctx) {
     el('div', { className: 'mc-dialog-text mc-props' },
       head(t('scatter.copies.things')), ...rowsT.map((r) => r.row),
       head(t('scatter.copies.areah')), areaLine, rows.shape, rows.r, rows.w, rows.h,
-      head(t('scatter.copies.layout')), field(t('scatter.copies.layout'), layout), rows.by, rows.count, rows.minDist, rows.spacing, rows.turns, rows.r0, rows.r1, rows.step, rows.rise,
-      head(t('scatter.copies.vary')), field(t('scatter.copies.size.from'), f.sizeMin), field(t('scatter.copies.size.to'), f.sizeMax), field(t('scatter.copies.turn'), f.turn), field(t('scatter.copies.tilt'), f.tilt), field(t('scatter.copies.ramp'), f.ramp), field(t('scatter.copies.upright'), upright),
+      head(t('scatter.copies.layout')), field(t('scatter.copies.layout'), layout), rows.by, rows.count, rows.minDist, rows.spacing, rows.turns, rows.r0, rows.r1, rows.step, rows.rise, rows.tuft, rows.tuftR,
+      head(t('scatter.copies.vary')), field(t('scatter.copies.size.from'), f.sizeMin), field(t('scatter.copies.size.to'), f.sizeMax), field(t('scatter.copies.turn'), f.turn), field(t('scatter.copies.tilt'), f.tilt), field(t('scatter.copies.ramp'), f.ramp), field(t('scatter.copies.upright'), upright), rows.patStrength, rows.patSize, rows.thick, thickTip,
       field(t('scatter.copies.seed'), f.seed, reseed), line, warn, err),
     el('div', { className: 'mc-dialog-foot' }, cancel, again, el('button', { type: 'submit', className: 'btn-plot btn-sm-cc', value: 'ok', dataset: { sApply: '' } }, t('scatter.copies.apply'))));
   const dlg = el('dialog', { className: 'mc-dialog', 'aria-labelledby': 'mc-sc-h', dataset: { dialog: 'scatter-copies' } }, form);

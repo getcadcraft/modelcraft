@@ -4,16 +4,20 @@
  * mountInfoSections(ctx) is called once by mountInfo(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables mountInfo() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { gridLabelRow } from './grid-label-ui.js';
 import { setZone } from './scale-zones.js';
 import { isMaterialPaint, hiddenCount, setCurveRadius, faceArea, reverseFaces, solidInfo, isStacked } from './model.js';
 import { formatLength, formatArea, formatVolume, parseLength } from './units.js';
 import { el } from './ui-util.js';
+import { pivotRows } from './pivot-ui.js';   // MW.1014
 import { dist, dot, add, mul } from './vec.js';
 import { canModify } from './group-mods.js';
-import { standsPanel } from './stands-on-ui.js';   // 0.14 MW.518
+import { standsPanel, markFaceButton } from './stands-on-ui.js';   // 0.14 MW.518
 import { drawingPanel } from './drawing-data-ui.js';   // 0.14 MW.389
 import { ifcPanel } from './ifc-data-ui.js';   // 0.16: elements opened from IFC
 import { modPanel } from './mesh/mod-panel.js';
+import { scadBox, isScad } from './component-scad-mc.js';   // MW.1101: the values of a .scad script as fields
+import { inputsBox } from './component-kinds-mc.js';   // MW.593: the inputs of a component an add-on's kind built
 import { angleLayout, formatDeg } from './infer.js';
 import { placementStyleRow, sectionStylesBox } from './section-styles-ui.js';   // 0.14 MW.487
 import { sectionHatchBox } from './section-hatch-ui.js';   // 0.15 MW.417
@@ -66,6 +70,8 @@ export function mountInfoSections(ctx) {
     setInfoTitle(mnt.t('app.info.face'));
     if (f) { row(mnt.t('app.info.area'), formatArea(faceArea(def, f), u)); row(mnt.t('app.info.holes'), String(f.loops.length - 1)); row(mnt.t('app.info.color'), mnt.colorLabel(f.color)); }
     btn(mnt.t('app.info.reverse'), () => { model.change(mnt.t('app.info.reverse'), (m) => reverseFaces(m.context(host.path).def, [sel[0].id]), [model.context(host.path).def.id]); });
+    const mark = host.path.length ? markFaceButton({ model, host, mnt, scheduleInfo, print }, sel[0].id) : null;   // 0.16: openings.js
+    if (mark) btn(mark.label, mark.run);
   }
   /** One edge. */
   function infoEdge(P) {
@@ -145,8 +151,11 @@ export function mountInfoSections(ctx) {
       const inp = el('input', { type: 'text', id: 'mc-defname', className: 'mc-input', value: d.name, maxLength: 120 });
       inp.addEventListener('change', () => { const v = inp.value.trim().slice(0, 120); if (v && v !== d.name) model.change(mnt.t('app.scene.rename'), (m) => { m.def(d.id).name = v; }, [d.id]); scheduleInfo(); });
       props.append(inp);
+      if (d.gridLabel) gridLabelRow(props, { mnt, model, host, d, iid: sel[0].id, print, afterHistory, scheduleInfo });   // a Grid bin label plate's own text
       if (d.kind === 'component' || (d.mesh && (counts.get(d.id) || 0) > 1)) row(mnt.t('app.info.placed'), mnt.t('app.info.placed.n', { n: counts.get(d.id) || 0 }));
-      if (d.mesh) meshInfo(d, inst, sel[0].id, counts, { row, btn, notes, u });
+      const made = (isStacked(d) ? model.def(d.mods.src) : d)?.made;   // MW.593: also through a modifier stack on it
+      if (made) { const md = isStacked(d) ? model.def(d.mods.src) : d; notes.push(...(isScad(made) ? scadBox(model, md, { print, afterHistory, scheduleInfo }) : inputsBox(model, host, md, inst))); }
+      if (d.mesh) { meshInfo(d, inst, sel[0].id, counts, { row, btn, notes, u }); const ip = ifcPanel({ mnt }, inst); if (ip) notes.push(ip); }   // 0.16: an element that is one shape (a wall) shows its IFC data too
       else {
       const s = solidInfo(d);
       row(mnt.t('app.info.solid'), s.closed && !d.insts.size ? mnt.t('app.yes') : mnt.t('app.no'));
@@ -159,11 +168,13 @@ export function mountInfoSections(ctx) {
       const sc = [0, 1, 2].map((q) => Math.hypot(inst.m[q * 4], inst.m[q * 4 + 1], inst.m[q * 4 + 2]));
       if (bb) [mnt.t('app.info.width'), mnt.t('app.info.depth'), mnt.t('app.info.height')].forEach((lb, q) => {
         const own = bb.max[q] - bb.min[q], placed = own * sc[q];
-        if (isStacked(d)) row(lb, formatLength(placed, u));   // 0.8 GH.2: the stack decides the size (change a factor)
+        if (isStacked(d) || d.made) row(lb, formatLength(placed, u));   // 0.8 GH.2: the stack decides the size (change a factor); MW.593: so do a built component's inputs
         else if (placed > 1e-6) lenBox(lb, 'mc-size' + q, placed, (L) => model.change(mnt.t(d.kind === 'component' ? 'app.undo.resize_component' : 'app.undo.resize_group'), (m) => m.setDefSize(d.id, q, L / sc[q]), [d.id]));
         else row(lb, formatLength(0, u));
         pinButton(props, sel[0].id, q);
       });
+      // MW.1014: Pivot, Position and Turn by (meshes have none)
+      pivotRows({ model, host, mnt, print, afterHistory, ui }, { props, notes, iid: sel[0].id, d, u });
       // owner 2026-12-12: Material scale: how large the pattern of a material is drawn on this object (100% = the material's own size)
       if (!d.mesh && (isMaterialPaint(inst.color) || [...d.faces.values()].some((f) => isMaterialPaint(f.color)))) {
         const cur = Math.round((d.texScale || 1) * 10000) / 100;

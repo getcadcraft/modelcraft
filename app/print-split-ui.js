@@ -21,7 +21,7 @@ import { printTriangles } from './print-mc.js';
 import { bedSize } from './printprep.js';
 import { manifold } from './solids.js';
 import { apply } from './vec.js';
-import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, jigsawSizes, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
+import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, jigsawSizes, teethSizes, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
 import { zipStored } from './print3d.js';
 import { placePieces } from './print-split-mc.js';
 import { seeCutFor } from './split-see-mc.js';   // 0.15 MW.858
@@ -46,6 +46,7 @@ const SIZES = {   // the fields each connector shows: [option, label key, min, m
   dowel: [['dowelD', 'd', 2, 20, 0.5], ['dowelL', 'len', 4, 80, 1]],
   magnet: [['magnetD', 'd', 2, 40, 0.5], ['magnetH', 'thick', 0.5, 20, 0.5]],
   jigsaw: [['jigsawW', 'head', 3, 60, 0.5], ['jigsawNeck', 'neck', 1, 50, 0.1], ['jigsawL', 'reach', 2, 80, 0.1], ['jigsawH', 'tabdepth', 0, 500, 0.5], ['perFace', 'per', 1, 8, 1]],
+  teeth: [['teethN', 'teeth.n', 0, 200, 1], ['teethW', 'teeth.w', 2, 200, 0.5], ['teethD', 'teeth.d', 1, 100, 0.5]],
   none: [],
 };
 
@@ -57,7 +58,7 @@ export function splitTool(h) {
   const s = { mode: 'bed', bed: null, axis: 0, at: '', tilt: 0, tiltAbout: 1, format: 'stl', ...structuredClone(SPLIT_DEFAULTS), place: null, placeFor: '', hand: null, picked: null, busy: false, result: null, key: '', src: null, see: seeKept(), applied: '' };
 
   const choiceSig = () => model.version + '|' + ctx.host.path.join('/') + '|' + ctx.host.sel.map((x) => x.t + x.id).join(',');
-  const optsKey = () => JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout, s.connector, s.clearance, s.wall, s.numbers, s.place, ...Object.values(SIZES).flat().map(([k]) => s[k])]);
+  const optsKey = () => JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout, s.connector, s.clearance, s.wall, s.numbers, s.place, s.teethShape, s.teethDir, ...Object.values(SIZES).flat().map(([k]) => s[k])]);
   const bed = () => s.bed || bedSize(ctx.settings.bed, ctx.settings.bedOwn) || [220, 220, 250];
 
   // 0.15 MW.858: See-through: what is being cut draws see-through while this card is open; after Split the model the look is
@@ -92,7 +93,7 @@ export function splitTool(h) {
     s.src = { tris, what, ok: chk.ok, lo: chk.min, hi: chk.max, size: chk.size, sig: choiceSig() };
     const cutKey = choiceSig() + JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout]);
     if (cutKey !== s.placeFor) { s.placeFor = cutKey; s.place = null; s.picked = null; }   // other cuts: the hand-placed spots mean nothing
-    const grid = s.mode === 'bed' ? gridForBed(chk.size, bed(), { extra: s.connector === 'peg' ? s.pegL : s.connector === 'key' ? s.keyL : s.connector === 'dovetail' ? s.dovetailH : s.connector === 'jigsaw' ? jigsawSizes(s).len : 0 }) : null;
+    const grid = s.mode === 'bed' ? gridForBed(chk.size, bed(), { extra: s.connector === 'peg' ? s.pegL : s.connector === 'key' ? s.keyL : s.connector === 'dovetail' ? s.dovetailH : s.connector === 'jigsaw' ? jigsawSizes(s).len : s.connector === 'teeth' ? s.teethD / 2 + s.clearance : 0 }) : null;
     const pl = s.mode === 'planes' ? planesFromText(chk.min, chk.max) : null;
     markPlanes(chk.min, chk.max, grid, pl);
     return { what, ok: chk.ok, size: chk.size, grid, pl };
@@ -124,7 +125,7 @@ export function splitTool(h) {
     const R = [];
     const res = s.result && s.key === choiceSig() + optsKey() ? s.result : null;
     if (res) for (const j of res.joints) {
-      for (const c of j.connectors) ring(R, c.at, c.n, 3);
+      for (const c of j.connectors) { if (c.kind === 'teeth') { for (const ln of c.lines) for (let i = 0; i + 1 < ln.length; i++) R.push(...ln[i], ...ln[i + 1]); } else ring(R, c.at, c.n, 3); }
       for (const l of j.labels) ring(R, l.at, j.connectors[0]?.n || res.planes[j.plane].n, 1.5);
     }
     overlay.set('conn', R.length ? { lines: toM(R), color: overlay.token('--layer-red', '#b3122e') } : null);
@@ -155,6 +156,7 @@ export function splitTool(h) {
     if (!src || !src.ok) return null;
     const opts = { connector: s.connector, clearance: s.clearance, wall: s.wall, numbers: s.numbers };
     for (const [k] of s.connector === 'jigsaw' ? SIZES.jigsaw : Object.values(SIZES).flat().filter(([k]) => k !== 'perFace')) opts[k] = s[k];
+    if (s.connector === 'teeth') { opts.teethShape = s.teethShape; opts.teethDir = s.teethDir; }
     if (s.place) opts.place = s.place;
     if (s.mode === 'bed') opts.bed = bed();
     else { const pl = planesFromText(src.lo, src.hi); if (pl.bad) return null; opts.planes = pl.planes; }
@@ -200,7 +202,7 @@ export function splitTool(h) {
   const spotsOf = (res, label) => (s.place?.[label] ? s.place[label].map((p) => p.slice()) : (res.joints.find((j) => j.label === label)?.connectors || []).map((c) => c.at.slice()));
   const setSpots = (label, list) => { s.place = { ...(s.place || {}), [label]: list }; s.picked = null; };
   const onView = (e) => {
-    if (!s.hand || !active() || e.target !== ctx.over) return;
+    if (!s.hand || s.connector === 'teeth' || !active() || e.target !== ctx.over) return;
     e.preventDefault(); e.stopImmediatePropagation();
     if (e.type !== 'pointerdown' || s.busy) return;
     const res = current();
@@ -373,9 +375,28 @@ export function splitTool(h) {
       const j = s.connector === 'jigsaw' ? jigsawSizes(s) : null;
       const shown = (k) => (j && k === 'jigsawNeck' ? Math.round(j.neck * 100) / 100 : j && k === 'jigsawL' ? Math.round(j.len * 100) / 100 : s[k]);
       const sizes = SIZES[s.connector].map(([k, lab, min, max, step]) => number('split-' + k, t('sx.split.' + lab), shown(k), min, max, step, (v) => { s[k] = v; changed(); }));
+      if (s.connector === 'teeth') {
+        body.push(el('fieldset', { className: 'mc-ptool-row', dataset: { splitTeethShape: '' } }, el('legend', {}, t('sx.split.teeth.shape')),
+          ...['square', 'saw'].map((k) => radio('split-teeth-shape', k, t('sx.split.teeth.shape.' + k), s.teethShape === k, () => { s.teethShape = k; changed(); }))));
+        const cutAx = s.mode === 'bed' ? (res.grid ? [0, 1, 2].filter((k) => res.grid.counts[k] > 1) : []) : [s.axis];
+        const lying = [0, 1, 2].filter((k) => !cutAx.includes(k));
+        if (s.teethDir !== 'auto' && !lying.includes(+s.teethDir)) s.teethDir = 'auto';
+        body.push(el('fieldset', { className: 'mc-ptool-row', dataset: { splitTeethDir: '' } }, el('legend', {}, t('sx.split.teeth.dir')),
+          radio('split-teeth-dir', 'auto', t('sx.split.teeth.dir.auto'), s.teethDir === 'auto', () => { s.teethDir = 'auto'; changed(); }),
+          ...lying.map((k) => radio('split-teeth-dir', String(k), t('sx.split.axis.' + k), String(s.teethDir) === String(k), () => { s.teethDir = k; changed(); }))));
+      }
       body.push(el('div', { className: 'mc-ptool-row' }, ...sizes,
         number('split-clear', t('sx.split.clear'), s.clearance, 0, 2, 0.05, (v) => { s.clearance = v; changed(); }),
         number('split-wall', t('sx.split.wall'), s.wall, 0.8, 10, 0.1, (v) => { s.wall = v; changed(); })));
+      if (s.connector === 'teeth') {
+        const dims = s.mode === 'bed' && res.grid ? res.grid.cell : res.size, cutAx = s.mode === 'bed' ? (res.grid ? [0, 1, 2].filter((k) => res.grid.counts[k] > 1) : []) : [s.axis];
+        const lying = [0, 1, 2].filter((k) => !cutAx.includes(k));
+        const run = s.teethDir !== 'auto' && lying.includes(+s.teethDir) ? +s.teethDir : lying.reduce((a, k) => (dims[k] > dims[a] ? k : a), lying[0] ?? 0);
+        const z = teethSizes(s, dims[run] || 0);
+        body.push(el('p', { className: 'mc-note', dataset: { splitTeethCount: '' } }, t('sx.split.teeth.count', { n: z.n, w: n1(z.w) })));
+        body.push(el('p', { className: 'mc-note', dataset: { splitTeethHow: '' } }, t('sx.split.teeth.how')));
+        if (s.mode === 'planes' && s.tilt) body.push(el('p', { className: 'mc-note', dataset: { splitTeethSlant: '' } }, t('sx.split.err.teeth-slant')));
+      }
       if (j) body.push(el('p', { className: 'mc-note', dataset: { splitJigsawHow: '' } }, t('sx.split.jigsaw.how')));
       if (j && j.neck + 2 * s.clearance >= j.head) body.push(el('p', { className: 'mc-note', dataset: { splitJigsawLoose: '' } }, t('sx.split.jigsaw.loose')));
       body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-numbers', checked: s.numbers, onchange: (e) => { s.numbers = e.target.checked; changed(); } }), ' ', t('sx.split.numbers')));
@@ -391,15 +412,16 @@ export function splitTool(h) {
         body.push(el('p', { dataset: { ptoolResult: bad.length ? 'ko' : 'ok' } }, bad.length ? t('sx.split.someko', { list: bad.join(', ') }) : t('sx.split.allok')));
         if (r.opts.bed) body.push(el('p', {}, off.length ? t('sx.split.notfit', { list: off.join(', ') }) : t('sx.split.allfit')));
         body.push(el('ol', { className: 'mc-ptool-list', dataset: { ptoolPieces: '' } }, ...r.pieces.slice(0, 12).map((p) => el('li', {}, t('sx.split.piece', { n: p.number, x: n1(p.size[0]), y: n1(p.size[1]), z: n1(p.size[2]) })))));
-        body.push(el('fieldset', { className: 'mc-ptool-row', dataset: { splitHand: '' } }, el('legend', {}, t('sx.split.hand')),
+        if (r.opts.connector !== 'teeth') body.push(el('fieldset', { className: 'mc-ptool-row', dataset: { splitHand: '' } }, el('legend', {}, t('sx.split.hand')),
           ...['move', 'add', 'remove'].map((k) => radio('split-hand', k, t('sx.split.hand.' + k), s.hand === k, () => { s.hand = k; s.picked = null; changed(); })),
           el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { splitHandOff: '' }, disabled: !s.hand, onclick: () => { s.hand = null; s.picked = null; changed(); } }, t('sx.split.hand.off')),
           el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { splitHandAuto: '' }, disabled: !s.place, onclick: () => { s.place = null; s.picked = null; changed(); act('preview'); } }, t('sx.split.hand.auto'))));
-        if (s.hand) body.push(el('p', { className: 'mc-note' }, t('sx.split.hand.how.' + s.hand)));
+        if (s.hand && r.opts.connector !== 'teeth') body.push(el('p', { className: 'mc-note' }, t('sx.split.hand.how.' + s.hand)));
         const notes = [];
         for (const j of r.joints) for (const nt of new Set(j.notes)) notes.push(t({ small: 'sx.split.note.small', 'no-label': 'sx.split.note.nolabel', 'placed-misfit': 'sx.split.note.misfit' }[nt], { label: j.label }));
         if (r.notes.includes('dovetail-directions')) notes.push(t('sx.split.note.dovetail'));
         if (r.notes.includes('jigsaw-directions')) notes.unshift(t('sx.split.note.jigsaw'));
+        if (r.notes.includes('teeth-directions')) notes.unshift(t('sx.split.note.teeth'));
         for (const nt of notes.slice(0, 8)) body.push(el('p', { className: 'mc-note' }, nt));
       }
       body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-perplate', dataset: { splitPerPlate: '' }, checked: platePref.perPlate, onchange: (e) => { platePref.perPlate = e.target.checked; } }), ' ', t('ppp.label')));

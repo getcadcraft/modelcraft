@@ -12,7 +12,7 @@
  *   an undercut in the profile leans over nothing; any such face flatter than `maxOverhang` is made steeper and the result says so
  *   (stats.flattened). The lip bridges the rabbet by lip + clear (stats.bridge).
  *
- *   frameSolid(o)       → {tris, stats, rings, spots} one closed skin (o.cut / o.join needed only for tabs and hang)
+ *   frameSolid(o)       → {tris, stats, rings, spots} one closed skin (o.cut / o.join needed only for tabs and hangers)
  *   splitFrame(f, o)    → [{tris, name, dx, dy}] four pieces cut at the miters (the four places on an oval) with a pair of
  *                         pegs and sockets at each joint; o.cut(keep, cutters) subtracts, o.join([a, b…]) unites
  *   sectionOf(o)        → {pts, flattened, overhang, ...} the closed section polygon, for tests and the preview
@@ -20,6 +20,8 @@
  */
 export const MAX_TRIS = 100000;
 export const GROUP_MAX_TRIS = 8000;
+/** 0.16 MW.1018: what hangs the frame: nothing, one keyhole in the middle of the top bar, or two. */
+export const HANGERS = ['none', 'middle', 'two'];
 export const PROFILES = ['flat', 'bevel', 'cove', 'ogee', 'round', 'step', 'scoop', 'reverse', 'bead2'];
 export const EDGES = ['square', 'chamfer', 'round', 'bead', 'step'];
 export const OUTLINES = ['rect', 'rounded', 'arch', 'oval'];
@@ -274,17 +276,33 @@ export function frameSolid(o = {}) {
       tris = O.cut(tris, prism(poly, -1, D));
     }
   }
-  // a keyhole at the top middle of the back
-  if (O.hang) {
+  // hangers in the back of the top bar: one keyhole in the middle, or two (0.16 MW.1018; `hang: true` is the older way to ask for one)
+  const hangers = O.hangers ?? (O.hang ? 'middle' : 'none');
+  if (!HANGERS.includes(hangers)) throw refuse('hang', 'unknown hangers choice');
+  if (hangers !== 'none') {
+    const two = hangers === 'two';
+    if (two && G.kind !== 'rect' && G.kind !== 'rounded') throw refuse('hang', 'two keyholes need a straight top bar', { why: 'hang_top' });
     if (typeof O.cut !== 'function') throw refuse('cut', 'the hanging slot needs the solid library');
     const hd = Math.min(8, backW - 4), slot = backW - hd - 2.5, D = Math.min(3, sec.z0 - 1);
     if (!(hd >= 4 && slot >= 3 && D >= 0.8)) throw refuse('hang', 'the back is too narrow for a keyhole slot', { max: backW });
     const yAt = (s) => { const t = s - O.lip; return G.kind === 'arch' ? G.yc + G.a + t : G.b + t; };
     const yHead = yAt(sec.sr + 1 + hd / 2), yTop = yHead + slot;
-    const head = cylinder([0, yHead, -1], [0, yHead, D], hd / 2, 24);
-    const bar = prism([[-hd * 0.25, yHead], [hd * 0.25, yHead], [hd * 0.25, yTop], [-hd * 0.25, yTop]], -1, D);
-    tris = O.cut(O.cut(tris, head), bar);
-    spots.hang = { x: 0, y: yHead, dia: hd, slot };
+    let xs = [0];
+    if (two) {
+      // a quarter of the outer width from the middle, kept 6 mm clear of the inside corners (and so away from a split frame's cuts)
+      const straight = G.kind === 'rounded' ? G.a - G.R : G.a;
+      const x = Math.min((G.a + O.mouldW - O.lip) / 2, straight - 6 - hd / 2);
+      if (!(x >= hd / 2 + 3)) throw refuse('hang', 'the top bar is too short for two keyholes', { why: 'hang_short' });
+      xs = [-x, x];
+    }
+    for (const x of xs) {
+      const head = cylinder([x, yHead, -1], [x, yHead, D], hd / 2, 24);
+      const bar = prism([[x - hd * 0.25, yHead], [x + hd * 0.25, yHead], [x + hd * 0.25, yTop], [x - hd * 0.25, yTop]], -1, D);
+      tris = O.cut(O.cut(tris, head), bar);
+    }
+    const made = xs.map((x) => ({ x, y: yHead, dia: hd, slot }));
+    if (!two) spots.hang = made[0];
+    spots.hangs = made;
   }
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes more than ' + MAX_TRIS + ' triangles', { triangles: tris.length });
   const ex = extent(tris);

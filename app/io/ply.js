@@ -19,6 +19,7 @@ import { Mesh } from '../mesh.js';
 import { paintHex, faceNormal as fN, faceTris as fT } from '../model.js';
 import { det3 as det } from '../vec.js';
 import { markSharp } from './obj.js';
+import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
 import { t } from '../i18n.js';
 
 const MAX = 20000000;
@@ -254,7 +255,8 @@ export function importPly(model, ply, name) {
 /**
  * Every face of the model in world coordinates, as corner lists [{pos [3], nor [3], col [r, g, b] 0–255 sRGB | null (no
  * paint, no colour layer), uv | null}]: a mesh's own n-gons, push/pull faces as their outline (or triangles when they have
- * holes). { triangles: true } hands out triangles only (STL).
+ * holes). { triangles: true } hands out triangles only (STL). `each(corners, path)`: path = the instance ids from the model down to the
+ * group or component the face is in ([] = loose in the model; 0.16 MW.1087).
  */
 export function worldFaces(model, each, { triangles = false } = {}) {
   model.walk((d, wm, path, pc) => {
@@ -277,7 +279,7 @@ export function worldFaces(model, each, { triangles = false } = {}) {
         for (let k = 0; k < tri.length; k += 3) {
           const base = rgb(M.facePaint(face[k / 3]) || pc || null);
           const seq = mirror ? [tri[k], tri[k + 2], tri[k + 1]] : [tri[k], tri[k + 1], tri[k + 2]];
-          each(seq.map((h) => corner(h, base)));
+          each(seq.map((h) => corner(h, base)), path);
         }
       } else {
         const cs = [];
@@ -287,7 +289,7 @@ export function worldFaces(model, each, { triangles = false } = {}) {
           M.faceCorners(f, cs);
           if (cs.length < 3) continue;
           const base = rgb(M.facePaint(f) || pc || null);
-          each((mirror ? cs.slice().reverse() : cs).map((h) => corner(h, base)));
+          each((mirror ? cs.slice().reverse() : cs).map((h) => corner(h, base)), path);
         }
       }
     } else {
@@ -299,7 +301,7 @@ export function worldFaces(model, each, { triangles = false } = {}) {
         const pieces = loops || trisOf(d, f);
         for (let loop of pieces) {
           if (mirror) loop = loop.slice().reverse();
-          each(loop.map((v) => ({ pos: P(d.verts.get(v)), nor: D(n), col: base, uv: null })));
+          each(loop.map((v) => ({ pos: P(d.verts.get(v)), nor: D(n), col: base, uv: null })), path);
         }
       }
     }
@@ -308,12 +310,14 @@ export function worldFaces(model, each, { triangles = false } = {}) {
 const faceNormalOf = (d, f) => { const n = fN(d, f); return Math.hypot(n[0], n[1], n[2]) > 0 ? n : null; };
 const trisOf = (d, f) => fT(d, f);
 
-export function exportPly(model) {
+export function exportPly(model, { up = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' stands the file on the Y axis
+  const yUp = toY('ply', up);
   const verts = [];
   const keyOf = new Map();
   const faces = [];
   let anyUV = false;
-  worldFaces(model, (corners) => {
+  worldFaces(model, (corners0) => {
+    const corners = yUp ? corners0.map((c) => ({ ...c, pos: zy(c.pos), nor: zy(c.nor) })) : corners0;
     const ix = corners.map((c) => {
       if (c.uv) anyUV = true;
       const k = c.pos.join(',') + '|' + c.nor.map((x) => x.toFixed(5)).join(',') + '|' + (c.col ? c.col.join(',') : '') + (c.uv ? '|' + c.uv.join(',') : '');
@@ -325,7 +329,7 @@ export function exportPly(model) {
   });
   const wide = faces.some((f) => f.length > 255);   // a face of more than 255 corners needs a wider count
   // i18n-ignore-start: the PLY header, written into the file
-  const head = ['ply', 'format binary_little_endian 1.0', 'comment ModelCraft PLY export, meters, Z up', 'element vertex ' + verts.length,   // i18n-ignore: written into the file
+  const head = ['ply', 'format binary_little_endian 1.0', yUp ? 'comment ModelCraft PLY export, meters, Y up' : 'comment ModelCraft PLY export, meters, Z up', 'element vertex ' + verts.length,   // i18n-ignore: written into the file
     'property float x', 'property float y', 'property float z', 'property float nx', 'property float ny', 'property float nz',
     'property uchar red', 'property uchar green', 'property uchar blue', 'property uchar alpha', ...(anyUV ? ['property float s', 'property float t'] : []),
     'element face ' + faces.length, 'property list ' + (wide ? 'int' : 'uchar') + ' int vertex_indices', 'end_header', ''].join('\n');

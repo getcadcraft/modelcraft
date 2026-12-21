@@ -100,4 +100,15 @@ The window says how many solids are found as you change it. {{ui:Select}} sets t
 
 In a [mesh](topic:mesh-edit) being edited, [Paint select](topic:mesh-edit#paint-select) picks points, edges or faces with a circle, [Lasso select](topic:mesh-edit#lasso-select) with a loop you draw, and [Selection sets](topic:mesh-edit#selection-sets) keep a patch under a name.
 
+## Find nearby
+
+{{ui:Find nearby…}} (Edit and Select menus; search for near, close to or within a distance) lists the objects within a distance of the one you selected, nearest first. Select one group or component, choose the command, type the distance in the model's unit and press {{ui:Find}}.
+
+- **What counts as near.** The gap between the surfaces: the least distance between any face of the selected object and any face of the other. It is not the distance between boxes, so a long bar lying across a corner at 120 mm is listed at 150 mm even though its box overlaps the other's, and a bar whose box overlaps but whose surface stays 300 mm away is not.
+- **Touching.** An object that meets or crosses the selected one is listed first as touching, at distance 0. An object that lies wholly inside another does not touch it: its gap is the distance to the inner wall.
+- **The list.** Each placed copy has its own line with its own distance. Click a line to select that object and draw a line between the two closest points. {{ui:Select all}} selects every object in the list and leaves the object you searched from unselected, through the ordinary selection, so Hide, Move and Make group see it.
+- **Only one level.** In a group open for editing the search looks at the objects of that group, as selection does. Hidden objects and objects with no faces are left out, and the line says how many.
+
+Nothing in the model changes and there is nothing to undo. With nothing selected, with faces selected instead of an object, or with more than one object selected, the status line says what to select. A distance of 0 or a word is refused in the field.
+
 To keep a selection of objects under a name and pick it again later, see [Named selections](topic:named-selections).

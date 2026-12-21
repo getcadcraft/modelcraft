@@ -73,6 +73,7 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Laying the parts of a [cut list](topic:cut-list) out on boards and sheets, and measuring a part that is not box-shaped by its outline | The list counts sticks by length and sheets by area; add spare stock for saw cuts and odd shapes |
 | A lock on one object by itself | Put it in an Outliner [folder](topic:groups-components#folders) and lock the folder |
 | Folders in other file formats | Folders are kept in the ModelCraft file only; exports and imports list the objects without them |
+| Add-on component kinds and hatch patterns in other apps | Add-ons add [component kinds](topic:addon-api#component-kinds) and [hatch patterns](topic:addon-api#hatch-patterns) in ModelCraft only |
 | Independent copies of a group | Make it a component, then {{ui:Make unique}} (see [Troubleshooting](topic:troubleshooting#editing-one-group-changed-another)) |
 
 ## Rendering

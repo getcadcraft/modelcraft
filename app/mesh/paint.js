@@ -8,7 +8,7 @@
  *   P.hit(o, d) → {p, n, f} | null      the nearest surface point on a ray (mesh space)
  *   P.strokeStart()                     a new stroke: Paint lays one even coat per stroke, however long it dwells
  *   P.dab(at) → corners changed         at = {p, r, strength 0…1, mode: 'paint' | 'blend' | 'smooth' | 'erase',
- *                                       color [r, g, b, a] linear, edge: 'soft' | 'even' | 'hard', sym: 'x' | '',
+ *                                       color [r, g, b, a] linear, edge: 'soft' | 'linear' | 'even' | 'hard', sym: 'x' | '',
  *                                       face? (the face under the pointer), n? (its normal)}
  *   P.fill(faces | null, color) → corners changed
  *   P.pick(hit) → [r, g, b, a]          the color at a hit
@@ -21,7 +21,9 @@ import { paintFromLinear } from '../io/ply.js';
 import { apply } from '../vec.js';
 
 export const MODES = ['paint', 'blend', 'smooth', 'erase'];
-export const EDGES = ['soft', 'even', 'hard'];
+export const EDGES = ['soft', 'linear', 'even', 'hard'];
+/** MW.1145: the weight one brush edge gives a vertex `n` ({w: soft falloff, x: distance over radius}); Linear is the plain 1 - x. */
+export const edgeWeight = (edge, n) => (edge === 'even' ? 1 : edge === 'linear' ? Math.max(0, 1 - n.x) : n.w);
 export const WHITE = Object.freeze([1, 1, 1, 1]);
 /** 0.15 MW.746: what the drag paints: the round brush, every face inside a lasso loop, or every face in a height band. */
 export const SHAPES = ['brush', 'lasso', 'band'];
@@ -133,9 +135,10 @@ export class Painter {
       if (at.edge === 'hard') {
         for (const f of this.facesIn(c.p, at.r, c.face)) for (const h of m.faceCorners(f)) take(h, 1);
       } else {
-        for (const { v, w } of this.S.near(c.p, at.r)) {
+        for (const n of this.S.near(c.p, at.r)) {
+          const v = n.v;
           if (m.vHe[v] < 0) continue;
-          const k = at.edge === 'even' ? 1 : w;
+          const k = edgeWeight(at.edge, n);
           if (k > 0) for (const h of m.outgoing(v)) take(h, k);
         }
       }
@@ -177,8 +180,8 @@ export class Painter {
     const m = this.m, nb = this.S.nb;
     if (!m.hasAttr('color')) return 0;
     const weight = new Map();
-    for (const c of this.centres(at)) for (const { v, w } of this.S.near(c.p, at.r)) {
-      const k = at.edge === 'soft' || !at.edge ? w : 1;
+    for (const c of this.centres(at)) for (const n of this.S.near(c.p, at.r)) {
+      const v = n.v, k = at.edge === 'soft' || at.edge === 'linear' || !at.edge ? edgeWeight(at.edge, n) : 1;
       if (m.vHe[v] >= 0 && k > (weight.get(v) || 0)) weight.set(v, k);
     }
     if (!weight.size) return 0;
