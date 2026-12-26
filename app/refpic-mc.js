@@ -19,6 +19,7 @@ import { Tool, registerTool } from './tools.js';
 import { rayPlane, apply, applyNormal } from './vec.js';
 import { faceNormal } from './model.js';
 import { parseLength, formatLength } from './units.js';
+import { typed, pointed, says } from './decimal-comma.js';   // MW.1746
 
 const MAX_PX = 2048;
 const HISTORY = 30;
@@ -166,7 +167,7 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
     if (!pts) return;
     const txt = await askText(t('refpic.scale.h'), t('refpic.scale.label'), '');
     if (txt === null || txt === undefined) { print(t('refpic.cancelled')); return; }
-    const real = parseLength(String(txt), model.units);
+    const real = parseLength(typed(String(txt)), model.units);
     try {
       const r = R.scaleBy2(p, pts[0], pts[1], real ?? NaN);
       upd(id, () => r.pic, t('refpic.scaled', { factor: String(Math.round(r.factor * 1e6) / 1e6), width: formatLength(r.pic.width, model.units) }));
@@ -182,9 +183,9 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
     const p = find(id); if (!p || p.locked) return;
     const pts = await pickOn(p, 4, (n) => t('refpic.straight.n', { n: n + 1, of: 4, corner: t('refpic.corner.' + ['tl', 'tr', 'br', 'bl'][Math.min(3, n)]) }));
     if (!pts) return;
-    const txt = await askText(t('refpic.straight.h'), t('refpic.straight.label'), '');
+    const txt = await askText(t('refpic.straight.h'), says(t('refpic.straight.label')), '');
     if (txt === null || txt === undefined) { print(t('refpic.cancelled')); return; }
-    const parts = String(txt).split(/\s*(?:x|×|by|,|;)\s*/i).filter(Boolean);
+    const parts = pointed(String(txt), /(\s*(?:x|×|by|;)\s*|,\s+)/i).split(/\s*(?:x|×|by|,|;)\s*/i).filter(Boolean);   // MW.1746
     const rw = parts.length === 2 ? parseLength(parts[0], model.units) : null, rh = parts.length === 2 ? parseLength(parts[1], model.units) : null;
     if (!(rw > 0 && rh > 0)) { print(t('refpic.err.size_text')); return; }
     try {

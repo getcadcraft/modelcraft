@@ -27,6 +27,7 @@ import { placePieces } from './print-split-mc.js';
 import { seeCutFor } from './split-see-mc.js';   // 0.15 MW.858
 import { pref as platePref, layout as plateLayout, keep as plateKeep } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
 import { cross3 as cr } from './geom-vec.js';   // shared helpers (0.11 PERF.74)
+import { active as commaRule, pointed, says } from './decimal-comma.js';   // MW.1746
 
 const MM = 1000;
 const SEE_KEY = 'modelcraft.split.seethrough';   // 0.15 MW.858: the See-through tick, this browser's, never in the file
@@ -357,8 +358,8 @@ export function splitTool(h) {
       } else {
         body.push(el('fieldset', { className: 'mc-ptool-row' }, el('legend', {}, t('sx.split.axis')),
           ...[0, 1, 2].map((k) => radio('split-axis', String(k), t('sx.split.axis.' + k), s.axis === k, () => { s.axis = k; changed(); }))));
-        body.push(el('label', { className: 'mc-ptool-num' }, t('sx.split.at'), ' ',
-          el('input', { type: 'text', className: 'mc-input', name: 'mcPtool-split-at', value: s.at, inputMode: 'decimal', dataset: { ptoolInput: 'split-at' }, onchange: (e) => { s.at = e.target.value; changed(); } })));
+        body.push(el('label', { className: 'mc-ptool-num' }, says(t('sx.split.at')), ' ',
+          el('input', { type: 'text', className: 'mc-input', name: 'mcPtool-split-at', value: s.at, inputMode: commaRule() ? 'text' : 'decimal', dataset: { ptoolInput: 'split-at' }, onchange: (e) => { s.at = pointed(e.target.value, /(\s*;\s*|,\s+|\s+)/); changed(); } })));
         if (res.pl?.bad && s.at) body.push(el('p', { className: 'mc-note', dataset: { ptoolResult: 'badat' } }, t('sx.split.at.bad', { max: n1(res.pl.max) })));
         // 0.8 round 3 (SU.929): slanting cuts — turned about one of the two other axes
         const others = [0, 1, 2].filter((k) => k !== s.axis);

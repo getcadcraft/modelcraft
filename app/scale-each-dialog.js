@@ -15,7 +15,7 @@ export function openScaleEachDialog(ctx) {
   const { root, t, model, path, sel } = ctx;
   const { objects, loose } = eachObjects(model, path, sel);
   if (!objects.length) { ctx.say?.(loose ? t('sx.each.loose.none', { n: loose }) : t('sx.each.none')); return null; }
-  const input = (data, value, extra = {}) => el('input', { type: 'text', className: 'mc-input', value, autocomplete: 'off', dataset: { [data]: '' }, ...extra });
+  const input = (data, value, extra = {}) => el('input', { type: 'text', className: 'mc-input', value, autocomplete: 'off', dataset: { [data]: '', comma: '' }, ...extra });   // MW.1746: data-comma reads 2,5
   const sel1 = (data, kinds, key) => el('select', { className: 'mc-select', dataset: { [data]: '' } }, ...kinds.map((k) => el('option', { value: k }, t(key + k))));
   const mode = sel1('eMode', ['same', 'random', 'gradient'], 'sx.each.mode.');
   const from = input('eFrom', '0.5', { 'aria-label': t('sx.each.from') }), to = input('eTo', '1.5', { 'aria-label': t('sx.each.to') });

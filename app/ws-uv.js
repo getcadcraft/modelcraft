@@ -233,7 +233,7 @@ function panel(host, box) {
   box.append(el('h3', { className: 'mc-h' }, t('app.bake.h')), el('div', { className: 'mc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { uvBake: '' }, onclick: () => command('bake', host) }, t('app.bake.open'))), el('p', { className: 'mc-note' }, t('app.bake.how')));
   secondPanel(host, box, m);
   // margin for packing
-  const mg = el('input', { type: 'text', className: 'mc-input', id: 'mc-uv-margin', value: String(st.margin), spellcheck: false });
+  const mg = el('input', { type: 'text', className: 'mc-input', id: 'mc-uv-margin', value: String(st.margin), spellcheck: false, dataset: { comma: '' } });   // MW.1746: data-comma reads 0,02
   mg.addEventListener('change', () => { const v = Number(mg.value); if (!(v >= 0 && v <= 0.2)) { host.print(t('app.mesh.adjust.range', { min: 0, max: 0.2 })); mg.value = String(st.margin); return; } st.margin = v; });
   box.append(el('label', { for: 'mc-uv-margin' }, t('app.uv.panel.margin')), mg);
   // stretch measure

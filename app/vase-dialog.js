@@ -39,7 +39,7 @@ export function openVaseDialog(ctx) {
   let outline = null, outlineN = 0, built = null, yaw = -0.6, pitch = 0.35, timer = 0, verdict = null, lib = null, libAsked = false, closed = false;
   const mmTxt = (v) => formatLength(v / 1000, u);
   const f = {};   // field elements by key
-  const input = (key, extra = {}) => { const v = key === 'circle' && !(S.circle > 0) ? '' : LEN.includes(key) ? mmTxt(S[key]) : String(S[key]); return (f[key] = el('input', { type: 'text', className: 'mc-input', value: v, autocomplete: 'off', dataset: { vField: key }, ...extra })); };
+  const input = (key, extra = {}) => { const v = key === 'circle' && !(S.circle > 0) ? '' : LEN.includes(key) ? mmTxt(S[key]) : String(S[key]); return (f[key] = el('input', { type: 'text', className: 'mc-input', value: v, autocomplete: 'off', dataset: { vField: key, comma: '' }, ...extra })); };   // MW.1746: data-comma reads 2,5
   const choice = (key, items, pre) => { const s = (f[key] = el('select', { className: 'mc-select', dataset: { vField: key } }, ...items.map((k) => el('option', { value: k }, t(pre + k))))); s.value = S[key]; return s; };
   const check = (key) => { const c = (f[key] = el('input', { type: 'checkbox', dataset: { vField: key } })); c.checked = !!S[key]; return c; };
   const row = (key, label, ...kids) => { const r = el('div', { className: 'mc-row', dataset: { vRow: key } }, el('span', { className: 'k' }, label), ...kids); (f['row.' + key] = r); return r; };

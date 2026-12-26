@@ -33,7 +33,7 @@ export function openPictureSolidDialog(ctx) {
   const { root, t, units: u, formatLength, parseLength } = ctx;
   const mm = (v) => formatLength(v / 1000, u);
   let pic = null, built = null;
-  const input = (key, value, extra = {}) => el('input', { type: 'text', className: 'mc-input', value, autocomplete: 'off', dataset: { pField: key }, ...extra });
+  const input = (key, value, extra = {}) => el('input', { type: 'text', className: 'mc-input', value, autocomplete: 'off', dataset: { pField: key, comma: '' }, ...extra });   // MW.1746: data-comma reads 2,5
   const choice = (key, items, pre) => el('select', { className: 'mc-select', dataset: { pField: key } }, ...items.map((k) => el('option', { value: k }, t(pre + k))));
   const file = el('input', { type: 'file', accept: 'image/*', className: 'mc-input', dataset: { pField: 'file' }, 'aria-label': t('pic.file') });
   const width = input('width', mm(100)), thin = input('tmin', mm(0.8)), thick = input('tmax', mm(3));

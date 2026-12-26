@@ -27,7 +27,7 @@ export function openPictureFrameDialog(ctx) {
   let built = null, yaw = -0.6, pitch = 0.6, timer = 0;
   const mmTxt = (v) => formatLength(v / 1000, u);
   const f = {};
-  const input = (key, extra = {}) => (f[key] = el('input', { type: 'text', className: 'mc-input', value: LEN.includes(key) ? mmTxt(S[key]) : String(S[key]), autocomplete: 'off', dataset: { fField: key }, ...extra }));
+  const input = (key, extra = {}) => (f[key] = el('input', { type: 'text', className: 'mc-input', value: LEN.includes(key) ? mmTxt(S[key]) : String(S[key]), autocomplete: 'off', dataset: { fField: key, comma: '' }, ...extra }));   // MW.1746: data-comma reads 2,5
   const choice = (key, items, pre) => { const s = (f[key] = el('select', { className: 'mc-select', dataset: { fField: key } }, ...items.map((k) => el('option', { value: k }, t(pre + k.toLowerCase()))))); s.value = items.includes(S[key]) ? S[key] : items[0]; return s; };
   const check = (key) => { const c = (f[key] = el('input', { type: 'checkbox', dataset: { fField: key } })); c.checked = !!S[key]; return c; };
   const row = (key, label, ...kids) => { const r = el('div', { className: 'mc-row', dataset: { fRow: key } }, el('span', { className: 'k' }, label), ...kids); (f['row.' + key] = r); return r; };

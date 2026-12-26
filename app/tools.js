@@ -507,7 +507,7 @@ function planeAxes(n, ax) {
 class RectTool extends ClickTool {
   constructor(...a) { super(...a); this.reset(); }
   get hint() { return this.p0 ? t('m3d.tool.click_the_opposite_corner_or_type') : t('m3d.tool.click_the_first_corner_on_the'); }
-  get vcbLabel() { return t('m3d.vcb.dimensions'); }
+  get vcbLabel() { const label = t('m3d.vcb.dimensions'); return this.h.listLabel?.(label) ?? label; }   // MW.1746: the app may say ";" goes between them
   get planeChoosable() { return true; }
   reset() { this.p0 = null; this.busy = false; this.wh = null; }
   hover(ev) {
@@ -542,7 +542,7 @@ class RectTool extends ClickTool {
     const pts = rectPts(this.p0, this.u, this.v, w, h);
     const sq = Math.abs(Math.abs(w) - Math.abs(h)) < 1e-9 * Math.max(1, Math.abs(w));
     this.h.overlay({ poly: pts, polyKind: this.T.planeSel?.kind, marker: this.marker(r), tip: r.tip || (sq ? t('m3d.tip.square') : '') });
-    this.h.vcb(t('m3d.vcb.dimensions'), this.fmt(Math.abs(w)) + ', ' + this.fmt(Math.abs(h)));
+    this.h.vcb(this.vcbLabel, this.fmt(Math.abs(w)) + ', ' + this.fmt(Math.abs(h)));
   }
   pickPoint(ev) {
     if (!this.p0) {
@@ -605,7 +605,10 @@ class RectTool extends ClickTool {
     this.h.tip(this.hint);
   }
   value(v) {
-    if (!this.p0 || v.kind !== 'list' || v.vs.length !== 2) return false;
+    if (!this.p0 || v.kind !== 'list' || v.vs.length !== 2) {
+      if (this.p0 && this.vcbLabel !== t('m3d.vcb.dimensions')) this.h.print(this.vcbLabel);   // MW.1746: "4,3" is one number now; the two go apart by ";"
+      return false;
+    }
     const [cw, ch] = this.wh || [1, 1];
     this.make(Math.sign(cw || 1) * Math.abs(v.vs[0]), Math.sign(ch || 1) * Math.abs(v.vs[1]));
   }
@@ -1967,7 +1970,8 @@ class ScaleTool extends ClickTool {
     this.fs = fs;
     this.previewScale(sel, m4);
     this.h.changed();
-    this.h.vcb(t('m3d.vcb.scale'), fs.map((x) => String(+x.toFixed(4))).join(', '));
+    const label = t('m3d.vcb.scale');
+    this.h.vcb(this.h.listLabel?.(label) ?? label, fs.map((x) => String(+x.toFixed(4))).join(', '));
   }
   hover(ev) {
     this.lastEv = ev;

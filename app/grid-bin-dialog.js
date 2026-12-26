@@ -59,7 +59,7 @@ export function openGridBinDialog(ctx) {
   const mmTxt = (v) => +(+v).toFixed(4) + ' mm';
   void formatLength;
   const f = {};
-  const input = (key, extra = {}) => (f[key] = el('input', { type: 'text', className: 'mc-input', value: LEN.includes(key) ? mmTxt(S[key]) : String(S[key]), autocomplete: 'off', dataset: { gField: key }, ...extra }));
+  const input = (key, extra = {}) => (f[key] = el('input', { type: 'text', className: 'mc-input', value: LEN.includes(key) ? mmTxt(S[key]) : String(S[key]), autocomplete: 'off', dataset: { gField: key, ...(key === 'labelText' ? {} : { comma: '' }) }, ...extra }));   // MW.1746: data-comma reads 2,5
   const choice = (key, items, pre) => { const s = (f[key] = el('select', { className: 'mc-select', dataset: { gField: key } }, ...items.map((k) => el('option', { value: k }, t(pre + k))))); s.value = S[key]; return s; };
   const check = (key) => { const c = (f[key] = el('input', { type: 'checkbox', dataset: { gField: key } })); c.checked = !!S[key]; return c; };
   const row = (key, label, ...kids) => (f['row.' + key] = el('div', { className: 'mc-row', dataset: { gRow: key } }, el('span', { className: 'k' }, label), ...kids));

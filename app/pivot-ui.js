@@ -37,6 +37,7 @@ export function pivotRows({ model, host, mnt, print, afterHistory, ui }, { props
     props.append(el('label', { for: id }, label));
     const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false, autocomplete: 'off', inputMode: 'text' });
     inp.dataset.mcLen = id;
+    inp.dataset.comma = '';   // MW.1746: data-comma reads 2,5
     if (lock) inp.readOnly = true;
     inp.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0); });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { inp.value = value; inp.blur(); ui.over.focus({ preventScroll: true }); } });

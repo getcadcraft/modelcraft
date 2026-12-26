@@ -57,6 +57,7 @@ import { dynamicSummary } from './dwg-dynamic.js';   // 0.5 DB.11 (a byte-identi
 import './sun.js';
 import { ident } from './vec.js';
 import { el } from './ui-util.js';
+import { useSetting as useDecimalComma, mount as mountDecimalComma, active as decimalCommaActive, says as sayDecimalList, useSelectOnEntry as useDecimalSelect } from './decimal-comma.js';   // MW.1746
 import { mountViewCube, mountAxisIcon } from './viewcube.js';
 import * as i18n from "./i18n.js";
 import { cameraCubeOptions } from './viewcube-camera.js';
@@ -280,6 +281,7 @@ function init(root) {
     overlay(o) { host.overlayState = o; view.invalidate(); },
     tip(t) { ui.tip.textContent = t || ''; },
     vcb(label, text) { ui.vcbLabel.textContent = label || t('ui.vcb'); if (document.activeElement !== ui.vcb) ui.vcb.value = text || ''; },
+    listLabel: (label) => sayDecimalList(label),   // MW.1746: a box that takes several values says ";" goes between them
     print,
     changed() { scheduleInfo(); view.invalidate(); warmPicking(); stalePrint(); ST.shell?.changed(); },
     openContext(path) {
@@ -424,7 +426,7 @@ function init(root) {
       modelSun: () => { const s = view.style.sun || {}; return { month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15, ...(Number.isFinite(s.lat) ? { lat: s.lat } : {}), ...(Number.isFinite(s.lon) ? { lon: s.lon } : {}), ...(Number.isFinite(s.tz) ? { tz: s.tz } : {}) }; } }; } });
 
   // ---- settings (Settings › ModelCraft; per viewer conveniences only) ----
-  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000, viewLod: 'balanced' };   // viewLod: MW.716; 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
+  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, decimalComma: true, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000, viewLod: 'balanced' };   // viewLod: MW.716; 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
   const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
   const loadSettings = () => {
@@ -447,6 +449,7 @@ function init(root) {
       if (typeof v.curveFreeNew === 'boolean') out.curveFreeNew = v.curveFreeNew;   // 0.14 MW.469
       if (typeof v.liveArrays === 'boolean') out.liveArrays = v.liveArrays;   // 0.14 MW.212
       if (typeof v.selectSizeOnEntry === 'boolean') out.selectSizeOnEntry = v.selectSizeOnEntry;   // owner 2026-12-12
+      if (typeof v.decimalComma === 'boolean') out.decimalComma = v.decimalComma;   // MW.1746
       if (['basic', 'pastels', 'rainbow', 'neons', 'earth', 'grays', 'user'].includes(v.palette)) out.palette = v.palette;   // owner 2026-12-12: the Colors panel's palette and the colors added with [+], kept in this browser
       if (v.userPalette && typeof v.userPalette === 'object' && Array.isArray(v.userPalette.colors)) { const cs = [...new Set(v.userPalette.colors.filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase()))].slice(0, 64); if (cs.length) out.userPalette = { name: String(v.userPalette.name || '').slice(0, 80), colors: cs }; }   // a palette from the account or a file, in use here
       if (Array.isArray(v.myColors)) out.myColors = [...new Set(v.myColors.filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase()))].slice(0, 36);
@@ -464,6 +467,10 @@ function init(root) {
     return out;
   };
   const settings = loadSettings();
+  // MW.1746: typed boxes read a decimal comma; side panels and Entity info can move to their own windows, so they are mounted too
+  useDecimalComma(() => settings.decimalComma); useDecimalSelect(() => settings.selectSizeOnEntry !== false);
+  mountDecimalComma(document);
+  document.querySelectorAll('aside.mc-panel, [data-info]').forEach((a) => mountDecimalComma(a));
   const persist = () => { try { localStorage.setItem('modelcraft.settings', JSON.stringify(settings)); } catch { /* fine */ } };
   window.modelcraft.settings = settings;
   // settings that came from the account were written to the browser's storage: take them in (else the next change here would write the old ones back)
@@ -477,6 +484,7 @@ function init(root) {
     tools.collide = settings.collide;
     cam.orbitSpeed = settings.orbitSpeed;
     cam.panSpeed = settings.panSpeed;
+    ui.vcb.title = decimalCommaActive() ? t('app.input.semicolon') : '';   // MW.1746
     viewCube.setVisible(settings.corner === 'cube');
     axisIcon.setVisible(settings.corner === 'axes');
     for (const b of root.querySelectorAll('[data-mc-toggle]')) b.setAttribute('aria-pressed', String(!!settings[b.dataset.mcToggle]));
@@ -494,6 +502,8 @@ function init(root) {
       if (la) la.checked = settings.liveArrays;
       const ss = settingsDlg.querySelector('input[name="mcSelectSize"]');
       if (ss) ss.checked = settings.selectSizeOnEntry !== false;
+      const dc = settingsDlg.querySelector('input[name="mcDecimalComma"]');   // MW.1746
+      if (dc) dc.checked = settings.decimalComma;
       const vr = settingsDlg.querySelector('input[name="mcViewsRow"]');   // 0.14 MW.480: shown with the Modeler keys only
       if (vr) { vr.checked = settings.viewsOnRow; const g = vr.closest('fieldset'); if (g) g.hidden = !blender(); }
       settingsDlg.querySelectorAll('input[name="mcCorner"]').forEach((r) => { r.checked = r.value === settings.corner; });
@@ -551,6 +561,7 @@ function init(root) {
       else if (t.name === 'mcCollide') setSetting('collide', t.checked);
       else if (t.name === 'mcLiveArrays') setSetting('liveArrays', t.checked);
       else if (t.name === 'mcSelectSize') setSetting('selectSizeOnEntry', t.checked);
+      else if (t.name === 'mcDecimalComma') setSetting('decimalComma', t.checked, t.checked ? tr('app.settings.decimal_comma_on') : tr('app.settings.decimal_comma_off'));   // MW.1746
       else if (t.name === 'mcReduceMode') setSetting('reduceMode', t.value);   // 0.14 MW.512
       else if (t.name === 'mcViewLod') setSetting('viewLod', t.value);   // MW.716
       else if (t.name === 'mcReduceLimit') { const n = Math.floor(Number(t.value)); if (n >= 0 && n <= 1e9) setSetting('reduceLimit', n); else t.value = String(settings.reduceLimit); }

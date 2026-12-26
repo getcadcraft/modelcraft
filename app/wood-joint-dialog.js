@@ -9,6 +9,7 @@
  *                        tris(iid), nameOf(iid), apply({ids, a, b, stats, tongueId}), done(r|null)})
  */
 import { el } from './ui-util.js';
+import { active as commaRule, pointed, says } from './decimal-comma.js';   // MW.1746
 
 export function pairFrom(ctx) {
   const { t, sel } = ctx;
@@ -43,6 +44,7 @@ export function openWoodJointDialog(ctx) {
   const kind = el('select', { className: 'mc-select', dataset: { wj: 'kind' }, 'aria-label': t('wj.kind') },
     el('option', { value: 'tenon' }, t('wj.kind.tenon')), el('option', { value: 'housing' }, t('wj.kind.housing')), el('option', { value: 'rebate' }, t('wj.kind.rebate')));
   const shoulders = input(fl(st.shoulder), 'shoulders', t('wj.shoulders'));
+  if (commaRule()) shoulders.inputMode = 'text';   // MW.1746: a decimal keypad has no ";" or space to part several values with
   const length = input(fl(st.length), 'length', t('wj.length'));
   const depth = input(fl(st.depth), 'depth', t('wj.depth'));
   const through = el('input', { type: 'checkbox', dataset: { wj: 'through' } });
@@ -60,7 +62,7 @@ export function openWoodJointDialog(ctx) {
   const ok = el('button', { type: 'submit', className: 'btn-plot btn-sm-cc', value: 'ok', dataset: { wj: 'apply' } }, t('wj.apply'));
   const field = (label, ...kids) => el('div', { className: 'mc-row' }, el('span', { className: 'k' }, label), ...kids);
   const rows = {
-    shoulders: field(t('wj.shoulders'), shoulders), length: field(t('wj.length'), length), depth: field(t('wj.depth'), depth),
+    shoulders: field(says(t('wj.shoulders')), shoulders), length: field(t('wj.length'), length), depth: field(t('wj.depth'), depth),
     through: el('label', { className: 'mc-row' }, through, ' ', t('wj.through')), gap: field(t('wj.gap'), gap), bgap: field(t('wj.bottomgap'), bgap),
   };
   let cur = null;
@@ -70,7 +72,7 @@ export function openWoodJointDialog(ctx) {
   };
   const len = (el0) => ctx.parseLength(el0.value, units);
   const readShoulders = () => {
-    const text = shoulders.value.trim();
+    const text = pointed(shoulders.value.trim(), /(\s*;\s*|,\s+|\s+)/);   // MW.1746: 2,5 mm is one figure
     // one figure (with its unit), or four separated by commas, semicolons or spaces
     let parts;
     if (/[;,]/.test(text)) parts = text.split(/\s*[;,]\s*/).filter(Boolean);

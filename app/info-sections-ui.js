@@ -179,7 +179,7 @@ export function mountInfoSections(ctx) {
       if (!d.mesh && (isMaterialPaint(inst.color) || [...d.faces.values()].some((f) => isMaterialPaint(f.color)))) {
         const cur = Math.round((d.texScale || 1) * 10000) / 100;
         props.append(el('label', { for: 'mc-texscale' }, mnt.t('app.info.matscale')));
-        const ms = el('input', { type: 'text', id: 'mc-texscale', className: 'mc-input', value: cur + '%', spellcheck: false, autocomplete: 'off', title: mnt.t('app.info.matscale.title') });
+        const ms = el('input', { type: 'text', id: 'mc-texscale', className: 'mc-input', value: cur + '%', spellcheck: false, autocomplete: 'off', title: mnt.t('app.info.matscale.title'), dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
         ms.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === ms) ms.select(); }, 0); });
         ms.addEventListener('change', () => {
           const v = parseFloat(ms.value.replace(',', '.').replace('%', ''));
@@ -290,7 +290,7 @@ export function mountInfoSections(ctx) {
       // its place along the arrows, from the model's origin: retype to slide it through the model
       const at = dot(sp.p, sp.n);
       props.append(el('label', { for: 'mc-secat' }, mnt.t('app.info.section.at')));
-      const inp = el('input', { type: 'text', id: 'mc-secat', className: 'mc-input', value: formatLength(at, u), spellcheck: false, autocomplete: 'off' });
+      const inp = el('input', { type: 'text', id: 'mc-secat', className: 'mc-input', value: formatLength(at, u), spellcheck: false, autocomplete: 'off', dataset: { comma: '' } });
       inp.addEventListener('change', () => {
         // a length, which may be below zero (the far side of the origin)
         const neg = /^\s*-/.test(inp.value), L0 = parseLength(inp.value.replace(/^\s*-/, ''), u), L = L0 === null ? null : neg ? -L0 : L0;

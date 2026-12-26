@@ -21,6 +21,7 @@ import { PRIMITIVES, makePrimitive } from './mesh/primitives.js';
 import { addSoftObject } from './soft/soft-mc.js';
 import { FALLOFFS, creaseOfEdges } from './mesh/ops.js';
 import { formatLength, parseLength } from './units.js';
+import { typed } from './decimal-comma.js';   // MW.1746
 import { paintKeydown, paintPanel } from './mesh/paint-tool.js';   // 0.14 MW.140: Paint colors
 
 const G = (cmd, icon) => ({ cmd: 'mesh-' + cmd, icon, labelKey: 'app.mesh.cmd.' + cmd, titleKey: 'app.mesh.cmd.' + cmd + '.title' });
@@ -222,7 +223,7 @@ async function remesh(host) {
   const size = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
   const txt = await host.askText(t('app.mesh.remesh.h'), t('app.mesh.remesh.size'), formatLength(niceSize(size / 40) / 1, host.units));
   if (!txt) return;
-  const voxel = parseLength(txt, host.units);
+  const voxel = parseLength(typed(txt), host.units);
   if (!(voxel > 0)) { host.print(t('app.mesh.remesh.bad')); return; }
   const cells = [0, 1, 2].reduce((n, k) => n * (Math.ceil((b.max[k] - b.min[k] + 4 * voxel) / (voxel / 2)) + 1), 1);
   if (cells > 24e6) { host.print(t('app.mesh.remesh.too_fine', { size: formatLength(size / 140, host.units) })); return; }
@@ -352,7 +353,7 @@ function panel(host, box) {
   // the selected edges' crease for subdivision (MD.4)
   if (c.edges) {
     const cur = creaseOfEdges(me, tool.sel.edges());
-    const cr = el('input', { type: 'text', className: 'mc-input', id: 'mc-crease', value: cur === null ? '' : String(Math.round(cur * 100) / 100), placeholder: t('app.mesh.crease.mixed'), spellcheck: false });
+    const cr = el('input', { type: 'text', className: 'mc-input', id: 'mc-crease', value: cur === null ? '' : String(Math.round(cur * 100) / 100), placeholder: t('app.mesh.crease.mixed'), spellcheck: false, dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
     cr.addEventListener('change', () => {
       const v = Number(cr.value);
       if (cr.value.trim() === '' || !Number.isFinite(v) || v < 0 || v > 1) { host.print(t('app.mesh.adjust.range', { min: 0, max: 1 })); return; }
@@ -365,7 +366,7 @@ function panel(host, box) {
   const on = el('input', { type: 'checkbox', id: 'mc-prop-on', checked: pr.on, onchange: () => { pr.on = on.checked; host.renderPanel(); } });
   box.append(el('div', { className: 'mc-check' }, on, el('label', { for: 'mc-prop-on' }, t('app.mesh.prop.label'))));
   if (pr.on) {
-    const rad = el('input', { type: 'text', className: 'mc-input', id: 'mc-prop-r', value: formatLength(pr.radius, host.units) });
+    const rad = el('input', { type: 'text', className: 'mc-input', id: 'mc-prop-r', value: formatLength(pr.radius, host.units), dataset: { comma: '' } });
     rad.addEventListener('change', () => { const v = parseLength(rad.value, host.units); if (v > 0) pr.radius = v; rad.value = formatLength(pr.radius, host.units); });
     const fo = el('select', { className: 'mc-select', id: 'mc-prop-f' }, ...FALLOFFS.map((f) => el('option', { value: f }, t('app.mesh.falloff.' + f))));
     fo.value = pr.falloff; fo.addEventListener('change', () => { pr.falloff = fo.value; });
@@ -385,7 +386,7 @@ function panel(host, box) {
       const id = 'mc-adj-' + name, cur = L.params[name];
       let inp;
       if (kind === 'bool') inp = el('input', { type: 'checkbox', id, checked: !!cur, onchange: () => tool.adjustLast({ [name]: inp.checked }) && host.renderPanel() });
-      else inp = el('input', { type: 'text', className: 'mc-input', id, value: kind === 'len' ? formatLength(cur, host.units) : String(cur) });
+      else inp = el('input', { type: 'text', className: 'mc-input', id, value: kind === 'len' ? formatLength(cur, host.units) : String(cur), dataset: { comma: '' } });
       if (kind !== 'bool') inp.addEventListener('change', () => {
         let v = kind === 'len' ? parseLength(inp.value, host.units) : Number(inp.value);
         if (kind === 'int') v = Math.round(v);

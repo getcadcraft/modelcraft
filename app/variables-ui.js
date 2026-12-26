@@ -9,6 +9,7 @@
  * "Last used" is what was typed in this page's session; it is not saved.
  */
 import { el } from './ui-util.js';
+import { valueText } from './decimal-comma.js';   // MW.1746
 import { setLengthNames, variableNames, variableContext, calcLength, parseValue, formatLength } from './units.js';
 import { addVariable, setText, renameVariable, removeVariable, importRows, parseCsv, toCsv, evalAll, usedIn, nameKey, closest } from './variables.js';
 
@@ -48,7 +49,7 @@ export function mountVariables(ctx) {
     return /[\d.'"]\s*$/.test(before) ? null : { text: m[0], from: m.index, to: head.length };   // "3m", "6 in": a unit
   };
   const preview = (inp, completing) => {
-    const text = inp.value.trim();
+    const text = inp === ui.vcb ? valueText(inp.value.trim()) : inp.value.trim();   // MW.1746: as Enter will read it
     if (!text || !(text.startsWith('=') || usedIn(text.replace(/=/g, ' '), model.variables).length || /[\d)]\s*[-+*/(]\s*[\p{L}\d(.]/u.test(text))) return null;
     if (/[-+*/(,;=<[]$/.test(text)) return null;   // not finished yet
     const u = model.units, vcb = inp === ui.vcb;
@@ -134,7 +135,7 @@ export function mountVariables(ctx) {
     const status = el('p', { className: 'mc-note', role: 'status', 'aria-live': 'polite', dataset: { vars: 'status' } });
     const body = el('div', { dataset: { vars: 'list' } });
     const say = (text, bad = false) => { status.textContent = text; status.classList.toggle('is-bad', bad); if (!bad) print(text); };
-    const input = (key, label, attrs = {}) => el('input', { type: 'text', className: 'mc-input', autocomplete: 'off', spellcheck: false, 'aria-label': label, dataset: { vars: key }, ...attrs });
+    const input = (key, label, attrs = {}) => el('input', { type: 'text', className: 'mc-input', autocomplete: 'off', spellcheck: false, 'aria-label': label, dataset: { vars: key, ...(key.endsWith('value') ? { comma: '' } : {}) }, ...attrs });   // MW.1746: values, not names, read 2,5
     const newName = input('new-name', t('vars.name'), { placeholder: t('vars.name'), maxLength: 64 });
     const newText = input('new-value', t('vars.value'), { placeholder: t('vars.value'), maxLength: 500 });
     const add = el('button', { type: 'submit', className: 'btn-plot btn-sm-cc', dataset: { vars: 'add' } }, t('vars.add'));

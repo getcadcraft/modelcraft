@@ -110,7 +110,7 @@ export function mountInfo(mnt) {
     // a length you can retype: Enter (or leaving the box) resizes the model through fn(meters)
     const lenBox = (label, id, meters, fn) => {
       props.append(el('label', { for: id }, label));
-      const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(meters, u), spellcheck: false, autocomplete: 'off', inputMode: 'text' });
+      const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(meters, u), spellcheck: false, autocomplete: 'off', inputMode: 'text', dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
       inp.dataset.mcLen = id;
       inp.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === inp) inp.select(); }, 0); });   // Settings › ModelCraft › Size boxes
       inp.addEventListener('change', () => {
@@ -209,7 +209,7 @@ export function mountInfo(mnt) {
       sel.addEventListener('change', () => { model.change(mnt.t('app.undo.rule'), (m) => { const i = m.def(comp.id).insts.get(iid); i.rule = { ...(i.rule || {}), [ax]: sel.value }; if (sel.value === 'auto') delete i.rule[ax]; if (!Object.keys(i.rule).length) delete i.rule; }, [comp.id]); scheduleInfo(); });
       box.append(el('label', { for: id }, mnt.t('app.dyn.axis.' + ax)), sel);
       if (inst.rule?.[ax] === 'repeat') {
-        const sp = el('input', { type: 'text', className: 'mc-input', value: formatLength(inst.rule['s' + ax] || (part.box.max[k] - part.box.min[k]) * 2, model.units), 'aria-label': mnt.t('app.dyn.spacing'), dataset: { mcNames: '' } });
+        const sp = el('input', { type: 'text', className: 'mc-input', value: formatLength(inst.rule['s' + ax] || (part.box.max[k] - part.box.min[k]) * 2, model.units), 'aria-label': mnt.t('app.dyn.spacing'), dataset: { mcNames: '', comma: '' } });
         sp.addEventListener('change', () => { const v = parseLength(sp.value, model.units); if (!(v > 0)) { print(mnt.t('app.len.bad')); return; } model.change(mnt.t('app.undo.rule'), (m) => { m.def(comp.id).insts.get(iid).rule['s' + ax] = v; }, [comp.id]); });
         box.append(el('label', {}, mnt.t('app.dyn.spacing')), sp);
       }
@@ -225,7 +225,7 @@ export function mountInfo(mnt) {
     const D = await dynLib(), def0 = ctxDef(), inst = def0.insts.get(iid);
     if (!inst) return;
     const cur = model.def(inst.def), src = (cur.dyn && model.def(cur.dyn.src)) || cur, bb = model.bbox(cur), u = model.units;
-    const f = (id, v) => el('input', { type: 'text', id, className: 'mc-input', value: formatLength(v, u), autocomplete: 'off', dataset: { mcNames: '' } });
+    const f = (id, v) => el('input', { type: 'text', id, className: 'mc-input', value: formatLength(v, u), autocomplete: 'off', dataset: { mcNames: '', comma: '' } });
     const W = f('mc-dy-w', bb.max[0] - bb.min[0]), Dp = f('mc-dy-d', bb.max[1] - bb.min[1]), H = f('mc-dy-h', bb.max[2] - bb.min[2]);
     const err = el('p', { className: 'mc-note', role: 'alert' });
     const form = el('form', { method: 'dialog' },
@@ -295,7 +295,7 @@ export function mountInfo(mnt) {
   }
   function terrainGridDialog() {
     const u = model.units, metric = !(u === 'ft-in' || u === 'in');
-    const fld = (id, v) => el('input', { type: 'text', id, className: 'mc-input', value: formatLength(v, u), autocomplete: 'off' });
+    const fld = (id, v) => el('input', { type: 'text', id, className: 'mc-input', value: formatLength(v, u), autocomplete: 'off', dataset: { comma: '' } });
     const w = fld('mc-tg-w', metric ? 20 : 6.096 * 3), dp = fld('mc-tg-d', metric ? 20 : 6.096 * 3), sp = fld('mc-tg-s', metric ? 1 : 0.6096);
     const err = el('p', { className: 'mc-note', role: 'alert' });
     const form = el('form', { method: 'dialog' },
@@ -332,7 +332,7 @@ export function mountInfo(mnt) {
     const list = el('div', { className: 'mc-storeys' });
     const row = (s) => {
       const nm = el('input', { type: 'text', className: 'mc-input', value: s.name, maxLength: 80, 'aria-label': mnt.t('app.storeys.name') });
-      const ev = el('input', { type: 'text', className: 'mc-input', value: formatLength(s.elevation, u), autocomplete: 'off', 'aria-label': mnt.t('app.storeys.elevation') });
+      const ev = el('input', { type: 'text', className: 'mc-input', value: formatLength(s.elevation, u), autocomplete: 'off', 'aria-label': mnt.t('app.storeys.elevation'), dataset: { comma: '' } });
       const r = el('div', { className: 'mc-storey' }, nm, ev, el('button', { type: 'button', className: 'mc-icon btn-icon-cc', title: mnt.t('app.storeys.remove'), 'aria-label': mnt.t('app.storeys.remove'), onclick: () => r.remove() }, el('i', { className: 'bi bi-trash3', 'aria-hidden': 'true' })));
       list.append(r);
       return nm;
@@ -920,8 +920,8 @@ export function mountInfo(mnt) {
     const u = model.units;
     const field = (id, label, inp) => [el('label', { for: id }, label), inp];
     const txt = el('textarea', { id: 'mc-t3-text', className: 'mc-input', rows: 3, maxLength: 400, spellcheck: false }, textLast.text);
-    const h = el('input', { type: 'text', id: 'mc-t3-h', className: 'mc-input', value: formatLength(textLast.height ?? mnt.modelFormat?.textHeight ?? (u === 'ft-in' || u === 'in' ? 0.3048 : 0.3), u), autocomplete: 'off' });
-    const dpt = el('input', { type: 'text', id: 'mc-t3-d', className: 'mc-input', value: formatLength(textLast.depth, u), autocomplete: 'off' });
+    const h = el('input', { type: 'text', id: 'mc-t3-h', className: 'mc-input', value: formatLength(textLast.height ?? mnt.modelFormat?.textHeight ?? (u === 'ft-in' || u === 'in' ? 0.3048 : 0.3), u), autocomplete: 'off', dataset: { comma: '' } });
+    const dpt = el('input', { type: 'text', id: 'mc-t3-d', className: 'mc-input', value: formatLength(textLast.depth, u), autocomplete: 'off', dataset: { comma: '' } });
     const err = el('p', { className: 'mc-note', role: 'alert' });
     const form = el('form', { method: 'dialog' },
       el('div', { className: 'mc-dialog-head' }, el('h2', { className: 'mc-h', id: 'mc-t3-h2' }, mnt.t('app.text3d.h'))),

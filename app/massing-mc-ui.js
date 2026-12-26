@@ -18,7 +18,7 @@ export function openMassing(ctx) {
   const { root, t, model } = ctx, u = ctx.units();
   const iids = ctx.sel();
   const setIn = el('input', { type: 'text', className: 'mc-input', value: ctx.base(), maxLength: 80, 'data-ms-set': '', 'aria-label': t('massing.set') });
-  const fhIn = el('input', { type: 'text', className: 'mc-input', value: formatLength(lastHeight, u), autocomplete: 'off', 'data-ms-height': '', 'aria-label': t('massing.height') });
+  const fhIn = el('input', { type: 'text', className: 'mc-input', value: formatLength(lastHeight, u), autocomplete: 'off', 'data-ms-height': '', 'data-comma': '', 'aria-label': t('massing.height') });
   const list = el('div', { className: 'mc-massing-list', 'data-ms-list': '' }), err = el('p', { className: 'mc-note', role: 'alert', 'data-ms-err': '' });
   let made = null;
   // 0.11 IFC43.2: the IFC version of the file (saved, or sent to BimCraft)
