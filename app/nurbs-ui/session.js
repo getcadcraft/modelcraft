@@ -29,6 +29,7 @@ const END = /^(start|end)$/;
 const FORMULA_TEXT = ['x', 'y', 'z', 't0', 't1', 'names'];   // MW.424: Curve from formulas: boxes that keep text
 const LOFT_EDGE = ['tangent', 'curvature'];   // MW.408: the loft end conditions that meet a surface edge
 export const ALONG = ['x', 'y', 'z', '-x', '-y', '-z', 'view', 'typed'];   // MW.409
+export const EXTENTS = ['edge', 'whole', 'beyond'];   // MW.1731: nurbs/project.js
 export const LOFT_KINDS = ['free', 'normal', 'direction', 'tangent', 'curvature'];
 
 /** What each pick slot of a command is: the kind of thing and, for edges and ends, that a sub-part is needed. */
@@ -126,6 +127,7 @@ function fieldKind(name, v) {
   if (name === 'continuity' || name === 'continuityB' || /^continuity[1-4]$/.test(name)) return 'continuity';   // MW.348: Patch: one for each of its four edges
   if (name === 'frame') return 'frame';
   if (name === 'along') return 'along';   // MW.409: Project curve: X, Y, Z, the view or typed
+  if (name === 'extent') return 'extent';   // MW.1731: Project and Pull: edge of the face | whole surface | carried on past the border
   if (name === 'startKind' || name === 'endKind') return 'endkind';   // MW.408: Loft: how the surface leaves the first / last section
   if (name === 'section') return 'section';   // MW.410: Fillet: circular | conic | curvature
   if (name === 'by' && typeof v === 'string') return 'sizeby';   // MW.1035: Rebuild surface: size as control points | spans
@@ -140,7 +142,7 @@ function fieldKind(name, v) {
   if (['degree', 'times', 'by', 'count', 'copies', 'nu', 'nv', 'du', 'dv', 'maxPatches', 'passes'].includes(name)) return 'int';
   return 'number';
 }
-const LIMITS = { smoothTol: [1e-4, 1000], startStrength: [0, 100], endStrength: [0, 100], radius: [0.001, 1e6], radius2: [0, 1e6], distance2: [0, 1e6], width: [0.001, 1e6], rho: [0.05, 0.95], thickness: [0.001, 1e6], second: [0, 1e6], height: [0.001, 1e6], u0: [0, 1], u1: [0, 1], v0: [0, 1], v1: [0, 1], u: [0, 1], v: [0, 1], r: [0.001, 0.5], degree: [1, 15], times: [1, 15], by: [1, 10], count: [2, 1000], nu: [2, 1000], nv: [2, 1000], du: [1, 15], dv: [1, 15], at: [0, 1], tol: [1e-6, 1000], minShare: [0.0005, 0.5], maxPatches: [1, 200], passes: [1, 500], gap: [1e-4, 1000], angle: [-360, 360] };
+const LIMITS = { reach: [0.001, 1e6], smoothTol: [1e-4, 1000], startStrength: [0, 100], endStrength: [0, 100], radius: [0.001, 1e6], radius2: [0, 1e6], distance2: [0, 1e6], width: [0.001, 1e6], rho: [0.05, 0.95], thickness: [0.001, 1e6], second: [0, 1e6], height: [0.001, 1e6], u0: [0, 1], u1: [0, 1], v0: [0, 1], v1: [0, 1], u: [0, 1], v: [0, 1], r: [0.001, 0.5], degree: [1, 15], times: [1, 15], by: [1, 10], count: [2, 1000], nu: [2, 1000], nv: [2, 1000], du: [1, 15], dv: [1, 15], at: [0, 1], tol: [1e-6, 1000], minShare: [0.0005, 0.5], maxPatches: [1, 200], passes: [1, 500], gap: [1e-4, 1000], angle: [-360, 360] };
 
 export class Session {
   constructor(N, { doc = null, onChange = () => {} } = {}) {
@@ -282,6 +284,7 @@ export class Session {
     const hideSize = (name) => (name === 'chain' || name === 'joints') || fil && (name === 'points' || (name === 'law' && this.opts.size !== 'points') || (name === 'width' && this.opts.size !== 'width') || ((name === 'radius2' || name === 'radius') && this.opts.size === 'width') || (name === 'perEdge'));
     const hideRho = (name) => name === 'rho' && 'section' in this.opts && this.opts.section !== 'conic';   // MW.410: the rho box belongs to Conic
     const hideDir = (name) => (this.cmd === 'curve.project' && name === 'dir' && this.opts.along !== 'typed') || (this.cmd === 'curve.join' && name === 'smoothTol' && !this.opts.smooth)   // MW.409, MW.739
+      || (name === 'reach' && this.opts.extent !== 'beyond')   // MW.1731: the reach belongs to Carried on past the border
       || (this.cmd === 'curve.onSurface' && (name === 'curve' || (this.opts.closed && /^(start|end)(To|Match)$/.test(name)) || (/^(start|end)Match$/.test(name) && !this.opts[name.slice(0, -5) + 'To'])));   // MW.755
     if (this.cmd === 'curve.formula') return Object.entries(this.opts).filter(([name]) => name !== 'curve' && name !== 'name').map(([name, value]) => ({ name, kind: FORMULA_TEXT.includes(name) ? 'text' : 'number', value }));   // MW.424
     const hideSym = (name) => this.cmd === 'solid.thicken' && this.opts.symmetric && (name === 'second' || name === 'flip');   // MW.771: Symmetric uses neither
@@ -406,6 +409,7 @@ export class Session {
     if (this.cmd === 'curve.formula' && FORMULA_TEXT.includes(name)) { if (s.length > 2000) return { key: 'nurbs.ui.err.option' }; this.opts[name] = s; return null; }   // MW.424: the library reads and words the text
     if (kind === 'continuity') { if (!continuityChoices(this.cmd, name).includes(s)) return { key: 'nurbs.ui.err.continuity' }; v = s; }
     else if (kind === 'along') { if (!ALONG.includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; this.opts.along = s; this.onChange('pick'); return null; }   // MW.409: the typed vector shows only for Typed
+    else if (kind === 'extent') { if (!EXTENTS.includes(s)) return { key: 'nurbs.ui.err.option' }; this.opts.extent = s; this.onChange('pick'); return null; }   // MW.1731: the reach shows only for beyond
     else if (kind === 'frame') { if (!['rmf', 'fixed'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }
     else if (kind === 'dir') { if (!(this.cmd === 'surface.isocurve' ? ['u', 'v', 'both'] : ['u', 'v']).includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }
     else if (kind === 'endkind') {   // MW.408
