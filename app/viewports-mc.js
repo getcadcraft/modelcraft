@@ -28,7 +28,7 @@ const GAP = 4;
 export function cleanPanes(j) {
   if (!j || typeof j !== 'object') return null;
   const cams = PANES.map((k) => (j[k] && typeof j[k] === 'object' ? cleanScene({ cam: j[k] })?.cam || null : null));
-  return cams.some(Boolean) ? { active: Math.max(0, PANES.indexOf(j.active)), cams } : null;
+  return cams.some(Boolean) ? { active: PANES.includes(j.active) ? PANES.indexOf(j.active) : 1, cams } : null;
 }
 
 export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k, onCamera = () => {} }) {
