@@ -5,11 +5,32 @@
  * here on each other view, by that view's own camera: guide points and the current selection. No tool previews, hover or
  * pointer marks: those belong to the view the pointer is in.
  *
+ * A large selection costs as much in each view as in the live one, so a view's picture of it is kept and copied until the model,
+ * the selection or that view's camera changes.
+ *
  *   drawPaneMarks(view, cam, g)   view: the View3D · cam: the pane's camera, sized like the live view · g: the pane canvas's context
  */
+const KEEP_FROM = 200;   // selected things; under this the marks are drawn again every time
+const kept = new WeakMap();   // pane canvas → { key, layer }
+
 export function drawPaneMarks(view, cam, g) {
   const u = view.ui();
   if (u.present) return;   // presentation view: the model only, as in the live view
+  if (u.sel.length <= KEEP_FROM) { paint(view, cam, g, u); return; }
+  // view.builtFor names the model's version, the open group, the selection and the colors; the rest is what it leaves out
+  const key = JSON.stringify([view.builtFor, cam.toJSON(), view.w, view.h, g.canvas.width, g.canvas.height, u.anchor, u.guidesOn !== false,
+    view.handleByTag, view.model.tags, view.model.units]);
+  let k = kept.get(g.canvas);
+  if (!k) kept.set(g.canvas, k = { key: '', layer: document.createElement('canvas') });
+  if (k.key !== key) {
+    k.layer.width = g.canvas.width; k.layer.height = g.canvas.height;   // this also clears it
+    paint(view, cam, k.layer.getContext('2d'), u);
+    k.key = key;
+  }
+  g.drawImage(k.layer, 0, 0);
+}
+
+function paint(view, cam, g, u) {
   const ctx = view.model.context(u.path) || view.model.context([]);
   const own = view.cam;
   g.save();
