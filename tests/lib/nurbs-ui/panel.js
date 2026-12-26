@@ -3,7 +3,8 @@
 /**
  * panel.js — cc-nurbs-ui (0.8 round 3, model_PART_3; SU.747b mount): the Surfaces panel, one for every host (ModelCraft first, then
  * PartCraft and SuperCad Studio). Commands, what each still needs, its options, the curves and surfaces (pick, hide, rename, delete),
- * the continuity table, the view mode and STEP / IGES / .ccnurbs in and out. The host hands over very little; the geometry is cc-nurbs'.
+ * the continuity table, the view mode and STEP / IGES / .ccnurbs in and out. With layers (a .3dm's, MW.1742) the list is grouped by layer,
+ * with an eye for each layer; each solid has an eye too. The host hands over very little; the geometry is cc-nurbs'.
  *
  *   mountSurfacesPanel(box, host) → { refresh(), dispose() }
  *   host = {
@@ -15,6 +16,7 @@
  *     collecting(on),                       a command is waiting for picks: the host turns 3D picking on (optional)
  *     pickPoints() → Promise<[[x,y,z] mm]>  points clicked in the view (optional; typed points always work)
  *     save(name, text, type),               a download / save dialog
+ *     threedm(file) → { doc, report }, threedmOut(objects, layers) → bytes    a .3dm in and out (optional, MW.947 / MW.948)
  *     open(exts) → Promise<{ name, text }>  a file chosen by the person (optional)
  *     base() → the file's base name,  print(text) → the status line,  range() → the curvature range shown (optional)
  *     manifold() → Promise<the mesh engine (manifold-3d)>   for the solid Booleans (0.9 DC.54); loaded on the first Boolean (optional:
@@ -60,7 +62,7 @@ function h(tag, props = {}, ...kids) {
 /** MW.947: what came of a .3dm's exact curves and surfaces (nurbs/from3dm.js's report), in words. */
 export function report3dm(t, r, file) {
   if (!r.surfaces && !r.curves) return t('nurbs.ui.3dm.none', { file });
-  const more = [['open', r.openBodies + r.unstitched], ['meshes', r.meshes], ['failed', r.failed], ['other', r.other], ['hidden', r.hidden], ['mitered', r.mitered], ['truncated', r.truncated ? 1 : 0]]
+  const more = [['open', r.openBodies + r.unstitched], ['meshes', r.meshes], ['failed', r.failed], ['other', r.other], ['kept_hidden', r.hidden], ['mitered', r.mitered], ['truncated', r.truncated ? 1 : 0]]
     .filter(([, n]) => n).map(([k, n]) => t('nurbs.ui.3dm.' + k, { n }));
   return [t('nurbs.ui.3dm.report', { file, surfaces: r.surfaces, trimmed: r.trimmed, curves: r.curves, solids: r.solids }), ...more].join(' ');
 }
@@ -535,22 +537,53 @@ export function mountSurfacesPanel(box, host) {
     if (!S.doc.items.length) return h('p', { class: 'nui-note', data: { nurbsEmpty: '' }, text: t('nurbs.ui.empty') });
     const n = S.cmd ? S.need() : null;
     const want = n && n.kind !== 'points' ? n.kind : (S.cmd && !n ? (S.extra() || (S.cmd === 'curve.project' || S.cmd === 'curve.pull' ? 'any' : null)) : null);   // curve | surface | edge | end (solid: the Solids list)
-    return h('ul', { class: 'nui-list nui-items', data: { nurbsItems: '' } }, ...S.doc.items.map((it) => {
+    const itemRow = (it, grouped) => {
       const row = N.tools.panel({ ...S.doc, items: [it], links: [] }).items[0];
       const deg = Array.isArray(row.degree) ? row.degree.join(' × ') : row.degree, cvs = Array.isArray(row.cvs) ? row.cvs.join(' × ') : row.cvs;
       const pickBtns = [];
       if (want === 'edge' && it.kind === 'surface') for (const e of N.surface.EDGES) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id + '.' + e }, onclick: () => S.pick({ id: it.id, sub: e }) }, t('nurbs.ui.sub.' + e)));
       else if (want === 'end' && it.kind === 'curve') for (const e of ['start', 'end']) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id + '.' + e }, onclick: () => S.pick({ id: it.id, sub: e }) }, t('nurbs.ui.sub.' + e)));
       else if (want && (want === it.kind || (want === 'any' && (it.kind === 'curve' || it.kind === 'surface')))) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id }, disabled: S.picks.some((p) => p.id === it.id) && !(S.cmd === 'solid.fillet_edges' && !(S.picks.length % 2 === 1 && S.picks.at(-1).id === it.id)), onclick: () => S.pick({ id: it.id }) }, t('nurbs.ui.pick')));   // Fillet several edges: a face may be in several pairs
-      return h('li', { class: 'nui-item', data: { nurbsItem: it.id, kind: it.kind }, ondblclick: it.formula ? () => { error = null; S.editFormula(it.id); } : undefined, title: it.formula ? t('nurbs.ui.formula.edit') : undefined },
+      const off = !it.hidden && N.doc.layerHidden(S.doc, it.layer);   // MW.1742: not shown because its layer is off
+      return h('li', { class: 'nui-item' + (grouped ? ' nui-inlayer' : ''), data: { nurbsItem: it.id, kind: it.kind }, ondblclick: it.formula ? () => { error = null; S.editFormula(it.id); } : undefined, title: it.formula ? t('nurbs.ui.formula.edit') : undefined },
         h('span', { class: 'nui-name', text: it.name || it.id, title: it.id }),
-        h('span', { class: 'nui-meta', text: t('nurbs.ui.kind.' + it.kind) + ' · ' + t('nurbs.panel.degree') + ' ' + deg + ' · ' + t('nurbs.panel.cvs') + ' ' + cvs + (row.rational ? ' · ' + t('nurbs.panel.rational') : '') + (it.formula ? ' · ' + t('nurbs.ui.formula.from') : '') + (it.trim ? ' · ' + t('nurbs.ui.trimmed', { holes: it.trim.holes.length }) : '') + (N.solid.solidOf(S.doc, it.id) ? ' · ' + t('nurbs.ui.solid.face_of', { name: N.solid.solidOf(S.doc, it.id).name || N.solid.solidOf(S.doc, it.id).id }) : '') }),
+        h('span', { class: 'nui-meta', text: t('nurbs.ui.kind.' + it.kind) + ' · ' + t('nurbs.panel.degree') + ' ' + deg + ' · ' + t('nurbs.panel.cvs') + ' ' + cvs + (row.rational ? ' · ' + t('nurbs.panel.rational') : '') + (it.formula ? ' · ' + t('nurbs.ui.formula.from') : '') + (it.trim ? ' · ' + t('nurbs.ui.trimmed', { holes: it.trim.holes.length }) : '') + (N.solid.solidOf(S.doc, it.id) ? ' · ' + t('nurbs.ui.solid.face_of', { name: N.solid.solidOf(S.doc, it.id).name || N.solid.solidOf(S.doc, it.id).id }) : '') + (off ? ' · ' + t('nurbs.ui.layer.off') : '') }),
         h('span', { class: 'nui-acts' }, ...pickBtns,
           it.formula ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsFormulaEdit: it.id }, onclick: () => { error = null; S.editFormula(it.id); } }, t('nurbs.ui.formula.edit')) : null,
           h('button', { type: 'button', class: 'nui-icon', title: t(it.hidden ? 'nurbs.ui.show' : 'nurbs.ui.hide'), 'aria-label': t(it.hidden ? 'nurbs.ui.show' : 'nurbs.ui.hide'), data: { nurbsHide: it.id }, onclick: () => S.setHidden(it.id, !it.hidden, t('nurbs.ui.hide')) }, h('i', { class: 'bi ' + (it.hidden ? 'bi-eye-slash' : 'bi-eye'), 'aria-hidden': 'true' })),
           h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.rename'), 'aria-label': t('nurbs.ui.rename'), onclick: () => { const v = window.prompt(t('nurbs.ui.rename'), it.name || ''); if (v != null) S.rename(it.id, v, t('nurbs.ui.rename')); } }, h('i', { class: 'bi bi-pencil', 'aria-hidden': 'true' })),
           h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.delete'), 'aria-label': t('nurbs.ui.delete'), data: { nurbsDelete: it.id }, onclick: () => S.remove(it.id, t('nurbs.ui.delete')) }, h('i', { class: 'bi bi-trash', 'aria-hidden': 'true' }))));
-    }));
+    };
+    return h('ul', { class: 'nui-list nui-items', data: { nurbsItems: '' } }, ...(S.doc.layers ? layerRows(itemRow) : S.doc.items.map((it) => itemRow(it, false))));
+  }
+
+  /** MW.1742: the items under their layers, a layer's sub-layers after it; a layer is listed when something is on it or under it. */
+  function layerRows(itemRow) {
+    const layers = S.doc.layers, on = layers.map(() => []), loose = [], under = layers.map(() => []), roots = [];
+    for (const it of S.doc.items) (on[it.layer] || loose).push(it);
+    layers.forEach((l, i) => (layers[l.parent] ? under[l.parent] : roots).push(i));
+    const seen = new Set();
+    const rows = (i) => {
+      if (seen.has(i)) return [];
+      seen.add(i);
+      const below = under[i].flatMap(rows);
+      return on[i].length || below.length ? [layerRow(i, on[i].length), ...on[i].map((it) => itemRow(it, true)), ...below] : [];
+    };
+    const out = roots.flatMap(rows);
+    layers.forEach((_, i) => out.push(...rows(i)));   // layers that name each other as parents still show
+    if (loose.length) out.push(h('li', { class: 'nui-item nui-layer', data: { nurbsLayer: '' } }, h('span', { class: 'nui-name', text: t('nurbs.ui.layer.none') })), ...loose.map((it) => itemRow(it, true)));
+    return out;
+  }
+  function layerRow(i, count) {
+    const l = S.doc.layers[i], name = N.doc.layerPath(S.doc, i) || t('nurbs.ui.layer.unnamed', { n: i + 1 });
+    const swatch = h('span', { class: 'nui-swatch', 'aria-hidden': 'true' });
+    if (l.color) swatch.style.background = l.color;
+    const say = t(l.hidden ? 'nurbs.ui.layer.show' : 'nurbs.ui.layer.hide', { name });
+    return h('li', { class: 'nui-item nui-layer', data: { nurbsLayer: String(i) } },
+      h('span', { class: 'nui-name' }, swatch, name),
+      h('span', { class: 'nui-meta', text: t('nurbs.ui.layer.count', { n: count }) + (!l.hidden && N.doc.layerHidden(S.doc, i) ? ' · ' + t('nurbs.ui.layer.off') : '') }),
+      h('span', { class: 'nui-acts' },
+        h('button', { type: 'button', class: 'nui-icon', title: say, 'aria-label': say, data: { nurbsLayerHide: String(i) }, onclick: () => S.setLayerHidden(i, !l.hidden, t('nurbs.ui.hide')) }, h('i', { class: 'bi ' + (l.hidden ? 'bi-eye-slash' : 'bi-eye'), 'aria-hidden': 'true' }))));
   }
 
   /** The solids: each a group of faces that closes. Pick one for a Boolean; Ungroup keeps the faces; Delete removes them too. */
@@ -558,12 +591,18 @@ export function mountSurfacesPanel(box, host) {
     const list = N.solid.solids(S.doc);
     if (!list.length) return h('p', { class: 'nui-note', data: { nurbsNoSolids: '' }, text: t('nurbs.ui.solid.none') });
     const n = S.cmd ? S.need() : null, want = n && n.kind === 'solid';
+    const eye = (b) => {   // MW.1742: closed when every face of the solid is hidden itself
+      const faces = b.faces.map((id) => N.doc.item(S.doc, id)).filter(Boolean), shut = faces.length > 0 && faces.every((f) => f.hidden);
+      return h('button', { type: 'button', class: 'nui-icon', title: t(shut ? 'nurbs.ui.show' : 'nurbs.ui.hide'), 'aria-label': t(shut ? 'nurbs.ui.show' : 'nurbs.ui.hide'), data: { nurbsSolidHide: b.id }, onclick: () => S.setSolidHidden(b.id, !shut, t('nurbs.ui.hide')) }, h('i', { class: 'bi ' + (shut ? 'bi-eye-slash' : 'bi-eye'), 'aria-hidden': 'true' }));
+    };
+    const layerOff = (b) => b.faces.every((id) => N.doc.layerHidden(S.doc, N.doc.item(S.doc, id)?.layer));
     return h('ul', { class: 'nui-list nui-items', data: { nurbsSolids: '' } }, ...list.map((b) => h('li', { class: 'nui-item', data: { nurbsSolid: b.id } },
       h('span', { class: 'nui-name', text: b.name || b.id, title: b.id }),
-      h('span', { class: 'nui-meta', text: t('nurbs.ui.solid.faces', { n: b.faces.length }) }),
+      h('span', { class: 'nui-meta', text: t('nurbs.ui.solid.faces', { n: b.faces.length }) + (layerOff(b) ? ' · ' + t('nurbs.ui.layer.off') : '') }),
       h('span', { class: 'nui-acts' },
         want ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: b.id }, disabled: S.picks.some((p) => p.id === b.id), onclick: () => S.pick({ id: b.id }) }, t('nurbs.ui.pick')) : null,
         host.bake ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsBake: b.id }, disabled: busy, onclick: () => host.bake.run(b.id) }, host.bake.label) : null,
+        eye(b),
         h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.solid.ungroup'), 'aria-label': t('nurbs.ui.solid.ungroup'), data: { nurbsUngroup: b.id }, onclick: () => S.removeSolid(b.id, {}, t('nurbs.ui.solid.ungroup')) }, h('i', { class: 'bi bi-box-arrow-up', 'aria-hidden': 'true' })),
         h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.solid.delete'), 'aria-label': t('nurbs.ui.solid.delete'), data: { nurbsSolidDelete: b.id }, onclick: () => S.removeSolid(b.id, { faces: true }, t('nurbs.ui.solid.delete')) }, h('i', { class: 'bi bi-trash', 'aria-hidden': 'true' }))))));
   }
@@ -629,8 +668,8 @@ export function mountSurfacesPanel(box, host) {
   async function export3dm() {
     const file = host.base() + '.3dm';
     try {
-      const { objects, report } = N.to3dm.to3dm(S.doc);
-      host.save(file, await host.threedmOut(objects), 'application/octet-stream');
+      const { objects, layers, report } = N.to3dm.to3dm(S.doc);
+      host.save(file, await host.threedmOut(objects, layers), 'application/octet-stream');
       say(t('nurbs.ui.3dm.saved', { file, surfaces: report.surfaces + report.breps - report.solids, curves: report.curves, solids: report.solids }));
     } catch (e) { error = { key: 'nurbs.ui.err.failed', vars: { error: String(e?.message || e) } }; render(); }
   }
@@ -643,7 +682,8 @@ export function mountSurfacesPanel(box, host) {
       : kind === 'iges' ? [sr.text, name + '.igs', 'model/iges'] : [N.doc.toJSON(S.doc), name + '.ccnurbs', 'application/json'];
     host.save(out[1], out[0], out[2]);
     const shells = sr ? sr.solids.filter((x) => x.closed).length : 0, open = sr ? sr.solids.length - shells : 0;
-    say(t('nurbs.ui.exported', { file: out[1] }) + (sr && sr.solids.length ? ' ' + t('nurbs.ui.exported_shells', { n: shells, open }) : ''));   // IGES carries trimmed faces as entity 144 since 0.9 (DC.54)
+    const unseen = sr ? S.doc.items.filter((it) => N.doc.itemHidden(S.doc, it)).length : 0;   // MW.1742: STEP and IGES carry no hidden state
+    say(t('nurbs.ui.exported', { file: out[1] }) + (sr && sr.solids.length ? ' ' + t('nurbs.ui.exported_shells', { n: shells, open }) : '') + (unseen ? ' ' + t('nurbs.ui.exported_hidden', { n: unseen }) : ''));   // IGES carries trimmed faces as entity 144 since 0.9 (DC.54)
   }
 
   // a render can remove the focused field, whose blur fires its change, which renders again: never nest, render once more after
