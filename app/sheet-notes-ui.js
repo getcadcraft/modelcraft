@@ -18,7 +18,7 @@ let tool = null;
 let noteText = '';
 
 export function dropTool() { tool = null; }
-export const placing = () => !!tool;
+export const placing = (sheetId) => !!tool && (sheetId === undefined || tool.sheet === sheetId);
 
 /** The SVG drawn over one view of a sheet. */
 export function overView(model, sheets, sheet, view, t) {
@@ -163,7 +163,7 @@ const patchNote = (ctx, id, patch) => {
   const sheet = ctx.sheet();
   ctx.commit('sheets.notes.undo.edit', setSheet(ctx.sheets(), sheet.id, { notes: (sheet.notes || []).map((n) => (n.id === id ? { ...n, ...patch } : n)) }));
 };
-function removeNote(ctx, note) {
+export function removeNote(ctx, note) {
   const sheet = ctx.sheet();
   const next = note.kind === 'callout' ? removeView(ctx.sheets(), sheet.id, note.target) : ctx.sheets();
   ctx.commit('sheets.notes.undo.delete', setSheet(next, sheet.id, { notes: (next.list.find((s) => s.id === sheet.id).notes || []).filter((n) => n.id !== note.id) }));

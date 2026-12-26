@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * ws-sheets.js: the Sheets workspace: a list of sheets in the side panel and the chosen page over the 3D view, where views of
- * the model are placed, moved and titled. Registered with workspaces.js; the data is sheet-model.js (model.sheets, one undo step
- * per change), the drawings are sheet-views.js (hidden line, vector) and the 3D view's own renderer (shaded, X-ray, wireframe).
+ * the model are placed, moved and titled, and lines, arcs and tables are drawn (sheet-draw-ui.js). Registered with
+ * workspaces.js; the data is sheet-model.js (model.sheets, one undo step per change), the drawings are sheet-views.js (hidden
+ * line, vector) and the 3D view's own renderer (shaded, X-ray, wireframe).
  * A view is made again when the model, its scene or its own settings change; moving it only moves it.
  */
 import { registerWorkspace } from './workspaces.js';
@@ -13,12 +14,16 @@ import {
 } from './sheet-model.js';
 import { resolveSource, extent, frameCamera, vectorView } from './sheet-views.js';
 import { hatchFor } from './section-hatch.js';
-import { overView, overLow, autoName, detailKey, detailWindow, cropDetail, notePointer, noteKey, drawPending, dropTool, viewNotesPanel, stylePanel } from './sheet-notes-ui.js';
+import { overView, overLow, autoName, detailKey, detailWindow, cropDetail, notePointer, noteKey, drawPending, dropTool, placing, viewNotesPanel, stylePanel } from './sheet-notes-ui.js';
 import { material as libMaterial } from './render/materials.js';
 import { chosenSheets, savePdf, saveDxf, exportChoice } from './sheet-export-ui.js';
+import { drawnSvg } from './sheet-draw.js';
+import {
+  TOOLS, textMm, currentTool, pickedNote, drawReset, clearPick, toSelect, onSheet, setTool, removePicked, drawPointer, drawMove, drawKey, drawAfterRender, drawMark, drawPanel, placeEditor,
+} from './sheet-draw-ui.js';
 
 const DPI = 200, MAX_PX = 3600;
-const S = { host: null, el: null, page: null, note: null, sheet: null, view: null, list: null, cache: new Map(), stamp: 0, version: -1, run: 0, printing: false };
+const S = { host: null, el: null, page: null, note: null, sheet: null, view: null, list: null, cache: new Map(), stamp: 0, version: -1, run: 0, printing: false, byMouse: false };
 // what the panel's "add a view" line holds, kept for the visit
 const pick = { src: '', style: 'hidden', scale: 100 };
 
@@ -36,6 +41,7 @@ function commit(labelKey, next) {
 const sizeName = (s) => (s.startsWith('ANSI') ? S.host.t('sheets.size.' + s.slice(5).toLowerCase()) : s);
 const srcKey = (src) => (src.std ? 'std:' + src.std : 'scene:' + src.name);
 const notesCtx = () => ({ host: S.host, sheets, sheet: current, page: () => S.page, commit });
+const drawCtx = () => ({ host: S.host, sheets, sheet: current, el: () => S.el, page: () => S.page, commit, view: (id) => { S.view = id; mark(); } });
 /** A view's name under it: its caption, else a detail's number or a section's letter, else what it shows. */
 function viewName(sheet, v) { return v.caption || autoName(S.host.model, sheets(), sheet, v, S.host.t) || srcName(v.src); }
 function srcName(src) {
@@ -143,7 +149,7 @@ async function pageOf(sheet) {
     title: sheet.title, number: t('sheets.number.of', { number: sheetNumber(sh, sheet), at, total: sh.list.length }),
     scale: common === 'mixed' ? t('sheets.scale.mixed') : common || (ratios.length ? t('sheets.nts') : ''),
   };
-  return sheetSvg(sheet, views, { words, values, title: sheetNumber(sh, sheet) });
+  return sheetSvg(sheet, views, { words, values, title: sheetNumber(sh, sheet), over: drawnSvg(sheet.draw, textMm(sh)) });
 }
 
 function fit() {
@@ -153,6 +159,7 @@ function fit() {
   const k = Math.max(0.2, Math.min((box.width - 32) / pw, (box.height - 32) / ph));
   S.page.style.width = svg.style.width = pw * k + 'px';
   S.page.style.height = svg.style.height = ph * k + 'px';
+  placeEditor(drawCtx());
 }
 
 /** Draw the chosen sheet again. Runs one after another; only the newest reaches the page. */
@@ -170,7 +177,8 @@ function refresh() {
       const svg = await pageOf(sheet);
       if (run !== S.run || !S.el) return;
       S.page.innerHTML = svg;
-      fit(); mark(); drawPending(notesCtx());
+      S.page.dataset.sheet = sheet.id;
+      fit(); mark(); drawPending(notesCtx()); drawAfterRender(drawCtx());
       S.note.hidden = true;
     } catch (e) {
       if (!S.el) return;
@@ -182,9 +190,15 @@ function refresh() {
 }
 
 function mark() {
-  for (const g of S.page.querySelectorAll('[data-view]')) g.classList.toggle('is-picked', g.dataset.view === S.view);
+  // a picked note keeps its view's lines in the panel, but only the note is marked on the page
+  for (const g of S.page.querySelectorAll('[data-view]')) g.classList.toggle('is-picked', g.dataset.view === S.view && !pickedNote());
+  drawMark(drawCtx());
 }
-function choose(viewId) { if (S.view !== viewId) { S.view = viewId; mark(); S.host.renderPanel(); } }
+function choose(viewId) {
+  const hadNote = !!pickedNote();   // the panel then says a note is picked, and has to be drawn again
+  if (viewId !== null) { toSelect(drawCtx()); clearPick(); }
+  if (S.view !== viewId || hadNote) { S.view = viewId; mark(); S.host.renderPanel(); } else mark();
+}
 function moveView(viewId, dx, dy) {
   const sheet = current(), v = sheet?.views.find((x) => x.id === viewId);
   if (!v) return;
@@ -193,9 +207,12 @@ function moveView(viewId, dx, dy) {
 }
 
 function pointer(ev) {
-  if (ev.button !== 0) return;
+  if (ev.button !== 0 || ev.target.closest?.('.mc-sheets-cell')) return;
   S.el.focus({ preventScroll: true });
+  // another sheet was chosen and its page is still being drawn: a press on the old picture is not for it
+  if (S.page.dataset.sheet !== String(current()?.id ?? '')) return;
   if (notePointer(notesCtx(), ev)) return;
+  if (drawPointer(drawCtx(), ev)) return;
   const g = ev.target.closest?.('[data-view]');
   if (!g) { choose(null); return; }
   ev.preventDefault();
@@ -210,13 +227,23 @@ function pointer(ev) {
   };
   window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }
+/** The keys that erase in 3D: Delete, Backspace and, with the Modeler keys, X. None may reach the model behind the page. */
+function erases(ev) {
+  if (ev.ctrlKey || ev.metaKey) return false;
+  return ev.key === 'Delete' || ev.key === 'Backspace' || (S.host.settings?.keys === 'blender' && !ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === 'x');
+}
+/** Remove what is picked on the sheet, else (withView) the chosen view. One press removes one thing: a held key does no more. */
+function erase(ev, withView) {
+  if (ev.repeat || ev.altKey || placing(current()?.id)) return;   // a note being placed takes no key that erases
+  if (!removePicked(drawCtx()) && withView) remove();
+}
 function keys(ev) {
-  if (noteKey(notesCtx(), ev)) return;
+  if (erases(ev)) { ev.preventDefault(); ev.stopPropagation(); erase(ev, true); return; }
+  if (noteKey(notesCtx(), ev) || drawKey(drawCtx(), ev)) return;
   if (!S.view || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   const step = ev.shiftKey ? 10 : 1;
   const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
   if (d) moveView(S.view, d[0], d[1]);
-  else if (ev.key === 'Delete' || ev.key === 'Backspace') remove();
   else if (ev.key === 'Escape') choose(null);
   else return;
   ev.preventDefault(); ev.stopPropagation();
@@ -243,6 +270,7 @@ function newView() {
   const [pw, ph] = pageMm(sheet), n = sheet.views.length % 4;
   const r = addView(data, sheet.id, { src: chosen.src, style: pick.style, scale: pick.scale, x: Math.round(pw * (n % 2 ? 0.73 : 0.28)), y: Math.round(ph * (n > 1 ? 0.65 : 0.3)), w: Math.round(pw * 0.38), h: Math.round(ph * 0.34) });
   if (!r.id) { S.host.print(S.host.t('sheets.full')); return; }
+  toSelect(drawCtx()); clearPick();   // the new view is what is chosen now
   S.view = r.id;
   commit('sheets.undo.view_new', r.sheets);
 }
@@ -287,6 +315,7 @@ function enter(host) {
   S.note = host.el('p', { className: 'mc-sheets-note', role: 'status' });
   S.el.append(S.note, S.page);
   S.el.addEventListener('pointerdown', pointer);
+  S.el.addEventListener('pointermove', (ev) => drawMove(drawCtx(), ev));
   S.el.addEventListener('keydown', keys);
   host.stage.append(S.el);
   S.ro = new ResizeObserver(fit);
@@ -294,15 +323,26 @@ function enter(host) {
   return true;
 }
 function leave() {
-  dropTool();
+  dropTool(); drawReset();
   S.ro?.disconnect(); S.list?.destroy(); S.el?.remove();
   S.el = S.page = S.note = S.list = null; S.run++; S.cache.clear();
 }
 
 function panel(host, box) {
   S.host = host;
+  // the panel is made anew after every change: a field being typed in, and a list or box worked with the keys, keep the focus,
+  // so the next key still goes to them; after a press of the mouse on a list or box the keys are the sheet's again
+  box.addEventListener('pointerdown', () => { S.byMouse = true; }, true);
+  box.addEventListener('keydown', () => { S.byMouse = false; }, true);
+  const on = document.activeElement, held = on?.closest?.('[data-ws-panel]') && on.matches(S.byMouse ? 'input[type=text]' : 'input, select') ? on.dataset.sh : '';
+  if (held) queueMicrotask(() => {
+    const again = box.querySelector('[data-sh="' + held + '"]');
+    again?.focus({ preventScroll: true });
+    if (again?.type === 'text') again.setSelectionRange(again.value.length, again.value.length);
+  });
   const { el, t } = host, sh = sheets(), sheet = current();
   if (sheet) S.sheet = sheet.id;
+  onSheet(sheet ? host.model.uid + ' ' + sheet.id : null);
   if (S.view && !sheet?.views.some((v) => v.id === S.view)) S.view = null;
   const button = (key, label, fn, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-cc', dataset: { sh: key }, onclick: fn }, label);
   const sel = (key, items, value, fn) => {
@@ -334,6 +374,7 @@ function panel(host, box) {
       row(t('sheets.field.number'), input('number', sheet.number, (v) => change({ number: v }), { placeholder: sheetNumber(sh, { ...sheet, number: '' }) })),
       button('delete', t('sheets.delete'), () => { const id = sheet.id; S.sheet = null; S.view = null; commit('sheets.undo.sheet_delete', removeSheet(sheets(), id)); }),
     );
+    drawPanel(drawCtx(), box);
     box.append(el('h3', { className: 'mc-h' }, t('sheets.project.h')));
     for (const k of ['project', 'company', 'by', 'checked', 'date']) {
       box.append(row(t('sheets.field.' + k), input(k, sh[k], (v) => commit('sheets.undo.fields', setProject(sheets(), { [k]: v })), { placeholder: k === 'project' ? host.fileBase : k === 'company' ? host.info?.org || '' : k === 'by' ? host.info?.author || '' : '' })));
@@ -345,8 +386,8 @@ function panel(host, box) {
   const all = sources();
   if (!all.some((s) => s.key === pick.src)) pick.src = all[0].key;
   box.append(
-    row(t('sheets.view.of'), sel('add-src', all.map((s) => [s.key, s.label]), pick.src, (v) => { pick.src = v; })),
-    row(t('sheets.view.style'), sel('add-style', VIEW_STYLES.map((s) => [s, t('sheets.style.' + s)]), pick.style, (v) => { pick.style = v; })),
+    row(t('sheets.view.of'), sel('add-src', all.map((s) => [s.key, s.label]), pick.src, (v) => { pick.src = v; host.renderPanel(); })),
+    row(t('sheets.view.style'), sel('add-style', VIEW_STYLES.map((s) => [s, t('sheets.style.' + s)]), pick.style, (v) => { pick.style = v; host.renderPanel(); })),
     row(t('sheets.view.scale'), el('span', {}, '1 : ', input('add-scale', pick.scale, (v) => { const n = Number(v); if (n >= 0.01 && n <= 100000) pick.scale = n; }, { inputmode: 'decimal', size: 6 }))),
     button('add', t('sheets.view.add'), newView, 'btn-plot'),
   );
@@ -385,10 +426,27 @@ function panel(host, box) {
 const G = (cmd, icon) => ({ cmd: 'sheets-' + cmd, icon, labelKey: 'sheets.ws.cmd.' + cmd, titleKey: 'sheets.ws.cmd.' + cmd + '.title' });
 export const SHEETS_WS = registerWorkspace({
   id: 'sheets', labelKey: 'sheets.ws.name', icon: 'file-earmark-ruled',
-  groups: [{ labelKey: 'sheets.ws.group', items: [G('new', 'file-earmark-plus'), G('view', 'window-plus'), G('print', 'printer'), G('pdf', 'file-earmark-pdf'), G('dxf', 'file-earmark-arrow-down')] }],
+  groups: [{ labelKey: 'sheets.ws.group', items: [G('new', 'file-earmark-plus'), G('view', 'window-plus'), G('print', 'printer'), G('pdf', 'file-earmark-pdf'), G('dxf', 'file-earmark-arrow-down')] },
+    { labelKey: 'sheets.ws.draw', items: [G('select', 'cursor'), G('line', 'slash-lg'), G('arc', 'bezier2'), G('table', 'table')] }],
   enter,
   exit() { leave(); },
-  command(cmd) { if (cmd === 'sheets-new') newSheet(); else if (cmd === 'sheets-view') newView(); else if (cmd === 'sheets-print') printSheets(); else if (cmd === 'sheets-pdf') savePdf(exportCtx()); else if (cmd === 'sheets-dxf') saveDxf(exportCtx()); else return false; return true; },
+  command(cmd) {
+    const tool = cmd.slice('sheets-'.length);
+    if (TOOLS.includes(tool)) setTool(drawCtx(), tool);
+    else if (cmd === 'sheets-new') newSheet(); else if (cmd === 'sheets-view') newView(); else if (cmd === 'sheets-print') printSheets(); else if (cmd === 'sheets-pdf') savePdf(exportCtx()); else if (cmd === 'sheets-dxf') saveDxf(exportCtx()); else return false;
+    return true;
+  },
+  // Keys pressed while the focus is not on the page (after a toolbar button it is on the 3D view behind it): what erases stays
+  // on the sheet, and Esc, Enter and the arrows go to the sheet when it uses them
+  keydown(ev) {
+    if (erases(ev)) { erase(ev, false); return true; }
+    if (ev.key === 'Enter' && ev.target.closest?.('button, a, summary')) return false;   // Enter presses the focused button
+    return noteKey(notesCtx(), ev) || drawKey(drawCtx(), ev);
+  },
   renderPanel(host, box) { return panel(host, box); },
-  toolState(cmd) { return ['sheets-print', 'sheets-pdf', 'sheets-dxf'].includes(cmd) && !sheets().list.length ? { ok: false, why: '' } : { ok: true }; },
+  toolState(cmd) {
+    const tool = cmd.slice('sheets-'.length);
+    if (TOOLS.includes(tool)) return { ok: !!sheets().list.length, why: '', pressed: !!sheets().list.length && currentTool() === tool };
+    return ['sheets-print', 'sheets-pdf', 'sheets-dxf'].includes(cmd) && !sheets().list.length ? { ok: false, why: '' } : { ok: true };
+  },
 });
