@@ -2,7 +2,8 @@
 /* i18n-ignore-file: DXF group codes and names; nothing here is read on screen. */
 /**
  * sheet-dxf.js: one sheet as DXF R12 at full paper size in millimeters, a layer for each kind of line (outline, crease, hidden,
- * cut, fill, dimensions, text, title block). Text stays text. A picture of a shaded view cannot go into this format: its frame is
+ * cut, fill, dimensions, text, title block), and for what is drawn on the page a layer for each pen width (PEN_025) and one for
+ * tables; a drawn arc is an ARC. Text stays text. A picture of a shaded view cannot go into this format: its frame is
  * drawn instead. White areas (paper) are left out so they cover nothing in a drafting program. DOM-free.
  *
  *   sheetDxf(page) → string          page = sheetItems() of the sheet
@@ -20,6 +21,11 @@ function aci(hex) {
   return best;
 }
 const paper = (hex) => !hex || [1, 3, 5].every((k) => parseInt(hex.slice(k, k + 2), 16) >= 250);
+/** A DXF ARC turns counterclockwise with y up, the page's angles the other way. → [start, end] in degrees. */
+export function dxfAngles({ a0, sweep }) {
+  const deg = (r) => (((Math.round(((r * 180) / Math.PI) * 1e6) / 1e6) % 360) + 360) % 360;
+  return sweep > 0 ? [deg(-(a0 + sweep)), deg(-a0)] : [deg(-a0), deg(-(a0 + sweep))];
+}
 /** DXF text: what is not ASCII goes as \U+XXXX; a % pair would be read as a code. */
 export const dxfText = (s) => String(s).replace(/%%/g, '% %').replace(/[\u0000-\u001f]/g, ' ').replace(/[^\x20-\x7e]/gu, (c) => (c.codePointAt(0) > 0xffff ? '?' : '\\U+' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')));
 
@@ -86,8 +92,9 @@ export function sheetDxf(page) {
     for (const d of dash) w(49, df(d));
   }
   w(0, 'ENDTAB');
-  w(0, 'TABLE'); w(2, 'LAYER'); w(70, LAYERS.length);
-  for (const name of LAYERS) {
+  const layers = [...LAYERS, ...[...new Set(page.items.map((i) => i.layer))].filter((l) => !LAYERS.includes(l)).sort()];
+  w(0, 'TABLE'); w(2, 'LAYER'); w(70, layers.length);
+  for (const name of layers) {
     const first = page.items.find((i) => i.layer === name && (i.stroke || (i.kind === 'path' && !paper(i.fill))));
     w(0, 'LAYER'); w(2, name); w(70, 0); w(62, first ? aci(first.stroke || first.fill) : 7); w(6, name === 'HIDDEN' ? 'DASHED' : 'CONTINUOUS');
     if (first?.width) w(370, Math.round(first.width * 100));
@@ -145,6 +152,11 @@ export function sheetDxf(page) {
     const dashed = !!it.dash;
     if (it.circle && (!it.clip || clipSegment([it.circle.x, it.circle.y], [it.circle.x, it.circle.y + 1e-3], it.clip))) {
       head('CIRCLE', it.layer); if (dashed) w(6, 'DASHED'); pt(0, [it.circle.x, it.circle.y]); w(40, df(it.circle.r));
+      continue;
+    }
+    if (it.arc) {
+      const [from, to] = dxfAngles(it.arc);
+      head('ARC', it.layer); if (dashed) w(6, 'DASHED'); pt(0, [it.arc.x, it.arc.y]); w(40, df(it.arc.r)); w(50, df(from)); w(51, df(to));
       continue;
     }
     for (const r of all) {

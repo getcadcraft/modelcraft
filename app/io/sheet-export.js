@@ -4,16 +4,18 @@
  * sheet-export.js: the page of a sheet (the SVG sheet-model.js makes) as a flat list of shapes, texts and pictures in page
  * millimeters (y down), each with the layer it belongs to. The PDF and DXF writers read this list, so they show what the page
  * shows. It reads only our own SVG: g, svg (with viewBox), rect, line, circle, polygon, polyline, path (M L Z), text, image.
- * DOM-free.
+ * DOM-free. A drawn arc carries its circle (data-arc) and becomes cubic pieces of 45 degrees or less, which a PDF draws.
  *
  *   sheetItems(svg) → { w, h, items }
- *     path  { kind, cmds: [['M',x,y] | ['L',x,y] | ['C',x1,y1,x2,y2,x,y] | ['Z']], circle?: {x,y,r}, fill, stroke, width, dash, cap, opacity, layer, clip }
+ *     path  { kind, cmds: [['M',x,y] | ['L',x,y] | ['C',x1,y1,x2,y2,x,y] | ['Z']], circle?: {x,y,r}, arc?: {x,y,r,a0,sweep}, fill, stroke, width, dash, cap, opacity, layer, clip }
  *     text  { kind, x, y, size, anchor, angle (degrees, clockwise), fit (mm or null), text, fill, layer, clip }
  *     image { kind, x, y, w, h, href, layer, clip }           clip = [x, y, w, h] | null
  *   pickSheets('1, 3-4', count) → [0, 2, 3] | null (not a list of sheets)
  */
 export const LAYERS = ['OUTLINE', 'CREASE', 'HIDDEN', 'CUT', 'FILL', 'DIMENSIONS', 'TEXT', 'TITLEBLOCK'];
 const VIEW_LAYER = { edges: 'CREASE', outline: 'OUTLINE', cut: 'CUT', hidden: 'HIDDEN', fill: 'FILL', faces: 'FILL', 'shadows-ground': 'FILL' };
+/** The layer of a line or arc drawn on the page: one for each pen width, PEN_025 = 0.25 mm. */
+export const penLayer = (mm) => 'PEN_' + String(Math.round(Number(mm) * 100) || 25).padStart(3, '0');
 
 export function pickSheets(words, count) {
   const out = new Set();
@@ -98,6 +100,7 @@ export function sheetItems(svg) {
     else if (a['data-caption'] !== undefined) layer = 'TEXT';
     else if (a['data-note'] !== undefined) layer = a['data-kind'] === 'note' ? 'NOTE' : 'DIMENSIONS';
     else if (a['data-section'] !== undefined) layer = 'DIMENSIONS';
+    else if (a['data-draw'] !== undefined) layer = a['data-kind'] === 'table' ? 'TABLE' : penLayer(a['data-pen']);
     m = transform(m, a.transform);
     const on = (words) => (layer === 'NOTE' ? (words ? 'TEXT' : 'DIMENSIONS') : layer);
 
@@ -132,7 +135,7 @@ export function sheetItems(svg) {
       return;
     }
 
-    let cmds = null, circle = null, open = false;
+    let cmds = null, circle = null, arc = null, open = false;
     const P = (x, y) => at(m, x, y);
     const run = (pts, close) => [...pts.map((p, i) => [i ? 'L' : 'M', ...P(p[0], p[1])]), ...(close ? [['Z']] : [])];
     if (tag === 'rect') {
@@ -143,6 +146,19 @@ export function sheetItems(svg) {
       const v = nums(a.points), pts = [];
       for (let i = 0; i + 1 < v.length; i += 2) pts.push([v[i], v[i + 1]]);
       if (pts.length > 1) cmds = run(pts, tag === 'polygon');
+    } else if (tag === 'path' && a['data-arc'] !== undefined) {
+      const [cx, cy, r, a0, sweep] = nums(a['data-arc']);
+      // the written sweep is rounded, so a whole number of eighths is not taken as one piece more
+      const n = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 4) - 1e-6)), step = sweep / n, k = (4 / 3) * Math.tan(step / 4) * r;
+      const on = (t) => [cx + r * Math.cos(t), cy + r * Math.sin(t)], go = (t) => [-k * Math.sin(t), k * Math.cos(t)];
+      cmds = [['M', ...P(...on(a0))]];
+      for (let i = 0; i < n; i++) {
+        const t0 = a0 + step * i, t1 = t0 + step, p0 = on(t0), p1 = on(t1), d0 = go(t0), d1 = go(t1);
+        cmds.push(['C', ...P(p0[0] + d0[0], p0[1] + d0[1]), ...P(p1[0] - d1[0], p1[1] - d1[1]), ...P(...p1)]);
+      }
+      const [x, y] = P(cx, cy);
+      arc = { x, y, r: r * scaleOf(m), a0, sweep };
+      open = true;
     } else if (tag === 'path') {
       cmds = [];
       for (const s of String(a.d || '').matchAll(/([MLZ])([^MLZ]*)/g)) {
@@ -167,7 +183,7 @@ export function sheetItems(svg) {
     if (!fill && !stroke) return;
     const dash = st['stroke-dasharray'] && st['stroke-dasharray'] !== 'none' ? nums(st['stroke-dasharray']).map((v) => v * k) : null;
     items.push({
-      kind: 'path', cmds, ...(circle ? { circle } : {}), fill, stroke, width: stroke ? num(st['stroke-width'], 1) * k : 0,
+      kind: 'path', cmds, ...(circle ? { circle } : {}), ...(arc ? { arc } : {}), fill, stroke, width: stroke ? num(st['stroke-width'], 1) * k : 0,
       dash: dash && dash.length ? dash : null, cap: st['stroke-linecap'] || 'butt', opacity: num(st['fill-opacity'], 1), layer: on(false), clip,
     });
   };

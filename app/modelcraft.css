@@ -779,6 +779,13 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 .mc-sheets-row { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: .4rem; align-items: center; margin: .3rem 0; }
 .mc-sheets-row > span:not(.k) { display: flex; gap: .3rem; align-items: center; white-space: nowrap; }
 .mc-sheets-row .mc-input, .mc-sheets-row .mc-select { width: 100%; min-width: 0; }
+/* drawn on the page (sheet-draw-ui.js): what is picked, the drawing tools' pointer, typing in a table cell */
+.mc-sheets-page [data-draw], .mc-sheets-page [data-note] { cursor: move; }
+.mc-sheets-page [data-draw].is-picked :is(line, path, rect) { stroke: var(--layer-blue, #1e48c8); }
+.mc-sheets-page [data-note].is-picked :is(line, path, circle, polyline):not([data-grab]) { stroke: var(--layer-blue, #1e48c8); }
+.mc-sheets-page [data-note].is-picked text { fill: var(--layer-blue, #1e48c8); }
+.mc-sheets:is([data-draw-tool="line"], [data-draw-tool="arc"], [data-draw-tool="table"]) .mc-sheets-page :is(svg, [data-draw], [data-note], [data-hit]) { cursor: crosshair; }
+.mc-sheets-cell { position: absolute; z-index: 2; box-sizing: border-box; margin: 0; padding: 0 .2rem; font: 14px/1.2 Helvetica, Arial, sans-serif; border: 2px solid var(--layer-blue, #1e48c8); background: #fff; color: #000; }
 .mc-sheets-print { display: none; }
 @media print {
   body.mc-printing-sheets > :not(.mc-sheets-print) { display: none !important; }

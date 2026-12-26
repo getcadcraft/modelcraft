@@ -45,7 +45,7 @@ import { Mesh, FL_SHARP, FL_HIDE } from './mesh.js';
 import { cleanSectionStyles, dropDangling } from './section-styles.js';   // 0.14 MW.487
 import { newSectionHatch, cleanSectionHatch, writeSectionHatch } from './section-hatch.js';   // 0.15 MW.417
 import { cleanPens, writePens } from './io/view-pens.js';
-import { emptySheets, cleanSheets, writeSheets } from './sheet-model.js';
+import { emptySheets, cleanSheets, writeSheets, holdsDrawing } from './sheet-model.js';
 import { cleanVariables } from './variables.js';
 import { cleanAttrs, cleanValues } from './comp-attrs.js';   // 0.16: components with attributes and formulas
 import { cleanMade, cleanGridLabel } from './component-made.js';   // MW.593: a component an add-on's kind built from inputs (def.made)
@@ -62,9 +62,10 @@ const IFC_CLASSES = ['wall', 'slab', 'roof', 'column', 'beam', 'stair', 'ramp', 
 export const FORMAT = 'modelcraft';
 // the newest file version this kernel reads. Files are written as version 1 unless they hold a mesh (0.7 MD.1: 2), so
 // older builds keep opening every file that has none.
-export const VERSION = 4;   // the newest file this reads
+export const VERSION = 5;   // the newest file this reads
 export const MESH_FILE_VERSION = 2;
 export const SHEET_FILE_VERSION = 4;   // 0.16: a file that holds sheets (`sheets`, sheet-model.js)
+export const SHEET_DRAW_FILE_VERSION = 5;   // sheets with drawn lines, arcs or tables, or ARCH paper (sheet-model.js holdsDrawing)
 export const FILAMENT_FILE_VERSION = 3;   // 0.15 MW.796: a file that keeps filament numbers per color (`filaments`, filament-keep.js)
 const MAX_UNDO = 200;
 const key = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
@@ -3498,7 +3499,7 @@ export class Model {
    */
   toJSON(noDefs = false, { raw = false, shown = false } = {}) {
     return {
-      format: FORMAT, version: this.sheets.list.length ? SHEET_FILE_VERSION : [...this.defs.values()].some((d) => d.mesh) ? MESH_FILE_VERSION : 1, units: this.units, nextId: this.nextId,
+      format: FORMAT, version: this.sheets.list.length ? (holdsDrawing(this.sheets) ? SHEET_DRAW_FILE_VERSION : SHEET_FILE_VERSION) : [...this.defs.values()].some((d) => d.mesh) ? MESH_FILE_VERSION : 1, units: this.units, nextId: this.nextId,
       ...(this.variables.length ? { variables: this.variables.map((v) => ({ name: v.name, text: v.text })) } : {}),   // optional: older builds ignore it
       defs: noDefs ? 0 : [...this.defs.values()].map((d) => defToJSON(d, raw, shown)),
       guides: [...this.guides].map(([id, g]) => ({ id, ...g })),

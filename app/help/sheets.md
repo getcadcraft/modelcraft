@@ -3,7 +3,7 @@ title: Sheets
 summary: Put scaled views of the model on a page with a title block, keep them current as the model changes, and print or save them.
 section: tasks
 order: 121
-keywords: dxf, layers, vector pdf, drawing set, sheet, sheets, layout, page, title block, viewport, view, scale, 1:100, elevation, plan, presentation, construction drawing, print, pdf, svg, a3, letter, tabloid, caption, sheet number
+keywords: draw, line, arc, table, schedule, arch, pen, dashed, dxf, layers, vector pdf, drawing set, sheet, sheets, layout, page, title block, viewport, view, scale, 1:100, elevation, plan, presentation, construction drawing, print, pdf, svg, a3, letter, tabloid, caption, sheet number
 ---
 
 A **sheet** is a page with a title block and views of your model. Sheets are saved in the `.modelcraft` file.
@@ -17,7 +17,7 @@ A view can be **to scale** only when it is not in perspective. For a scaled elev
 ## Make a sheet
 
 1. In the toolbar's {{ui:Workspace}} list, choose {{ui:Sheets}}. The page appears where the 3D view was.
-2. Click {{ui:New sheet}}. The panel on the right has the page size (A4 to A0, Letter, Tabloid, ANSI C and D), the orientation, the title block, the sheet title and the sheet number.
+2. Click {{ui:New sheet}}. The panel on the right has the page size (A4 to A0, Letter, Tabloid, ANSI C and D, ARCH A to E and E1), the orientation, the title block, the sheet title and the sheet number.
 3. Under {{ui:Views}}, choose a scene or view, a style and a scale, and click {{ui:Add view}}.
 
 The styles are:
@@ -49,13 +49,27 @@ A [section plane](topic:sections) that a view sees edge on is drawn on it as a s
 
 A view of an upright section is captioned with its letter, such as "Section A–A", unless you type a caption. Rename the plane and the marks and the caption follow. A level cut (a floor plan) keeps its scene's name. Untick {{ui:Section marks}} to leave them off one view. A section box places no marks.
 
+## Draw on the sheet
+
+Lines, arcs and tables can be drawn on the page itself. They belong to the sheet, not to the model, so they do not move when the model changes. Choose a tool in the toolbar or under {{ui:Draw on the sheet}} in the panel.
+
+- **Line:** click where it starts, then where it ends. The next line starts where this one ended: click the same point again, or press {{key:Esc}} or {{key:Enter}}, to stop. {{ui:Undo}} takes back the last line and goes on from where it started.
+- **Arc:** click one end, then the other, then a point the arc goes through.
+- A point snaps to the end of a line or arc, or to a corner of a table. A line, and the second point of an arc, also snaps to level, upright or 45 degrees when it is close to one; hold {{key:Shift}} to keep to them.
+- **Pen width** (0.13 to 1 mm) and **Dashed** set what is drawn next, or change the line or arc that is picked. A table has a pen width too.
+- **Table:** click where its top left corner goes. It starts with 4 rows of 3 columns. Double-click a cell to type in it: {{key:Enter}} goes to the cell below, {{key:Tab}} to the cell on the right. Paste cells copied from a spreadsheet to fill the table from that cell on; it grows as far as it needs. The panel adds and removes rows and columns and sets a column's width or a row's height in millimeters. With the table picked, you can also drag its column and row lines. Table text is the height set under {{ui:Note style (all sheets)}}.
+
+**Select** picks what is on the page: a line, arc or table, a dimension chain, callout or note, or a view. Drag it to move it (a callout takes the point you drop it on, and its detail view follows), move it with the arrow keys (1 mm, or 10 mm with {{key:Shift}}), or remove it with {{key:Delete}}. {{ui:Undo}} takes any of this back.
+
+A file with drawn items or ARCH paper needs a ModelCraft that knows them: an older one says the model was saved by a newer ModelCraft.
+
 ## Keep them current
 
 Change the model, then go back to {{ui:Sheets}}: every view is drawn again. A scene you update is followed too. If you delete a scene, its view says that the scene is gone. {{ui:Undo}} undoes sheet changes like any other.
 
 ## Title block
 
-There are two: **A-series**, a block in the lower right corner, and **Letter and Tabloid**, a strip along the bottom. A new page size takes the matching one, and you can choose {{ui:None}}.
+There are two: **A-series**, a block in the lower right corner, and **Inch sizes** (Letter, Tabloid, ANSI and ARCH), a strip along the bottom. A new page size takes the matching one, and you can choose {{ui:None}}.
 
 {{ui:Project}}, {{ui:Company}}, {{ui:Drawn by}}, {{ui:Checked by}} and {{ui:Date}} are the same on every sheet. An empty Project takes the file name; an empty Company or Drawn by takes Model info. The sheet number counts itself (S-01, S-02) unless you type one. The scale box shows the scale of the views, or "As noted" when they differ.
 
@@ -65,7 +79,7 @@ Under {{ui:Print and save}}, choose which {{ui:Sheets}} to hand over: {{ui:All s
 
 - {{ui:Save PDF}} makes one PDF with a page for each chosen sheet, at its own size. Lines stay lines with their pen weights, text stays text you can select and search (the font is inside the file), and shaded views are pictures at up to 200 dots per inch.
 - {{ui:Print…}} opens your browser's print window with one page per chosen sheet. Print at 100 % so the scales stay true.
-- {{ui:Save this sheet as DXF}} saves the sheet shown at full paper size, in millimeters, with a layer for each kind of line: OUTLINE, CREASE, HIDDEN, CUT, FILL, DIMENSIONS, TEXT and TITLEBLOCK. Text, including the title block, stays text.
+- {{ui:Save this sheet as DXF}} saves the sheet shown at full paper size, in millimeters, with a layer for each kind of line: OUTLINE, CREASE, HIDDEN, CUT, FILL, DIMENSIONS, TEXT and TITLEBLOCK. Lines and arcs drawn on the page go on a layer for their pen width, such as PEN_025 for 0.25 mm, with arcs as true arcs, and tables on TABLE. Text, including the title block and table text, stays text.
 - {{ui:Save this sheet as SVG}} saves the page in millimeters.
 
 A DXF holds no pictures: a shaded, X-ray or wireframe view leaves only its frame and caption. Use a hidden line style for views you want to edit there.
