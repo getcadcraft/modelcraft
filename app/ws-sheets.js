@@ -14,16 +14,16 @@ import {
 } from './sheet-model.js';
 import { resolveSource, extent, frameCamera, vectorView } from './sheet-views.js';
 import { hatchFor } from './section-hatch.js';
-import { overView, overLow, autoName, detailKey, detailWindow, cropDetail, notePointer, noteKey, drawPending, dropTool, viewNotesPanel, stylePanel } from './sheet-notes-ui.js';
+import { overView, overLow, autoName, detailKey, detailWindow, cropDetail, notePointer, noteKey, drawPending, dropTool, placing, viewNotesPanel, stylePanel } from './sheet-notes-ui.js';
 import { material as libMaterial } from './render/materials.js';
 import { chosenSheets, savePdf, saveDxf, exportChoice } from './sheet-export-ui.js';
 import { drawnSvg } from './sheet-draw.js';
 import {
-  TOOLS, textMm, currentTool, pickedNote, drawReset, clearPick, toSelect, onSheet, setTool, removePicked, drawPointer, drawMove, drawKey, drawAfterRender, drawMark, drawPanel,
+  TOOLS, textMm, currentTool, pickedNote, drawReset, clearPick, toSelect, onSheet, setTool, removePicked, drawPointer, drawMove, drawKey, drawAfterRender, drawMark, drawPanel, placeEditor,
 } from './sheet-draw-ui.js';
 
 const DPI = 200, MAX_PX = 3600;
-const S = { host: null, el: null, page: null, note: null, sheet: null, view: null, list: null, cache: new Map(), stamp: 0, version: -1, run: 0, printing: false };
+const S = { host: null, el: null, page: null, note: null, sheet: null, view: null, list: null, cache: new Map(), stamp: 0, version: -1, run: 0, printing: false, byMouse: false };
 // what the panel's "add a view" line holds, kept for the visit
 const pick = { src: '', style: 'hidden', scale: 100 };
 
@@ -159,6 +159,7 @@ function fit() {
   const k = Math.max(0.2, Math.min((box.width - 32) / pw, (box.height - 32) / ph));
   S.page.style.width = svg.style.width = pw * k + 'px';
   S.page.style.height = svg.style.height = ph * k + 'px';
+  placeEditor(drawCtx());
 }
 
 /** Draw the chosen sheet again. Runs one after another; only the newest reaches the page. */
@@ -233,7 +234,7 @@ function erases(ev) {
 }
 /** Remove what is picked on the sheet, else (withView) the chosen view. One press removes one thing: a held key does no more. */
 function erase(ev, withView) {
-  if (ev.repeat || ev.altKey) return;
+  if (ev.repeat || ev.altKey || placing(current()?.id)) return;   // a note being placed takes no key that erases
   if (!removePicked(drawCtx()) && withView) remove();
 }
 function keys(ev) {
@@ -329,8 +330,11 @@ function leave() {
 
 function panel(host, box) {
   S.host = host;
-  // the panel is made anew after every change: the field or list in use keeps the focus, so the next key still goes to it
-  const on = document.activeElement, held = on?.closest?.('[data-ws-panel]') && on.matches('input, select') ? on.dataset.sh : '';
+  // the panel is made anew after every change: a field being typed in, and a list or box worked with the keys, keep the focus,
+  // so the next key still goes to them; after a press of the mouse on a list or box the keys are the sheet's again
+  box.addEventListener('pointerdown', () => { S.byMouse = true; }, true);
+  box.addEventListener('keydown', () => { S.byMouse = false; }, true);
+  const on = document.activeElement, held = on?.closest?.('[data-ws-panel]') && on.matches(S.byMouse ? 'input[type=text]' : 'input, select') ? on.dataset.sh : '';
   if (held) queueMicrotask(() => {
     const again = box.querySelector('[data-sh="' + held + '"]');
     again?.focus({ preventScroll: true });
@@ -382,8 +386,8 @@ function panel(host, box) {
   const all = sources();
   if (!all.some((s) => s.key === pick.src)) pick.src = all[0].key;
   box.append(
-    row(t('sheets.view.of'), sel('add-src', all.map((s) => [s.key, s.label]), pick.src, (v) => { pick.src = v; })),
-    row(t('sheets.view.style'), sel('add-style', VIEW_STYLES.map((s) => [s, t('sheets.style.' + s)]), pick.style, (v) => { pick.style = v; })),
+    row(t('sheets.view.of'), sel('add-src', all.map((s) => [s.key, s.label]), pick.src, (v) => { pick.src = v; host.renderPanel(); })),
+    row(t('sheets.view.style'), sel('add-style', VIEW_STYLES.map((s) => [s, t('sheets.style.' + s)]), pick.style, (v) => { pick.style = v; host.renderPanel(); })),
     row(t('sheets.view.scale'), el('span', {}, '1 : ', input('add-scale', pick.scale, (v) => { const n = Number(v); if (n >= 0.01 && n <= 100000) pick.scale = n; }, { inputmode: 'decimal', size: 6 }))),
     button('add', t('sheets.view.add'), newView, 'btn-plot'),
   );

@@ -198,6 +198,12 @@ export function moveDrawn(it, dx, dy) {
   if (it.kind === 'table') return { ...it, x: r3(it.x + dx), y: r3(it.y + dy) };
   return { ...it, a: m(it.a), b: m(it.b), ...(it.kind === 'arc' ? { m: m(it.m) } : {}) };
 }
+/** moveDrawn held to a page of pw x ph mm: a move stops when the middle of the item reaches the edge, as a view's does; a middle already past it only moves back. */
+export function moveOnPage(it, dx, dy, pw, ph) {
+  const pts = it.kind === 'table' ? (([w, h]) => [[it.x, it.y], [it.x + w, it.y + h]])(tableSize(it)) : [it.a, it.b, ...(it.kind === 'arc' ? [it.m] : [])];
+  const held = (d, i, size) => { const at = pts.map((p) => p[i]), mid = (Math.min(...at) + Math.max(...at)) / 2; return Math.min(Math.max(size - mid, 0), Math.max(Math.min(-mid, 0), d)); };
+  return moveDrawn(it, held(dx, 0, pw), held(dy, 1, ph));
+}
 
 // ---- drawing ----
 const stroke = (it) => ' fill="none" stroke="#000" stroke-width="' + it.pen + '" stroke-linecap="' + (it.dash ? 'butt' : 'round') + '"' + (it.dash ? ' stroke-dasharray="' + DASH.join(' ') + '"' : '');

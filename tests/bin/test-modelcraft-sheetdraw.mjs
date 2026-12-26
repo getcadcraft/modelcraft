@@ -86,6 +86,12 @@ ok(D.hitDraw(over, [25, 10.8]).kind === 'line' && D.hitDraw(over, [25, 4]).kind 
 ok(D.hitDraw(over, [70, 10.5]).id === over[2].id && D.hitDraw(over, [70, 30]) === null, 'an arc is picked only where it runs');
 const moved = D.moveDrawn(draw[1], 5, -2);
 ok(moved.a.join() === '15,38' && moved.m.join() === '25,28' && moved.b.join() === '35,38', 'an arc moves whole', moved);
+ok(JSON.stringify(D.moveOnPage(draw[1], 5, -2, 420, 297)) === JSON.stringify(moved), 'a move on the page is as asked');
+const held = D.moveOnPage(draw[0], 1000, -1000, 420, 297), corner = D.moveOnPage(draw[2], -500, 500, 420, 297);
+ok(held.a.join() === '395,0' && held.b.join() === '445,0', 'a move past the edge stops with the middle of the item on the page', held);
+ok(corner.x === -25 && corner.y === 289, 'a table too', corner);
+const outside = { ...draw[2], x: 400 };   // the table's middle is already past the right edge of the page
+ok(D.moveOnPage(outside, 0, 5, 420, 297).x === 400 && D.moveOnPage(outside, 5, 0, 420, 297).x === 400 && D.moveOnPage(outside, -30, 0, 420, 297).x === 370, 'a middle already past an edge moves only back', outside);
 
 // ---- tables ----
 const block = D.parseCells('Room\tArea\r\n"Hall, west"\t12 m²\r\n"Two\nlines"\t"a ""b"""\r\n');

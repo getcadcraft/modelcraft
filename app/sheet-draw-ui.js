@@ -11,7 +11,7 @@ import { viewMap, snapPoint, anchorAt, chainGeometry, chainSvg, noteSvg } from '
 import { removeNote, dropTool } from './sheet-notes-ui.js';
 import { formatLength } from './units.js';
 import {
-  PENS, DEFAULT_PEN, MAX_DRAWN, flat, nextDrawId, arcOf, arcPath, itemSvg, snapAt, hitDraw, moveDrawn, cellAt, cellRect, borderAt,
+  PENS, DEFAULT_PEN, MAX_DRAWN, flat, nextDrawId, arcOf, arcPath, itemSvg, snapAt, hitDraw, moveOnPage, cellAt, cellRect, borderAt,
   newTable, tableSize, parseCells, pasteCells, insertRow, removeRow, insertCol, removeCol, sizeTable, MAX_ROWS, MAX_COLS,
 } from './sheet-draw.js';
 
@@ -25,6 +25,8 @@ const endChain = () => { S.pts = []; S.chain = []; S.undone = []; };
 
 const itemsOf = (sheet) => sheet?.draw || [];
 const item = (ctx, id) => itemsOf(ctx.sheet()).find((d) => d.id === id) || null;
+// an id is free again once its item is deleted, so a line of the chain is known by its ends too
+const isLine = (d, x) => d?.kind === 'line' && String(d.a) === String(x.a) && String(d.b) === String(x.b);
 const noteOf = (ctx, id) => (ctx.sheet()?.notes || []).find((n) => n.id === id) || null;
 export const textMm = (sheets) => cleanStyle(sheets.style).text;
 export const currentTool = () => S.tool;
@@ -202,7 +204,7 @@ function pickDrawn(ctx, ev, at, it) {
     return;
   }
   drag(ev, at.k, (dx, dy) => live()?.setAttribute('transform', 'translate(' + dx + ' ' + dy + ')'),
-    (dx, dy) => { const now = item(ctx, it.id); if (now) replaceItem(ctx, 'sheets.undo.draw_move', moveDrawn(now, dx, dy)); }, clicked);
+    (dx, dy) => { const now = item(ctx, it.id); if (now) replaceItem(ctx, 'sheets.undo.draw_move', moveOnPage(now, dx, dy, ...pageMm(ctx.sheet()))); }, clicked);
 }
 
 /** The words of a note moved by (dx, dy) mm: what changes in it. A callout takes the point under its new center. */
@@ -264,7 +266,7 @@ export function drawKey(ctx, ev) {
     endChain(); draft(ctx, null); ctx.host.renderPanel();
   } else if (S.picked && d) {
     const it = S.picked.draw && item(ctx, S.picked.draw), note = S.picked.note && noteOf(ctx, S.picked.note);
-    if (it) replaceItem(ctx, 'sheets.undo.draw_move', moveDrawn(it, d[0], d[1]));
+    if (it) replaceItem(ctx, 'sheets.undo.draw_move', moveOnPage(it, d[0], d[1], ...pageMm(ctx.sheet())));
     // a nudge takes a corner only when it lands on one, so it cannot fall back onto the corner it left
     else if (note) { const patch = movedNote(ctx, note, d[0], d[1], 0.05); if (patch) patchNote(ctx, note.id, patch); }
   } else return false;
@@ -286,7 +288,7 @@ export function drawAfterRender(ctx) {
   ctx.el().dataset.drawTool = S.tool;
   // Undo took the last line of the chain in hand, or Redo brought it back: the chain goes on from where it now ends
   while (S.chain.length && !item(ctx, S.chain.at(-1).id)) { const gone = S.chain.pop(); S.undone.push(gone); S.pts = [gone.a]; }
-  while (S.undone.length && item(ctx, S.undone.at(-1).id)) { const back = S.undone.pop(); S.chain.push(back); S.pts = [back.b]; }
+  while (S.undone.length && isLine(item(ctx, S.undone.at(-1).id), S.undone.at(-1))) { const back = S.undone.pop(); S.chain.push(back); S.pts = [back.b]; }
   drawMark(ctx);
   draft(ctx, null);
 }
@@ -305,27 +307,35 @@ function closeEditor() {
   e.save?.();
   e.input.remove();
 }
+/** The open box over its cell, at the size the page has now. */
+export function placeEditor(ctx) {
+  const e = S.editor, t = e && item(ctx, e.at.id), svg = ctx.page()?.querySelector('svg');
+  if (!t || !svg || e.at.r >= t.rows.length || e.at.c >= t.cols.length) return;
+  const k = svg.getBoundingClientRect().width / pageMm(ctx.sheet())[0], [x, y, w, h] = cellRect(t, e.at.r, e.at.c);
+  e.input.style.cssText = 'left:' + (ctx.page().offsetLeft + x * k) + 'px;top:' + (ctx.page().offsetTop + y * k) + 'px;width:' + Math.max(40, w * k) + 'px;height:' + Math.max(18, h * k) + 'px';
+}
 /** A box over the cell: Enter goes down, Tab goes right, a paste from a spreadsheet fills the cells from here. */
 function openEditor(ctx, id, r, c) {
   closeEditor();
   const t = item(ctx, id), svg = ctx.page()?.querySelector('svg');
   if (!t || !svg || r >= t.rows.length || c >= t.cols.length) return;
-  const k = svg.getBoundingClientRect().width / pageMm(ctx.sheet())[0], [x, y, w, h] = cellRect(t, r, c), sheetId = ctx.sheet().id;
+  const sheetId = ctx.sheet().id;
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'mc-sheets-cell';
   input.maxLength = 200;
   input.value = t.cells[r][c];
   input.setAttribute('aria-label', ctx.host.t('sheets.draw.cell', { row: r + 1, col: c + 1 }));
-  input.style.cssText = 'left:' + (ctx.page().offsetLeft + x * k) + 'px;top:' + (ctx.page().offsetTop + y * k) + 'px;width:' + Math.max(40, w * k) + 'px;height:' + Math.max(18, h * k) + 'px';
-  const me = { input, at: { id, r, c } }, doc = ctx.host.model.uid;
+  const me = { input, at: { id, r, c } }, doc = ctx.host.model.uid, first = input.value;
   me.save = () => {
     me.save = null;
+    if (input.value === first) return;   // nothing typed: a cell changed elsewhere meanwhile keeps that change
     const now = ctx.host.model.uid === doc && ctx.sheet()?.id === sheetId && item(ctx, id);
     if (now && now.cells[r]?.[c] !== undefined && input.value !== now.cells[r][c]) replaceItem(ctx, 'sheets.undo.table', pasteCells(now, r, c, [[input.value]]));
   };
   S.editor = me;
   S.cell = { r, c };
+  placeEditor(ctx);
   input.addEventListener('pointerdown', (e) => e.stopPropagation());
   input.addEventListener('dblclick', (e) => e.stopPropagation());
   // switching to another window also blurs, with the box still the focused one: it stays open for what is copied there
@@ -372,10 +382,11 @@ export function drawPanel(ctx, box) {
     if (S.picked.note) ctx.view(null);
     clearPick();
   }
-  // A cell being typed in keeps the focus through a press on any button of the panel, which would otherwise be redrawn under
-  // the press; the cell is saved at the click, before the button acts
-  box.addEventListener('mousedown', (e) => { if (S.editor && e.target.closest('button')) e.preventDefault(); });
-  box.addEventListener('click', (e) => { if (e.target.closest('button')) closeEditor(); }, true);
+  // What is being typed (a cell on the page or a field here) keeps the focus through a press on any button of the panel, which
+  // would otherwise be redrawn under the press; it is saved at the click, before the button acts
+  const typing = () => { const on = document.activeElement; return box.contains(on) && on.matches('input[type=text]') ? on : null; };
+  box.addEventListener('mousedown', (e) => { if (e.target.closest('button') && (S.editor || typing())) e.preventDefault(); });
+  box.addEventListener('click', (e) => { if (e.target.closest('button')) { closeEditor(); typing()?.blur(); } }, true);
   const button = (key, label, fn, attrs = {}) => el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { sh: key }, onclick: fn, ...attrs }, label);
   const row = (label, control) => el('label', { className: 'mc-sheets-row' }, el('span', { className: 'k' }, label), control);
   const number = (key, value, fn) => {
@@ -398,11 +409,12 @@ export function drawPanel(ctx, box) {
   pen.value = String(style.pen);
   // the picked item as it is when the control is used: the panel may have been drawn before a last change to it
   const restyle = (patch) => { const now = item(ctx, it.id); if (now) { const next = { ...now, ...patch }; if (!next.dash) delete next.dash; replaceItem(ctx, 'sheets.undo.draw_style', next); } };
-  pen.addEventListener('change', () => { if (it) restyle({ pen: Number(pen.value) }); else opt.pen = Number(pen.value); });
+  // with nothing picked the panel is drawn again too: its rule then says whether the keys stay on the control or are the sheet's
+  pen.addEventListener('change', () => { if (it) restyle({ pen: Number(pen.value) }); else { opt.pen = Number(pen.value); ctx.host.renderPanel(); } });
   wrap.append(row(t('sheets.draw.pen'), pen));
   if (!it || it.kind !== 'table') {
     const dash = el('input', { type: 'checkbox', dataset: { sh: 'dash' }, checked: !!style.dash });
-    dash.addEventListener('change', () => { if (it) restyle({ dash: dash.checked }); else opt.dash = dash.checked; });
+    dash.addEventListener('change', () => { if (it) restyle({ dash: dash.checked }); else { opt.dash = dash.checked; ctx.host.renderPanel(); } });
     wrap.append(el('label', { className: 'mc-row' }, dash, el('span', {}, t('sheets.draw.dash'))));
   }
   if (S.picked?.note) wrap.append(el('p', { className: 'mc-note', dataset: { sh: 'picked-note' } }, t('sheets.draw.picked.note')));

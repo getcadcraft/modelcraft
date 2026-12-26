@@ -18,7 +18,7 @@ let tool = null;
 let noteText = '';
 
 export function dropTool() { tool = null; }
-export const placing = () => !!tool;
+export const placing = (sheetId) => !!tool && (sheetId === undefined || tool.sheet === sheetId);
 
 /** The SVG drawn over one view of a sheet. */
 export function overView(model, sheets, sheet, view, t) {
