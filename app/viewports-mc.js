@@ -6,25 +6,36 @@
  * Four panes in a 2 × 2 grid: Top and Perspective over Front and Right. ONE of them is active and is the app's real view: the usual two
  * canvases (the 3-D one and the overlay with the pointer) are moved over it, so picking, tools, snapping, the view cube and every key work
  * exactly as in a single view — nothing in the tools knows. The other three show the model from their own camera in plain canvases drawn by the
- * same renderer (View3D.renderPaneTo, called from View3D.draw before the active pane): no axes, guides or selection there; a click makes a pane
- * the active one. Each pane keeps its own camera; Top, Front and Right start parallel and fitted to the model.
+ * same renderer (View3D.renderPaneTo, called from View3D.draw before the active pane), with the same axes, guides and selection
+ * (pane-marks-mc.js); a click makes a pane the active one. Each pane keeps its own camera; Top, Front and Right start parallel and fitted to
+ * the model. The four cameras are kept with the model file (`view.panes`, an optional key that older versions ignore).
  *
  *   createViewports({ stage, gl, over, view, cam, bbox, t, onCamera })
  *     .set('four' | 'single')   the layout's way in and out: leaving gives back the perspective camera that was there before
  *     .toggle()                 the Maximize command: four ↔ the active view alone (the active pane's camera stays)
  *     .activate(i)              0 Top · 1 Perspective · 2 Front · 3 Right
+ *     .toJSON() / .load(json)   the pane cameras for the file ({active, top, persp, front, right}, or null before four views were used)
  *     .layout / .active / .names
  *   onCamera() runs after the active camera was swapped (the app updates its Perspective toggle).
  */
 import { Camera } from './camera.js';
+import { cleanScene } from './model.js';
 
 export const PANES = ['top', 'persp', 'front', 'right'];
 const GAP = 4;
+
+/** The pane cameras read from a file (untrusted) → { active, cams: [4 camera JSON or null] }, or null when there are none. */
+export function cleanPanes(j) {
+  if (!j || typeof j !== 'object') return null;
+  const cams = PANES.map((k) => (j[k] && typeof j[k] === 'object' ? cleanScene({ cam: j[k] })?.cam || null : null));
+  return cams.some(Boolean) ? { active: PANES.includes(j.active) ? PANES.indexOf(j.active) : 1, cams } : null;
+}
 
 export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k, onCamera = () => {} }) {
   const name = (k) => t('ui.vp.' + k);
   let layout = 'single', active = 1, home = null;   // home: the camera the single view had when 'four' began
   const saved = new Array(4).fill(null);   // each pane's camera JSON (the active pane's lives in `cam`)
+  let kept = null;   // while single: { active, cams } of the four views last shown or read from the file; `active` is the one `cam` stands for
   let panes = [];   // [{ i, box, canvas, ctx, label }] for the inactive ones; the active pane has only a frame
   let frame = null, labels = [], ro = null, stageObs = null;
 
@@ -100,16 +111,20 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
   function set(next) {
     if (next === layout) return;
     if (next === 'four') {
-      home = cam.toJSON();
+      // the cameras kept from before or from the file come back; the single view is one of the four (Perspective unless Maximize left another)
+      const was = kept ? kept.active : 1, now = cam.toJSON();
+      home = was === 1 ? now : kept.cams[1] || now;
       saved[1] = home;
-      for (const i of [0, 2, 3]) saved[i] = fitted(PANES[i]);
-      active = 1; layout = 'four';
+      for (const i of [0, 2, 3]) saved[i] = i === was ? now : kept?.cams[i] || fitted(PANES[i]);
+      if (was !== 1) { cam.set(home); onCamera(); }
+      kept = null; active = 1; layout = 'four';
       stage.classList.add('mc-four');
       build();
       ro = new ResizeObserver(layoutAll); ro.observe(stage); stageObs = new MutationObserver(layoutAll); stageObs.observe(stage, { attributes: true, attributeFilter: ['style', 'class'] });
       view.panes = { drawOthers };
     } else {
       // leaving the layout: the perspective camera that was there before comes back
+      kept = { active: 1, cams: camerasOf() };
       if (active !== 1 && home) { cam.set(home); onCamera(); }
       end();
     }
@@ -124,7 +139,7 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
   }
   /** Maximize: four views ↔ the active view alone (its camera stays). */
   function toggle() {
-    if (layout === 'four') { end(); onCamera(); view.resize(); view.invalidate(); return 'single'; }
+    if (layout === 'four') { kept = { active, cams: camerasOf() }; end(); onCamera(); view.resize(); view.invalidate(); return 'single'; }
     set('four'); return 'four';
   }
 
@@ -139,6 +154,26 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
     view.invalidate();
   }
 
+  const camerasOf = () => saved.map((j, i) => (i === active ? cam.toJSON() : j));
+
+  /** What Save writes: each pane's camera by name, and which of them the file's own view camera is. */
+  function toJSON() {
+    const at = layout === 'four' ? active : kept?.active;
+    if (at === undefined) return null;
+    const cams = layout === 'four' ? camerasOf() : kept.cams.map((j, i) => (i === at ? cam.toJSON() : j));
+    return { active: PANES[at], ...Object.fromEntries(PANES.map((k, i) => [k, cams[i]]).filter(([, j]) => j)) };
+  }
+
+  /** A file was opened or a new model started (after the app set `cam`): its cameras, or none. */
+  function load(json) {
+    const got = cleanPanes(json);
+    if (layout !== 'four') { kept = got; return; }
+    if (!got) return;   // a file without them opens as before: the other views stay where they are
+    got.cams.forEach((j, i) => { if (j) saved[i] = j; });
+    if (got.cams[active]) { cam.set(got.cams[active]); onCamera(); }
+    view.invalidate();
+  }
+
   function drawOthers() {
     if (layout !== 'four') return;
     for (const p of panes) {
@@ -147,5 +182,5 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
     }
   }
 
-  return { set, toggle, activate, drawOthers, fitOthers, get layout() { return layout; }, get active() { return active; }, names: PANES, camerasOf: () => saved.map((j, i) => (i === active ? cam.toJSON() : j)) };
+  return { set, toggle, activate, drawOthers, fitOthers, toJSON, load, get layout() { return layout; }, get active() { return active; }, names: PANES, camerasOf };
 }

@@ -1034,7 +1034,7 @@ function init(root) {
 
 
   const { newModel, fileHost, OPEN_TYPES, IMPORT_TYPES, offerAddons, modelData, modelText, modelTextAsync, baseTextChecked, exportInWorker, saveAs, saveModel } = mountFileSave({
-    ST, ui, model, cam, docData, applyFormat, newUnits, host, view, tools, print, setTool, startStyle, styleToUi, renderScenes, scheduleInfo, showUnits, base, ask,
+    ST, ui, model, cam, docData, applyFormat, newUnits, host, view, viewports, tools, print, setTool, startStyle, styleToUi, renderScenes, scheduleInfo, showUnits, base, ask,
     get adoc() { return adoc; },
     get t() { return t; },
   });
@@ -1135,7 +1135,7 @@ function init(root) {
   });
 
   const { bytesOf, openFromHost, firstOf, openFile, openWithoutPoints } = mountFileOpen({
-    ST, ui, model, cam, docData, applyFormat, host, view, tools, print, setTool, texMats, hideHint, afterHistory, zoomExtents, perspBtn, styleToUi, renderScenes, scheduleInfo, showUnits, fileHost, offerAddons, confirmDiscard,
+    ST, ui, model, cam, docData, applyFormat, host, view, viewports, tools, print, setTool, texMats, hideHint, afterHistory, zoomExtents, perspBtn, styleToUi, renderScenes, scheduleInfo, showUnits, fileHost, offerAddons, confirmDiscard,
     get importFile() { return importFile; },
     get adoc() { return adoc; },
     get t() { return t; },

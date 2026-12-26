@@ -42,6 +42,7 @@ import { readHandlesSetting, tagPaint } from './handles-tag-mc.js';   // 0.15 VX
 import { stereoEyes, StereoPass } from './stereo-view.js';   // 0.13 MW.44
 import { floorGridLines } from './view-floor-mc.js';   // 0.13 ORS4.33
 import { beamCone, beamRing, beamStrength } from './beams-mc.js';   // 0.14 MW.597
+import { drawPaneMarks } from './pane-marks-mc.js';   // RH.1
 
 const KIND_COLOR = {
   end: '--layer-green', mid: '--layer-cyan', center: '--layer-blue', edge: '--layer-red', face: '--layer-blue', guide: '--ink-2', guidept: '--ink-2',
@@ -1115,7 +1116,7 @@ float ccInk(float kind, vec2 q) {
     this.ground.scale.set(R * 10, R * 10, 1);
   }
 
-  /** 0.9 RH.1: draw the model from another camera (a saved camera's JSON) into a 2-D canvas of the same size; the overlay (axes, guides, selection) is not drawn. */
+  /** 0.9 RH.1: draw the model from another camera (a saved camera's JSON) into a 2-D canvas of the same size, then its guide points and selection (axes and guide lines are part of the scene). */
   renderPaneTo(json, ctx2d) {
     const sc = this._paneCam || (this._paneCam = new Camera());
     sc.set(json); sc.setSize(this.w, this.h); sc.clip(this.radius || 20);
@@ -1129,6 +1130,7 @@ float ccInk(float kind, vec2 q) {
     const c = ctx2d.canvas, g = this.gl;
     if (c.width !== g.width || c.height !== g.height) { c.width = g.width; c.height = g.height; }
     ctx2d.drawImage(g, 0, 0);
+    drawPaneMarks(this, sc, ctx2d);
   }
   /** 0.14 MW.156: changes when what a view of the model shows has changed (a rebuild, a moved joint, a mesh or curve being edited). */
   sceneStamp() { return [this._gen || 0, this.model.version, this._moved || 0, this.meshEditState?.ver ?? '', this.curveEditState?.ver ?? ''].join('.'); }
