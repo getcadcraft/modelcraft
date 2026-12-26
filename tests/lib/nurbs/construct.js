@@ -23,7 +23,7 @@
  *   sweep2(profile, rail1, rail2, { tol, keepHeight, maxSections }) — the profile's ends ride on the two rails (scaled to the gap)
  *   network(profiles, guides, { tol, fitTol }) → a Gordon surface through a grid of curves (each profile meets each guide once)
  *   coons(c0, c1, d0, d1, { tol }) — four boundary curves meeting at the corners (c0 = S(u,0), c1 = S(u,1), d0 = S(0,v), d1 = S(1,v))
- *   offset(s, d, { tol }) · extend(s, edge, length) (exact: the edge span's own polynomial carried on) · rebuild(s, nu, nv, du, dv)
+ *   offset(s, d, { tol }) · extend(s, edge, length, { at }) (exact: the edge span's own polynomial carried on) · rebuild(s, nu, nv, du, dv)
  *   planarPatch(corners) (a bilinear patch through 4 points) · polynomial(curve, tol) (a rational curve fitted as a polynomial one)
  */
 import * as B from './basis.js';
@@ -503,7 +503,7 @@ export function rebuildSurface(s, o = {}) {
 /** Carry the surface on past an edge by `length` (mm, measured along the cross direction at the edge's middle). Exact: the
  *  last knot span's own polynomial is continued (de Casteljau past the end), so the joint is as smooth as the span itself;
  *  the joint knot is left at multiplicity p (the shape there is the same polynomial on both sides). */
-export function extend(s, edge, length) {
+export function extend(s, edge, length, { at = 0.5 } = {}) {   // at: where the length is measured, as a share of the other direction
   if (!(length > 0)) fail('nurbs.err.length');
   S.edgeParams(s, edge);
   const dir = edge[0], flip = edge[1] === '0';
@@ -535,9 +535,9 @@ export function extend(s, edge, length) {
     const ext = S.fromHGrid(p, w.degV, [...new Array(p + 1).fill(0), ...new Array(p + 1).fill(1)], w.knotsV, extRows[0].map((_, i) => extRows.map((row) => row[i])));
     return { out: S.fromHGrid(p, w.degV, knotsU.map((x) => x / (1 + du)), w.knotsV, net), ext };
   };
-  // the added length is measured along the middle iso-curve across the edge; secant steps on du until it is `length`
-  const lenOf = (du) => C.arcLength(S.isoCurve(build(du).ext, 'v', 0.5));
-  let d0 = length / (V.len(S.derivs(w, 1, 0.5, 1)[1][0]) || 1), l0 = lenOf(d0), d1 = d0 * length / Math.max(l0, 1e-300), l1 = lenOf(d1);
+  // the added length is measured along the iso-curve across the edge at `at` (the middle by default); secant steps on du until it is `length`
+  const lenOf = (du) => C.arcLength(S.isoCurve(build(du).ext, 'v', at));
+  let d0 = length / (V.len(S.derivs(w, 1, at, 1)[1][0]) || 1), l0 = lenOf(d0), d1 = d0 * length / Math.max(l0, 1e-300), l1 = lenOf(d1);
   for (let it = 0; it < 30 && Math.abs(l1 - length) > 1e-10 * length; it++) {
     const dn = l1 === l0 ? d1 * length / l1 : d1 + (length - l1) * (d1 - d0) / (l1 - l0);
     d0 = d1; l0 = l1; d1 = dn > 0 ? dn : d1 / 2; l1 = lenOf(d1);
