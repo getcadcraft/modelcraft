@@ -9,6 +9,7 @@
  */
 import { sample } from './curve.js';
 import { inflatePanel } from './inflate-panel.js';
+import { pointed, says } from '../decimal-comma.js';   // MW.1746
 
 export function curvePanel(ctx) {
   const { def, el, t } = ctx, c = def.curve;
@@ -17,7 +18,7 @@ export function curvePanel(ctx) {
   const set = (label, fn) => ctx.change(label, (cv) => { fn(cv); });
   const field = (id, label, input) => props.append(el('label', { for: id, className: 'k' }, label), el('span', { className: 'v' }, input));
   const num = (id, value, { len = false, min = -Infinity, max = Infinity, int = false } = {}, put) => {
-    const inp = el('input', { type: 'text', id, className: 'mc-input', value: len ? ctx.formatLength(value, ctx.units) : String(value), spellcheck: false });
+    const inp = el('input', { type: 'text', id, className: 'mc-input', value: len ? ctx.formatLength(value, ctx.units) : String(value), spellcheck: false, dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
     inp.addEventListener('change', () => {
       let v = len ? ctx.parseLength(inp.value, ctx.units) : Number(inp.value);
       if (int) v = Math.round(v);
@@ -55,11 +56,11 @@ export function curvePanel(ctx) {
     field('mc-curve-caps', t('app.curve.caps'), check('mc-curve-caps', c.caps, (v) => set(t('app.curve.undo.shape'), (cv) => { cv.caps = v; })));
     const tp = el('input', { type: 'text', id: 'mc-curve-taper', className: 'mc-input', value: c.taper.join(', '), spellcheck: false });
     tp.addEventListener('change', () => {
-      const vs = tp.value.split(/[,;\s]+/).filter(Boolean).map(Number);
+      const vs = pointed(tp.value, /(\s*;\s*|,\s+|\s+)/).split(/[,;\s]+/).filter(Boolean).map(Number);
       if (!vs.length || vs.length > 64 || vs.some((v) => !Number.isFinite(v) || v < 0)) { ctx.print(t('app.curve.bad.taper')); return; }
       set(t('app.curve.undo.shape'), (cv) => { cv.taper = vs; });
     });
-    field('mc-curve-taper', t('app.curve.taper'), tp);
+    field('mc-curve-taper', says(t('app.curve.taper')), tp);
   }
   const res = c.splines[0].resolution;
   field('mc-curve-res', t('app.curve.resolution'), num('mc-curve-res', res, { min: 1, max: 64, int: true }, (v) => set(t('app.curve.undo.shape'), (cv) => { for (const sp of cv.splines) sp.resolution = v; })));

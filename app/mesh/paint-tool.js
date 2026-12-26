@@ -254,7 +254,7 @@ export function paintPanel(host, box, tool, back) {
     // the heights start at the mesh's own lowest and highest points
     if (!set.band || set.bandOf !== tool.defId) { set.band = heights(tool); set.bandOf = tool.defId; }   // then the last band painted on it
     const len = (id, k) => {
-      const i = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(set.band[k], host.units) });
+      const i = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(set.band[k], host.units), dataset: { comma: '' } });   // MW.1746
       i.addEventListener('change', () => { let v = null; try { v = parseLength(i.value, host.units); } catch { v = null; } if (!Number.isFinite(v)) { host.print(t('app.colors.band.bad')); i.value = formatLength(set.band[k], host.units); return; } set.band[k] = v; });
       return i;
     };
