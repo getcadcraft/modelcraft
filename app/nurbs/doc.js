@@ -6,7 +6,9 @@
  * PartCraft's part file) under one key, or saves it alone as `.ccnurbs` (the same JSON).
  *
  *   { format: 'cadcraft-nurbs', version: 1, unit: 'mm',
- *     items: [{ id, name, kind: 'curve' | 'surface', curve | surface, trim? (surface only: { outer, holes }, trim.js), hidden? }],
+ *     items: [{ id, name, kind: 'curve' | 'surface', curve | surface, trim? (surface only: { outer, holes }, trim.js), hidden?,
+ *              layer? (index into layers), color? ('#rrggbb', its own; without one the layer's) }],   (MW.1742)
+ *     layers?: [{ name, color? ('#rrggbb'), parent? (index into layers), hidden? (switched off) }],   (MW.1742: left out when there are none)
  *     links: [{ a, edgeA, b, edgeB, want: 'G0' | 'G1' | 'G2' }],      (a, b = item ids; edge names as in surface.js)
  *     solids?: [{ id, name, faces: [surface ids], brep? }] }             (0.9 DC.54: solids bounded by the faces, solid.js; the key is
  *                                                                         left out when there are none, so older readers open it.
@@ -17,9 +19,11 @@
  *   newDoc() · cleanDoc(x, caps) → doc (untrusted input: every field checked; NurbsError nurbs.err.* when it cannot be read) ·
  *   toJSON(doc) → text · fromJSON(text, caps) → doc · add(doc, kind, geom, { name, id }) → { doc, id } · replace(doc, id, geom) ·
  *   remove(doc, id) (also drops its links) · link(doc, a, edgeA, b, edgeB, want) · item(doc, id) · surfaces(doc) · curves(doc) ·
+ *   layerHidden(doc, i) (it or a layer above it is off) · itemHidden(doc, item) · itemColor(doc, item) → '#rrggbb' | null ·
+ *   layerPath(doc, i) 'Parent::Child' · lookOf(item) → { layer?, color?, hidden? } ·
  *   continuity(doc, { tol, samples }) → { report, problems } — every link measured (want as set) plus every other shared edge
  *     found (want G0), as Problems (continuity.js) keyed by item id
- *   CAPS = { items: 5000, cvs: 2 000 000 (all items together), name: 200, bytes: 64 MB }
+ *   CAPS = { items: 5000, cvs: 2 000 000 (all items together), layers: 5000, name: 200, bytes: 64 MB }
  */
 import * as C from './curve.js';
 import * as S from './surface.js';
@@ -32,7 +36,7 @@ import * as OS from './onsurface.js';   // MW.755
 const { fail } = C;
 export const FORMAT = 'cadcraft-nurbs';
 export const VERSION = 1;
-export const CAPS = Object.freeze({ items: 5000, cvs: 2000000, name: 200, bytes: 64 * 1024 * 1024 });
+export const CAPS = Object.freeze({ items: 5000, cvs: 2000000, layers: 5000, name: 200, bytes: 64 * 1024 * 1024 });
 const WANTS = ['G0', 'G1', 'G2'];
 
 export const newDoc = () => ({ format: FORMAT, version: VERSION, unit: 'mm', items: [], links: [] });
@@ -41,6 +45,35 @@ const cleanId = (x) => (typeof x === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(x
 // control characters and bidirectional overrides out (names are shown in panels and written into STEP/IGES)
 const cleanName = (x, max) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f-\u009f‎‏‪-‮⁦-⁩]/g, '').slice(0, max) : '');
 
+const cleanColor = (x) => (typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x) ? x.toLowerCase() : null);
+const DEPTH = 64;   // layers inside layers: no further up than this (a loop of parents ends here too)
+
+/** MW.1742: the layer table (untrusted). A bad entry keeps its place, so the items' indices stay true. */
+function cleanLayers(x, caps) {
+  if (!Array.isArray(x)) return [];
+  const n = Math.min(x.length, caps.layers ?? CAPS.layers);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const l = x[i] && typeof x[i] === 'object' ? x[i] : {};
+    const parent = Number.isInteger(l.parent) && l.parent >= 0 && l.parent < n && l.parent !== i ? l.parent : null;
+    const color = cleanColor(l.color);
+    out.push({ name: cleanName(l.name, caps.name), ...(color ? { color } : {}), ...(parent === null ? {} : { parent }), ...(l.hidden === true ? { hidden: true } : {}) });
+  }
+  return out;
+}
+
+/** A layer and the layers above it, nearest first. */
+function layerChain(doc, i) {
+  const out = [], all = doc.layers || [];
+  while (Number.isInteger(i) && all[i] && out.length < DEPTH && !out.includes(all[i])) { out.push(all[i]); i = all[i].parent; }
+  return out;
+}
+export const layerHidden = (doc, i) => layerChain(doc, i).some((l) => l.hidden === true);
+export const itemHidden = (doc, it) => it.hidden === true || layerHidden(doc, it.layer);
+export const itemColor = (doc, it) => it.color || doc.layers?.[it.layer]?.color || null;
+export const layerPath = (doc, i) => layerChain(doc, i).reverse().map((l) => l.name).join('::');
+export const lookOf = (it) => ({ ...(it.layer === undefined ? {} : { layer: it.layer }), ...(it.color ? { color: it.color } : {}), ...(it.hidden ? { hidden: true } : {}) });
+
 export function cleanDoc(x, caps = CAPS) {
   if (!x || typeof x !== 'object' || x.format !== FORMAT) fail('nurbs.err.not_doc');
   if (!Number.isInteger(x.version) || x.version < 1) fail('nurbs.err.doc_version');
@@ -48,6 +81,8 @@ export function cleanDoc(x, caps = CAPS) {
   if (!Array.isArray(x.items) || x.items.length > caps.items) fail('nurbs.err.too_many', { max: caps.items });
   const out = newDoc();
   if (typeof x.unit === 'string' && x.unit === 'mm') out.unit = 'mm';
+  const layers = cleanLayers(x.layers, caps);
+  if (layers.length) out.layers = layers;
   const seen = new Set();
   let total = 0;
   x.items.forEach((it, k) => {
@@ -58,13 +93,15 @@ export function cleanDoc(x, caps = CAPS) {
     seen.add(id);
     const name = cleanName(it.name, caps.name);
     const left = caps.cvs - total;
+    const color = cleanColor(it.color);
+    const look = { ...(Number.isInteger(it.layer) && layers[it.layer] ? { layer: it.layer } : {}), ...(color ? { color } : {}) };
     if (it.kind === 'curve') {
       const c = C.cleanCurve(it.curve, { maxCvs: Math.max(0, left) });
       total += c.cvs.length;
       const fm = FM.cleanFormula(it.formula);   // MW.424
       const on = OS.cleanOn(it.on);   // MW.755: a curve drawn on a surface keeps where its points are
       const key = typeof it.key === 'string' && /^[A-Za-z0-9]{1,40}$/.test(it.key) ? it.key : null;   // 0.15: the mark a host keeps on a curve it refers to (PartCraft's Path pattern)
-      out.items.push({ id, name, kind: 'curve', curve: c, ...(key ? { key } : {}), ...(fm ? { formula: fm } : {}), ...(on ? { on } : {}), ...(it.hidden === true ? { hidden: true } : {}) });
+      out.items.push({ id, name, kind: 'curve', curve: c, ...(key ? { key } : {}), ...(fm ? { formula: fm } : {}), ...(on ? { on } : {}), ...look, ...(it.hidden === true ? { hidden: true } : {}) });
     } else if (it.kind === 'surface') {
       const s = S.cleanSurface(it.surface, { maxCvs: Math.max(0, left) });
       total += s.cvs.length * s.cvs[0].length;
@@ -72,7 +109,7 @@ export function cleanDoc(x, caps = CAPS) {
       const key = typeof it.key === 'string' && /^[A-Za-z0-9]{1,40}$/.test(it.key) ? it.key : null;   // 0.15: the mark a host keeps on a surface it refers to (PartCraft's Boundary fill)
       // aka (0.12 KRN.1 phase 3c): the other names a face of a solid answers to (faces that merged into it in a Boolean)
       const aka = Array.isArray(it.aka) ? [...new Set(it.aka.slice(0, 64).map((n) => cleanName(n, caps.name)).filter((n) => n && n !== name))] : [];
-      out.items.push({ id, name, kind: 'surface', surface: s, ...(key ? { key } : {}), ...(trim ? { trim } : {}), ...(aka.length ? { aka } : {}), ...(it.hidden === true ? { hidden: true } : {}) });
+      out.items.push({ id, name, kind: 'surface', surface: s, ...(key ? { key } : {}), ...(trim ? { trim } : {}), ...(aka.length ? { aka } : {}), ...look, ...(it.hidden === true ? { hidden: true } : {}) });
     } else fail('nurbs.err.item', { index: k });
     if (total > caps.cvs) fail('nurbs.err.too_many', { max: caps.cvs });
   });

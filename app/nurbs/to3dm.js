@@ -5,7 +5,11 @@
  * untrimmed surfaces as they are, a trimmed surface as a one-face B-rep with its holes, a solid as one B-rep whose faces share
  * edges where their boundaries meet point for point. DOM-free; imports no writer, so each app hands the result to its own.
  *
- *   to3dm(doc) → { objects, report: { surfaces, curves, breps, holes, solids, openEdges } }
+ *   to3dm(doc) → { objects, layers, report: { surfaces, curves, breps, holes, solids, openEdges } }
+ *
+ * MW.1742: the layers go with the objects, each object with its layer, its own colour and hidden state (write3dm's shapes). A
+ * solid is one object, so it takes the layer and colour of its first face that shows, and is hidden only when none does. An
+ * object on no layer, in a set that has layers, goes on a shown layer "Default" added for it.
  *
  * Surfaces and curves are written with their own control points and knots. A trim loop is a polygon in (u, v) here as in
  * trim.js, and its 3D edges run straight between points of the surface; the edge's stated tolerance is how far that stands
@@ -14,6 +18,7 @@
 import * as C from './curve.js';
 import * as S from './surface.js';
 import * as SO from './solid.js';
+import * as D from './doc.js';
 import * as V from './vec.js';
 
 const curveOut = (c) => ({ kind: 'nurbs', deg: c.deg, knots: c.knots.slice(), cvs: c.cvs.map((p) => p.slice()), w: c.w ? c.w.slice() : null });
@@ -182,6 +187,31 @@ function brepOf(faces, eps, report) {
   return { vertices: kept, edges: edges.map(({ uses, ...e }) => e), surfaces, faces: out };
 }
 
+const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+
+/** MW.1742: an object's layer, own colour and hidden state from the faces (or the one item) it is made of. */
+function lookOf(doc, its) {
+  const off = (it) => D.layerHidden(doc, it.layer);
+  const shown = its.find((it) => !D.itemHidden(doc, it));
+  const a = shown || its.find(off) || its[0];
+  // none shows: a layer that is off says so by itself; otherwise the object is written hidden
+  const hidden = !shown && (!off(a) || its.every((it) => it.hidden));
+  return { ...(a.layer === undefined ? {} : { layer: a.layer }), ...(a.color ? { color: rgb(a.color) } : {}), ...(hidden ? { hidden: true } : {}) };
+}
+
+/** MW.1742: the layer table for the file; objects on no layer get one that is shown. */
+function layersOf(doc, objects) {
+  const layers = (doc.layers || []).map((l) => ({ name: l.name, ...(l.color ? { color: rgb(l.color) } : {}), ...(l.parent === undefined ? {} : { parent: l.parent }), ...(l.hidden ? { hidden: true } : {}) }));
+  const loose = objects.filter((o) => o.layer === undefined);
+  if (layers.length && loose.length) {
+    let name = 'Default';
+    for (let n = 2; (doc.layers || []).some((l) => l.parent === undefined && l.name === name); n++) name = 'Default (' + n + ')';
+    const at = layers.push({ name }) - 1;
+    for (const o of loose) o.layer = at;
+  }
+  return layers;
+}
+
 export function to3dm(doc) {
   const report = { surfaces: 0, curves: 0, breps: 0, holes: 0, solids: 0, openEdges: 0 };
   const objects = [], inSolid = new Set();
@@ -198,16 +228,16 @@ export function to3dm(doc) {
     try { flipped = SO.sew(SO.facesOf(doc, b.id), { tol: SO.TOL, brep: SO.topologyOf(doc, b.id) }).flipped; } catch { /* the faces keep their own side */ }
     for (const id of b.faces) inSolid.add(id);
     const eps = Math.max(epsOf(faces), 1e-4);
-    objects.push({ type: 'brep', name: b.name || b.id, brep: brepOf(faces.map((it, i) => ({ surface: it.surface, trim: it.trim, rev: flipped[i] })), eps, report) });
+    objects.push({ type: 'brep', name: b.name || b.id, brep: brepOf(faces.map((it, i) => ({ surface: it.surface, trim: it.trim, rev: flipped[i] })), eps, report), ...lookOf(doc, faces) });
     report.solids++; report.breps++;
   }
   for (const it of doc.items) {
     if (inSolid.has(it.id)) continue;
-    if (it.kind === 'curve') { objects.push({ type: 'curve', name: it.name || it.id, curve: curveOut(it.curve) }); report.curves++; }
+    if (it.kind === 'curve') { objects.push({ type: 'curve', name: it.name || it.id, curve: curveOut(it.curve), ...lookOf(doc, [it]) }); report.curves++; }
     else if (it.kind === 'surface') {
-      if (!it.trim) { objects.push({ type: 'surface', name: it.name || it.id, surface: surfOut(it.surface) }); report.surfaces++; }
-      else { objects.push({ type: 'brep', name: it.name || it.id, brep: brepOf([it], epsOf([it]), report) }); report.breps++; }
+      if (!it.trim) { objects.push({ type: 'surface', name: it.name || it.id, surface: surfOut(it.surface), ...lookOf(doc, [it]) }); report.surfaces++; }
+      else { objects.push({ type: 'brep', name: it.name || it.id, brep: brepOf([it], epsOf([it]), report), ...lookOf(doc, [it]) }); report.breps++; }
     }
   }
-  return { objects, report };
+  return { objects, layers: layersOf(doc, objects), report };
 }

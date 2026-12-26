@@ -744,6 +744,21 @@
     "After Add to the model.",
     "{name} está en el modelo como un grupo cerrado: {n} triángulos a menos de 0,05 mm de sus superficies, volumen {volume} mm³. El sólido exacto sigue aquí."
   ],
+  "nurbs.ui.solid.baked_both": [
+    "It is hidden and under the tag \"{tag}\", which is switched off: use Unhide all and turn the tag on.",
+    "After Add to the model: the new group is hidden and its tag is off.",
+    "Está oculto y bajo la etiqueta \"{tag}\", que está apagada: use Mostrar todo y active la etiqueta."
+  ],
+  "nurbs.ui.solid.baked_hidden": [
+    "It is hidden, as it was here: Unhide all shows it.",
+    "After Add to the model: the new group is hidden.",
+    "Está oculto, como lo estaba aquí: Mostrar todo lo muestra."
+  ],
+  "nurbs.ui.solid.baked_tag": [
+    "It is under the tag \"{tag}\", which is switched off: turn the tag on to see it.",
+    "After Add to the model: the new group carries a tag that is off.",
+    "Está bajo la etiqueta \"{tag}\", que está apagada: active la etiqueta para verlo."
+  ],
   "nurbs.ui.solid.bake_pc": [
     "Bake into the part",
     "Solids list button and dialog button in PartCraft.",
@@ -1198,6 +1213,16 @@
     "{n} solid(s) written as one closed shell each; {open} written as separate faces (their faces did not pair up edge for edge).",
     "After STEP export with solids.",
     null
+  ],
+  "nurbs.ui.exported_hidden": [
+    "Hidden curves and surfaces are in the file too: {n}.",
+    "After STEP or IGES export: those formats written here do not mark what is hidden.",
+    "Las curvas y superficies ocultas también están en el archivo: {n}."
+  ],
+  "nurbs.ui.too_big": [
+    "These surfaces are too large to be saved inside the model file: it keeps what it last saved, not this. Export them as a patch set or as .3dm to keep them.",
+    "Shown when the panel's curves and surfaces pass the size limit of the model file.",
+    "Estas superficies son demasiado grandes para guardarse dentro del archivo del modelo: conserva lo último que guardó, no esto. Expórtelas como conjunto de parches o como .3dm para conservarlas."
   ],
   "nurbs.ui.solid.fillet_edges": [
     "{n} edges rounded in one step{corners}.",
@@ -2464,10 +2489,40 @@
     "Added to the .3dm status line.",
     "Otros objetos (puntos, SubD, anotaciones) omitidos: {n}."
   ],
-  "nurbs.ui.3dm.hidden": [
-    "Hidden objects left out: {n}.",
-    "Added to the .3dm status line.",
-    "Objetos ocultos omitidos: {n}."
+  "nurbs.ui.3dm.kept_hidden": [
+    "Objects hidden or on a layer switched off, brought in hidden: {n}.",
+    "After opening a .3dm file: how many objects came in but do not show.",
+    "Objetos ocultos o en una capa apagada, traídos como ocultos: {n}."
+  ],
+  "nurbs.ui.layer.none": [
+    "No layer",
+    "Heading in the list for curves and surfaces that are on no layer.",
+    "Sin capa"
+  ],
+  "nurbs.ui.layer.unnamed": [
+    "Layer {n}",
+    "Heading in the list for a layer the file gave no name.",
+    "Capa {n}"
+  ],
+  "nurbs.ui.layer.show": [
+    "Show layer {name}",
+    "The closed eye beside a layer in the list.",
+    "Mostrar la capa {name}"
+  ],
+  "nurbs.ui.layer.hide": [
+    "Hide layer {name}",
+    "The open eye beside a layer in the list.",
+    "Ocultar la capa {name}"
+  ],
+  "nurbs.ui.layer.off": [
+    "layer off",
+    "Beside an item, a solid or a sub-layer that does not show because a layer is switched off.",
+    "capa apagada"
+  ],
+  "nurbs.ui.layer.count": [
+    "Items: {n}",
+    "Beside a layer: how many curves and surfaces are on it.",
+    "Elementos: {n}"
   ],
   "nurbs.ui.3dm.mitered": [
     "Extrusions with slanted ends that came in with square ends: {n}.",

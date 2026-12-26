@@ -129,7 +129,8 @@ export function mountImport(ctx) {
         for (let n = box; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
         box?.scrollIntoView({ block: 'nearest' });
         if (!ctx.model.bbox()) {   // nothing else in the model: look at the surfaces (their control points, mm to meters)
-          const P = r.doc.items.flatMap((i) => (i.kind === 'curve' ? i.curve.cvs : i.surface.cvs.flat()));
+          const seen = r.doc.items.filter((i) => !N.doc.itemHidden(r.doc, i));   // MW.1742: by what shows (all of them when nothing does)
+          const P = (seen.length ? seen : r.doc.items).flatMap((i) => (i.kind === 'curve' ? i.curve.cvs : i.surface.cvs.flat()));
           const at = (f, k) => P.reduce((a, p) => f(a, p[k]), f === Math.min ? Infinity : -Infinity) / 1000;
           ctx.cam.fit({ min: [0, 1, 2].map((k) => at(Math.min, k)), max: [0, 1, 2].map((k) => at(Math.max, k)) });
           ctx.view.invalidate();

@@ -27,6 +27,7 @@ import { Session } from './nurbs-ui/session.js';
 import { NurbsDisplay, polePress } from './nurbs-ui/display.js';
 import { mountSurfacesPanel } from './nurbs-ui/panel.js';
 import { Tool, registerTool } from './tools.js';
+import { solidLook } from './surfaces-bake-mc.js';   // MW.1742
 
 const MM = 1000;   // model metres → cc-nurbs millimetres
 
@@ -70,7 +71,8 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   const session = new Session(NK, {
     onChange: (why) => {
       if (why === 'cmd') { const X = xs(); if (X && session.cmd) { X.surfaces.prepare(N, session.cmd); X.startSurfaces = (cmd) => session.start(cmd); } }   // Exact Solids: a fillet, chamfer or shell fetches its engine when it is started
-      if (why === 'doc' && !quiet) store.setData('doc', session.doc.items.length ? JSON.parse(N.doc.toJSON(session.doc)) : null);
+      // MW.1742: a set past what the model file holds for the panel is said, not dropped in silence (hidden objects count too)
+      if (why === 'doc' && !quiet && store.setData('doc', session.doc.items.length ? JSON.parse(N.doc.toJSON(session.doc)) : null) === false) setTimeout(() => print(t('nurbs.ui.too_big')), 0);
       draw();
       if (why === 'focus') return;   // MW.545: the panel keeps the box that has focus
       panel?.refresh();
@@ -133,7 +135,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     save, open, base, print, range: () => display.range(), combReport: () => display.combReport(),
     exact: async (file) => { const [X, C] = await Promise.all([import('./convert/exact.js'), import('./convert/cue.js')]); return X.exactFromEngine(file, { cue: () => C.openCue({ t: tx, module: X.exactKind(file.name) === 'step' ? 'step' : 'iges' }) }); },   // MW.1210: an IGES or STEP file our own readers cannot take whole is read with exact surfaces (conversion engine, then our STEP reader)
     threedm: async (file) => (await import('./exact-3dm.js')).exactFrom3dm(N, file),   // MW.947: Import takes a .3dm's curves and surfaces
-    threedmOut: async (objects) => (await import('./io/3dm/write.js')).write3dm({ application: 'ModelCraft', objects }),   // MW.948
+    threedmOut: async (objects, layers) => (await import('./io/3dm/write.js')).write3dm({ application: 'ModelCraft', objects, layers }),   // MW.948 (layers: MW.1742)
     cloud: (map, tol) => { display.setCloud(map, tol); view.invalidate(); },   // the scan fit's deviation map (0.9 round 2)
     cage: cage ? { get: cage } : null,   // 0.9 D9.8: SubD cage to exact surfaces (the selected mesh's quads, mm)
     scan: scan ? { get: scan } : null,   // 0.9 SU.1082: Fit surfaces to the selected mesh (mm)
@@ -143,8 +145,11 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
       run: (id) => {
         try {
           const b = N.solid.solid(session.doc, id), m = N.solid.mesh(session.doc, id, { tol: 0.05 });
-          bake([{ positions: m.positions, indices: m.indices, name: b.name || t('nurbs.ui.solid.bake_name', { id }) }]);
-          print(t('nurbs.ui.solid.baked_mc', { name: b.name || id, n: m.indices.length / 3, volume: Math.round(m.report.volume * 100) / 100 }));
+          const look = solidLook(N, session.doc, b.faces, m.triFace);   // MW.1742: colours, the layer as a tag, hidden
+          const me = { positions: m.positions, indices: m.indices, name: b.name || t('nurbs.ui.solid.bake_name', { id }), ...look };
+          bake([me]);
+          print(t('nurbs.ui.solid.baked_mc', { name: b.name || id, n: m.indices.length / 3, volume: Math.round(m.report.volume * 100) / 100 })
+            + (me.unseen ? ' ' + t('nurbs.ui.solid.baked_' + me.unseen, { tag: me.tag }) : ''));
         } catch (e) { print(t(e && e.code ? e.code : 'nurbs.ui.err.failed', (e && e.vars) || { error: String(e?.message || e) })); }
       },
     } : null,

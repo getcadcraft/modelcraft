@@ -16,8 +16,9 @@
  *     .fields() → [{ name, kind: number|int|continuity|vec3|bool|frame|dir, value }]   the command's options as form fields
  *     .setOption(name, text)        → null | { key, vars } (a key for the host's t(): the field's error)
  *     .run(label) → { ok, ids, report, error? { key, vars } }   one history step per run (the doc is replaced, never changed)
- *     .remove(id) · .rename(id, name) · .setHidden(id, on) · .importDoc(doc) (merge another patch set's items, new ids, with their
- *     trims and solids) · .removeSolid(id, { faces }) (the group, or the group and its faces)
+ *     .remove(id) · .rename(id, name) · .setHidden(id, on) · .setSolidHidden(id, on) (all its faces) · .setLayerHidden(index, on) ·
+ *     .importDoc(doc) (merge another patch set's items, new ids, with their trims, solids, layers, colours and hidden states) ·
+ *     .removeSolid(id, { faces }) (the group, or the group and its faces)
  *     .undo() / .redo() → label | null · .canUndo / .canRedo · .load(doc) (a file opened: history cleared) · .clear()
  *   argsFor(cmdId, picks, opts) → the tools.run arguments (exported for tests)
  *   needsOf(N, cmdId, picks) → the first unmet need, or null
@@ -156,7 +157,7 @@ export class Session {
   /** { id, list: [[i, j]] } while the picks still name points of the set, else null. */
   get poles() {
     const p = this._poles, it = p && this.doc.items.find((i) => i.id === p.id);
-    if (!it || it.kind !== 'surface' || it.hidden) return null;
+    if (!it || it.kind !== 'surface' || this.N.doc.itemHidden(this.doc, it)) return null;
     const list = p.list.filter(([i, j]) => i < it.surface.cvs.length && j < it.surface.cvs[0].length);
     return list.length ? { id: p.id, list } : null;
   }
@@ -506,15 +507,72 @@ export class Session {
     this.push({ ...this.doc, items: this.doc.items.map((i) => { if (i.id !== id) return i; const c = { ...i }; if (on) c.hidden = true; else delete c.hidden; return c; }) }, label);
     return true;
   }
+  /** MW.1742: every face of a solid shown or hidden, one history step. */
+  setSolidHidden(id, on, label = 'hide') {
+    const b = this.N.solid.solid(this.doc, id);
+    if (!b) return false;
+    this.push({ ...this.doc, items: this.doc.items.map((i) => { if (!b.faces.includes(i.id)) return i; const c = { ...i }; if (on) c.hidden = true; else delete c.hidden; return c; }) }, label);
+    return true;
+  }
+  /** MW.1742: a layer switched off or on; what is on it, and on the layers under it, hides or shows with it. */
+  setLayerHidden(index, on, label = 'hide') {
+    if (!this.doc.layers?.[index]) return false;
+    this.push({ ...this.doc, layers: this.doc.layers.map((l, i) => { if (i !== index) return l; const c = { ...l }; if (on) c.hidden = true; else delete c.hidden; return c; }) }, label);
+    return true;
+  }
+  /**
+   * MW.1742: another set's layers added to `d`'s. A layer of the same name, under the same one, with the same colour and on / off
+   * state is that layer; one that differs comes in beside it as "name (2)", so nothing changes colour or shows by joining it.
+   * → { layers, at (the other set's index → the index here; none when the table is full) }
+   */
+  _mergeLayers(d, src) {
+    const layers = (d.layers || []).slice(), at = new Map(), max = this.N.doc.CAPS.layers;
+    // taken: every "parent/name" in use · same: the layer with this parent, name, colour and state · next: the suffix to try
+    const taken = new Set(), same = new Map(), next = new Map();
+    const key = (parent, name) => parent + '/' + name;
+    const look = (parent, name, l) => key(parent, name) + '\n' + (l.color || '') + (l.hidden ? ' off' : '');
+    const note = (l, i) => { taken.add(key(l.parent, l.name)); const k = look(l.parent, l.name, l); if (!same.has(k)) same.set(k, i); };
+    layers.forEach(note);
+    const place = (i, seen) => {
+      if (at.has(i)) return at.get(i);
+      let l = src.layers[i];
+      seen.add(i);
+      const cut = l.parent !== undefined && seen.has(l.parent);
+      const parent = l.parent !== undefined && !cut ? place(l.parent, seen) : undefined;
+      if (cut && this.N.doc.layerHidden(src, i)) l = { ...l, hidden: true };
+      const base = key(parent, l.name);
+      let found = same.get(look(parent, l.name, l));
+      if (found === undefined && layers.length < max) {
+        let name = l.name, n = next.get(base) || 2;
+        while (taken.has(key(parent, name))) name = l.name + ' (' + n++ + ')';
+        next.set(base, n);
+        const layer = { name, ...(l.color ? { color: l.color } : {}), ...(parent === undefined ? {} : { parent }), ...(l.hidden ? { hidden: true } : {}) };
+        found = layers.push(layer) - 1;
+        note(layer, found);
+        same.set(look(parent, l.name, l), found);   // the same layer of the same file again joins this one
+      }
+      at.set(i, found);
+      return found;
+    };
+    (src.layers || []).forEach((_, i) => place(i, new Set()));
+    return { layers, at };
+  }
   /** Add another patch set's curves and surfaces (an imported STEP or IGES), each with a fresh id; its links come along. */
   importDoc(other, label = 'import') {
     const src = this.N.doc.cleanDoc(other);
     let d = this.doc;
-    const ids = new Map();
+    const ids = new Map(), looks = new Map();
+    const { layers, at } = this._mergeLayers(d, src);   // MW.1742
     for (const it of src.items) {
       const r = this.N.doc.add(d, it.kind, it[it.kind], { name: it.name }); d = r.doc; ids.set(it.id, r.id);
       if (it.trim) d = this.N.doc.setTrim(d, r.id, it.trim);   // a trimmed face stays trimmed
+      const layer = at.get(it.layer);
+      // a layer that could not be added: what it hid stays hidden
+      const hidden = it.hidden || (layer === undefined && this.N.doc.layerHidden(src, it.layer));
+      if (layer !== undefined || it.color || hidden) looks.set(r.id, { ...(layer === undefined ? {} : { layer }), ...(it.color ? { color: it.color } : {}), ...(hidden ? { hidden: true } : {}) });
     }
+    if (layers.length) d = { ...d, layers };
+    if (looks.size) d = { ...d, items: d.items.map((i) => (looks.has(i.id) ? { ...i, ...looks.get(i.id) } : i)) };
     for (const l of src.links) if (ids.has(l.a) && ids.has(l.b)) d = this.N.doc.link(d, ids.get(l.a), l.edgeA, ids.get(l.b), l.edgeB, l.want);
     const sols = this.N.solid.solids(src).map((b) => ({ name: b.name, faces: b.faces.map((f) => ids.get(f)).filter(Boolean), brep: b.brep || null })).filter((b) => b.faces.length);   // MW.1210: the exact topology rides along (checked again by cleanDoc), so an opened IGES or STEP solid still writes its true surfaces
     if (sols.length) {   // the solids come along as groups of the new faces (checked again by cleanDoc)

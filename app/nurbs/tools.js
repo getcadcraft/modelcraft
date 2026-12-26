@@ -299,7 +299,12 @@ export function run(doc, id, args = {}, env = {}) {
     case 'curve.join': {
       const j = joinCurves(doc, o, env.join || null); [out, ids[0]] = addNew(doc, 'curve', j.curve, o.name); report = { join: j.report }; break;
     }
-    case 'curve.split': { const [c] = curves(1); const [a, b] = C.split(c, at(c, o.at)); out = replaced(doc, o.curves[0], a); [out, ids[0]] = addNew(out, 'curve', b, o.name); break; }
+    case 'curve.split': {
+      const [c] = curves(1); const [a, b] = C.split(c, at(c, o.at)); out = replaced(doc, o.curves[0], a); [out, ids[0]] = addNew(out, 'curve', b, o.name);
+      const look = D.lookOf(D.item(doc, o.curves[0]));   // MW.1742: both halves keep the curve's layer, colour and hidden state
+      out = { ...out, items: out.items.map((i) => (i.id === ids[0] ? { ...i, ...look } : i)) };
+      break;
+    }
     case 'surface.loft': {
       // MW.408: start / end = { kind, dir, surface (item id), edge, strength }; the panel's flat options (startKind …) mean the same
       const cond = (side) => {
@@ -447,7 +452,7 @@ export function run(doc, id, args = {}, env = {}) {
     case 'solid.sphere': { const r = B.sphere(doc, { center: o.center, radius: o.radius, name: o.name }); out = r.doc; report = r.report; ids = B.solid(out, r.id).faces; break; }
     case 'solid.make': {
       // none picked: every shown surface that is not in a solid yet
-      const list = Array.isArray(o.surfaces) && o.surfaces.length ? o.surfaces : D.surfaces(doc).filter((i) => !i.hidden && !B.solidOf(doc, i.id)).map((i) => i.id);
+      const list = Array.isArray(o.surfaces) && o.surfaces.length ? o.surfaces : D.surfaces(doc).filter((i) => !D.itemHidden(doc, i) && !B.solidOf(doc, i.id)).map((i) => i.id);
       const r = B.addSolid(doc, list, { name: o.name, tol: o.tol }); out = r.doc; report = r.report; break;
     }
     case 'solid.union': case 'solid.subtract': case 'solid.intersect': {
@@ -487,7 +492,7 @@ export function run(doc, id, args = {}, env = {}) {
       break;
     }
     case 'scan.solid': {
-      const list = D.surfaces(doc).filter((i) => !i.hidden && !B.solidOf(doc, i.id)).map((i) => i.id);
+      const list = D.surfaces(doc).filter((i) => !D.itemHidden(doc, i) && !B.solidOf(doc, i.id)).map((i) => i.id);
       // scan faces meet only to within the scan's own error: try the smallest weld distance that closes (a larger one can fold a small
       // part flat), never more than the stitch distance asked for; the one used is in the report
       let r = null, err = null;
