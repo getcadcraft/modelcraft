@@ -11,6 +11,11 @@
  *     doc = a patch set (doc.js), millimetres · report = { surfaces, trimmed, curves, solids, openBodies, unstitched, meshes,
  *       failed, hidden, mitered, other, truncated }
  *
+ * MW.1742: the file's layers come along, each item with its layer and its own colour; nothing is left out for being hidden. An
+ * object hidden itself (or by the block placement that holds it) comes in hidden; one on a layer that is off is hidden by its layer.
+ * report.hidden counts the objects that came in hidden. Shown objects are read first, so hidden ones never push them past a cap.
+ * A black colour "by object" is not written in the file's record (black is the default there), so it is read as black.
+ *
  * Exactness: NURBS, planes, revolutions, sums, extrusions (walls and flat caps), lines, arcs, polylines and poly curves are
  * written as NURBS with the same points as the file's, keeping each parameter range so the file's (u, v) trim curves stay
  * valid (a rational arc runs through its angle at a different speed, so trim points are carried across by the same formula).
@@ -251,6 +256,35 @@ function faceTrim(G, b, f, sd, fr, uvTolOf) {
   return T.cleanTrim({ outer: o, holes }, sd.s);
 }
 
+// ----------------------------------------------------------------------------------------------- layers and colours (MW.1742)
+
+const hex = (c) => '#' + [0, 1, 2].map((k) => (c[k] & 255).toString(16).padStart(2, '0')).join('');
+
+/**
+ * A layer that is write3dm's black stand-in for "no color": its id's second group is 0003 (write.js). Files saved before MW.1742
+ * held one such layer, "Default", whose second group is 0001, a group a layer with a color no longer gets.
+ */
+const noColor = (l, lone) => !l.color[0] && !l.color[1] && !l.color[2]
+  && (/^4D573934-0003-/i.test(l.id || '') || (lone && l.name === 'Default' && /^4D573934-0001-/i.test(l.id || '')));
+
+/** The file's layer table as the patch set keeps it, and where each layer index an object names lies in it. */
+function layerTable(model) {
+  const all = model.layers, at = new Map(), byId = new Map();
+  // a set saved without layers comes back without them: the one layer there is only the file's stand-in
+  const lone = all.length === 1;
+  if (lone && all[0].name === 'Default' && noColor(all[0], lone) && all[0].visible) return { layers: [], layerOf: () => undefined };
+  all.forEach((l, i) => { if (!at.has(l.index)) at.set(l.index, i); if (l.id && !byId.has(l.id)) byId.set(l.id, i); });
+  const layers = all.map((l) => {
+    const up = l.parent ? byId.get(l.parent) : undefined, parent = up < D.CAPS.layers ? up : undefined;
+    return { name: l.name, ...(noColor(l, lone) ? {} : { color: hex(l.color) }), ...(parent === undefined ? {} : { parent }), ...(l.visible ? {} : { hidden: true }) };
+  });
+  // a layer under one that is off stays off where the patch set cannot follow the parents up to it (too deep, or past the cap)
+  all.forEach((l, i) => { if (l.shownByParent === false && !D.layerHidden({ layers }, i)) layers[i].hidden = true; });
+  // by the index each layer states; only a table that states one index twice is read by position
+  const byPlace = at.size !== all.length;
+  return { layers, layerOf: (a) => at.get(a.layer) ?? (byPlace && all[a.layer] ? a.layer : undefined) };
+}
+
 // ------------------------------------------------------------------------------------------------------------------- the model
 
 export const internals = { surfaceData, curveData };   // for tools/3dm/test.mjs
@@ -258,6 +292,8 @@ export const internals = { surfaceData, curveData };   // for tools/3dm/test.mjs
 export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
   const report = { surfaces: 0, trimmed: 0, curves: 0, solids: 0, openBodies: 0, unstitched: 0, meshes: 0, failed: 0, hidden: 0, mitered: 0, other: 0, truncated: false };
   const items = [], bodies = [];
+  const { layers, layerOf } = layerTable(model);
+  let look = {};   // MW.1742: the layer, colour and hidden state of the object being read, for every patch made from it
   const toMm = model.units.metres * 1000 || 1;
   const fileTol = tol / toMm;
   let cvTotal = 0, ns = 0, nc = 0;
@@ -269,7 +305,7 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
     const moved = S.cleanSurface({ ...s, cvs: s.cvs.map((r) => r.map(at)) });
     if (!room(moved.cvs.length * moved.cvs[0].length)) return null;
     const id = 's' + ++ns;
-    items.push({ id, name, kind: 'surface', surface: moved, ...(trim ? { trim } : {}) });
+    items.push({ id, name, kind: 'surface', surface: moved, ...(trim ? { trim } : {}), ...look });
     report.surfaces++; if (trim) report.trimmed++;
     return id;
   };
@@ -278,7 +314,7 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
     const d = curveData(G, c), raw = toCurve(d);
     const moved = C.cleanCurve({ ...raw, cvs: raw.cvs.map(at) });
     if (!room(moved.cvs.length)) return;
-    items.push({ id: 'c' + ++nc, name, kind: 'curve', curve: moved });
+    items.push({ id: 'c' + ++nc, name, kind: 'curve', curve: moved, ...look });
     report.curves++;
   };
   const body = (ids, name, closed) => {
@@ -352,11 +388,37 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
   const blockOf = new Map();
   for (const bl of model.blocks.values()) for (const id of bl.objects) blockOf.set(id, bl.id);
   const byId = new Map(model.objects.map((o) => [o.attrs.id, o]));
-  const off = (a) => !a.visible || a.mode === 1 || (model.layers[a.layer] && (!model.layers[a.layer].visible || model.layers[a.layer].shownByParent === false));
-  const walk = (o, M, depth, label) => {
+  const layerOff = (li) => D.layerHidden({ layers }, li);
+  /** An object's own colour (by object, by material, or its block's), or null when the layer's colour shows. */
+  const ownColor = (a, li, block) => {
+    if (a.colorSource === 1) return a.color ? hex(a.color) : '#000000';
+    if (a.colorSource === 2) {
+      const m = model.materials?.[a.materialSource === 1 ? a.material : model.layers[li]?.material];
+      return m && m.diffuse ? hex(m.diffuse) : null;
+    }
+    return a.colorSource === 3 && block ? block.color : null;
+  };
+  /** block = the placement this object sits in ({ hidden, color }); shown = which of the two passes this is. */
+  const walk = (o, M, depth, label, block, shown) => {
     const { attrs, geom: g } = o;
-    if (off(attrs)) { report.hidden++; return; }
+    const li = layerOf(attrs), color = ownColor(attrs, li, block);
+    const hidden = !attrs.visible || attrs.mode === 1 || !!block?.hidden;
     const name = attrs.name || label || '';
+    if (g.cls === 'instanceRef' && !g.unread) {
+      const bl = model.blocks.get(g.idef);
+      if (!bl || depth >= 16) { if (shown) report.other++; return; }
+      const M2 = new Array(16);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += M[i * 4 + k] * g.xform[k * 4 + j]; M2[i * 4 + j] = s; }
+      const inner = { hidden: hidden || layerOff(li), color: color || layers[li]?.color || null };
+      for (const id of bl.objects) { const x = byId.get(id); if (x) walk(x, M2, depth + 1, name || bl.name, inner, shown); }
+      return;
+    }
+    const unseen = hidden || layerOff(li);
+    if (unseen === shown) return;   // the other pass takes it
+    // a layer past what the patch set holds cannot be kept: what it showed stays, as the object's own
+    const past = li >= D.CAPS.layers, paint = past ? color || layers[li].color || null : color;
+    if (past) report.truncated = true;
+    look = { ...(li === undefined || past ? {} : { layer: li }), ...(paint ? { color: paint } : {}), ...(hidden || (past && layerOff(li)) ? { hidden: true } : {}) };
     const before = items.length;
     try {
       if (g.unread) report.other++;
@@ -365,18 +427,13 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
       else if (['nurbsSurface', 'planeSurface', 'revSurface', 'sumSurface'].includes(g.cls)) { if (!G.surfaceOk(g)) report.failed++; else putSurface(M, name, surfaceData(G, g).s, null); }
       else if (['nurbsCurve', 'lineCurve', 'polylineCurve', 'arcCurve', 'polyCurve'].includes(g.cls)) { if (!G.curveOk(g)) report.failed++; else putCurve(M, name, g); }
       else if (g.cls === 'mesh') report.meshes++;
-      else if (g.cls === 'instanceRef') {
-        const bl = model.blocks.get(g.idef);
-        if (!bl || depth >= 16) { report.other++; return; }
-        const M2 = new Array(16);
-        for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += M[i * 4 + k] * g.xform[k * 4 + j]; M2[i * 4 + j] = s; }
-        for (const id of bl.objects) { const x = byId.get(id); if (x) walk(x, M2, depth + 1, name || bl.name); }
-      } else report.other++;
+      else report.other++;
     } catch { if (items.length === before) report.failed++; }
+    if (unseen && items.length > before) report.hidden++;
   };
-  for (const o of model.objects) if (o.attrs.mode !== 3 && !blockOf.has(o.attrs.id)) walk(o, I4, 0, '');
+  for (const shown of [true, false]) for (const o of model.objects) if (o.attrs.mode !== 3 && !blockOf.has(o.attrs.id)) walk(o, I4, 0, '', null, shown);
 
-  let doc = D.cleanDoc({ ...D.newDoc(), items });
+  let doc = D.cleanDoc({ ...D.newDoc(), items, layers });
   for (const b of bodies) {
     if (b.ids.length > maxSolidFaces) { report.unstitched++; continue; }
     try { doc = SO.addSolid(doc, b.ids, { name: b.name, tol: Math.max(SO.TOL, tol * 2) }).doc; report.solids++; }
