@@ -15,7 +15,7 @@ export function growPanel(ctx) {
   const row = (id, label, control) => rows.push(el('label', { for: id, className: 'k' }, label), el('span', { className: 'v' }, control));
   const bad = () => ctx.print(t('app.grow.err.number'));
   const text = (id, value, apply) => {
-    const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false });
+    const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false, dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
     inp.addEventListener('change', () => apply(inp.value.trim()));
     return inp;
   };
