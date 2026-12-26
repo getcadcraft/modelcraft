@@ -329,7 +329,9 @@ export async function run({ ok, close, section, APP }) {
     ok(open.cuts([1]) && open.cuts([1, 3]) && !open.cuts([]) && !open.cuts([2]), 'inside an open group: that group only');
     ok(all.sig !== one.sig && one.sig !== face.sig && all.sig !== open.sig, 'each choice has its own signature (the view redraws)');
 
-    const T = await import(pathToFileURL(path.resolve(APP, '../../partcraft/dev/split-seethrough.js')));
+    const PCD = path.resolve(APP, '../../partcraft/dev');
+    if (!fs.existsSync(PCD)) { console.log('  note partcraft/dev is not here (a one-app clone): PartCraft\'s half is skipped'); return; }
+    const T = await import(pathToFileURL(path.join(PCD, 'split-seethrough.js')));
     const bodies = [{ id: 'f2@f5#1' }, { id: 'f2@f5#2' }, { id: 'f5:1' }, { id: 'f9' }];
     ok(T.splitCutIds('f5', null, bodies).join() === 'f2@f5#1,f2@f5#2', 'the bodies a Split cuts are its pieces; dowels stay solid');
     ok(T.splitCutIds('f6', 'f9', bodies).join() === 'f9' && T.splitCutIds('f6', null, bodies).join() === 'f2@f5#1,f2@f5#2,f5:1,f9', 'no pieces: the body it names, else all');

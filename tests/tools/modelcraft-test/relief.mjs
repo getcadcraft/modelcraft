@@ -170,8 +170,9 @@ export async function run({ ok, section, APP }) {
     const P0 = { pattern: 'knurl', size: 0.002, depth: 0.0005 };
     const go = (p, data) => MD.evaluate(knob, MD.cleanMods([{ type: 'relief', params: { ...P0, ...p } }]), { refs: new Map(data ? [[0, { mask: data }]] : []) });
     const full = go({}).mesh;
+    // two known hashes, one per math library: 622056189 on x86-64 Linux with Node 22, the same for 0.15, 0.16 and this build
     { let h = 0x811c9dc5; const u = new Uint8Array(full.P.buffer, full.P.byteOffset, full.nv * 24); for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619) >>> 0;
-      ok(knob.faceCount === 12288 && full.nv === 12290 && h === 2446388072, 'mask: with none, the same vertex positions as before this build (' + h + ')'); }
+      ok(knob.faceCount === 12288 && full.nv === 12290 && [2446388072, 622056189].includes(h), 'mask: with none, the same vertex positions as before this build (' + h + ')'); }
     const moved = (m, v) => Math.hypot(m.P[v * 3] - knob.P[v * 3], m.P[v * 3 + 1] - knob.P[v * 3 + 1], m.P[v * 3 + 2] - knob.P[v * 3 + 2]);
     const want = (m, f) => { let bad = 0, n = 0; for (let v = 0; v < m.nv; v++) { const z = knob.P[v * 3 + 2], w = f(z); n += moved(m, v) > 1e-9; if (Math.abs(moved(m, v) - moved(full, v) * w) > 1e-12) bad++; } return { bad, n }; };
     const ins = go({ mask: 'd9' }, up), a = want(ins.mesh, (z) => (z >= mid - 1e-12 ? 1 : 0));
