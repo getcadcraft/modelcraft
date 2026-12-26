@@ -71,6 +71,7 @@ export function mountFileOpen(mnt) {
       ST.sceneIndex = -1;
       const v = j.view && cleanScene({ name: 'v', cam: j.view.cam, style: j.view.style });
       if (v) { cam.set(v.cam); view.style = v.style; perspBtn.setAttribute('aria-checked', String(cam.persp)); } else zoomExtents();
+      mnt.viewports?.load(j.view && j.view.panes);   // RH.1: after the view's own camera (untrusted: checked there)
       ST.sayState = cleanSay(j.view && j.view.say);   // 0.8 EG.61 (untrusted: checked)
       ST.renderSettings = j.view && j.view.render && typeof j.view.render === 'object' ? j.view.render : null;   // cleaned when the dialog opens
       ST.modelInfo = cleanInfo(j.info);   // 0.7.1 71.13 (untrusted: checked)

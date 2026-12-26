@@ -51,6 +51,7 @@ export function mountFileSave(ctx) {
     fileMaterials.load(null);   // 0.7 MT.1
     styleToUi();
     cam.eye = [9, -12, 8]; cam.target = [0, 0, 1];
+    ctx.viewports?.load(null);   // RH.1: the last model's pane cameras do not follow into the new one
     setTool('select');
     renderScenes(); scheduleInfo(); view.invalidate();
     window.dispatchEvent(new CustomEvent('cc-doc-new'));   // DI.1: the shell starts the model's details today (created = today, author = the signed-in name)
@@ -113,6 +114,7 @@ export function mountFileSave(ctx) {
     ST.shell?.save(j, { stamp });   // 0.8 round 3: calc sheets + design reasons (`calcs`, `reasons`: optional keys, outside undo)
     if (ST.scatterSets.length) j.view.scatter = ST.scatterSets;   // 0.7 RT.5: scatter sets (cleaned by rt/rt-scatter.js cleanScatter on use)
     { const fl = ST.floats?.toJSON(); if (fl) j.view.floats = fl; }   // 0.14 MW.156: the floating views' cameras, names and styles (optional: older versions ignore it)
+    { const vp = ctx.viewports?.toJSON(); if (vp) j.view.panes = vp; }   // RH.1: the four views' cameras (optional: older versions ignore it)
     if (ST.videoSettings) j.view.video = ST.videoSettings;   // 0.6 LC.10: the Render video dialog's choices
     const an = ST.timeline && ST.timeline.toJSON();
     if (an) j.anim = an;   // 0.6 LC.10: the animation (render/anim.js; checked again on open)
