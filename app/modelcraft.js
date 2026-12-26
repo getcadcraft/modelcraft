@@ -110,6 +110,7 @@ import { ModEval, cleanMods, cleanLattice, cleanCurve, cleanSoft, cleanGrow, VIE
 import { modPanel } from './mesh/mod-panel.js';
 import { cleanGroup, copyArray, canModify as canArray, modifierDef } from './group-mods.js';   // 0.8 GH.2: the stack on a group or component
 import { setMeshHooks, meshDef } from './model.js';
+import { markBaked } from './surfaces-bake-mc.js';   // MW.1742
 import './mesh.js';
 import './textin.js';
 import { mountInfo } from './info-ui.js';
@@ -1087,20 +1088,29 @@ function init(root) {
   // The shared window (assets/js/app-nodes.js) over cc-nodes (nodes/), ModelCraft's adapter nodes-mc.js. Loaded on first use, or at once when an
   // opened file carries a graph (addons.nodes). ----
   ST.nodesEd = null; ST.nodesLoading = null;
-  /** Bake to model (the node window's button): each mesh (mm, Z up) becomes a mesh group in the open context, all in ONE undo step. */
+  /** Bake to model (the node window's button): each mesh (mm, Z up) becomes a mesh group in the open context, all in ONE undo step.
+   *  MW.1742: a mesh may bring a colour per triangle (paint), a tag and a hidden state (surfaces-bake-mc.js); me.unseen says why it does not show. */
   function bakeNodeMeshes(meshes) {
     const ctxId = model.context(host.path).def.id;
-    return model.change(t('nodes.bake.undo'), (m) => {
+    let tagged = false;
+    const out = model.change(t('nodes.bake.undo'), (m) => {
       const made = [];
       for (const me of meshes) {
         const P = me.positions, polys = [];
-        for (let i = 0; i + 2 < me.indices.length; i += 3) polys.push([0, 1, 2].map((k) => { const v = me.indices[i + k] * 3; return [P[v] / 1000, P[v + 1] / 1000, P[v + 2] / 1000]; }));
+        for (let i = 0; i + 2 < me.indices.length; i += 3) {
+          const pts = [0, 1, 2].map((k) => { const v = me.indices[i + k] * 3; return [P[v] / 1000, P[v + 1] / 1000, P[v + 2] / 1000]; });
+          const color = me.paint?.[i / 3];
+          polys.push(color ? { loops: [pts], color } : pts);
+        }
         const def = meshDef(m, polys, me.name);
-        m.place(m.context(host.path).def, def.id, ident());
+        const into = m.context(host.path).def, iid = m.place(into, def.id, ident());
+        if (me.tag || me.hidden) { me.unseen = markBaked(m, into, iid, me); tagged = tagged || !!me.tag; }
         made.push(def);
       }
       return made;
     }, [ctxId]);
+    if (tagged) { ST.tagsDrawn = ''; afterHistory(); }   // the Tags panel lists the new tag
+    return out;
   }
   function openNodes() {
     ST.nodesLoading ??= import('./nodes-mc.js').then(({ mountNodesMc }) => mountNodesMc({ parent: root, view, docData, t, bake: bakeNodeMeshes, status: print })).then((n) => { ST.nodesEd = n; window.modelcraft.nodes = n; return n; });
