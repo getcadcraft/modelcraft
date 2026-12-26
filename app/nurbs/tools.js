@@ -62,8 +62,8 @@ export const COMMANDS = Object.freeze({
   // MW.259: plain curves from the border of picked surfaces and (env.edges, a host with solid bodies) from edges and faces of a body
   'curve.edges': { label: 'nurbs.cmd.curve_edges', needs: [], more: 'surface', options: { holes: false, tol: 0.01 } },
   // 0.14 MW.409: a curve onto a surface, along a direction (along = x | y | z | -x | -y | -z | view | typed; dir is the typed one) or by the nearest point
-  'curve.project': { label: 'nurbs.cmd.curve_project', needs: [{ kind: 'curve', n: 1 }, { kind: 'surface', n: 1 }], options: { along: '-z', dir: [0, 0, -1], both: false, tol: 0.01 } },
-  'curve.pull': { label: 'nurbs.cmd.curve_pull', needs: [{ kind: 'curve', n: 1 }, { kind: 'surface', n: 1 }], options: { tol: 0.01 } },
+  'curve.project': { label: 'nurbs.cmd.curve_project', needs: [{ kind: 'curve', n: 1 }, { kind: 'surface', n: 1 }], options: { along: '-z', dir: [0, 0, -1], both: false, extent: 'edge', reach: 10, tol: 0.01 } },   // MW.1731: extent, reach: project.js
+  'curve.pull': { label: 'nurbs.cmd.curve_pull', needs: [{ kind: 'curve', n: 1 }, { kind: 'surface', n: 1 }], options: { extent: 'edge', reach: 10, tol: 0.01 } },
   // 0.15 MW.755: a curve through places clicked on a surface (args.uv; args.surface, or args.face = a surface the host made of a part face), and its offset along the surface
   'curve.onSurface': { label: 'nurbs.cmd.curve_on_surface', needs: [{ kind: 'points', n: 2 }], options: { closed: false, startTo: '', startMatch: 'G1', endTo: '', endMatch: 'G1', tol: 0.01 } },
   'curve.offsetSurface': { label: 'nurbs.cmd.curve_offset_surface', needs: [{ kind: 'curve', n: 1 }, { kind: 'surface', n: 1 }], options: { distance: 5, tol: 0.01 } },
@@ -247,12 +247,14 @@ export function run(doc, id, args = {}, env = {}) {
       if (!cs.length) fail('nurbs.err.need', { kind: 'curve', n: 1 });
       if (!ss.length) fail('nurbs.err.need', { kind: 'surface', n: 1 });
       out = doc; ids = [];
-      let worst = 0, silhouette = false, missed = 0;
+      let worst = 0, silhouette = false, missed = 0, off = 0, borders = 0;
       for (const cid of cs) for (const sid of ss) {
         const c = geo(doc, cid, 'curve'), surf = geo(doc, sid, 'surface'), si = D.item(doc, sid), ci = D.item(doc, cid);
-        const r = pull ? PJ.pullCurve(c, surf, si.trim || null, { tol: o.tol }) : PJ.projectCurve(c, surf, si.trim || null, { dir, tol: o.tol, both: !!o.both });
+        const past = { extent: o.extent, reach: o.reach };   // MW.1731
+        const r = pull ? PJ.pullCurve(c, surf, si.trim || null, { tol: o.tol, ...past }) : PJ.projectCurve(c, surf, si.trim || null, { dir, tol: o.tol, both: !!o.both, ...past });
         silhouette = silhouette || r.silhouette;
         if (!r.pieces.length) { missed++; continue; }
+        off += r.off || 0; borders += r.borders || 0;
         r.pieces.forEach((pc, i) => {
           const base = names.on.replace('{curve}', ci.name || ci.id).replace('{surface}', si.name || si.id);
           const x = D.add(out, 'curve', pc.curve, { name: base + (r.pieces.length > 1 ? ' ' + (i + 1) : '') }); out = x.doc; ids.push(x.id);
@@ -260,7 +262,7 @@ export function run(doc, id, args = {}, env = {}) {
         });
       }
       if (!ids.length) fail(silhouette ? 'nurbs.err.project_silhouette' : 'nurbs.err.project_miss');
-      report = { project: { pull, pieces: ids.length, deviation: worst, tol: o.tol, silhouette, missed } }; break;
+      report = { project: { pull, pieces: ids.length, deviation: worst, tol: o.tol, silhouette, missed, ...(o.extent === 'edge' ? {} : { extent: o.extent, reach: o.reach, off, noBorder: o.extent === 'beyond' && !borders }) } }; break;
     }
     case 'curve.onSurface': { const r = onSurfaceCurve(doc, o, env.names || {}); out = r.doc; ids = [r.id]; report = { onSurface: r.report }; break; }   // MW.755
     case 'curve.offsetSurface': {
