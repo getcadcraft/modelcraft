@@ -190,7 +190,17 @@ Select a mesh object made of quads (for example **Add › Grid** in the Mesh wor
 - **Solids**: a closed polysurface or capped extrusion whose faces sew closed comes in as a solid. STEP export writes it as a closed solid with its exact surfaces.
 - Blocks are placed where the file puts them, and sizes are converted to millimeters.
 
-Objects keep their names. The status line counts what came in and what did not. Mesh objects, points, SubD, notes, hidden objects and objects on a layer that is off are left out. A body whose faces do not sew closed (seen on some small, many-faced parts) stays as separate exact surfaces. Extrusions with slanted (mitered) ends come in with square ends. Colors and layers are not kept here, and placed blocks arrive as separate surfaces and curves. A body of more than 500 faces is not sewn into a solid. The panel holds at most 5,000 curves and surfaces; from a larger file only the first part comes in, and the status line says so.
+Objects keep their names, and (0.16, in the lab) their colors, layers and hidden states:
+
+- **Colors**: each curve, surface and solid shows in the color it had, its own or its layer's. A color taken from a material comes in as the object's own color (untested).
+- **Layers**: the list groups the items by layer; a layer under another is named "Parent::Child". The eye beside a layer shows or hides what is on it and on the layers under it, and each solid has its own eye. A locked layer is not kept as locked.
+- **Hidden objects**, and objects on a layer that is off, come in hidden rather than being left out. An object's own eye shows a hidden object; the layer's eye shows what a layer that is off hides. The parts of a block placed on such a layer are hidden one by one. A color too dark to see is drawn dark gray.
+- **Add to the model** (in the **Solids** list) gives the group the colors of the solid's faces and puts it under a tag named after its layer. If the layer was off, a new tag is switched off too; under an existing tag that shows, the group itself is hidden. A hidden solid goes in as a hidden group.
+- **.3dm…** writes the layers, colors and hidden states again. A solid is written as one object, with the layer and color of its first face that shows, and is hidden only when none of its faces does.
+- A surface made by a Boolean, a fillet or **Thicken into a solid** keeps the color of what it was made from, and its layer unless that layer is off. It shows even if what it was made from was hidden.
+- **STEP…** and **IGES…** include hidden objects, and the status line says how many.
+
+The status line counts what came in and what did not. Mesh objects, points, SubD and notes are left out. A body whose faces do not sew closed (seen on some small, many-faced parts) stays as separate exact surfaces. Extrusions with slanted (mitered) ends come in with square ends. Placed blocks arrive as separate surfaces and curves. A body of more than 500 faces is not sewn into a solid. The panel holds at most 5,000 curves and surfaces; from a larger file only the first part comes in, and the status line says so.
 
 ## Unroll a surface flat
 

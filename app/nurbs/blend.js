@@ -190,7 +190,15 @@ export function curvatureSection(b, A, sA, Bs, sB) {
 export function fillet(M, doc, solidId, faceA, faceB, opts = {}) {
   const pr = prepare(doc, solidId, faceA, faceB, opts), { tol = B.TOL, name = '' } = opts;
   const res = B.boolean(M, pr.doc, solidId, pr.toolId, pr.convex ? 'subtract' : 'union', { tol, name: name || pr.sol.name || '', tangent: pr.tangentTo });
-  return finish(pr, res, pr.sw.volume, solidId);
+  return painted(doc, solidId, finish(pr, res, pr.sw.volume, solidId));
+}
+
+/** MW.1742: the faces a round adds take the body's colour, and its layer unless that layer is off (from its first face that has either). */
+function painted(before, solidId, r) {
+  const look = B.lookFrom(before, B.facesOf(before, solidId).find((f) => f.color || f.layer !== undefined));
+  if (!look.color && look.layer === undefined) return r;
+  const faces = new Set(B.solid(r.doc, r.id).faces);
+  return { ...r, doc: { ...r.doc, items: r.doc.items.map((i) => (faces.has(i.id) && i.layer === undefined && !i.color ? { ...i, ...look } : i)) } };
 }
 
 /**
@@ -982,7 +990,7 @@ export function filletEdges(M, doc, solidId, edges, { radius = 5, radius2 = null
       worstDeviation: fills[0].deviation, worstTangent: fills[0].tangent, worstJump: ci && ci.joints.length ? Math.max(...ci.joints.map((j) => j.jump)) : 0,
     };
   }
-  return out;
+  return painted(doc, solidId, out);
 }
 
 /**
@@ -1171,7 +1179,7 @@ export function thicken(doc, surfaceId, { thickness = 2, side = 1, second = 0, s
   } else list.push(wall(trim.outer));
   if (trim) for (const hl of trim.holes) list.push(wall(hl));
   let made;
-  try { made = B.addFaces(doc, list, name || nm, tol, { topology: true }); } catch (e) { if (e && e.code === 'nurbs.err.solid_open') fail('nurbs.err.thicken_open', { name: nm }); throw e; }
+  try { made = B.addFaces(doc, list, name || nm, tol, { topology: true, look: B.lookFrom(doc, it) }); } catch (e) { if (e && e.code === 'nurbs.err.solid_open') fail('nurbs.err.thicken_open', { name: nm }); throw e; }
   // the thickened solid replaces the surface (its first face is a copy of it)
   const out = { ...made.doc, items: made.doc.items.filter((i) => i.id !== surfaceId), links: made.doc.links.filter((l) => l.a !== surfaceId && l.b !== surfaceId) };
   return {

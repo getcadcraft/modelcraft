@@ -46,3 +46,7 @@
 .nui-net-num { fill: #404040; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .nui-net-hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
 .nui-net-hit:hover, .nui-net-hit:focus-visible { stroke: rgba(230, 126, 34, .65); outline: none; }
+/* MW.1742: the list grouped by layer */
+.nui-layer .nui-name { font-weight: 700; }
+.nui-inlayer { padding-left: .75rem; }
+.nui-swatch { display: inline-block; width: .7rem; height: .7rem; margin-right: .35rem; border: var(--pen-1) solid var(--line); border-radius: 2px; }
