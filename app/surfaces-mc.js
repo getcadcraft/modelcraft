@@ -26,6 +26,7 @@ import * as N from './nurbs/index.js';
 import { Session } from './nurbs-ui/session.js';
 import { NurbsDisplay, polePress } from './nurbs-ui/display.js';
 import { mountSurfacesPanel } from './nurbs-ui/panel.js';
+import { pointWords } from './decimal-comma.js';   // MW.1746
 import { Tool, registerTool } from './tools.js';
 import { solidLook } from './surfaces-bake-mc.js';   // MW.1742
 
@@ -67,7 +68,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   const NK = { ...N, tools: { ...N.tools,
     get COMMANDS() { const X = xs(); return X ? X.surfaces.commands(N) : N.tools.COMMANDS; },
     run: (doc, id, args, env) => { const X = xs(); return X ? X.surfaces.run(N, doc, id, args, env, xsHooks) : N.tools.run(doc, id, args, env); } } };
-  const tx = (k, v) => { const X = typeof k === 'string' && k.startsWith('xs.') ? xs() : null; return X ? X.t(k.slice(3), v) : t(k, v); };
+  const tx = (k, v) => { const X = typeof k === 'string' && k.startsWith('xs.') ? xs() : null; return X ? X.t(k.slice(3), v) : pointWords(k, t(k, v)); };   // MW.1746: pointWords
   const session = new Session(NK, {
     onChange: (why) => {
       if (why === 'cmd') { const X = xs(); if (X && session.cmd) { X.surfaces.prepare(N, session.cmd); X.startSurfaces = (cmd) => session.start(cmd); } }   // Exact Solids: a fillet, chamfer or shell fetches its engine when it is started

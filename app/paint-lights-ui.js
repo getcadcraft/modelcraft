@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { wholeScope, clearOwnColors, flipSel, isColor, PALETTE, paintFaces, paintInstance, isMaterialPaint, isImagePaint, setMaterialColors, setImageColors } from './model.js';
 import { el } from './ui-util.js';
+import { typed } from './decimal-comma.js';   // MW.1746
 import { material as libMat, planarUV, onMaterialsChanged, CATEGORIES, MATERIALS } from './render/materials.js';
 import { imageMaterial as imgMaterial, imageTexture, libMaterial, swatchPixels } from './render/three-mats.js';
 import { decalMeshes } from './decals-mc.js';
@@ -173,7 +174,7 @@ export function mountPaintLights(mnt) {
   const mineRow = el('div', { className: 'mc-palette mc-matrow', dataset: { matlibMine: '' } }), mineHead = el('p', { className: 'mc-matcat' }, mnt.t('shading.palette.mine'));
   matlib.prepend(mineHead, mineRow);
   // owner 2026-12-12: Material scale, beside the materials: how large their pattern is drawn on the selected object(s), or on the group being edited
-  const scaleIn = el('input', { type: 'text', id: 'mc-matscale', className: 'mc-input', spellcheck: false, autocomplete: 'off', title: mnt.t('app.info.matscale.title') });
+  const scaleIn = el('input', { type: 'text', id: 'mc-matscale', className: 'mc-input', spellcheck: false, autocomplete: 'off', title: mnt.t('app.info.matscale.title'), dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
   const scaleRow = el('div', { className: 'mc-inline', style: 'display:flex;gap:.5rem;align-items:center;margin:.25rem 0 .5rem' }, el('label', { for: 'mc-matscale' }, mnt.t('app.info.matscale')), scaleIn);
   const scaleTargets = () => {
     const def = model.context(host.path)?.def;
@@ -208,7 +209,7 @@ export function mountPaintLights(mnt) {
       const pick = el('input', { type: 'file', multiple: true, accept: '.png,.jpg,.jpeg,.webp,.zip,image/png,image/jpeg,image/webp,application/zip', style: 'display:none' });
       const list = el('p', { className: 'mc-note' }, state.files.length ? state.files.map((f) => f.name).join(', ') : mnt.t('app.mats.add.nofile'));
       const nameIn = el('input', { type: 'text', className: 'mc-input', value: state.name, maxLength: 80, spellcheck: false, autocomplete: 'off' });
-      const sizeIn = el('input', { type: 'text', className: 'mc-input', value: state.size, spellcheck: false, autocomplete: 'off' });
+      const sizeIn = el('input', { type: 'text', className: 'mc-input', value: state.size, spellcheck: false, autocomplete: 'off', dataset: { comma: '' } });
       const paintIn = el('input', { type: 'checkbox' }); paintIn.checked = state.paint;
       pick.addEventListener('change', () => {
         state.files = [...pick.files];
@@ -388,7 +389,7 @@ export function mountPaintLights(mnt) {
     const L = model.lights.get(ST.selLight), u = model.units;
     const row = (label, input) => [el('label', { for: input.id }, label), input];
     const len = (id, meters, apply) => {
-      const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(meters, u), spellcheck: false, autocomplete: 'off' });
+      const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(meters, u), spellcheck: false, autocomplete: 'off', dataset: { comma: '' } });
       inp.addEventListener('change', () => { const v = parseLength(inp.value, u); if (v === null || !Number.isFinite(v)) { print(mnt.t('app.len.bad')); inp.value = formatLength(meters, u); return; } apply(v); });
       return inp;
     };
@@ -407,10 +408,10 @@ export function mountPaintLights(mnt) {
       ccPropGrid.create(host2, { label: lightName(ST.selLight, L), key: 'light', rows: rows2, onChange: (id, v) => {
         if (id === 'lumens') return changeLight({ lumens: Number(v) });
         if (id === 'lux') return setLux(L, v);
-        if (id === 'luxd') { const m0 = parseLength(String(v), u); if (m0 === null || !(m0 > 0)) { print(mnt.t('app.len.bad')); renderLights(true); return; } ST.luxDist = m0; renderLights(true); return; }
+        if (id === 'luxd') { const m0 = parseLength(typed(String(v)), u); if (m0 === null || !(m0 > 0)) { print(mnt.t('app.len.bad')); renderLights(true); return; } ST.luxDist = m0; renderLights(true); return; }
         if (id === 'color') return changeLight({ color: v });
         if (id === 'angle') return changeLight({ angle: Number(v) });
-        const m = parseLength(String(v), u);
+        const m = parseLength(typed(String(v)), u);
         if (m === null || !Number.isFinite(m)) { print(mnt.t('app.len.bad')); renderLights(true); return; }
         if (id === 'w') changeLight({ size: [m, L.size[1]] });
         else if (id === 'd') changeLight({ size: [L.size[0], m] });

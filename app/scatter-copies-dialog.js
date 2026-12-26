@@ -91,7 +91,7 @@ export function openScatterCopiesDialog(ctx) {
   try { area = areaFromSel(model, path, sel); } catch { area = null; }
   const ticked = new Set(sel.filter((s) => s.t === 'i').map((s) => s.id));
   const fl = (v) => ctx.formatLength(v, units);
-  const input = (data, value, extra = {}) => el('input', { type: 'text', className: 'mc-input', value, autocomplete: 'off', spellcheck: false, dataset: { [data]: '' }, ...extra });
+  const input = (data, value, extra = {}) => el('input', { type: 'text', className: 'mc-input', value, autocomplete: 'off', spellcheck: false, dataset: { [data]: '', comma: '' }, ...extra });   // MW.1746: data-comma reads 2,5
   const select = (data, kinds, key, extra = {}) => el('select', { className: 'mc-select', dataset: { [data]: '' }, ...extra }, ...kinds.map((k) => el('option', { value: k }, t(key + k))));
   const field = (label, ...kids) => el('div', { className: 'mc-row' }, el('span', { className: 'k' }, label), ...kids);
   const head = (text) => el('p', { className: 'mc-note', style: 'grid-column: 1 / -1; font-weight: 600; margin: 6px 0 0' }, text);

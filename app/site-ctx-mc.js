@@ -95,7 +95,7 @@ export function mountSiteContext({ model, t, print, afterHistory = () => {}, uni
     add('h2', t('model.sitectx.title'), 'mc-h');
     add('p', t('model.sitectx.lead', { lat: ctx.origin.lat.toFixed(5), lon: ctx.origin.lon.toFixed(5), n: ctx.items.length }), 'mc-note');
     const hl = doc.createElement('label'); hl.append(t('model.sitectx.height') + ' ');
-    const hin = doc.createElement('input'); hin.type = 'text'; hin.className = 'mc-input'; hin.value = '6'; hin.dataset.sitectxHeight = ''; hl.append(hin); dlg.append(hl);
+    const hin = doc.createElement('input'); hin.type = 'text'; hin.className = 'mc-input'; hin.value = '6'; hin.dataset.sitectxHeight = ''; hin.dataset.comma = ''; hl.append(hin); dlg.append(hl);
     const list = doc.createElement('div'); dlg.append(list);
     let props = proposals(ctx);
     const boxes = [];

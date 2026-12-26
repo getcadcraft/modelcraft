@@ -16,6 +16,7 @@ import { MOD_TYPES, newMod } from './modifiers.js';
 import { PATTERNS, PERIOD, height, levelsFor } from './relief.js';
 import { PATTERN_KINDS, FACE_LIMIT } from './pattern-skin.js';
 import { toBase64 } from '../model.js';
+import { pointed, says } from '../decimal-comma.js';   // MW.1746
 
 // 0.8 GH.2 scale: a factor for each axis, written like the other vectors
 const SCALE = [['factors', 'vec']];
@@ -223,6 +224,7 @@ export function modPanel(ctx) {
       if (!groupArray && SHOWS[m.type] && !SHOWS[m.type](m.params, k)) continue;
       if (!RENDER_READS_MODS && (k === 'renderLevels' || k === 'limit')) continue;
       const fid = id + '-' + k, label = el('label', { for: fid, className: 'k' }, m.type === 'deform' && (k === 'lockA' || k === 'lockB') ? t('app.mod.p.lock', { axis: t('app.mod.o.' + 'xyz'[(({ x: 0, y: 1, z: 2 })[m.params.axis] + (k === 'lockA' ? 1 : 2)) % 3]) }) : m.type === 'decimate' && k !== 'ratio' ? t('app.mod.decimate.' + k) : t('app.mod.p.' + k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())));
+      if (kind === 'vec' || kind === 'lenvec') label.textContent = says(label.textContent);   // MW.1746
       const put = (v) => set(t('app.mod.undo.change'), (L) => {
         L[i].params[k] = v;
         if (m.type === 'deform' && k === 'kind') L[i].params.factor = v === 'stretch' ? 0 : 1;
@@ -241,14 +243,14 @@ export function modPanel(ctx) {
         input = el('select', { id: fid, className: 'mc-select', onchange: (e) => put(e.target.value) }, ...opts.map(([val, lab]) => el('option', { value: val }, lab)));
         input.value = v ?? '';
       } else if (kind === 'vec' || kind === 'lenvec') {
-        input = el('input', { type: 'text', id: fid, className: 'mc-input', value: v.map((x) => (kind === 'lenvec' ? ctx.formatLength(x, ctx.units) : String(x))).join(', '), spellcheck: false });
+        input = el('input', { type: 'text', id: fid, className: 'mc-input', value: v.map((x) => (kind === 'lenvec' ? ctx.formatLength(x, ctx.units) : String(x))).join(', '), spellcheck: false });   // MW.1746: a list, read with pointed() below
         input.addEventListener('change', () => {
-          const parts = input.value.split(/[,;]/).map((x) => (kind === 'lenvec' ? ctx.parseLength(x.trim(), ctx.units) : Number(x)));
+          const parts = pointed(input.value).split(/[,;]/).map((x) => (kind === 'lenvec' ? ctx.parseLength(x.trim(), ctx.units) : Number(x)));
           if (parts.length !== 3 || parts.some((x) => x === null || !Number.isFinite(x))) { ctx.print(t('app.mod.bad.vec')); return; }
           put(parts);
         });
       } else {
-        input = el('input', { type: 'text', id: fid, className: 'mc-input', value: kind === 'len' ? (m.type === 'relief' ? reliefLength(ctx, v) : ctx.formatLength(v, ctx.units)) : String(v), spellcheck: false });
+        input = el('input', { type: 'text', id: fid, className: 'mc-input', value: kind === 'len' ? (m.type === 'relief' ? reliefLength(ctx, v) : ctx.formatLength(v, ctx.units)) : String(v), spellcheck: false, dataset: m.type === 'decimate' && k === 'count' ? {} : { comma: '' } });   // MW.1746: not the triangle count, whose commas mark thousands
         input.addEventListener('change', () => {
           // a triangle count may be typed with its thousands marked (2,000)
           let x = kind === 'len' ? ctx.parseLength(input.value, ctx.units) : Number(m.type === 'decimate' && k === 'count' ? input.value.replace(/[\s,]/g, '') : input.value);

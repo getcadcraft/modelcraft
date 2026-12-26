@@ -14,7 +14,7 @@ export function inflatePanel(ctx) {
   const props = el('div', { className: 'mc-props mc-mod-props' });
   const field = (id, label, input) => props.append(el('label', { for: id, className: 'k' }, label), el('span', { className: 'v' }, input));
   const share = s.heightMode === 'share';
-  const hin = el('input', { type: 'text', id: 'mc-inflate-height', className: 'mc-input', spellcheck: false, value: share ? String(Math.round(s.height * 1000) / 1000) : ctx.formatLength(s.height, ctx.units) });
+  const hin = el('input', { type: 'text', id: 'mc-inflate-height', className: 'mc-input', spellcheck: false, value: share ? String(Math.round(s.height * 1000) / 1000) : ctx.formatLength(s.height, ctx.units), dataset: { comma: '' } });   // MW.1746
   hin.addEventListener('change', () => {
     const v = share ? Number(hin.value) : ctx.parseLength(hin.value, ctx.units);
     if (v === null || !Number.isFinite(v) || v <= 0 || v > (share ? 10 : 1e6)) { ctx.print(t('app.mod.bad.range', { min: '>0', max: share ? 10 : 1e6 })); return; }
@@ -32,7 +32,7 @@ export function inflatePanel(ctx) {
     el('option', { value: 'both' }, t('app.inflate.sides.both')), el('option', { value: 'one' }, t('app.inflate.sides.one')));
   sd.value = s.sides;
   field('mc-inflate-sides', t('app.inflate.sides'), sd);
-  const din = el('input', { type: 'text', id: 'mc-inflate-detail', className: 'mc-input', spellcheck: false, value: ctx.formatLength(s.detail, ctx.units) });
+  const din = el('input', { type: 'text', id: 'mc-inflate-detail', className: 'mc-input', spellcheck: false, value: ctx.formatLength(s.detail, ctx.units), dataset: { comma: '' } });
   din.addEventListener('change', () => {
     const v = ctx.parseLength(din.value, ctx.units);
     if (v === null || !Number.isFinite(v) || v <= 0 || v > 1e6) { ctx.print(t('app.mod.bad.range', { min: '>0', max: 1e6 })); return; }

@@ -35,7 +35,7 @@ export function standsPanel(ctx, d, iid) {
   box.append(el('label', { for: 'mc-stands-fit' }, mnt.t('app.stands.fit')), fit);
   if (!canFit) box.append(el('p', { className: 'mc-note' }, mnt.t('app.stands.no_fit')));
   if (canFit && st.fit) {
-    const mg = el('input', { type: 'text', id: 'mc-stands-margin', className: 'mc-input', value: formatLength(st.margin, model.units), autocomplete: 'off', dataset: { mcNames: '' } });
+    const mg = el('input', { type: 'text', id: 'mc-stands-margin', className: 'mc-input', value: formatLength(st.margin, model.units), autocomplete: 'off', dataset: { mcNames: '', comma: '' } });   // MW.1746: data-comma reads 2,5
     mg.addEventListener('change', () => {
       const v = parseLength(mg.value, model.units);
       if (v === null || !(v >= 0)) { print(mnt.t('app.len.bad')); scheduleInfo(); return; }

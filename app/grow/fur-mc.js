@@ -108,7 +108,7 @@ export function furSection(defId, path) {
   const rows = [];
   const row = (id, label, control) => rows.push(el('label', { for: id, className: 'k' }, label), el('span', { className: 'v' }, control));
   const text = (id, key, value, read) => {
-    const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false });
+    const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false, dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
     inp.addEventListener('change', () => {
       const v = read(inp.value.trim()), [lo, hi] = LIMITS[key];
       if (v === null || !(v >= lo && v <= hi)) { print(t('app.grow.err.number')); inp.value = value; return; }

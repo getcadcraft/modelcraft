@@ -6,6 +6,7 @@
  */
 import { hiddenCount, isStacked } from './model.js';
 import { el } from './ui-util.js';
+import { valueText } from './decimal-comma.js';   // MW.1746
 import { switcher as wsSwitcher, listWorkspaces, toolbarGroups, getWorkspace, workspaceOfCmd } from './workspaces.js';
 import { dist, mmul, invert, apply } from './vec.js';
 import { Mesh } from './mesh.js';
@@ -149,7 +150,7 @@ export function mountContextMenu(mnt) {
 
   ui.vcbForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const text = ui.vcb.value.trim();
+    const text = valueText(ui.vcb.value.trim());   // MW.1746: "2,5" is 2.5 where the language writes a decimal comma
     if (text) {
       try {
         // A typed value clears a stale message, but keeps the one the tool just printed ("Measured 2 m.", "Guide line 1.5 m from the edge.").

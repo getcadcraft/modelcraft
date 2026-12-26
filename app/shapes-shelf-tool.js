@@ -266,7 +266,7 @@ function tagCard() {
   const row = (key, id, input) => el('label', { className: 'mc-sh-row', for: id }, el('span', {}, t(key)), input);
   const sizeRow = (k, key) => {
     const p = TAG_SIZES.find((q) => q.k === k), id = 'mc-sh-tag-' + k;
-    const input = el('input', { type: 'text', className: 'mc-input', id, value: formatLength(tag[k], units), autocomplete: 'off', dataset: { shTag: k } });
+    const input = el('input', { type: 'text', className: 'mc-input', id, value: formatLength(tag[k], units), autocomplete: 'off', dataset: { shTag: k, comma: '' } });   // MW.1746: data-comma reads 2,5
     input.addEventListener('change', () => {
       const v = parseLength(input.value, units);
       if (v === null || !Number.isFinite(v)) active?.h.print(t('sh.size.bad', { names: t(key) })); else tag[k] = Math.max(p.min, Math.min(p.max, v));
@@ -494,7 +494,7 @@ function showSizes() {
   if (cur.kind === 'starter' || cur.kind === 'mine') { box.replaceChildren(el('p', { className: 'mc-note' }, t(cur.kind === 'starter' ? 'sh.start.note' : 'sh.mine.note'))); return; }
   if (cur.kind === 'letter') {
     box.replaceChildren(el('strong', {}, t('sh.sizes', { name: cur.letter })), ...LETTER_SIZES.map((p) => {
-      const input = el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-l-' + p.k, value: formatLength(cur.lsizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k } });
+      const input = el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-l-' + p.k, value: formatLength(cur.lsizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k, comma: '' } });
       input.addEventListener('change', applyLetterSizes);
       return el('label', { className: 'mc-sh-row', for: 'mc-sh-l-' + p.k }, el('span', {}, t('sh.size.' + p.k)), input);
     }), el('p', { className: 'mc-note' }, t('sh.letter.note')));
@@ -504,7 +504,7 @@ function showSizes() {
     ...(shapeSizes(cur.id) || []).map((p) => {
       const input = p.choices
         ? el('select', { className: 'mc-input', id: 'mc-sh-' + p.k, dataset: { shSize: p.k } }, ...p.choices.map((c, i) => el('option', { value: String(i) }, t('sh.choice.' + c))))
-        : el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-' + p.k, value: sizeText(p, cur.sizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k } });
+        : el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-' + p.k, value: sizeText(p, cur.sizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k, comma: '' } });
       if (p.choices) input.value = String(cur.sizes[p.k]);
       input.addEventListener('change', applySizes);
       return el('label', { className: 'mc-sh-row', for: 'mc-sh-' + p.k }, el('span', {}, t('sh.size.' + (p.word || p.k))), input);

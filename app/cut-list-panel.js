@@ -8,6 +8,7 @@
  * The only thing stored is the panel's settings, in the model file (the `addons.cutlist` key older builds pass through).
  */
 import { el } from './ui-util.js';
+import { pointed, says } from './decimal-comma.js';   // MW.1746
 import { formatLength, parseLength } from './units.js';
 import { readParts, groupParts, cutReport, cutCsv, isImperial, namesByDefault, volumeText, areaText, IN } from './cut-list.js';
 
@@ -41,8 +42,8 @@ export function openCutList(ctx) {
   };
   const inside = field('inside', t('cutl.inside'), { type: 'number', min: 0, max: 8, step: 1 });
   const names = el('input', { type: 'checkbox', id: 'mc-cutl-names', dataset: { cutl: 'names' } });
-  const sheetMax = field('sheetmax', t('cutl.sheetmax'));
-  const stock = field('stock', t('cutl.stock'));
+  const sheetMax = field('sheetmax', t('cutl.sheetmax'), { 'data-comma': '' });   // MW.1746: data-comma reads 2,5
+  const stock = field('stock', says(t('cutl.stock')));
   const sheet = field('sheet', t('cutl.sheetsize'));
   const waste = field('waste', t('cutl.waste'), { inputMode: 'decimal' });
   const price = field('price', '', { inputMode: 'decimal' });
@@ -51,10 +52,10 @@ export function openCutList(ctx) {
   const keyFor = (k) => k + (imp() ? 'Imp' : 'Met');
   inside.input.addEventListener('change', () => { const n = Math.max(0, Math.min(8, Math.round(Number(inside.input.value) || 0))); set('inside', n || null); });
   names.addEventListener('change', () => set(keyFor('names'), names.checked === namesByDefault(model.units) ? null : names.checked));
-  const text = (f, key, dflt) => f.input.addEventListener('change', () => { const v = f.input.value.trim(); set(key(), !v || v === dflt() ? null : v); });
+  const text = (f, key, dflt, read = (s) => s) => f.input.addEventListener('change', () => { const v = read(f.input.value).trim(); set(key(), !v || v === dflt() ? null : v); });
   text(sheetMax, () => 'sheetMax', () => SHEET_MAX);
-  text(stock, () => keyFor('stock'), () => STOCK[imp() ? 'imp' : 'met']);
-  text(sheet, () => keyFor('sheet'), () => SHEET[imp() ? 'imp' : 'met']);
+  text(stock, () => keyFor('stock'), () => STOCK[imp() ? 'imp' : 'met'], (s) => pointed(s));
+  text(sheet, () => keyFor('sheet'), () => SHEET[imp() ? 'imp' : 'met'], (s) => pointed(s, /(\s*[x×]\s*|\s*;\s*|,\s+)/i));
   text(waste, () => 'waste', () => '0');
   text(price, () => (imp() ? 'priceBf' : 'priceM3'), () => '');
   text(priceSheet, () => 'priceSheet', () => '');

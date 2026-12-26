@@ -104,6 +104,12 @@
   <label class="shell-check"><input type="checkbox" name="mcSelectSize"> <?= Lang::e('set.sizesel.on') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.sizesel.hint') ?></p>
 </fieldset>
+<?php /* MW.1746: a decimal comma typed in a size box, in a language that writes one (on at the start) */ ?>
+<fieldset data-sec-group="pointer" class="shell-set">
+  <legend><?= Lang::e('set.typing') ?></legend>
+  <label class="shell-check"><input type="checkbox" name="mcDecimalComma"> <?= Lang::e('set.typing.comma') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.typing.hint') ?></p>
+</fieldset>
 <?php /* MW.716: heavy objects that are small on screen are drawn with simpler copies (view-lod-mc.js) */ ?>
 <fieldset data-sec-group="keys" class="shell-set" data-mc-view-lod>
   <legend><?= Lang::e('set.viewlod') ?></legend>

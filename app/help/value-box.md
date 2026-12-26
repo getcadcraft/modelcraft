@@ -33,8 +33,29 @@ If ModelCraft cannot read what you typed, the status bar says "Type a length suc
 **A bare number uses the model's unit**, as shown in the picker at the bottom right: inches in a feet-and-inches model (so `120` is 10 feet), millimeters in a millimeter model, and so on. Typing a unit always wins, whatever the model's unit. Curly quotes and prime marks (’ ” ′ ″) are read as feet and inches too.
 
 :::warning
-Always use a **period** for decimals: `2.5m`. A comma separates two values, so `2,5` means 2 and 5 (two values), whatever your language settings.
+A **period** is always a decimal mark: `2.5m`. In a language that writes decimals with a comma, a single number typed with one comma is a decimal too: `2,5` is 2.5, and two values are then separated by a semicolon, `4;3`. In other languages a comma separates two values, so `2,5` means 2 and 5. See [A decimal comma](topic:value-box#a-decimal-comma).
 :::
+
+## A decimal comma
+
+When ModelCraft runs in a language that writes decimals with a comma, a single number typed with one comma is read as a decimal, in the value box and in the other boxes that take a size, an angle or a factor: `2,5` is 2.5, `2,5m` is 2.5 m and `=2,5` is 2.5.
+
+| Type | Means |
+|---|---|
+| `2,5` | 2.5 |
+| `4;3` or `4, 3` | Two values |
+| `2,5m;1,2m` | 2.5 m and 1.2 m |
+| `[1,5;0;3]` | A point |
+
+- Where one box takes several values, a semicolon separates them, and the box says so. A comma followed by a space separates them too.
+- In a sum or a formula, write decimals with a period: `2.5+1`. There a comma still separates values or the arguments of a function, so `2,5+1` is two values.
+- A value made of two numbers, such as feet and inches, takes periods: `5' 2.5"`.
+- Type numbers without a thousands mark: `1000,5`, not `1.000,5`.
+- In the Surfaces points box a line, or a semicolon, is one point. Put spaces between its numbers: `0 0,5 10`.
+- A touch screen's number keyboard has no semicolon: tap {{ui:abc}} for letters.
+- Shown values do not change. Files, scripts and assistant tools keep the period.
+
+{{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Typing numbers}} switches the rule off. It is on at the start.
 
 ## Calculations
 
@@ -74,7 +95,7 @@ The same works in the lengths of the {{ui:Entity info}} panel and the stretch si
 | Tool | Label | Type |
 |---|---|---|
 | {{ui:Line}} | {{ui:Length}} | A length (toward the pointer), or a point or offset (below) |
-| {{ui:Rectangle}} | {{ui:Dimensions}} | Two lengths: `4m,3m`, `12',10'`. A semicolon works too: `4m;3m` |
+| {{ui:Rectangle}} | {{ui:Dimensions}} | Two lengths: `4m,3m`, `12',10'`. A semicolon works too: `4m;3m`, and it is the mark to use with a decimal comma: `2,5m;1,2m` |
 | {{ui:Circle}}, {{ui:Polygon}} | {{ui:Sides}}, then {{ui:Radius}} | Before the first click, the number of sides: `12s` or `12` (3 to 999). After it, the radius |
 | {{ui:Push/pull}} | {{ui:Distance}} | A length. A negative one goes the other way |
 | {{ui:Move}} | {{ui:Distance}} | A length (toward the pointer), or a point or offset. After a copy: `3x`, `*3`, `/3` |

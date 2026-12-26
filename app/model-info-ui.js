@@ -59,7 +59,7 @@ export function openModelInfo(ctx) {
   for (const v of imperial ? [1, 2, 4, 8, 16, 32, 64] : [0, 1, 2, 3, 4, 5, 6]) precSel.append(el('option', { value: String(v) }, imperial ? t('mi.fmt.frac', { d: v }) : t('mi.fmt.places', { n: v })));
   precSel.value = fmt.precision !== undefined && [...precSel.options].some((o) => o.value === String(fmt.precision)) ? String(fmt.precision) : '';
   const dimSize = numIn('miDimSize', 8, 32, 1, fmt.dimSize ?? 12);
-  const txtH = el('input', { type: 'text', className: 'mc-input', value: fmt.textHeight ? formatLength(fmt.textHeight, model.units) : '', placeholder: t('mi.fmt.default'), autocomplete: 'off', dataset: { miTextH: '' } });
+  const txtH = el('input', { type: 'text', className: 'mc-input', value: fmt.textHeight ? formatLength(fmt.textHeight, model.units) : '', placeholder: t('mi.fmt.default'), autocomplete: 'off', dataset: { miTextH: '', comma: '' } });   // MW.1746: data-comma reads 2,5
   const saveFormat = () => {
     const precision = precSel.value === '' ? undefined : Number(precSel.value);
     const size = Number(dimSize.value);

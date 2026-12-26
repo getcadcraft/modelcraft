@@ -205,7 +205,7 @@ export function mountPhotoMatch({ root, ST, model, cam, view, ui, viewports, t, 
     out.lensV.addEventListener('input', lensChange);
     out.sc = h('input', { type: 'checkbox', 'data-pm-scale': '' });
     out.scAxis = h('select', { 'data-pm-scale-axis': '', 'aria-label': t('app.pm.scale.axis') }, h('option', { value: 'x', text: t('app.pm.axis.x') }), h('option', { value: 'y', text: t('app.pm.axis.y') }), h('option', { value: 'z', text: t('app.pm.axis.z') }));
-    out.scLen = h('input', { type: 'text', 'data-pm-scale-len': '', style: 'width:6rem', 'aria-label': t('app.pm.scale.len'), placeholder: '4 m' });
+    out.scLen = h('input', { type: 'text', 'data-pm-scale-len': '', 'data-comma': '', style: 'width:6rem', 'aria-label': t('app.pm.scale.len'), placeholder: '4 m' });
     const scChange = () => {
       if (!out.sc.checked) marks.scale = null;
       else {

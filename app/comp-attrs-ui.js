@@ -53,7 +53,7 @@ export function attrsDialog(ctx, iid) {
     const i = (count.get(n) || 0) + 1; count.set(n, i);
     return [p.iid, i > 1 ? `${n} (${i})` : n];
   }));
-  const input = (value, label, key, attrs = {}) => el('input', { type: 'text', className: 'mc-input', value, 'aria-label': label, autocomplete: 'off', spellcheck: false, dataset: { [key]: '', mcNames: '' }, ...attrs });
+  const input = (value, label, key, attrs = {}) => el('input', { type: 'text', className: 'mc-input', value, 'aria-label': label, autocomplete: 'off', spellcheck: false, dataset: { [key]: '', mcNames: '', ...(/^(aText|aMin|aMax|rText)$/.test(key) ? { comma: '' } : {}) }, ...attrs });   // MW.1746: data-comma reads 2,5
   const select = (options, value, label, key) => {
     const s = el('select', { className: 'mc-select', 'aria-label': label, dataset: { [key]: '' } }, ...options.map(([v, words]) => el('option', { value: v }, words)));
     s.value = value;
@@ -154,7 +154,7 @@ export function optionsDialog(ctx, iid) {
     const id = 'mc-opt-' + k, now = own[a.name] ?? a.text;
     const box = a.kind === 'choice'
       ? el('select', { id, className: 'mc-select', dataset: { opt: a.name } }, ...a.choices.map((c) => el('option', { value: c }, c)))
-      : el('input', { type: 'text', id, className: 'mc-input', autocomplete: 'off', spellcheck: false, dataset: { opt: a.name, mcNames: '' } });
+      : el('input', { type: 'text', id, className: 'mc-input', autocomplete: 'off', spellcheck: false, dataset: { opt: a.name, mcNames: '', comma: '' } });
     box.value = a.kind === 'choice' ? a.choices.find((c) => nameKey(c) === nameKey(now)) ?? a.choices[0] : now;
     let note = '';
     try {

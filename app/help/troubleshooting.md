@@ -42,7 +42,7 @@ On a work computer, remote desktop or virtual machine, 3D graphics may be blocke
 
 - **No direction yet.** A typed length goes the way the pointer points from the first click. Move the pointer a little in the direction you want, then type.
 - **Wrong moment.** Most tools take a typed value only after the first click: click the first corner, the face or the point to move from first. {{ui:Circle}} and {{ui:Polygon}} take a number of sides before the first click.
-- **"Type a length such as 3m, 10'6" or 4m,3m."** ModelCraft could not read it. Check for a decimal comma (`2,5`): use a period.
+- **"Type a length such as 3m, 10'6" or 4m,3m."** ModelCraft could not read it. Check for a decimal comma (`2,5`): it is read only in a language that writes one, with the [setting](topic:value-box#a-decimal-comma) on; otherwise use a period.
 
 ## A shape starts in the wrong place on a touch screen
 

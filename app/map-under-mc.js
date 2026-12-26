@@ -191,7 +191,7 @@ export function mountMapUnder({ root, stage, model, view, t, print, origin = () 
     const url = field('url', t('mapunder.url'), was?.url ?? mem.url, { placeholder: 'https://tiles.example.org/{z}/{x}/{y}.png' });
     const credit = field('credit', t('mapunder.credit'), was?.credit ?? mem.credit);
     const side = field('side', t('mapunder.side'), String(was?.side ?? DEFAULT_SIDE), { inputMode: 'decimal' });
-    const height = field('height', t('mapunder.height'), formatLength(was?.height ?? 0, model.units), {});
+    const height = field('height', t('mapunder.height'), formatLength(was?.height ?? 0, model.units), { 'data-comma': '' });   // MW.1746
     const keep = el('input', { type: 'checkbox', 'data-mu-keep': '', id: 'mc-mu-keep' });
     keep.checked = was?.keep === true;
     const size = el('p', { className: 'mc-note', 'data-mu-size': '' });

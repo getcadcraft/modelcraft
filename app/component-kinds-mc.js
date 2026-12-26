@@ -310,7 +310,7 @@ export function inputsBox(model, host, d, inst) {
       }));
       box.append(b);
     } else {
-      const f = el('input', { type: 'text', id, className: 'mc-input', value: shown, spellcheck: false, autocomplete: 'off', dataset: { mcNames: '' } });
+      const f = el('input', { type: 'text', id, className: 'mc-input', value: shown, spellcheck: false, autocomplete: 'off', dataset: { mcNames: '', comma: '' } });
       f.addEventListener('change', () => {
         const raw = f.value.trim().replace(/°$/, '').replace(',', '.');
         let n = s.type === 'length' ? parseLength(f.value, unit(model)) : raw === '' ? null : Number(raw);

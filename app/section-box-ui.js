@@ -36,7 +36,7 @@ export function sectionBoxPanel({ model, host, mnt, afterHistory, scheduleInfo, 
     NAMES.forEach((nm, f) => {
       const id = 'mc-sbox-' + nm;
       grid.append(el('label', { for: id }, mnt.t('app.sbox.' + nm)));
-      const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(faceValue(b, f), units), spellcheck: false, autocomplete: 'off', dataset: { sbox: nm } });
+      const inp = el('input', { type: 'text', id, className: 'mc-input', value: formatLength(faceValue(b, f), units), spellcheck: false, autocomplete: 'off', dataset: { sbox: nm, comma: '' } });   // MW.1746: data-comma reads 2,5
       inp.addEventListener('change', () => {
         const neg = /^\s*-/.test(inp.value), L0 = parseLength(inp.value.replace(/^\s*-/, ''), units), L = L0 === null ? null : neg ? -L0 : L0;
         if (L === null || !Number.isFinite(L)) { print(mnt.t('app.len.bad')); inp.value = formatLength(faceValue(b, f), units); return; }
@@ -45,7 +45,7 @@ export function sectionBoxPanel({ model, host, mnt, afterHistory, scheduleInfo, 
       grid.append(inp);
     });
     grid.append(el('label', { for: 'mc-sbox-turn' }, mnt.t('app.sbox.turn')));
-    const tn = el('input', { type: 'text', id: 'mc-sbox-turn', className: 'mc-input', value: String(Math.round(((b.turn * 180) / Math.PI) * 1000) / 1000), spellcheck: false, autocomplete: 'off', dataset: { sbox: 'turn' } });
+    const tn = el('input', { type: 'text', id: 'mc-sbox-turn', className: 'mc-input', value: String(Math.round(((b.turn * 180) / Math.PI) * 1000) / 1000), spellcheck: false, autocomplete: 'off', dataset: { sbox: 'turn', comma: '' } });
     tn.addEventListener('change', () => {
       const v = Number(tn.value.replace(/°/g, '').trim());
       if (!Number.isFinite(v)) { print(mnt.t('app.len.bad')); return; }

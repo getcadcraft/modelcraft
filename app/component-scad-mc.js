@@ -20,6 +20,7 @@ import { scadValues } from './io/meshfmt/read-scad.js';
 import { ident } from './vec.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { pointed, says } from './decimal-comma.js';   // MW.1746
 
 export const SCAD_MS = 20000;
 const running = new Set();     // "model uid/def id" being rebuilt: its fields are disabled
@@ -139,7 +140,7 @@ export function scadBox(model, d, env) {
   for (const v of scadValues(scad.src).values) {
     if (v.group && v.group !== group) { group = v.group; box.append(el('span', { className: 'k mc-scad-group', dataset: { scadGroup: v.group } }, v.group), el('span', { className: 'v' })); }
     const id = 'mc-scad-' + v.key, cur = scad.values[v.key] !== undefined && typeof scad.values[v.key] === typeof v.value && (v.type !== 'vector' || scad.values[v.key].length === v.value.length) ? scad.values[v.key] : v.value;
-    box.append(el('label', { for: id }, v.label || human(v.key)));
+    box.append(el('label', { for: id }, v.type === 'vector' && !v.options ? says(v.label || human(v.key)) : v.label || human(v.key)));
     const dis = busy ? { disabled: true } : {}, set = (x) => go({ values: { [v.key]: x } });
     if (v.options) {
       const f = el('select', { id, className: 'mc-select', dataset: { scadKey: v.key }, ...dis }, ...v.options.map((o) => el('option', { value: String(o.value) }, o.label)));
@@ -160,7 +161,7 @@ export function scadBox(model, d, env) {
     } else {
       const f = el('input', { type: 'text', id, className: 'mc-input', value: show(cur), spellcheck: false, autocomplete: 'off', dataset: { scadKey: v.key }, ...dis });
       f.addEventListener('change', () => {
-        if (v.type === 'vector') { const p = parseVec(f.value, v.value.length); if (!p) { env.print(tr('app.scad.vector', { name: v.label || human(v.key), n: v.value.length })); f.value = show(cur); return; } set(p); } else set(f.value);
+        if (v.type === 'vector') { const p = parseVec(pointed(f.value, /(\s*;\s*|,\s+|\s+)/), v.value.length); if (!p) { env.print(tr('app.scad.vector', { name: v.label || human(v.key), n: v.value.length })); f.value = show(cur); return; } set(p); } else set(f.value);
       });
       box.append(f);
     }
