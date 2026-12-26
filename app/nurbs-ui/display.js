@@ -9,6 +9,7 @@
  *   const d = new NurbsDisplay(THREE, N, parent, { scale })   parent = a THREE.Object3D in the host's scene; scale = host units per mm
  *     (ModelCraft: 0.001, its model is in metres; PartCraft: 1)
  *   d.draw(doc, { mode: 'shaded' | 'zebra' | 'curvature', cvs, comb, iso, picks: [{ id, sub }], tol, marks: [[x, y, z] mm] })   rebuilds what changed (per item, by identity)
+ *     an item shows in its own colour, else its layer's (shaded surfaces and curves), and not at all when it or its layer is hidden (MW.1742)
  *     comb: a curvature comb on every shown curve and on the four edges of every shown surface (0.13 ORS4.37: teeth along the normal, scaled
  *     so the longest is a tenth of the item; d.combReport() gives the numbers); iso: n lines each way on every shown surface (0 = off)
  *   MW.349: net = { on: [surface ids], all, tol, focus } draws the control net of those surfaces (the whole untrimmed surface): dots, U and V lines in two
@@ -21,6 +22,8 @@
  *   d.setCloud(map, tol)   the deviation map of a scan fit as coloured points (map = Float32Array x, y, z, distance); null clears it
  *   d.dispose()
  */
+/** MW.1742: a colour as the view draws it: black and near black, which a dark ground would swallow, as dark grey. */
+const readable = (c) => (Math.max(c >> 16, (c >> 8) & 255, c & 255) < 0x30 ? 0x6b7280 : c);
 const COL = { comb: 0xc2185b, iso: 0x2a7f62, curve: 0x1f5fa8, picked: 0xd17a22, surface: 0xb8c4cf, cvs: 0x8a5a9c, edge: 0xd17a22, netU: 0x2b6cb0, netV: 0xc05621, netDot: 0x1a202c, netWarn: 0xe53e3e, netCrease: 0xd69e2e, netSpare: 0x805ad5, netFocus: 0xd53f8c, axisU: 0xe53e3e, axisV: 0x2f855a, axisN: 0x2b6cb0 };   // MW.349: net lines in two shades, faults in their own colours
 
 export class NurbsDisplay {
@@ -45,6 +48,11 @@ export class NurbsDisplay {
     points.forEach((p, i) => { a[i * 3] = p[0] * s; a[i * 3 + 1] = p[1] * s; a[i * 3 + 2] = (p[2] || 0) * s; });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3));
     return new T.Line(g, this.mat('line', color));
+  }
+  /** MW.1742: a shaded surface takes the item's colour (zebra and curvature paint their own); a curve's is used where it is drawn. */
+  tint(obj, mode, color) {
+    obj.userData.color = color;
+    if (obj.isMesh && mode === 'shaded') obj.material.color.setHex(color ?? COL.surface);
   }
   surfaceMesh(it, mode, tol) {
     const T = this.T, s = this.scale, N = this.N;
@@ -104,24 +112,31 @@ export class NurbsDisplay {
   draw(doc, { mode = 'shaded', cvs = false, net = null, poles = null, comb = false, iso = 0, picks = [], tol = 0.05, marks = [], sides = [], len = 0.1, dens = 64 } = {}) {
     this.doc = doc; this.mode = mode;
     const seen = new Set();
+    const hidden = (it) => this.N.doc.itemHidden(doc, it);   // MW.1742: itself, or by its layer
     for (const it of doc ? doc.items : []) {
       seen.add(it.id);
       const geom = it[it.kind], c = this.cache.get(it.id);
       const want = it.kind === 'surface' ? mode : 'line';
-      if (c && c.geom === geom && c.trim === it.trim && c.mode === want && c.hidden === !!it.hidden) continue;
+      const own = this.N.doc.itemColor(doc, it), color = own ? readable(parseInt(own.slice(1), 16)) : null;
+      if (c && c.geom === geom && c.trim === it.trim && c.mode === want) {
+        c.obj.visible = !hidden(it);
+        this.tint(c.obj, mode, color);
+        continue;
+      }
       if (c) { this.group.remove(c.obj); this.disposeObj(c.obj); }
       let obj;
       if (it.kind === 'curve') { obj = this.line(this.N.curve.tessellate(geom, { tol }).points, COL.curve); obj.userData.nurbs = { id: it.id, kind: 'curve' }; }
       else obj = this.surfaceMesh(it, mode, tol);
-      obj.visible = !it.hidden;
+      obj.visible = !hidden(it);
+      this.tint(obj, mode, color);
       this.group.add(obj);
-      this.cache.set(it.id, { geom, trim: it.trim, mode: want, obj, hidden: !!it.hidden });
+      this.cache.set(it.id, { geom, trim: it.trim, mode: want, obj });
     }
     for (const [id, c] of [...this.cache]) if (!seen.has(id)) { this.group.remove(c.obj); this.disposeObj(c.obj); this.cache.delete(id); }
     // what is picked, and the control nets: small, rebuilt every time
     for (const o of [...this.extra.children]) { this.extra.remove(o); this.disposeObj(o); }
     const picked = new Set(picks.filter((p) => !p.sub).map((p) => p.id));
-    for (const [id, c] of this.cache) if (c.obj.isLine) c.obj.material.color.setHex(picked.has(id) ? COL.picked : COL.curve);
+    for (const [id, c] of this.cache) if (c.obj.isLine) c.obj.material.color.setHex(picked.has(id) ? COL.picked : c.obj.userData.color ?? COL.curve);
     for (const p of picks) {
       if (!p.sub || !doc) continue;
       try {
@@ -154,7 +169,7 @@ export class NurbsDisplay {
       } catch { /* no canvas here (a headless run): the tint alone */ }
     }
     if (cvs && doc) for (const it of doc.items) {
-      if (it.hidden) continue;
+      if (hidden(it)) continue;
       if (it.kind === 'curve') this.extra.add(this.line(it.curve.cvs, COL.cvs));
       else {
         const net = it.surface.cvs;
@@ -163,7 +178,7 @@ export class NurbsDisplay {
       }
     }
     if (net && doc) this.drawNet(doc, net);
-    this.netIds = new Set((doc ? doc.items : []).filter((i) => i.kind === 'surface' && !i.hidden && (cvs || (net && (net.all || (net.on || []).includes(i.id))))).map((i) => i.id));   // MW.772: whose points can be picked
+    this.netIds = new Set((doc ? doc.items : []).filter((i) => i.kind === 'surface' && !hidden(i) && (cvs || (net && (net.all || (net.on || []).includes(i.id))))).map((i) => i.id));   // MW.772: whose points can be picked
     this.handle = null;
     if (poles && doc) this.drawPoles(doc, poles);
     this.combInfo = null;
@@ -191,7 +206,7 @@ export class NurbsDisplay {
     };
     const over = (o, order) => { o.material.depthTest = false; o.renderOrder = order; this.extra.add(o); return o; };
     for (const it of doc.items) {
-      if (it.kind !== 'surface' || it.hidden || !ids.has(it.id)) continue;
+      if (it.kind !== 'surface' || this.N.doc.itemHidden(doc, it) || !ids.has(it.id)) continue;
       const sf = it.surface, cvs = sf.cvs;
       let c = this.netCache.get(it.id);
       if (!c || c.geom !== sf || c.tol !== tol) { c = { geom: sf, tol, r: N.analysis.checkNet(sf, { tol }) }; this.netCache.set(it.id, c); }
@@ -235,7 +250,7 @@ export class NurbsDisplay {
     const combs = [];
     if (comb) {
       for (const it of doc.items) {
-        if (it.hidden) continue;
+        if (this.N.doc.itemHidden(doc, it)) continue;
         if (it.kind === 'curve') combs.push({ id: it.id, c: it.curve });
         else for (const e of N.surface.EDGES) combs.push({ id: it.id + '.' + e, c: N.surface.edgeCurve(it.surface, e) });
       }
@@ -255,7 +270,7 @@ export class NurbsDisplay {
     }
     if (iso > 0) {
       for (const it of doc.items) {
-        if (it.hidden || it.kind !== 'surface') continue;
+        if (this.N.doc.itemHidden(doc, it) || it.kind !== 'surface') continue;
         const L = N.analysis.isoLines(it.surface, { u: iso, v: iso }), list = [];
         for (const c of [...L.u, ...L.v]) { const pts = N.curve.tessellate(c, { tol }).points; for (let i = 0; i + 1 < pts.length; i++) list.push([pts[i], pts[i + 1]]); }
         segs(list, COL.iso, 0.9);
