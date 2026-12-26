@@ -26,7 +26,7 @@ export function softPanel(ctx) {
   const fields = (rows) => el('div', { className: 'mc-props mc-mod-props' }, ...rows.flatMap(([id, label, input]) => [el('label', { for: id, className: 'k' }, label), el('span', { className: 'v' }, input)]));
   const set = (label, fn) => ctx.change(label, fn);
   const text = (id, value, apply) => {
-    const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false });
+    const inp = el('input', { type: 'text', id, className: 'mc-input', value, spellcheck: false, dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
     inp.addEventListener('change', () => apply(inp.value.trim()));
     return inp;
   };
