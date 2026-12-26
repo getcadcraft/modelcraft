@@ -17,8 +17,9 @@ export function drawPaneMarks(view, cam, g) {
   const u = view.ui();
   if (u.present) return;   // presentation view: the model only, as in the live view
   if (u.sel.length <= KEEP_FROM) { paint(view, cam, g, u); return; }
-  // view.builtFor names the model's version, the open group, the selection and the colors; the rest is what it leaves out
-  const key = JSON.stringify([view.builtFor, cam.toJSON(), view.w, view.h, g.canvas.width, g.canvas.height, u.anchor, u.guidesOn !== false,
+  // view.builtFor names the model's version, the open group, the selection and the colors; view.sceneStamp() adds a moved joint and
+  // a mesh or curve being edited; the rest is what both leave out
+  const key = JSON.stringify([view.builtFor, view.sceneStamp(), cam.toJSON(), view.w, view.h, g.canvas.width, g.canvas.height, u.anchor, u.guidesOn !== false,
     view.handleByTag, view.model.tags, view.model.units]);
   let k = kept.get(g.canvas);
   if (!k) kept.set(g.canvas, k = { key: '', layer: document.createElement('canvas') });

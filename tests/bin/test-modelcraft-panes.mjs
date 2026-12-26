@@ -145,17 +145,21 @@ const g3 = { ...g2, canvas: { width: 800, height: 600 }, drawImage: () => copied
 const many = Array.from({ length: 201 }, (_, i) => ({ t: 'e', id: i }));
 v3.drawSel = () => painted++;
 v3.builtFor = 'v1';
+let stamp = 's1';
+v3.sceneStamp = () => stamp;
 ui = { path: [], sel: many, guidesOn: false };
 const show = (c = pane) => { drawPaneMarks(v3, c, g3); return [painted, copied]; };
 ok(same(show(), [1, 1]) && same(show(), [1, 2]), 'nothing changed: drawn once, copied each time', [painted, copied]);
 v3.builtFor = 'v2';   // what View3D.draw sets when the selection or the model changes
 ok(same(show(), [2, 3]), 'another selection or model: drawn again, so the old one does not stay on screen', [painted, copied]);
+stamp = 's2';   // a moved joint, or a mesh or curve being edited: the same selection, a changed View3D.sceneStamp
+ok(same(show(), [3, 4]), 'the same selection with a changed scene stamp: drawn again', [painted, copied]);
 const turned = new Camera(); turned.set(saved.front); turned.setSize(400, 300);
-ok(same(show(turned), [3, 4]), 'the pane’s camera moved: drawn again', [painted, copied]);
+ok(same(show(turned), [4, 5]), 'the pane’s camera moved: drawn again', [painted, copied]);
 model.addTag('Walls');
-ok(same(show(turned), [4, 5]), 'a tag (its color outlines a selected component) changed: drawn again', [painted, copied]);
+ok(same(show(turned), [5, 6]), 'a tag (its color outlines a selected component) changed: drawn again', [painted, copied]);
 ui = { path: [], sel: many.slice(0, 200), guidesOn: false };
-ok(same(show(turned), [5, 5]) && same(show(turned), [6, 5]), 'a small selection is drawn every time, straight onto the pane', [painted, copied]);
+ok(same(show(turned), [6, 6]) && same(show(turned), [7, 6]), 'a small selection is drawn every time, straight onto the pane', [painted, copied]);
 v3.drawSel = () => { throw new Error('boom'); };
 ui = { path: [], sel: [] };
 try { drawPaneMarks(v3, pane, g2); } catch { /* expected */ }
