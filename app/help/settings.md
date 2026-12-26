@@ -3,7 +3,7 @@ title: ModelCraft settings
 summary: Pick the key style you know, make a trackpad orbit and pan without the camera buttons, and turn snapping and solid collisions on or off.
 section: reference
 order: 5
-keywords: settings, preferences, controls, key style, keymap, shortcuts, blender, trackpad, touchpad, scroll, orbit, pinch, snap, snapping, collide, collision, overlap, intersect, pass through, search settings, find a setting, sound, tone, chime, beep, notification, job finished
+keywords: decimal comma, typing numbers, semicolon, settings, preferences, controls, key style, keymap, shortcuts, blender, trackpad, touchpad, scroll, orbit, pinch, snap, snapping, collide, collision, overlap, intersect, pass through, search settings, find a setting, sound, tone, chime, beep, notification, job finished
 ---
 
 Open {{ui:Settings}} with the gear in the app bar or {{key:Mod+,}}. The first tab, {{ui:ModelCraft}}, holds the settings that belong to this app; {{ui:General}} holds the ones every CadCraft app shares (theme, toolbar, panels). ModelCraft's settings exist only in the app: you change them here, and this browser remembers them.
@@ -46,6 +46,10 @@ To push something through on purpose, click {{ui:Collide}} at the bottom right (
 :::note
 Collisions are checked for moves and push/pull. {{ui:Rotate}} and {{ui:Scale}} do not check them yet, and loose geometry that touches still joins up, as it always has: keep separate things in [groups](topic:groups-components) so they stay separate.
 :::
+
+## Typing numbers: a decimal comma
+
+**Read a decimal comma: 2,5 is two and a half** (on at the start). When ModelCraft runs in a language that writes decimals with a comma, a single number typed with one comma in a box that takes a size, an angle or a factor is read as a decimal, and several values in one box are separated by a semicolon. Formulas keep the comma between the arguments of a function, files and scripts keep the period, and shown values do not change. See [A decimal comma](topic:value-box#a-decimal-comma).
 
 ## Arrays made with Move and Rotate
 

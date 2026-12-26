@@ -53,7 +53,7 @@ Right-drag pans; a right-click does nothing. Commands you would find in the cont
 
 ### Units live in the status bar
 
-There is no Model Info or template choice. The unit picker is at the bottom right. A new model starts in feet and inches in the US and in millimeters elsewhere, from your browser's language setting. Decimals always take a period: `2.5m`, never `2,5m`, because the comma always separates values.
+There is no Model Info or template choice. The unit picker is at the bottom right. A new model starts in feet and inches in the US and in millimeters elsewhere, from your browser's language setting. A period is always a decimal mark: `2.5m`. In a language that writes decimals with a comma, `2,5m` is 2.5 m too, and two values are separated by a semicolon (see [A decimal comma](topic:value-box#a-decimal-comma)); in other languages the comma separates values.
 
 ### Paint has its own materials
 

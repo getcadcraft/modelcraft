@@ -31,7 +31,7 @@ secret = 3;
 - A number with `// [10:100]` (or `// [10:5:100]`, with a step) is a **slider and a box**. Without a comment it is a box.
 - `true` or `false` is a **tick**.
 - A comment such as `// [round, square]` or `// [1:Small, 2:Large]` makes a **list**; the word after the colon is what you see.
-- Text in quotes is a text box. A list of up to four numbers, `[1, 2, 3]`, is a box of numbers separated by commas.
+- Text in quotes is a text box. A list of up to four numbers, `[1, 2, 3]`, is a box of numbers separated by commas or semicolons (with a decimal comma, use semicolons: `1,5; 2; 3`).
 - A comment line directly above gives the **label**; without one the name is used.
 - `/* [Style] */` starts a **group** with that heading. Everything after `/* [Hidden] */` is not shown.
 - A value that is worked out from others (`depth = width * 2;`) is not a field. At most 60 fields are shown.
