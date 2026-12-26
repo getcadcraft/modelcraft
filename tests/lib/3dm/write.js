@@ -6,8 +6,9 @@
  * chunk and record layouts are the ones read.js / objects.js read, written the other way round. Every number is 64-bit
  * except a mesh's vertex list (32-bit, as the format's plain mesh record holds it).
  *
- *   write3dm({ application, tolerance, layers: [{ name, color [r,g,b] }], objects: [object] }) → Uint8Array   (millimeters)
- *     object = { name?, layer? (index), color? [r,g,b] } and one of
+ *   write3dm({ application, tolerance, layers: [{ name, color? [r,g,b], parent? (index), hidden? }], objects: [object] }) → Uint8Array   (millimeters)
+ *     (a layer's id has the second group 0004; one with no color is written black with 0003, so reading it back gives none)
+ *     object = { name?, layer? (index), color? [r,g,b], hidden? } and one of
  *       { type: 'brep', brep }   { type: 'curve', curve }   { type: 'surface', surface }
  *       { type: 'mesh', positions (x y z …), indices (triangles) }
  *   curve   = { kind: 'line', a, b, t: [t0, t1] }
@@ -292,13 +293,15 @@ export function write3dm({ application = 'CadCraft', tolerance = 0.001, layers =
   });
   for (const tc of [TC.BITMAP, TC.MAPPING, TC.MATERIAL, TC.LINETYPE]) table(tc);
   const lays = layers.length ? layers : [{ name: 'Default' }];
+  const layerId = (i) => idOf(lays[i].color ? 4 : 3, i);
   table(TC.LAYER, () => {
     lays.forEach((l, i) => o.chunk(TC.LAYER_RECORD, () => record(o, 'layer', () => {
-      const c = l.color || [0, 0, 0];
-      o.u8(0x16); o.i32(0); o.i32(i); o.i32(-1); o.i32(-1); o.i32(0);
+      const c = l.color || [0, 0, 0], off = !!l.hidden;
+      o.u8(0x16); o.i32(off ? 1 : 0); o.i32(i); o.i32(-1); o.i32(-1); o.i32(0);   // mode: 1 = switched off
       o.u8(c[0]); o.u8(c[1]); o.u8(c[2]); o.u8(0); o.i16(0); o.i16(0); o.f64(0); o.f64(1);
-      o.wstring(l.name || 'Default'); o.bool(true); o.i32(-1); o.u32(0); o.f64(0); o.bool(false);
-      o.uuid(idOf(1, i)); o.uuid('00000000-0000-0000-0000-000000000000'); o.bool(true);
+      o.wstring(l.name || 'Default'); o.bool(!off); o.i32(-1); o.u32(0xffffffff); o.f64(0); o.bool(false);   // print color: not set
+      const under = l.parent !== i && lays[l.parent] ? layerId(l.parent) : '00000000-0000-0000-0000-000000000000';
+      o.uuid(layerId(i)); o.uuid(under); o.bool(true);
     })));
   });
   for (const tc of [TC.GROUP, TC.FONT, TC.DIMSTYLE, TC.LIGHT, TC.HATCH, TC.IDEF]) table(tc);
@@ -311,10 +314,12 @@ export function write3dm({ application = 'CadCraft', tolerance = 0.001, layers =
       else if (x.type === 'surface') surface(o, x.surface);
       else mesh(o, x);
       o.chunk(TC.ATTRIBUTES, () => {
-        o.u8(0x20); o.uuid(idOf(2, i)); o.i32(x.layer || 0);
+        o.u8(0x20); o.uuid(idOf(2, i)); o.i32(x.layer >= 0 && x.layer < lays.length ? x.layer : 0);
         // items in rising order, only those that differ from the default
         if (x.name) { o.u8(1); o.wstring(x.name); }
-        if (x.color) { o.u8(6); o.u8(x.color[0]); o.u8(x.color[1]); o.u8(x.color[2]); o.u8(0); o.u8(13); o.u8(1); }
+        if (x.color) { o.u8(6); o.u8(x.color[0]); o.u8(x.color[1]); o.u8(x.color[2]); o.u8(0); }
+        if (x.hidden) { o.u8(11); o.bool(false); o.u8(12); o.u8(1); }   // not visible; object mode 1 = hidden
+        if (x.color) { o.u8(13); o.u8(1); }   // the color is the object's own
         o.u8(0);
       });
       o.short(TC.RECORD_END, 0);
