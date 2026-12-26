@@ -581,11 +581,24 @@ export function removeSolid(doc, id, { faces = false } = {}) {
   return d;
 }
 
+/**
+ * MW.1742: what a new face made from `it` keeps of it: how it looks, and its layer unless that layer is off. A new face is never
+ * hidden by what it was made from.
+ */
+export function lookFrom(doc, it) {
+  if (!it) return {};
+  let off = false;
+  for (let i = it.layer, n = 0; n < 64 && doc.layers?.[i]; i = doc.layers[i].parent, n++) if (doc.layers[i].hidden) off = true;
+  if (!off) return { ...(it.layer === undefined ? {} : { layer: it.layer }), ...(it.color ? { color: it.color } : {}) };
+  const color = it.color || doc.layers[it.layer]?.color;
+  return color ? { color } : {};
+}
+
 /** Surfaces into the doc (fresh ids), then one solid of them (blend.js builds its fillet tools and thickened solids with it). */
-export function addFaces(doc, list, name, tol, { topology = false, weld = null, gap = null } = {}) {
+export function addFaces(doc, list, name, tol, { topology = false, weld = null, gap = null, look = {} } = {}) {
   const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((b) => b.id)]);
   const items = list.map(({ surface, trim, name: n, aka }) => {
-    const it = { id: nextItemId(doc, used), name: cleanName(n || name), kind: 'surface', surface: S.cleanSurface(surface) };
+    const it = { id: nextItemId(doc, used), name: cleanName(n || name), kind: 'surface', surface: S.cleanSurface(surface), ...look };
     const tr = trim ? T.cleanTrim(trim, it.surface) : null;
     if (tr) it.trim = tr;
     if (Array.isArray(aka) && aka.length) { const a = akaOf(it.name, [{ name: '', aka: aka.map(cleanName) }]); if (a.length) it.aka = a; }   // 0.12 phase 3c: the other names it answers to
@@ -891,7 +904,7 @@ function exactBoolean(doc, A, B, op, { tol, keep, name, verify }) {
   } catch (e) { if (e instanceof AN.Refuse) return { why: e.why }; throw e; }
   const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((x) => x.id)]);
   const newItems = laid.items.map((f, k) => {
-    const from = res.from[k], it = { id: nextItemId(doc, used), name: (from && src[from.solid][from.face] && src[from.solid][from.face].name) || '', kind: 'surface', surface: f.surface };
+    const from = res.from[k], it = { id: nextItemId(doc, used), name: (from && src[from.solid][from.face] && src[from.solid][from.face].name) || '', kind: 'surface', surface: f.surface, ...lookFrom(doc, from && src[from.solid][from.face]) };
     if (f.trim) it.trim = f.trim;
     // a face that merged with others answers to their names too (0.12 phase 3c): `aka`, after its own name, in the order absorbed
     const aka = akaOf(it.name, [from, ...((res.also && res.also[k]) || [])].map((g) => g && src[g.solid][g.face]));
@@ -935,7 +948,7 @@ function surfaceBoolean(doc, A, B, op, { tol, keep, name, verify, edgeTol, exact
   } catch (e) { if (e instanceof AN.Refuse) return { why: e.why, vars: e.vars }; throw e; }
   const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((x) => x.id)]);
   const newItems = res.items.map((f, k) => {
-    const from = res.from[k], it = { id: nextItemId(doc, used), name: (from && src[from.solid][from.face] && src[from.solid][from.face].name) || '', kind: 'surface', surface: f.surface };
+    const from = res.from[k], it = { id: nextItemId(doc, used), name: (from && src[from.solid][from.face] && src[from.solid][from.face].name) || '', kind: 'surface', surface: f.surface, ...lookFrom(doc, from && src[from.solid][from.face]) };
     if (f.trim) it.trim = f.trim;
     return it;
   });
@@ -1170,7 +1183,7 @@ export function boolean(M, doc, a, b, op, { tol = TOL, keep = false, name = '', 
           for (const h of g.h) tr = T.addLoop(s, tr, h, { hole: true });
         } catch (e) { fail('nurbs.err.bool_trim', { name: src.name || src.id, why: e && e.code ? e.code : '' }); }
       }
-      const it = { id: nextItemId(doc, used), name: src.name || '', kind: 'surface', surface: s };
+      const it = { id: nextItemId(doc, used), name: src.name || '', kind: 'surface', surface: s, ...lookFrom(doc, src) };
       if (tr) it.trim = tr;
       newItems.push(it);
     }
