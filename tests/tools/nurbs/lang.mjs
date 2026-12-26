@@ -121,6 +121,8 @@ export const NURBS_KEYS = {
   'nurbs.err.project_silhouette': ['The direction runs along the surface where the curve meets it: nothing was added. Try another direction.', 'Project found only places where the direction is tangent to the surface.', 'La dirección corre a lo largo de la superficie donde la curva la encuentra: no se agregó nada. Pruebe otra dirección.'],
   'nurbs.err.project_dir': ['The direction needs three numbers that are not all zero.', 'Project direction invalid.', 'La dirección necesita tres números que no sean todos cero.'],
   'nurbs.err.project_view': ['This view gives no direction to project along: type one.', 'Project along the view: the host gave none.', 'Esta vista no da una dirección para proyectar: escriba una.'],
+  'nurbs.err.project_extent': ['Choose where the piece ends: the edge of the face, the whole surface, or carried on past the border.', 'Project or Pull: unknown choice.', 'Elija dónde termina la pieza: el borde de la cara, toda la superficie o prolongada más allá del borde.'],
+  'nurbs.err.project_reach': ['The surface cannot be carried on by {reach} mm: type a shorter reach.', 'Project or Pull, Carried on: the reach is too long for this surface.', 'No se puede prolongar la superficie {reach} mm: escriba un alcance menor.'],
   'nurbs.cmd.reverse_normal': ['Reverse normal', 'Command: turn the surface over, so its front side becomes its back.', 'Invertir normal'],
   'nurbs.cmd.fair_surface': ['Fair surface', 'Command: smooth a surface within a tolerance and report how far it moved and how rough it was before and after.', 'Suavizar superficie'],
   'nurbs.err.fair_tol': ['The tolerance must be more than zero.', 'Fair surface: bad tolerance.', 'La tolerancia debe ser mayor que cero.'],

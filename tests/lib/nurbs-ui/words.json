@@ -1534,6 +1534,31 @@
     "Project along a direction typed in.",
     "Escrita"
   ],
+  "nurbs.ui.opt.extent": [
+    "Where the piece ends",
+    "Project and Pull curve: the field that says how far a projected piece may go.",
+    "Dónde termina la pieza"
+  ],
+  "nurbs.ui.opt.extent.edge": [
+    "At the edge",
+    "Project and Pull: stop at the edge of the face, as its trim leaves it.",
+    "En el borde"
+  ],
+  "nurbs.ui.opt.extent.whole": [
+    "Whole surface",
+    "Project and Pull: the parts a trim took away are used too.",
+    "Toda la superficie"
+  ],
+  "nurbs.ui.opt.extent.beyond": [
+    "Carried on",
+    "Project and Pull: the surface is continued past its border by a typed length.",
+    "Prolongada"
+  ],
+  "nurbs.ui.opt.reach": [
+    "Reach past the border (mm)",
+    "Project and Pull: how far the surface is carried on.",
+    "Alcance más allá del borde (mm)"
+  ],
   "nurbs.ui.project.on": [
     "{curve} on {surface}",
     "Name of a curve put onto a surface.",
@@ -1553,6 +1578,21 @@
     "{n} curve and surface pair(s) gave nothing.",
     "Project curve: some pairs found no hit.",
     "{n} par(es) de curva y superficie no dieron nada."
+  ],
+  "nurbs.ui.project.whole": [
+    "Whole surface, the trim not followed: {mm} mm of the new curves lies off the face.",
+    "Project and Pull result: Whole surface.",
+    "Toda la superficie, sin seguir el recorte: {mm} mm de las curvas nuevas quedan fuera de la cara."
+  ],
+  "nurbs.ui.project.beyond": [
+    "Surface carried on by {reach} mm past its border: {mm} mm of the new curves lies off the face.",
+    "Project and Pull result: Carried on.",
+    "Superficie prolongada {reach} mm más allá de su borde: {mm} mm de las curvas nuevas quedan fuera de la cara."
+  ],
+  "nurbs.ui.project.no_border": [
+    "This surface has no border to carry on past: it is closed or drawn to a point there.",
+    "Project and Pull, Carried on: a torus or a sphere.",
+    "Esta superficie no tiene borde que prolongar: allí está cerrada o reducida a un punto."
   ],
   "nurbs.ui.opt.spacing": [
     "Fold line spacing",
