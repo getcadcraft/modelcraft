@@ -592,6 +592,11 @@ export function trimFromLoops(surf, list) {
     loops.push({ L: reverse ? L.reverse() : L, outer: !!isOut });
   }
   if (!loops.length) return null;
+  // loops that each run along one parameter line (the two rims of a cylinder or a cone) enclose nothing: the face is the whole patch.
+  // Their points are projections, and the rounding error over a short side makes an area large enough to pass for a trim (a thin disc
+  // came back open)
+  const along = (L, k, span) => { let lo = Infinity, hi = -Infinity; for (const p of L) { lo = Math.min(lo, p[k]); hi = Math.max(hi, p[k]); } return hi - lo <= 1e-7 * span; };
+  if (loops.every(({ L }) => along(L, 0, ub - ua) || along(L, 1, vb - va))) return null;
   let outer = null; const holes = [];
   const full = (ub - ua) * (va === vb ? 0 : (vb - va));
   // a face's bounds are FACE_OUTER_BOUND plus FACE_BOUNDs, but several writers say FACE_BOUND for all of them (and not first): with no outer bound named,
