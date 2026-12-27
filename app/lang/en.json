@@ -3199,7 +3199,13 @@
     "nurbs.err.fillet_chain_branch": "Chain fillet: a branch (MW.1137).",
     "nurbs.err.fillet_chain_angle": "Chain fillet: a joint that is not tangent (MW.1137). {max} is 1.",
     "nurbs.err.fillet_chain_convex": "Chain fillet: an inside or mixed run (MW.1137).",
-    "nurbs.err.fillet_chain_joint": "Chain fillet: a bad joint index (MW.1137)."
+    "nurbs.err.fillet_chain_joint": "Chain fillet: a bad joint index (MW.1137).",
+    "set.stepmm": "Settings › ModelCraft group about the unit of exported STEP files (STEP is a file format name, keep).",
+    "set.stepmm.on": "Checkbox: every STEP export stays in millimeters, whatever unit the model is in.",
+    "set.stepmm.hint": "Under the checkbox; says which unit STEP files are written in when it is off.",
+    "app.settings.stepmm_on": "Status bar after the checkbox is ticked.",
+    "app.settings.stepmm_off": "Status bar after the checkbox is cleared.",
+    "app.export.step_mm_kept": "Status bar after a STEP export that had to stay in millimeters; {why} is the name of a STEP record, or the word text when the file could not be read (do not translate)."
   },
   "ui.tool.new": "New",
   "ui.tool.new.title": "New model",
@@ -14872,5 +14878,11 @@
   "nurbs.ui.exact.err.kind": "This file is not an IGES or STEP file.",
   "nurbs.ui.exact.err.too_big": "This file is too big to read with exact surfaces (the limit is {mb} MB).",
   "nurbs.ui.exact.err.read": "This file cannot be read with exact surfaces: {why}",
-  "nurbs.ui.exact.err.none": "This file holds no surfaces that can be read exactly."
+  "nurbs.ui.exact.err.none": "This file holds no surfaces that can be read exactly.",
+  "set.stepmm": "STEP files",
+  "set.stepmm.on": "Write STEP files in millimeters",
+  "set.stepmm.hint": "Off: a STEP file is in the unit of the model (millimeters, centimeters, meters, inches or feet). Feet and inches is written in inches; yards, miles, mils, micrometers and kilometers in millimeters.",
+  "app.settings.stepmm_on": "STEP files are written in millimeters.",
+  "app.settings.stepmm_off": "STEP files are written in the model’s unit.",
+  "app.export.step_mm_kept": "The file is in millimeters: it could not be written in another unit ({why})."
 }
