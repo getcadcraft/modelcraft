@@ -37,7 +37,7 @@ Every change is one undo step: {{key:Mod+Z}} takes it back.
 | Subdivision surface | Smooths the mesh by Catmull-Clark subdivision. Sharp edges stay creased. Renders can use more levels than the view. |
 | Bevel | Rounds every edge sharper than the angle you give. |
 | Solidify | Gives a surface a thickness and closes the rim. |
-| Boolean | Cuts away, joins or keeps the overlap with another object in the model. Both need to be closed solids. |
+| Boolean | Cuts away, joins or keeps the overlap with another object in the model. Both need to be closed solids. Faces keep their paint; cut faces take the other object's. |
 | Displace | Moves the surface in or out by smooth noise. The same seed gives the same bumps every time. |
 | Weld | Joins vertices closer than a distance. |
 | Decimate | Keeps a share of the triangles, or a number of them, removing the ones that change the shape least (see below). To reduce a file as it is imported, see [Reduce a heavy file as it comes in](topic:import-heavy-files). |
@@ -184,7 +184,7 @@ The stack then holds the **computed result** as ordinary faces, saved with the f
 
 **Try it.** Make two overlapping boxes into components, select the first, add {{ui:Boolean}}, set {{ui:Object}} to the second: the first is cut by the second, which turns into an outline. Move the second and watch the notch follow.
 
-Limits: the cutter's first placement is the one that cuts; the result has no colors of its own (it takes the default); a cutter that is itself the result of a stack works one level at a time; very heavy solids take a moment, and the solid tools load the first time you use them.
+Limits: the cutter's first placement is the one that cuts; faces keep their paint and cut faces take the cutter's; a cutter that is itself the result of a stack works one level at a time; very heavy solids take a moment, and the solid tools load the first time you use them.
 
 ## Subdivision surface
 

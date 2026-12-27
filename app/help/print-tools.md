@@ -46,7 +46,7 @@ The figures are starting values: tune them on your printer. The rib is a solid o
 
 A flat part, such as a snake or a fish drawn in outline and pushed up a few millimeters, can be cut into a chain of links that bends as soon as it is lifted off the bed. Every cut gets a joint that is printed in place: nothing is assembled.
 
-Select one solid and choose {{ui:Solids}} › {{ui:Flexi links…}} (or search for flexi, articulated, links, chain, print in place, hinge or snake). The window says how many links and joints you get and the thinnest wall, and works it out again after every change (a very detailed part has a {{ui:Work out}} button). {{ui:Make links}} changes the part into the links in one step. It stays one object with its name, color, tag and place. If the part is a component, only the copy you selected changes. No setting is changed.
+Select one solid and choose {{ui:Solids}} › {{ui:Flexi links…}} (or search for flexi, articulated, links, chain, print in place, hinge or snake). The window says how many links and joints you get and the thinnest wall, and works it out again after every change (a very detailed part has a {{ui:Work out}} button). {{ui:Make links}} changes the part into the links in one step. It stays one object with its name, color, tag and place, and faces keep their colors. If the part is a component, only the copy you selected changes. No setting is changed.
 
 **The joint.** Seen from above, one link ends in a narrow **neck** carrying a round **head**. The next link holds that head in a pocket with a mouth narrower than the head, so the head can turn but cannot pull out. In height, the head sits in the middle of the part, and the next link closes over and under it.
 
@@ -72,7 +72,7 @@ Print it flat as it lies, without supports. The part of a link over each head is
 
 The window refuses a selection that is not exactly one closed solid, a solid already in several loose pieces, and a joint that would not hold.
 
-There is no way back from links to the whole part except Undo. Colors painted on single faces are not kept. Not available: cuts that are not straight across, joints that swing up and down, a chain that follows a curve.
+There is no way back from links to the whole part except Undo. Not available: cuts that are not straight across, joints that swing up and down, a chain that follows a curve.
 
 ## Wall thickness
 

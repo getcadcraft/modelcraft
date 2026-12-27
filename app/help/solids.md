@@ -29,7 +29,7 @@ Select the group or component. When it is not a solid, {{ui:Entity info}} says w
 1. Select two or more solids (click one, {{key:Ctrl}}+click the others).
 2. {{ui:Solids}} › {{ui:Union}}.
 
-They become one solid, in one group. Where they overlapped, the faces inside are gone.
+They become one solid: the **first** one you clicked takes the shape of all of them and the others are used up. Where they overlapped, the faces inside are gone.
 
 Round sides stay smooth after Union, Subtract and Intersect: triangles that were one curved surface in the solids you started with (neighbours less than 25° apart) stay soft-edged and shade smooth, and the seam where two different surfaces meet stays a sharp line. A flat side is still one face. Meshes of more than 200,000 triangles have not been tried.
 
@@ -41,6 +41,8 @@ Round sides stay smooth after Union, Subtract and Intersect: triangles that were
 
 What is left of the second solid stays; the cutter is used up. For example, to make a hole through a block, draw a post through it, make the post a group, then subtract the post from the block.
 
+To cut with several solids at once, select all the cutters first, choose {{ui:Subtract}}, then click the solid to cut. A cutter that does not touch it is left where it is, and the status line says how many were. A group or component of solids counts as one cutter: all of them cut.
+
 ## Punch
 
 Select two or more solids: the **first** one you click is the punch, the others are cut. Then {{ui:Solids}} › {{ui:Punch…}}.
@@ -49,6 +51,7 @@ The punch's **shadow** is the outline you see when you look at it straight along
 
 - {{ui:Gap}} grows the outline all round (round corners), for a hole that is a little bigger than the punch.
 - {{ui:Keep the punch}} (on) leaves the punch where it is, so you can move it and punch again. Off, it is removed.
+- Faces keep their paint. The walls of a hole take the punch's color when the punch is one color all over.
 - The window says how many solids are cut and how much volume is taken away, and names the solids the outline misses. Those stay as they are.
 - Each cut solid keeps its group, name, color, tag and place. The whole punch is one undo step.
 
@@ -71,7 +74,7 @@ The window shows the length of the channel, its thinnest wall, its tightest bend
 
 - {{ui:Keep the centre line}} adds the middle line of the channel to the drawing as edges.
 - {{ui:Remove the drawn line}} (on) erases the line you drew.
-- OK changes the shape of the solid in one undo step. It keeps its name, place and tag. Faces painted in different colors lose their paint, and a copy of a component becomes its own shape.
+- OK changes the shape of the solid in one undo step. It keeps its name, place and tag. Faces keep their paint, the wall of the channel takes it when every face shows the same one, and a copy of a component becomes its own shape.
 - The channel is not remembered as a channel: to change it, Undo and run it again.
 - The way and the figures are worked out in 64-bit numbers. The cut itself is made by the solid engine, which works in 32-bit numbers and can provide less mathematical precision; corners are set on a 0.001 mm grid.
 - The first end is the point of the line you drew first.
@@ -154,7 +157,7 @@ The solid is cut at both planes into a start, a slice and an end. The end moves 
 - **Repeat the slice.** The slice is copied end to end as many whole times as fit in the new distance ("7 repeats and 3.2 mm plain"). What is left, less than one slice, is drawn out as a plain bar from the outline at the second cut, so the plain part sits against the end that moves. It needs the same outline at both cuts, to about 2 µm; otherwise the copies would not join and Stretch says so. A hole, rib or pattern that sits wholly between the cuts is repeated; move a cut if one of them runs through a feature.
 - **Plain (remove the pattern).** The same shape as drawing out, for taking a texture or pattern out of the slice. The new distance starts as the slice length, so the slice keeps its length and everything in it is gone.
 
-The result is one closed solid in the place of the old one, with its name, color and tag, and is one undo step. The solid must come out as one closed piece, or nothing changes. A negative distance, cuts outside the solid, or cuts the wrong way round are refused with the reason. Curved sides stay smooth across the joins. Faces keep their own colors, but the placement of a picture texture is not carried over the new parts. Only the selected placement changes: a component placed more than once becomes its own solid, and the other copies stay as they were. Stretch works on solids only, not on open surfaces.
+The result is one closed solid in the place of the old one, with its name, color and tag, and is one undo step. The solid must come out as one closed piece, or nothing changes. A negative distance, cuts outside the solid, or cuts the wrong way round are refused with the reason. Curved sides stay smooth across the joins. Faces keep their colors and a picture moves with the part it is on; a part that is drawn out takes the colors round the cut it is drawn from. Only the selected placement changes: a component placed more than once becomes its own solid, and the other copies stay as they were. Stretch works on solids only, not on open surfaces.
 
 ## Wood joints
 
@@ -166,7 +169,9 @@ The space a solid passes through when it is slid or turned, such as the swing of
 
 ## Things to know
 
-- The result is a new group. It keeps the name, color and tag of the first solid (for Subtract and Trim: the one you cut). Colors painted on its faces are not kept.
+- Union, Subtract and Intersect change the first solid (for Subtract: the one you cut) where it is. It stays the same object: its name, tag, folder, building class, user text, section style, pins, its place in object sets and scenes, the group it is in and the dimensions on corners that are still there. Modifiers on it, or the recipe of a ready-made part, are applied for good; attribute values stay but no longer resize it. A component placed more than once becomes its own shape here, and the other copies stay as they were. A mesh object stays a mesh. A hidden first solid is shown again. An object that came over a live link is no longer linked: the next update from the other program adds a fresh copy beside the result.
+- Trim, Split and Outer shell make new groups with the name, color and tag of the solid they came from (Outer shell: of the first one you selected).
+- Faces keep the paint of the solid they came from, and cut faces take the paint of the cutter. Where faces of two solids lie on each other, the first one's paint shows. A solid with no color of its own takes the color of the object the result is.
 - Flat sides of the result are single faces. Round sides come out as the flat facets they were drawn with.
 - If a group or component is not a solid, the tool says which one and changes nothing. Look for a missing face or a stray face inside it.
 - Inside an open group, the tools work on the groups and components in that group.

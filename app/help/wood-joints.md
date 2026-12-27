@@ -39,7 +39,7 @@ Nothing is changed when a joint is refused.
 
 ## Things to know
 
-- Both boards keep their own group, place, name, color and tag. The result is one undo step.
+- Both boards keep their own group, place, name, color and tag. Faces keep their paint, and a board that is one color all over has it on its tongue or pocket too. The result is one undo step.
 - The joint does not follow the boards afterwards. If you move a board, undo and make the joint again.
 - Not made: dovetails, finger joints, dowels and biscuits, round or wedged tenons, joints on a mitered or curved end, a cutting list.
 - Check the boards with Print check like any solid.
