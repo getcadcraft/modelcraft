@@ -22,6 +22,7 @@
  *   window.modelcraft.surfaces (tests) = that object once mounted.
  */
 import * as THREE from 'three';
+import { inUnit, stepUnitOf } from './step-unit.js';   // MW.1740
 import * as N from './nurbs/index.js';
 import { Session } from './nurbs-ui/session.js';
 import { NurbsDisplay, polePress } from './nurbs-ui/display.js';
@@ -123,6 +124,15 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   };
   over.addEventListener('pointerdown', onDown, true);
 
+  // MW.1740: the panel's STEP file is in the model's unit. cc-nurbs writes millimeters, so this is the last step before the download
+  // (`exact`: the panel's Import… reads the file back as exact surfaces)
+  const saveFile = (name, text, type) => {
+    if (!/\.(step|stp)$/i.test(name)) return save(name, text, type);
+    const r = inUnit(text, stepUnitOf(model), { exact: true });
+    if (r.why) setTimeout(() => print(t('app.export.step_mm_kept', { why: r.why })), 0);   // after the panel's own status line
+    return save(name, r.text, type);
+  };
+
   const host = {
     groups: () => { const X = xs(); return X && X.surfaces.groups ? X.surfaces.groups() : []; },   // 0.12: the Exact Solids add-on's buttons (Chamfer edges, Shell)
     t: tx, poles: true, session, get view() { return viewOpts; },
@@ -133,7 +143,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
       tools.set('nurbspts', { hint: (n) => t('nurbs.ui.points.hint', { n }), done: (pts) => resolve(pts ? pts.map((p) => p.map((v) => Math.round(v * MM * 1e6) / 1e6)) : null) });
       over.focus({ preventScroll: true });
     }),
-    save, open, base, print, range: () => display.range(), combReport: () => display.combReport(),
+    save: saveFile, open, base, print, range: () => display.range(), combReport: () => display.combReport(),
     exact: async (file) => { const [X, C] = await Promise.all([import('./convert/exact.js'), import('./convert/cue.js')]); return X.exactFromEngine(file, { cue: () => C.openCue({ t: tx, module: X.exactKind(file.name) === 'step' ? 'step' : 'iges' }) }); },   // MW.1210: an IGES or STEP file our own readers cannot take whole is read with exact surfaces (conversion engine, then our STEP reader)
     threedm: async (file) => (await import('./exact-3dm.js')).exactFrom3dm(N, file),   // MW.947: Import takes a .3dm's curves and surfaces
     threedmOut: async (objects, layers) => (await import('./io/3dm/write.js')).write3dm({ application: 'ModelCraft', objects, layers }),   // MW.948 (layers: MW.1742)
