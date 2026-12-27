@@ -185,6 +185,79 @@ await part('commands keep the look', () => {
   ok(faces.filter((i) => i.layer === undefined).every((i) => i.color === '#1e1ec8'), 'a face from a layer that is off keeps the color, not the layer', faces.map((i) => [i.layer, i.color]));
 });
 
+await part('a round keeps to what it rounds', async () => {
+  // Fillet cuts with the manifold-3d library, one of those the runner downloads
+  const { default: Module } = await import(pathToFileURL(path.join(ROOT, 'public_html/assets/vendor/manifold-3d/current/manifold.js')).href);
+  const MF = await Module();
+  MF.setup();
+  const mid = (f) => N.surface.point(f.surface, ...[N.surface.domainU(f.surface), N.surface.domainV(f.surface)].map(([x, y]) => (x + y) / 2));
+  const facesAt = (doc, id) => { const list = N.solid.facesOf(doc, id); return (axis, v) => list.find((f) => Math.abs(mid(f)[axis] - v) < 1e-6).id; };
+  const round = (doc, cmd, args) => { const r = N.tools.run(doc, cmd, args, { manifold: MF }); return { ...r, faces: N.solid.facesOf(r.doc, r.doc.solids.at(-1).id) }; };
+  // A (on "Red") and B (on "Blue", or on nothing) joined, then one edge of B's end rounded
+  const A = N.solid.box(D.newDoc(), { size: [20, 20, 10] });
+  const AB = N.solid.box(A.doc, { size: [20, 10, 4], corner: [10, 5, 3] });
+  const onA = new Set(N.solid.solid(AB.doc, A.id).faces);
+  for (const [lookB, on] of [[{ layer: 1 }, 1], [{}, undefined]]) {
+    const two = { ...AB.doc, layers: [{ name: 'Red', color: '#ff0000' }, { name: 'Blue', color: '#0000ff' }], items: AB.doc.items.map((i) => ({ ...i, ...(onA.has(i.id) ? { layer: 0 } : lookB) })) };
+    const j = N.solid.boolean(null, two, A.id, AB.id, 'union'), at = facesAt(j.doc, j.id);
+    for (const [cmd, args] of [['solid.fillet', { a: at(2, 7), b: at(0, 30), radius: 1 }], ['solid.fillet_edges', { faces: [at(2, 7), at(0, 30)], radius: 1 }]]) {
+      const { faces } = round(j.doc, cmd, args);
+      ok(faces.length === 12 && faces.filter((f) => f.layer === 0).length === 6 && faces.filter((f) => f.layer === on && !f.color).length === 6, cmd + ': the round looks like the faces it rounds, and no other face changes', faces.map((f) => [f.layer, f.color]));
+    }
+  }
+  // a concave round: its two end caps lie in the faces at the ends, and look like those
+  const floor = N.solid.box(D.newDoc(), { size: [20, 10, 5] });
+  const wall = N.solid.box(floor.doc, { size: [5, 10, 16], corner: [0, 0, 4] });
+  const L = N.tools.run(wall.doc, 'solid.union', { a: floor.id, b: wall.id }, { manifold: MF }).doc;
+  const at = facesAt(L, L.solids[0].id), green = at(2, 5), side = at(1, 0);
+  const dyed = { ...L, items: L.items.map((i) => ({ ...i, ...(i.id === green ? { color: '#00ff00' } : i.id === side ? { color: '#ff0000' } : {}) })) };
+  const inner = round(dyed, 'solid.fillet', { a: green, b: at(0, 5), radius: 2 });
+  const inPlane = (r, y) => r.faces.filter((f) => f.surface.cvs.every((row) => row.every((p) => Math.abs(p[1] - y) < 1e-6))).map((f) => f.color || '-').join();
+  const looks = [inPlane(inner, 0), inPlane(inner, 10)];
+  ok(looks.join('|') === '#ff0000,#ff0000|-,-' && inner.report.fillet.face.every((id) => D.item(inner.doc, id).color === '#00ff00'), 'a concave round\'s end caps look like the faces they lie in', looks);
+  // radius 0 at one end (t 0 is at y=10, t 1 at y=0): the round tapers out, and the cap there stops 8% short of the end face
+  for (const [t, short, want] of [[0, 9.2, '#ff0000,#ff0000|-|#00ff00'], [1, 0.8, '#ff0000|-,-|#00ff00']]) {
+    const tapered = round(dyed, 'solid.fillet', { a: green, b: at(0, 5), radius: 2, points: [{ t, radius: 0 }] });
+    const got = [0, 10, short].map((y) => inPlane(tapered, y)).join('|');
+    ok(got === want, 'where the round tapers out its cap looks like the round, radius 0 at t = ' + t, got);
+  }
+  // the spherical corner where three rounds meet looks like them
+  const block = N.solid.box(D.newDoc(), { size: [100, 60, 40] }), of = facesAt(block.doc, block.id);
+  const picked = [of(2, 40), of(1, 0), of(0, 100)];
+  const red = { ...block.doc, items: block.doc.items.map((i) => (picked.includes(i.id) ? { ...i, color: '#ff0000' } : i)) };
+  const three = round(red, 'solid.fillet_edges', { faces: [picked[0], picked[1], picked[0], picked[2], picked[1], picked[2]], radius: 5 });
+  const corner = three.report.corners[0];
+  ok(corner.kind === 'sphere' && corner.face.length === 1 && D.item(three.doc, corner.face[0]).color === '#ff0000' && three.faces.filter((f) => !f.color).length === 3, 'and so does a spherical corner', three.faces.map((f) => f.color || '-'));
+});
+
+await part('the list, layers nested thousands deep', async () => {
+  // the real panel, with just enough of a page to draw into
+  class El {
+    constructor(tag) { this.tag = tag; this.nodeType = 1; this.kids = []; this.dataset = {}; this.attrs = {}; this.style = {}; this.textContent = ''; }
+    addEventListener() {}
+    setAttribute(k, v) { this.attrs[k] = v; }
+    append(...c) { this.kids.push(...c); }
+    replaceChildren(...c) { this.kids = c; }
+    querySelector() { return null; }
+  }
+  globalThis.document = { createElement: (tag) => new El(tag), createTextNode: (textContent) => ({ nodeType: 3, textContent }) };
+  try {
+    const { mountSurfacesPanel } = await app('nurbs-ui/panel.js');
+    const curve = { deg: 1, knots: [0, 0, 1, 1], cvs: [[0, 0, 0], [10, 0, 0]] };
+    const two = D.add(D.add(D.newDoc(), 'curve', curve).doc, 'curve', curve).doc;
+    // layers 0 to 4996 each inside the one before, a curve on the last; 4997 also inside 0, with a curve; 4998 and 4999 empty
+    const layers = [...Array.from({ length: 4997 }, (_, i) => ({ name: 'n' + i, ...(i ? { parent: i - 1 } : {}) })), { name: 'side', parent: 0 }, { name: 'bare', parent: 1 }, { name: 'spare' }];
+    const S = new Session(N);
+    S.importDoc({ ...two, layers, items: two.items.map((i, k) => ({ ...i, layer: k ? 4997 : 4996 })) });
+    const box = new El('div');
+    mountSurfacesPanel(box, { t: (k) => k, session: S, view: {}, setView() {}, base: () => 'deep', print() {}, save() {} });
+    const all = (e, out = []) => { if (e?.nodeType === 1) { out.push(e); for (const k of e.kids) all(k, out); } return out; };
+    const rows = all(box).find((e) => e.dataset.nurbsItems !== undefined).kids.map((e) => e.dataset.nurbsLayer ?? e.dataset.nurbsItem);
+    const want = [...Array.from({ length: 4997 }, (_, i) => String(i)), S.doc.items[0].id, '4997', S.doc.items[1].id];
+    ok(rows.join() === want.join(), '5,000 layers: each listed before what is inside it, those with nothing left out', [rows.length, rows.slice(0, 3), rows.slice(-4)]);
+  } finally { delete globalThis.document; }
+});
+
 await part('into the model', async () => {
   const B = await app('surfaces-bake-mc.js');
   const S = new Session(N);
@@ -237,8 +310,8 @@ await part('drawn', async () => {
   class Color { constructor(c) { this.c = c; } setHex(c) { this.c = c; } }
   class Obj { constructor(g, m) { this.geometry = g; this.material = m; this.userData = {}; this.children = []; this.visible = true; } add(o) { this.children.push(o); } remove(o) { this.children = this.children.filter((x) => x !== o); } }
   class Mat { constructor(o) { this.color = new Color(o.color); } dispose() {} }
-  class Geo { constructor() { this.userData = {}; this.a = {}; } setAttribute(k, v) { this.a[k] = v; return this; } setIndex() {} dispose() {} }
-  const T = { Group: Obj, Line: class extends Obj { get isLine() { return true; } }, Mesh: class extends Obj { get isMesh() { return true; } }, Points: Obj, LineBasicMaterial: Mat, MeshStandardMaterial: Mat, PointsMaterial: Mat, BufferGeometry: Geo, BufferAttribute: class { constructor(a) { this.array = a; } }, DoubleSide: 2 };
+  class Geo { constructor() { this.userData = {}; this.a = {}; } setAttribute(k, v) { this.a[k] = v; return this; } getAttribute(k) { return this.a[k]; } setIndex() {} dispose() {} }
+  const T = { Group: Obj, Line: class extends Obj { get isLine() { return true; } }, Mesh: class extends Obj { get isMesh() { return true; } }, Points: Obj, LineBasicMaterial: Mat, MeshStandardMaterial: Mat, PointsMaterial: Mat, BufferGeometry: Geo, BufferAttribute: class { constructor(a) { this.array = a; } setXYZ() {} }, DoubleSide: 2 };
   const S = new Session(N);
   S.importDoc(convert().doc);
   const show = new NurbsDisplay(T, N, new Obj());
@@ -251,6 +324,15 @@ await part('drawn', async () => {
   const was = of('Box');
   S.setLayerHidden(1, false); show.draw(S.doc);
   ok(of('Box') === was && was.visible, 'the layer switched on shows it, without building it again');
+  // the curvature colors are scaled by the surfaces that show: a sphere of 100 mm beside one of 1 mm on a layer that is off
+  let balls = N.solid.sphere(D.newDoc(), { radius: 100 }).doc;
+  const big = balls.items.length;
+  balls = N.solid.sphere(balls, { center: [300, 0, 0], radius: 1 }).doc;
+  const pair = { ...balls, layers: [{ name: 'Off', hidden: true }], items: balls.items.map((i, k) => (k < big ? i : { ...i, layer: 0 })) };
+  show.draw(pair, { mode: 'curvature' });
+  const off = show.range().max;
+  show.draw({ ...pair, layers: [{ name: 'Off' }] }, { mode: 'curvature' });
+  ok(Math.abs(off - 1e-4) < 1e-6 && Math.abs(show.range().max - 1) < 1e-3, 'a hidden surface does not set the scale of the curvature colors', [off, show.range().max]);
 });
 
 console.log(pass + ' passed, ' + fail + ' failed');
