@@ -9,7 +9,7 @@
  */
 import { sample } from './curve.js';
 import { inflatePanel } from './inflate-panel.js';
-import { pointed, says } from '../decimal-comma.js';   // MW.1746
+import { active as commaRule, pointed, says } from '../decimal-comma.js';   // MW.1746
 
 export function curvePanel(ctx) {
   const { def, el, t } = ctx, c = def.curve;
@@ -57,7 +57,7 @@ export function curvePanel(ctx) {
     const tp = el('input', { type: 'text', id: 'mc-curve-taper', className: 'mc-input', value: c.taper.join(', '), spellcheck: false });
     tp.addEventListener('change', () => {
       const vs = pointed(tp.value, /(\s*;\s*|,\s+|\s+)/).split(/[,;\s]+/).filter(Boolean).map(Number);
-      if (!vs.length || vs.length > 64 || vs.some((v) => !Number.isFinite(v) || v < 0)) { ctx.print(t('app.curve.bad.taper')); return; }
+      if (!vs.length || vs.length > 64 || vs.some((v) => !Number.isFinite(v) || v < 0)) { ctx.print(t(commaRule() ? 'app.curve.bad.taper.semi' : 'app.curve.bad.taper')); return; }
       set(t('app.curve.undo.shape'), (cv) => { cv.taper = vs; });
     });
     field('mc-curve-taper', says(t('app.curve.taper')), tp);
