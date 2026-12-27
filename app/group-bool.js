@@ -9,7 +9,8 @@
  * the result as ordinary faces and edges, and no placements. So every reader that knows nothing of stacks sees a plain group, and an
  * older build that drops the stack it does not know keeps the result. With the Boolean off (or no cutter picked yet) the definition
  * is placements of the source again. Items act top to bottom: Scale, Array and Mirror above a Boolean make the body that is cut;
- * the same items below it repeat the cut body (copies are joined, a union).
+ * the same items below it repeat the cut body (copies are joined, a union). Faces keep the paint of the solid they came from and
+ * the faces a cut makes take the cutter's (MW.1741, solid-paint.js); round sides stay smooth.
  *
  * Re-calculation: the model calls `refresh(model)` (MESH_HOOKS.refreshGroups) at the end of every change, inside the same undo step.
  * A stack whose source, cutter (shape, or place relative to the stack) or items changed is worked out again, and keeps its last result when
@@ -22,8 +23,10 @@
  *
  *   useManifold(M) · hasBoolean(def) · prepare(model) · refresh(model) · needsWork(model) · cutterIds(model) → Set of definition ids
  */
-import { isStacked, meshDef, mergeCoplanar, copyOwnGeometry, MESH_HOOKS } from './model.js';
-import { defTris, defIsSolid, toManifold, trisOf, nothing } from './solids.js';
+import { isStacked, copyOwnGeometry, MESH_HOOKS } from './model.js';
+import { defTris, defIsSolid, toManifold, trisOf, nothing, smoothIds, dress, painted } from './solids.js';
+import { solidBodies, movePaint } from './solid-paint.js';
+import { faceTable, joinSolids, facing, overlay } from './solid-union.js';
 import { groupMatrices, stackBox } from './group-mods.js';
 import { ident, mmul, invert, apply, det3 } from './vec.js';
 import { t } from './i18n.js';
@@ -36,10 +39,10 @@ export const hasManifold = () => !!MF;
 /** Does this stack cut? An enabled Boolean with a cutter picked. */
 export const hasBoolean = (d) => isStacked(d) && d.mods.ops.some((o) => o.on && o.type === 'boolean' && o.params.target);
 
-/** The first placement of a definition: its matrix in the model, or null. */
+/** The first placement of a definition: its matrix in the model and the paint it shows there, or null. */
 function worldOf(model, id) {
   let found = null;
-  model.walk((d, m) => { if (!found && d.id === id) { found = m; return false; } return undefined; });
+  model.walk((d, m, path, color) => { if (!found && d.id === id) { found = { m, color }; return false; } return undefined; });
   return found;
 }
 /** Does definition `from` (placements, a stack's source, a Boolean's cutter) lead to `id`? */
@@ -71,13 +74,13 @@ function hash(s) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-/** What the result is made from: the operands' triangles (64-bit, as drawn), checked closed. Throws a plain Error. */
+/** What the result is made from: the operands' solids (triangles, 64-bit, as drawn, and their paint), checked closed. Throws a plain Error. */
 function inputs(model, D) {
   const src = model.def(D.mods.src);
   if (!src) throw new Error(t('app.gmod.bool.src_gone'));
   const wd = worldOf(model, D.id);
   if (!wd) return null;   // placed nowhere: nothing to work out
-  const inv = invert(wd), cuts = new Map();
+  const inv = invert(wd.m), cuts = new Map();
   if (!defIsSolid(model, src)) throw new Error(t('app.solid.open', { name: src.name }));
   D.mods.ops.forEach((o, i) => {
     if (!o.on || o.type !== 'boolean' || !o.params.target) return;
@@ -87,10 +90,10 @@ function inputs(model, D) {
     const wc = worldOf(model, tg.id);
     if (!wc) throw new Error(t('app.gmod.bool.cutter_unplaced', { name: tg.name }));
     if (!defIsSolid(model, tg)) throw new Error(t('app.solid.open', { name: tg.name }));
-    cuts.set(i, defTris(model, tg, mmul(inv, wc)));
+    cuts.set(i, solidBodies(model, tg, mmul(inv, wc.m), wc.color));
   });
-  const srcTris = defTris(model, src, ident());
-  const key = hash(JSON.stringify([D.mods.ops, srcTris, [...cuts]]));
+  const shape = (solids) => solids.map((s) => [s.tris, s.paint]);   // painting an operand works the cut out again
+  const key = hash(JSON.stringify([D.mods.ops, shape(solidBodies(model, src, ident())), [...cuts].map(([i, solids]) => [i, shape(solids)])]));
   return { src, cuts, key };
 }
 
@@ -104,47 +107,67 @@ const moveTris = (tris, m) => {
   return tris.map((tri) => { const p = tri.map((q) => apply(m, q)); return mirrored ? [p[0], p[2], p[1]] : p; });
 };
 
-/** The stack's items worked through manifold: → triangles of the result (the definition's own coordinates). Throws a plain Error. */
+/** The stack's items worked through manifold: → triangles of the result (the definition's own coordinates), with their paint. Throws a plain Error. */
 function build(model, D, { src, cuts }) {
   const made = [], track = (m) => { made.push(m); return m; };
+  // each triangle carries one number through manifold: its smooth surface and its paint
+  const table = faceTable();
+  let next = 1;
+  const numbered = (solid) => { const r = smoothIds(solid.tris, next); next = r.next; return { tris: solid.tris, paint: solid.paint, ids: r.ids.map((id, i) => table.id(id, solid.paint[i])) }; };
   try {
     // the middle of everything, so manifold's 32-bit vertices keep their precision
-    const all = [...cuts.values()].flat().concat(defTris(model, src, ident()));
+    const all = [...cuts.values()].flat().flatMap((s) => s.tris).concat(defTris(model, src, ident()));
     const b = boxOf(all), o = b.min.map((v, k) => (v + b.max[k]) / 2);
-    const back = (r) => trisOf(r, o).map((tri) => tri.map((p) => p.map((v, k) => Math.round((v + o[k]) * 1e6) / 1e6)));
-    const man = (tris, name) => track(toManifold(MF, tris, o, name));
-    const joined = (lists, name) => {
-      if (lists.length === 1) return lists[0];
-      const r = track(MF.Manifold.union(lists.map((l) => man(l, name))));
-      if (r.isEmpty()) throw new Error(t('app.solid.empty'));
-      return back(r);
+    const back = (r) => { const out = trisOf(r, o); return { tris: out.map((tri) => tri.map((p) => p.map((v, k) => Math.round((v + o[k]) * 1e6) / 1e6))), ids: out.ids, paint: out.ids.map((i) => table.get(i).paint) }; };
+    const flipped = (tris) => tris.map(([a, b, c]) => [a, c, b]);
+    const man = (s, name, turned = false) => track(toManifold(MF, turned ? flipped(s.tris) : s.tris, o, name, s.ids));
+    // where a face of a result lies on one of `on`, facing the same way, it shows that paint, the first of `on` first
+    const paintedBy = (body, on) => {
+      const r = overlay(body.tris, body.paint, { tris: on.flatMap((x) => x.tris), paint: on.flatMap((x) => x.paint) });
+      return r ? { tris: r.tris, paint: r.paint, ids: r.from.map((f, i) => table.id(table.get(body.ids[f]).smooth, r.paint[i])) } : body;
     };
-    let body = null;   // triangles of the body so far once a Boolean has run
+    const joined = (solids, name) => {
+      if (solids.length === 1) return { ...solids[0], tris: facing(solids)[0].tris };
+      const r = joinSolids(MF, solids, (s, turned) => man(s, name, turned), track);
+      if (r.isEmpty()) throw new Error(t('app.solid.empty'));
+      return paintedBy(back(r), facing(solids));
+    };
+    // the body moved as a copy: its pictures move with it, and its surfaces are its own
+    const copy = (body, m, n) => {
+      const ids = body.ids.map((i) => { const a = table.get(i); return table.id(a.smooth + ':' + n, a.paint && movePaint(a.paint, m)); });
+      return { tris: moveTris(body.tris, m), ids, paint: ids.map((i) => table.get(i).paint) };
+    };
+    const source = () => joined(groupMatrices(pend, stackBox(model, src)).flatMap((m) => solidBodies(model, src, m).map(numbered)), src.name);
+    let body = null;   // the body so far once a Boolean has run
     let pend = [];     // placement items while the body is still just the source
     D.mods.ops.forEach((op, i) => {
       if (!op.on) return;
       if (op.type !== 'boolean') {
         if (!body) { pend.push(op); return; }
-        const ms = groupMatrices([op], boxOf(body));
-        body = joined(ms.map((m) => moveTris(body, m)), D.name);
+        const ms = groupMatrices([op], boxOf(body.tris));
+        body = joined(ms.map((m, n) => copy(body, m, n)), D.name);
         return;
       }
       if (!op.params.target) return;
-      if (!body) { const ms = groupMatrices(pend, stackBox(model, src)); body = joined(ms.map((m) => defTris(model, src, m)), src.name); pend = []; }
-      const A = man(body, D.name), B = man(cuts.get(i), model.def(op.params.target)?.name || '');
-      const r = track(op.params.op === 'union' ? MF.Manifold.union([A, B]) : op.params.op === 'intersect' ? MF.Manifold.intersection([A, B]) : A.subtract(B));
+      if (!body) { body = source(); pend = []; }
+      const cutter = model.def(op.params.target)?.name || '';
+      const other = joined(cuts.get(i).map(numbered), cutter);
+      const A = man(body, D.name), B = man(other, cutter);
+      const r = track(op.params.op === 'union' ? MF.Manifold.union([A, B]) : op.params.op === 'intersect' ? A.intersect(B) : A.subtract(B));
       if (r.isEmpty() || nothing(trisOf(r, o))) throw new Error(t(op.params.op === 'intersect' ? 'app.solid.empty.intersect' : 'app.solid.empty'));
-      body = back(r);
+      // the body's faces keep their paint; the cutter's come after them, turned round where they are the faces of a cut
+      body = paintedBy(back(r), [body, op.params.op === 'subtract' ? { tris: flipped(other.tris), paint: other.paint } : other]);
     });
-    if (!body) { const ms = groupMatrices(pend, stackBox(model, src)); body = joined(ms.map((m) => defTris(model, src, m)), src.name); }
-    return body;
+    if (!body) body = source();
+    const polys = body.tris.slice();
+    polys.ids = body.ids;
+    return dress(polys, table);
   } finally { for (const m of made) m.delete?.(); }
 }
 
-/** Put triangles into the definition as its own faces (one face per flat side) and drop its placements. */
+/** Put triangles into the definition as its own faces (one face per flat side and paint) and drop its placements. */
 function write(model, D, tris) {
-  const tmp = meshDef(model, tris, '__bool', 'group');
-  mergeCoplanar(tmp, [...tmp.edges].filter(([, e]) => e.soft).map(([id]) => id));
+  const tmp = painted(model, tris, '__bool');
   wipe(D);
   D.insts.clear();
   copyOwnGeometry(tmp, D);

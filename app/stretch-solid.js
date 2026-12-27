@@ -21,9 +21,11 @@
  * joined again by manifold's union, which handles faces that only touch; the result must be one closed piece or it is refused.
  */
 import { t } from './i18n.js';
-import { defTris, toManifold, trisOf, smoothIds, softenSmooth, isSolid } from './solids.js';
-import { meshDef, solidInfo, mergeCoplanar } from './model.js';
-import { translation } from './vec.js';
+import { defTris, toManifold, trisOf, smoothIds, painted, isSolid } from './solids.js';
+import { solidBodies, carryPaint, movePaint } from './solid-paint.js';
+import { overlay } from './solid-union.js';
+import { solidInfo } from './model.js';
+import { translation, mmul } from './vec.js';
 
 const DELTAS = [1e-7, 3e-8, 3e-7, 1e-8, 2e-7];   // how far a piece reaches into its neighbour (0.1 µm, under the 1 µm grid); the next one is tried when the grid rounding leaves an open edge
 const EPS = 2e-6;   // two cut sections count as the same outline when they differ by less than this (twice the 1 µm grid)
@@ -98,6 +100,7 @@ function build(M, tris, opts, DELTA) {
   const dot = (p, w) => p[0] * w[0] + p[1] * w[1] + p[2] * w[2];
   const zo = dot(o, a);
   const local = tris.map((tri) => tri.map((p) => { const q = [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; return [dot(q, u), dot(q, v), dot(q, a)]; }));
+  local.ids = tris.ids;
   const z0 = at0 - zo, z1 = at1 - zo;
   const made = [];
   const track = (m) => { made.push(m); return m; };
@@ -155,6 +158,98 @@ if (r.status() !== 'NoError' || r.isEmpty()) return { ok: false, code: 'pieces' 
   } finally { for (const m of made) { try { m.delete?.(); } catch { /* already gone */ } } }
 }
 
+/**
+ * MW.1741: where along the axis a drawn section takes its paint from the solid as it was: just before the cut (the second
+ * one for the rest of repeated slices), or just after it where the solid starts there. 20 µm off it, so that a line of
+ * paint on the cut itself gives the same side all round.
+ */
+function paintCut(bodies, opts) {
+  const { a } = axisFrame(opts.axis || [0, 0, 1]), { at0, at1, fill = 'extend' } = opts;
+  if (fill === 'repeat') return at1 - 2e-5;
+  const before = (p) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2] < at0 - 2e-5;
+  return bodies.some((b) => b.tris.some((tri) => tri.some(before))) ? at0 - 2e-5 : at0 + 2e-5;
+}
+
+/**
+ * MW.1741: the paint of the stretched solid's triangles, from the solid as it was (`bodies`). The start stays, the end has
+ * moved along the axis, and between them a slice is repeated or a section drawn out; a picture moves with its part.
+ */
+function stretchPaint(tris, bodies, opts, stats) {
+  const { a } = axisFrame(opts.axis || [0, 0, 1]), { at0, at1, fill = 'extend' } = opts, { length, slice, move, repeats } = stats;
+  const back = (c, d, more = {}) => ({ p: [c[0] - a[0] * d, c[1] - a[1] * d, c[2] - a[2] * d], ...more });
+  const moved = (c, d) => back(c, d, { move: translation(a.map((x) => x * d)) });
+  const cut = paintCut(bodies, opts);
+  return carryPaint(tris, bodies, {
+    where: (c) => {
+      const s = c[0] * a[0] + c[1] * a[1] + c[2] * a[2];
+      if (s <= at0 + 1e-6) return { p: c };
+      if (s >= at0 + length - 1e-6) return moved(c, move);
+      if (fill === 'repeat' && s < at0 + repeats * slice) return moved(c, Math.floor((s - at0) / slice) * slice);
+      return back(c, s - cut, { axis: a });   // a drawn section: the paint round the cut
+    },
+  });
+}
+
+/**
+ * MW.1741: a drawn section takes the paint round its cut, so its triangles are first cut along the lines where that paint
+ * changes. → {tris, ids}: the triangles with their numbers, as they were or cut up.
+ */
+function stripes(tris, ids, bodies, opts, stats) {
+  const { a } = axisFrame(opts.axis || [0, 0, 1]), { at0, at1, fill = 'extend' } = opts, { length, slice, repeats } = stats;
+  const from = at0 + (fill === 'repeat' ? repeats * slice : 0), to = at0 + length;
+  if (!(to - from > 1e-6)) return { tris, ids };
+  const along = (p) => p[0] * a[0] + p[1] * a[1] + p[2] * a[2], at = (p, s) => p.map((x, k) => x + a[k] * (s - along(p)));
+  const cut = paintCut(bodies, opts), section = fill === 'repeat' ? at1 : at0;
+  // the lines the painted faces cross the cut on, those of one paint on one line joined
+  const lines = new Map();
+  for (const b of bodies) b.tris.forEach((tri, i) => {
+    if (!b.paint[i]) return;
+    const c = tri.map((p) => along(p) - cut);
+    let ends = [0, 1, 2].flatMap((k) => { const j = (k + 1) % 3; return (c[k] < 0) !== (c[j] < 0) ? [tri[k].map((x, q) => x + (tri[j][q] - x) * (c[k] / (c[k] - c[j])))] : []; });
+    if (ends.length !== 2) return;
+    // on a face that slants to the axis, the line is carried up it to where the section itself is
+    const [u, v] = [1, 2].map((k) => tri[k].map((x, q) => x - tri[0][q]));
+    const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], lean = along(normal);
+    const flat = normal.map((x, k) => x - a[k] * lean), size = flat.reduce((sum, x) => sum + x * x, 0);
+    if (size > 0) ends = ends.map((p) => p.map((x, k) => x + (a[k] - (flat[k] * lean) / size) * (section - cut)));
+    let d = ends[1].map((x, k) => x - ends[0][k]);
+    const l = Math.hypot(...d);
+    if (!(l > 1e-6)) return;
+    d = d.map((x) => x / l);
+    if (d.find((x) => Math.abs(x) > 1e-4) < 0) d = d.map((x) => -x);
+    const s = ends.map((p) => p[0] * d[0] + p[1] * d[1] + p[2] * d[2]), foot = ends[0].map((x, k) => x - d[k] * s[0]);
+    const key = b.paint[i] + ':' + d.map((x) => Math.round(x * 1e4)).join() + ':' + foot.map((x) => Math.round(x * 1e4)).join();
+    if (!lines.has(key)) lines.set(key, { paint: b.paint[i], d, foot, spans: [] });
+    lines.get(key).spans.push([Math.min(...s), Math.max(...s)]);
+  });
+  const strips = [], paint = [];
+  for (const line of lines.values()) {
+    const spans = line.spans.sort((x, y) => x[0] - y[0]).reduce((out, [u, v]) => {
+      const last = out.at(-1);
+      if (last && u <= last[1] + 1e-5) last[1] = Math.max(last[1], v); else out.push([u, v]);
+      return out;
+    }, []);
+    for (const [u, v] of spans) {
+      const [p, q] = [u, v].map((s) => line.foot.map((x, k) => x + line.d[k] * s));
+      const [p0, q0, p1, q1] = [at(p, from), at(q, from), at(p, to), at(q, to)];
+      // either way round, whichever way the section faces
+      strips.push([p0, q0, q1, p1], [p0, p1, q1, q0]);
+      paint.push(line.paint, line.paint);
+    }
+  }
+  // the ends of the section: the faces across the axis where the slice starts and ends, the end's where it has moved to
+  for (const b of bodies) b.tris.forEach((tri, i) => {
+    if (!b.paint[i]) return;
+    for (const [s, d] of [[at0, 0], [at1, stats.move]]) if (tri.every((p) => Math.abs(along(p) - s) < 1e-5)) {
+      const moved = tri.map((p) => at(p, s + d));
+      strips.push(moved, [moved[0], moved[2], moved[1]]);
+      paint.push(b.paint[i], b.paint[i]);
+    }
+  });
+  const r = overlay(tris, tris.map(() => undefined), { tris: strips, paint });
+  return r ? { tris: r.tris, ids: r.from.map((i) => ids[i]) } : { tris, ids };
+}
+
 /** Put the stretched solid in the place of placement iid of the open context: one undo step, same name, colour and tag. */
 export function stretchOp(M, model, path, iid, opts = {}) {
   const ctx = model.context(path);
@@ -164,26 +259,28 @@ export function stretchOp(M, model, path, iid, opts = {}) {
   if (!inst || !isSolid(model, def, iid)) throw new Error(t('app.solid.open', { name: nameOf }));
   const r = opts.result || stretchTris(M, defTris(model, model.def(inst.def), inst.m), opts);
   if (!r.ok) { const e = new Error(t('sx3.err.' + r.code, { name: nameOf })); e.code = r.code; throw e; }
-  const polys = r.tris;
-  const ids = smoothIds(polys, 1).ids;
-  polys.ids = ids;
+  const whole = smoothIds(r.tris, 1).ids;
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const tri of polys) for (const p of tri) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+  for (const tri of r.tris) for (const p of tri) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
   const o = lo.map((x, k) => Math.round((x + hi[k]) / 2 * 1e6) / 1e6);
-  const rel = polys.map((tri) => tri.map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]));
-  rel.ids = ids;
   let newIid;
   model.change(t('sx3.undo'), (m) => {
     const d = m.context(path).def, old = d.insts.get(iid);
+    const into = translation(o.map((v) => -v));   // the new group's origin is at o
+    const bodies = solidBodies(m, m.def(old.def), old.m, null, into, null, false, old.color);   // pictures placed as the new faces are
+    const color = inst.color && movePaint(inst.color, mmul(into, inst.m));   // a picture on the whole solid stays where it was
+    const { tris: polys, ids } = stripes(r.tris, whole, bodies, opts, r.stats);
+    const rel = polys.map((tri) => tri.map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]));
+    rel.ids = ids;
+    rel.paint = stretchPaint(polys, bodies, opts, r.stats) || undefined;
     const keepName = old && m.def(old.def)?.name;
     d.insts.delete(iid);
     m.purge?.();
     const taken = keepName && [...m.defs.values()].some((x) => x.name === keepName);
-    const nd = meshDef(m, rel, keepName && !taken ? keepName : m.uniqueName((keepName || nameOf).replace(/\s*#\d+$/, '')), 'group');
-    mergeCoplanar(nd, softenSmooth(nd, rel));
+    const nd = painted(m, rel, keepName && !taken ? keepName : m.uniqueName((keepName || nameOf).replace(/\s*#\d+$/, '')), color);
     newIid = m.place(d, nd.id, translation(o));
     const ni = d.insts.get(newIid);
-    if (inst.color) ni.color = inst.color;
+    if (color) ni.color = color;
     if (inst.tag) ni.tag = inst.tag;
     m.purge?.();
   });

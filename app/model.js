@@ -242,9 +242,10 @@ function copyInto(dst, src, m, paint = null) {
  * A Mesh from a definition's own push/pull geometry (`def` may be any Def; `m` a matrix applied to its points). Faces
  * without holes become n-gons, faces with holes triangles; hard edges become sharp; paint per face (none = the
  * placement's); an image paint's placement becomes the corner UVs of layer 'uv'. Loose edges are counted, not kept.
- * → {mesh, loose, dropped}.
+ * → {mesh, loose, dropped}. `paintOf` gives the paint a face's mesh face takes, where that is not the one that places its UVs,
+ * and `uvFor(paint, points)` a face's corner UVs, or null.
  */
-export function meshFromGeometry(def, m = null) {
+export function meshFromGeometry(def, m = null, paintOf = (c) => c, uvFor = (c, pts) => (isImagePaint(c) ? pts.map((p) => imageUV(c, p)) : null)) {
   const ids = new Map(), pts = [];
   const vi = (v) => { let i = ids.get(v); if (i === undefined) { i = pts.length; ids.set(v, i); const p = def.verts.get(v); pts.push(m ? apply(m, p) : p); } return i; };
   const faces = [], paints = [], uvs = [], mirror = m && det3(m) < 0;
@@ -255,7 +256,9 @@ export function meshFromGeometry(def, m = null) {
       let ring = l.map(vi);
       if (mirror) ring = ring.reverse();
       faces.push(ring); paints.push(f.color || null);
-      if (isImagePaint(f.color)) { anyUV = true; uvs.push(ring.map((i) => imageUV(f.color, pts[i]))); } else uvs.push(null);
+      const uv = uvFor(f.color, ring.map((i) => pts[i]));
+      if (uv) anyUV = true;
+      uvs.push(uv);
     }
   }
   const p = new Float64Array(pts.length * 3);
@@ -268,7 +271,7 @@ export function meshFromGeometry(def, m = null) {
   faces.forEach((r, i) => {
     const f = keep.faceOf[i];
     if (f < 0) { dropped++; return; }
-    if (paints[i]) mesh.fMat[f] = mesh.paintIndex(paints[i]);
+    mesh.fMat[f] = mesh.paintIndex(paintOf(paints[i]));   // -1 for an unpainted face: the table's first paint is not its
     if (uvs[i]) { const a = mesh.attrArray('uv'); mesh.faceCorners(f, cs).forEach((c, q) => { a[c * 2] = uvs[i][q][0]; a[c * 2 + 1] = uvs[i][q][1]; }); }
   });
   // hard edges → sharp (on both halves); a vertex split into fans still maps back to its kernel vertex
@@ -368,9 +371,19 @@ export function faceTris(def, f) {
     const l = f.loops[0];
     if (l.length === 3) return [[l[0], l[1], l[2]]];
     const P = l.map((v) => def.verts.get(v));
-    const up = (a, b, c) => dot(cross(sub(P[b], P[a]), sub(P[c], P[a])), n) > 0;
-    if (up(0, 1, 2) && up(0, 2, 3)) return [[l[0], l[1], l[2]], [l[0], l[2], l[3]]];
-    if (up(1, 2, 3) && up(1, 3, 0)) return [[l[1], l[2], l[3]], [l[1], l[3], l[0]]];
+    // 0: the half a b c faces back; 1: it faces front with its corners almost in a line, which would run the other diagonal
+    // inside the face; 2: it faces front. A diagonal with two of the latter comes first
+    const half = (a, b, c) => {
+      const u = sub(P[b], P[a]), w = sub(P[c], P[a]), x = dot(cross(u, w), n);
+      return x > 0 ? (x * x > 1e-10 * dot(u, u) * dot(w, w) ? 2 : 1) : 0;
+    };
+    const one = () => [[l[0], l[1], l[2]], [l[0], l[2], l[3]]], other = () => [[l[1], l[2], l[3]], [l[1], l[3], l[0]]];
+    const a = half(0, 1, 2), b = half(0, 2, 3);
+    if (a === 2 && b === 2) return one();
+    const c = half(1, 2, 3), d = half(1, 3, 0);
+    if (c === 2 && d === 2) return other();
+    if (a && b) return one();
+    if (c && d) return other();
   }
   const fr = frame(n);
   const flat = [], ids = [], holes = [];
@@ -382,11 +395,59 @@ export function faceTris(def, f) {
   const out = [];
   for (let i = 0; i < t.length; i += 3) out.push([ids[t[i]], ids[t[i + 1]], ids[t[i + 2]]]);
   // earcut keeps the input winding of the outer ring only when it was clockwise in its frame;
-  // put every triangle on the face's front.
-  return out.map((tri) => {
-    const [a, b, c] = tri.map((v) => def.verts.get(v));
-    return dot(cross(sub(b, a), sub(c, a)), n) < 0 ? [tri[0], tri[2], tri[1]] : tri;
-  });
+  // put every triangle on the face's front. It winds them all one way, so one of no area (three corners in a line),
+  // which rounding would turn either way, turns with the rest: on its own it could end up not meeting them side to side
+  const turnOf = (tri) => {
+    const [a, b, c] = tri.map((v) => def.verts.get(v)), u = sub(b, a), w = sub(c, a), x = dot(cross(u, w), n);
+    return Math.abs(x) > 1e-5 * len(u) * len(w) ? x : 0;
+  };
+  let turn = out.map(turnOf);
+  if (turn.includes(0)) { unflatten(def, out); turn = out.map(turnOf); }
+  const back = turn.reduce((s, x) => s + x, 0) < 0;
+  return out.map((tri, i) => (turn[i] < 0 || (!turn[i] && back) ? [tri[0], tri[2], tri[1]] : tri));
+}
+
+/**
+ * A triangle of no area across a face (three corners in a line, as a corner half way along a side gives) runs its long side
+ * inside the face, where the face beside it may run that side too. That side is exchanged with the triangle beyond it, so the
+ * corner in the middle takes it. `tris` are all wound alike, and stay so.
+ */
+function unflatten(def, tris) {
+  const at = (v) => def.verts.get(v), of = new Map();   // a side as run → its triangle
+  const note = (i) => { for (let k = 0; k < 3; k++) of.set(tris[i][k] + '>' + tris[i][(k + 1) % 3], i); };
+  tris.forEach((_, i) => note(i));
+  /** Corners `t` as [p, q, r] with p→q the long side, when the triangle has no area and three corners apart; else null. */
+  const flat = (t) => {
+    const P = t.map(at), side = [0, 1, 2].map((k) => dist(P[k], P[(k + 1) % 3])), k = side.indexOf(Math.max(...side));
+    if (!side[(k + 1) % 3] || !side[(k + 2) % 3] || len(cross(sub(P[(k + 1) % 3], P[k]), sub(P[(k + 2) % 3], P[k]))) > 1e-6 * side[k] * side[k]) return null;
+    return [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+  };
+  const long = (t) => dist(at(t[0]), at(t[1]));
+  for (let first = 0; first < tris.length; first++) {
+    // where the triangle beyond has no area either, that one goes first, over its own longer side
+    const chain = [first];
+    while (chain.length) {
+      const i = chain[chain.length - 1], here = flat(tris[i]);
+      if (!here) { chain.pop(); continue; }
+      const j = of.get(here[1] + '>' + here[0]);
+      if (j === undefined) break;
+      const beyond = flat(tris[j]);
+      if (beyond) {
+        if (!(long(beyond) > long(here) * (1 + 1e-9))) break;   // the two lie along each other: nothing to exchange
+        chain.push(j);
+        continue;
+      }
+      const [p, q, r] = here, apex = tris[j].find((v) => v !== p && v !== q), one = [apex, q, r], two = [p, apex, r];
+      if (flat(one) || flat(two)) break;   // so every exchange leaves one triangle of no area fewer, and this ends
+      of.delete(p + '>' + q);
+      of.delete(q + '>' + p);
+      tris[i] = one;
+      tris[j] = two;
+      note(i);
+      note(j);
+      chain.pop();
+    }
+  }
 }
 
 // ---- 2D helpers ----
@@ -404,6 +465,12 @@ function inPoly(pt, poly) {
   return inside;
 }
 const inRegion = (pt, loops) => inPoly(pt, loops[0]) && !loops.slice(1).some((h) => inPoly(pt, h));
+/** [x0, y0, x1, y1] of 2D points. */
+function box2(pts) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of pts) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; }
+  return b;
+}
 /** Distance from 2D point p to segment a–b. */
 function segDist2(p, a, b) {
   const ux = b[0] - a[0], uy = b[1] - a[1], L2 = ux * ux + uy * uy;
@@ -413,13 +480,14 @@ function segDist2(p, a, b) {
 }
 /**
  * A point well inside a region (outer + holes): the centroid of its largest triangle. With `avoid` (polygons: lists of
- * loops of 2D points) the point is also kept off their edges: reface asks which old faces hold the point, and a point ON
+ * loops of 2D points; `near(p, by, cb)` calls cb with each polygon within `by` of p) the point is also kept off their
+ * edges: reface asks which old faces hold the point, and a point ON
  * an old face's edge (the edge being merged away, say) is in both faces or in neither depending on the last bit of
  * rounding, so a region could inherit nothing and be dropped (kernel-print, 2026-10-23: a 2 cm part lost its sides,
  * because both centroids of a square cut along the other diagonal lie on the old one). Several points of the largest
  * triangles are tried and the one farthest from every avoided edge wins (the first clear by 10 µm, or the best).
  */
-function samplePoint(loops, avoid = null) {
+function samplePoint(loops, avoid = null, near = null) {
   const flat = [], holes = [], pts = [];
   loops.forEach((l, i) => { if (i) holes.push(pts.length); for (const p of l) { flat.push(p[0], p[1]); pts.push(p); } });
   const t = earcut(flat, holes);
@@ -434,9 +502,12 @@ function samplePoint(loops, avoid = null) {
   const at = (q, wa, wb, wc) => [q.a[0] * wa + q.b[0] * wb + q.c[0] * wc, q.a[1] * wa + q.b[1] * wb + q.c[1] * wc];
   const first = at(tris[0], 1 / 3, 1 / 3, 1 / 3);
   if (!avoid || !avoid.length) return first;
+  // how far p is from the edges to stay off, up to twice the distance that counts as clear
   const clear = (p) => {
-    let m = Infinity;
-    for (const poly of avoid) for (const l of poly) for (let i = 0; i < l.length; i++) { const d = segDist2(p, l[i], l[(i + 1) % l.length]); if (d < m) m = d; }
+    let m = 20 * EPS;
+    const edges = (k) => { for (const l of avoid[k]) for (let i = 0; i < l.length; i++) { const d = segDist2(p, l[i], l[(i + 1) % l.length]); if (d < m) m = d; } };
+    if (near) near(p, m, edges);   // no edge of a polygon farther off can be closer
+    else for (let k = 0; k < avoid.length; k++) edges(k);
     return m;
   };
   const W = [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.25, 0.25], [0.25, 0.5, 0.25], [0.25, 0.25, 0.5]];
@@ -661,10 +732,13 @@ export function reface(def, plane, { newEdges = new Set(), hint = null } = {}) {
     for (const b of bridges) live.delete(b);
   }
   const pos = cycles.filter((c) => c.area > EPS2), negs = cycles.filter((c) => c.area < -EPS2);
-  const holesOf = new Map(pos.map((c) => [c, []]));
+  const holesOf = new Map(pos.map((c) => [c, []])), boxes = new Map(pos.map((c) => [c, box2(c.poly)]));
   for (const h of negs) {
     let best = null;
+    const [x0, y0, x1, y1] = box2(h.poly);
     for (const c of pos) {
+      const b = boxes.get(c);
+      if (x0 > b[2] + 1e-9 || x1 < b[0] - 1e-9 || y0 > b[3] + 1e-9 || y1 < b[1] - 1e-9) continue;
       const vs = new Set(c.verts);
       const probe = h.verts.find((v) => !vs.has(v));
       if (probe === undefined || !inPoly(P2.get(probe), c.poly)) continue;
@@ -674,17 +748,21 @@ export function reface(def, plane, { newEdges = new Set(), hint = null } = {}) {
   }
   const made = [];
   const reused = new Set();
+  // the old faces near a point, through a tree over their outlines: a tiled side has thousands
+  const avoid = old.map((o) => o.poly), tree = new BoxTree(boxesOf(old.length, (i) => avoid[i][0].map(([x, y]) => [x, y, 0])));
+  const near = (p, by, cb) => tree.box([p[0] - by, p[1] - by, -1], [p[0] + by, p[1] + by, 1], cb);
   for (const c of pos) {
     const holes = holesOf.get(c);
-    const pt = samplePoint([c.poly, ...holes.map((h) => h.poly)], old.map((o) => o.poly));
+    const pt = samplePoint([c.poly, ...holes.map((h) => h.poly)], avoid, near);
     if (!pt) continue;
-    let inherit = null, sgn = 0, mixed = false;
-    for (const o of old) {
-      if (!inRegion(pt, o.poly)) continue;
-      if (!inherit) inherit = o;
+    let inherit = null, first = old.length, sgn = 0, mixed = false;
+    near(pt, 1e-9, (k) => {
+      const o = old[k];
+      if (!inRegion(pt, o.poly)) return;
+      if (k < first) { first = k; inherit = o; }   // the tree gives them in its own order
       if (sgn && sgn !== o.s) mixed = true;
       sgn = o.s;
-    }
+    });
     if (mixed) continue;
     if (!inherit) {
       if (!c.edges.some((e) => newEdges.has(e))) continue;
@@ -810,9 +888,10 @@ export function removeLooseVerts(def) {
 /** A vertex between two collinear edges (and nothing else) disappears; the edges become one. */
 export function healCollinear(def, vids) {
   // 0.11 PERF.76: the vertex-to-edges map is built once and kept in step with each merge (it was rebuilt from every edge for every vertex),
-  // the edge-to-faces map only when a merge changed a loop
+  // the edge-to-faces map and each vertex's faces too: rebuilding them after every merge took seconds on a result with
+  // thousands of faces (a textured mesh cut by a solid)
   const VE = vertEdges(def);
-  let ef = null;
+  let ef = null, VF = null;
   for (const v of vids) {
     if (!def.verts.has(v)) continue;
     const ve = VE.get(v) || [];
@@ -825,13 +904,14 @@ export function healCollinear(def, vids) {
     if (dot(u1, u2) > -1 + 1e-9) continue;
     if (edgeBetween(def, a, b) !== null) continue;
     ef = ef || edgeFaces(def);
-    const f1 = (ef.get(key(v, a)) || []).slice().sort().join(), f2 = (ef.get(key(v, b)) || []).slice().sort().join();
-    if (f1 !== f2) continue;
-    for (const f of def.faces.values()) for (const l of f.loops) { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); }
+    VF = VF || vertFaces(def);
+    const on = ef.get(key(v, a)) || [];
+    if (on.slice().sort().join() !== (ef.get(key(v, b)) || []).slice().sort().join()) continue;
+    for (const fid of VF.get(v) || []) for (const l of def.faces.get(fid).loops) { const i = l.indexOf(v); if (i >= 0) l.splice(i, 1); }
     eRemove(def, ve[0]); eRemove(def, ve[1]);
     const ne = eAdd(def, a, b, e1.soft && e2.soft, e1.curve === e2.curve ? e1.curve : undefined, e1.hidden && e2.hidden);
     def.verts.delete(v);
-    ef = null; VE.delete(v);
+    ef.delete(key(v, a)); ef.delete(key(v, b)); ef.set(key(a, b), on); VF.delete(v); VE.delete(v);
     for (const end of [a, b]) { const l = (VE.get(end) || []).filter((x) => x !== ve[0] && x !== ve[1]); if (ne !== null && !l.includes(ne)) l.push(ne); VE.set(end, l); }
   }
 }

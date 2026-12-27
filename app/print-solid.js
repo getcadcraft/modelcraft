@@ -23,25 +23,33 @@
  *                                            does not close a volume, Error('empty') when nothing is left
  *   replaceWithMesh(model, path, iids, mesh, {label, name, color, tag}) → the new placement's id: the placements iids of the
  *                                            open context are taken out and the mesh is placed where they were, one undo step
- *   solidFromTris(model, tris, name, {sharpDeg = 30, max = SOLID_MAX_TRIS, maxFaces = SOLID_MAX_FACES})
+ *   solidFromTris(model, tris, name, {sharpDeg = 30, max = SOLID_MAX_TRIS, maxFaces = SOLID_MAX_FACES, paint: one per triangle})
  *                                          → {def: a new group definition of faces (not placed) or null, why: null | 'size' |
  *                                            'open'} — call it inside model.change
  *   replaceWithPart(model, path, iids, tris, {label, name, color, tag, sharpDeg, max, maxFaces})
  *                                          → {iid, solid (true: a group of faces; false: a mesh), why ('size' | 'open' |
  *                                            null)}: replaceWithMesh's job with a solid when the kernel can hold it
  */
-import { faceTris, meshDef, mergeCoplanar, softenEdges, solidInfo } from './model.js';
+import { faceTris, faceNormal, meshDef, mergeCoplanar, softenEdges, solidInfo } from './model.js';
 import { Mesh, FL_SHARP } from './mesh.js';
 import { apply, mmul, translation } from './vec.js';
+import { faceNumbers, normal, unfin, unwall } from './solid-union.js';
+import { BoxTree, boxesOf } from './bvh.js';
+import { solidBodies, hasUVs } from './solid-paint.js';
+import { painted, judge } from './solids.js';
 
 export function placementTris(model, ctxDef, iid) {
-  const inst = ctxDef.insts.get(iid), out = [];
-  const visit = (d, m, depth) => {
+  const inst = ctxDef.insts.get(iid), out = [], paint = [];
+  const visit = (d, m, color, depth) => {
     if (!d || depth > 32) return;
-    for (const f of d.faces.values()) for (const tri of faceTris(d, f)) out.push(tri.map((v) => apply(m, d.verts.get(v))));
-    for (const sub of d.insts.values()) visit(model.def(sub.def), mmul(m, sub.m), depth + 1);
+    for (const f of d.faces.values()) for (const tri of faceTris(d, f)) { out.push(tri.map((v) => apply(m, d.verts.get(v)))); paint.push(f.color || color); }
+    for (const sub of d.insts.values()) visit(model.def(sub.def), mmul(m, sub.m), sub.color || color, depth + 1);
   };
-  if (inst) visit(model.def(inst.def), inst.m, 0);
+  // a mesh with UVs may show one picture placed differently face by face: numbered by what each shows, so no cut mixes them
+  if (inst && hasUVs(model, model.def(inst.def))) for (const b of solidBodies(model, model.def(inst.def), inst.m)) b.tris.forEach((tri, i) => { out.push(tri); paint.push(b.paint[i]); });
+  else if (inst) visit(model.def(inst.def), inst.m, null, 0);
+  const ids = faceNumbers(out, paint);   // MW.1741: with two paints, the tools keep them apart when they cut
+  if (ids) out.ids = ids;
   return out;
 }
 
@@ -132,10 +140,38 @@ const volumeOf = (tris) => {
   return v;
 };
 
-export function solidFromTris(model, tris, name, { sharpDeg = 30, max = SOLID_MAX_TRIS, maxFaces = SOLID_MAX_FACES } = {}) {
+/** The edges between two faces in one plane that show different paint (MW.1741): they stay, so each paint keeps its face. */
+function paintSeams(d) {
+  const on = new Map();
+  for (const f of d.faces.values()) {
+    const l = f.loops[0];
+    for (const loop of f.loops) for (let i = 0; i < loop.length; i++) {
+      const k = [loop[i], loop[(i + 1) % loop.length]].sort((a, b) => a - b).join();
+      if (!on.has(k)) on.set(k, []);
+      on.get(k).push({ color: f.color || '', n: faceNormal(d, f) });
+    }
+  }
+  return new Set([...d.edges].filter(([, e]) => {
+    const [a, b] = on.get([e.a, e.b].sort((x, y) => x - y).join()) || [];
+    return b && a.color !== b.color && a.n[0] * b.n[0] + a.n[1] * b.n[1] + a.n[2] * b.n[2] > 1 - 1e-9;
+  }).map(([id]) => id));
+}
+
+export function solidFromTris(model, tris, name, { sharpDeg = 30, max = SOLID_MAX_TRIS, maxFaces = SOLID_MAX_FACES, paint = null } = {}) {
   if (!tris.length || tris.length > max) return { def: null, why: 'size' };
   const g = (x) => Math.round(x * 1e6) / 1e6;   // the 1 µm grid of solids.js: exact sizes stay exact, flat sides flat
   const polys = tris.map((t) => t.map((p) => [g(p[0]), g(p[1]), g(p[2])]));
+  // MW.1741: the one without paint first, as before; the painted one then takes its place. Where that one cannot be made,
+  // the paint may still (its cuts change the triangles), but not for parts that run into each other flush: those are refused
+  if (paint?.some(Boolean)) {
+    const bare = solidFromTris(model, tris, name, { sharpDeg, max, maxFaces });
+    const made = (bare.def || !doubled(polys)) && paintedSolid(model, polys, paint, name, maxFaces);
+    if (!made) return bare;
+    if (bare.def) model.defs.delete(bare.def.id);
+    softenEdges(made, [...made.edges.keys()], sharpDeg);
+    for (const id of paintSeams(made)) delete made.edges.get(id).soft;
+    return { def: made, why: null };
+  }
   const d = meshDef(model, polys, name, 'group');
   mergeCoplanar(d, [...d.edges].filter(([, e]) => e.soft).map(([id]) => id));
   if (d.faces.size > maxFaces) { model.defs.delete(d.id); return { def: null, why: 'size' }; }
@@ -146,6 +182,55 @@ export function solidFromTris(model, tris, name, { sharpDeg = 30, max = SOLID_MA
   }
   softenEdges(d, [...d.edges.keys()], sharpDeg);
   return { def: d, why: null };
+}
+
+/** Do two of these triangles lie on each other facing the same way, over more than a line? */
+function doubled(tris) {
+  const normals = tris.map(normal), tree = new BoxTree(boxesOf(tris.length, (i) => tris[i], 2e-6));
+  const over = (a, b, n) => {   // in the plane most across n: no side of either has the two on its two sides
+    const k = [1, 2].reduce((x, y) => (Math.abs(n[y]) > Math.abs(n[x]) ? y : x), 0), u = (k + 1) % 3, v = (k + 2) % 3;
+    return ![a, b].some((tri) => tri.some((p, i) => {
+      const q = tri[(i + 1) % 3], x = q[v] - p[v], y = p[u] - q[u], l = Math.hypot(x, y) || 1;
+      const span = (t) => t.map((r) => (x * r[u] + y * r[v]) / l), A = span(a), B = span(b);
+      return Math.max(...A) <= Math.min(...B) + 2e-6 || Math.max(...B) <= Math.min(...A) + 2e-6;
+    }));
+  };
+  return tris.some((a, i) => {
+    const n = normals[i];
+    let found = false;
+    if (n) tree.box([0, 1, 2].map((k) => Math.min(a[0][k], a[1][k], a[2][k])), [0, 1, 2].map((k) => Math.max(a[0][k], a[1][k], a[2][k])), (j) => {
+      const m = normals[j];
+      found = j > i && !!m && n[0] * m[0] + n[1] * m[1] + n[2] * m[2] > 1 - 1e-9 && tris[j].every((p) => Math.abs(n[0] * (p[0] - a[0][0]) + n[1] * (p[1] - a[0][1]) + n[2] * (p[2] - a[0][2])) < 2e-6) && over(a, tris[j], n);
+      return found;
+    });
+    return found;
+  });
+}
+
+/** The same solid with its paint, one per triangle of `polys` (MW.1741), or null when it cannot be made soundly within the limit. */
+function paintedSolid(model, polys, paint, name, maxFaces) {
+  const colors = paint.map((c) => c || undefined);
+  // a cut flush with a side leaves a wall of no width, run both ways round: it is no part of the shape, so a result
+  // without it is measured against the triangles without it
+  let bare = { tris: polys, from: colors.map((_, i) => i) };
+  for (const clean of [unfin, unwall]) { const r = clean(bare.tris); if (r) bare = { tris: r.tris, from: r.from.map((i) => bare.from[i]) }; }
+  const asIs = judge(polys, colors), without = bare.tris === polys ? asIs : judge(bare.tris, bare.from.map((i) => colors[i]));
+  const sound = (nd) => asIs(nd) || without(nd);
+  const d = meshDef(model, polys.map((q, i) => (paint[i] ? { loops: [q], color: paint[i] } : q)), name, 'group');
+  const seams = paintSeams(d);
+  if (seams.size <= 8000) {
+    mergeCoplanar(d, [...d.edges].filter(([id, e]) => e.soft && !seams.has(id)).map(([id]) => id));
+    if (d.faces.size <= maxFaces && sound(d)) return d;
+  }
+  model.defs.delete(d.id);
+  // a flat side with two paints cannot always be rebuilt in one go, and thousands of patches take minutes to merge that
+  // way: the solid tools' builder takes both, leaving a side in pieces where it must
+  const same = polys.slice();
+  same.paint = colors;
+  const nd = painted(model, same, name);
+  if (nd.faces.size <= maxFaces && sound(nd)) return nd;
+  model.defs.delete(nd.id);
+  return null;
 }
 
 export function replaceWithPart(model, path, iids, tris, { label, name, color, tag, sharpDeg = 30, max = SOLID_MAX_TRIS, maxFaces = SOLID_MAX_FACES } = {}) {

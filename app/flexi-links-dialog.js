@@ -35,7 +35,8 @@ export function openFlexiLinksDialog(ctx) {
   if (!set.ok) { ctx.say?.(set.message); ctx.done(null); return null; }
   const fl = (v) => show(v, units);   // v in millimetres
   const name = ctx.nameOf(set.iid);
-  let trisMm = ctx.tris(set.iid).map((tr) => tr.map((p) => [p[0] * 1000, p[1] * 1000, p[2] * 1000]));
+  const src = ctx.tris(set.iid);
+  let trisMm = src.map((tr) => tr.map((p) => [p[0] * 1000, p[1] * 1000, p[2] * 1000]));
   const bbox = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
   for (const tr of trisMm) for (const p of tr) for (let k = 0; k < 3; k++) { bbox.min[k] = Math.min(bbox.min[k], p[k]); bbox.max[k] = Math.max(bbox.max[k], p[k]); }
   // a mirrored placement turns its triangles inside out: wind them outward again
@@ -45,6 +46,7 @@ export function openFlexiLinksDialog(ctx) {
     six += u[0] * (v[1] * w[2] - v[2] * w[1]) + u[1] * (v[2] * w[0] - v[0] * w[2]) + u[2] * (v[0] * w[1] - v[1] * w[0]);
   }
   if (six < 0) trisMm = trisMm.map(([a, b, c]) => [a, c, b]);
+  trisMm.ids = src.ids;   // same triangles, same order
   const size = [0, 1, 2].map((k) => bbox.max[k] - bbox.min[k]);
   const longest = size[0] >= size[1] ? 'x' : 'y';
   const D = F.DEFAULTS;

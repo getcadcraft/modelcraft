@@ -146,8 +146,12 @@ function toManifold(M, tris, o) {
     if (i === undefined) { i = verts.length / 3; key.set(k, i); verts.push(q[0], q[1], q[2]); }
     return i;
   };
-  for (const tri of tris) { const a = vid(tri[0]), b = vid(tri[1]), c = vid(tri[2]); if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
-  const mesh = new M.Mesh({ numProp: 3, vertProperties: new Float32Array(verts), triVerts: new Uint32Array(idx) });
+  const fid = [];   // MW.1741: tris.ids keep two paints on one flat side apart
+  tris.forEach((tri, k) => {
+    const a = vid(tri[0]), b = vid(tri[1]), c = vid(tri[2]);
+    if (a !== b && b !== c && a !== c) { idx.push(a, b, c); if (tris.ids) fid.push(tris.ids[k]); }
+  });
+  const mesh = new M.Mesh({ numProp: 3, vertProperties: new Float32Array(verts), triVerts: new Uint32Array(idx), ...(tris.ids ? { faceID: new Uint32Array(fid) } : {}) });
   mesh.merge();
   let man;
   try { man = new M.Manifold(mesh); } catch { const e = new Error('open'); e.code = 'open'; throw e; }
