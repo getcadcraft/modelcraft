@@ -24,7 +24,7 @@ ModelCraft reads and writes files on your computer. Nothing is uploaded: a file 
 | NASTRAN mesh (`.nas`, `.bdf`, `.dat`) | yes | yes | `.bdf` | Analysis meshes, in millimeters with Z up (lab build). See [File formats](topic:formats). |
 | FBX (`.fbx`) | no | yes | yes | Models from and for animation and game programs (read: FBX 2011 and newer; written: binary FBX 7.4). |
 | Alembic (`.abc`) | no | yes | no | Geometry caches, at their first sample. |
-| STEP (`.step`, `.stp`) | no | yes | no | Parts from part modelers and suppliers, as closed meshes at their true size. See [File formats](topic:formats). |
+| STEP (`.step`, `.stp`) | no | yes | yes (lab build) | Parts from part modelers and suppliers, as closed meshes at their true size. Export writes flat faces in the model’s unit. See [File formats](topic:formats). |
 | SolidCraft (`.sc`, `.solidcraft`) | no | yes | no | A design's saved solids, each body its own shape, closed where the body is closed, ready for the print stage. Dimensions and history stay in the file: open it in PartCraft to change them. See [File formats](topic:formats). |
 | IGES, FreeCAD, SolidWorks part, Fusion, Inventor, CATIA part, NX, Creo, ACIS, Alibre, IronCAD, Solid Edge, Creo View, eDrawings | no | yes | no | Solids as triangle meshes through the conversion engine (lab build). See [File formats](topic:formats). |
 | `.3dm` | no | yes | yes (lab build) | NURBS models: polysurfaces, meshes, curves, blocks and layers, as meshes, edges, components and tags. See [Bring in a .3dm model](topic:import-3dm-files). |

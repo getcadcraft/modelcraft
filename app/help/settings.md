@@ -59,6 +59,10 @@ Collisions are checked for moves and push/pull. {{ui:Rotate}} and {{ui:Scale}} d
 
 The size of your printer's bed: {{ui:Not set}} (the start), 180 × 180 × 180, 220 × 220 × 250, 256 × 256 × 256 or 300 × 300 × 400 mm, or {{ui:Enter your own}}. With {{ui:Enter your own}}, give the width, depth and height of your printer's build volume in millimeters, each from 10 to 5000. [Check for 3D printing](topic:print-3d) then says when a model is larger than the bed; with {{ui:Not set}}, the size is not checked.
 
+## STEP files
+
+{{ui:Write STEP files in millimeters}} is off at the start: a STEP file is then in the unit the model is set to. Turn it on to keep millimeters in every STEP file. See [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file).
+
 ## Orbit and pan
 
 **Orbit about what is under the cursor** (on at the start): orbit turns around the part of the model under the pointer, and pan keeps that point under the pointer; over empty space both use the center of the view. Turn it off to always orbit around the center of the view. **Orbit speed** and **Pan speed** go from 0.25× to 3× (1× is the start) and apply to the mouse, the trackpad, touch and the arrow keys. See [Orbit, pan and zoom](topic:orbit-pan-zoom).
