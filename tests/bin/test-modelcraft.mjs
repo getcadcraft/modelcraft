@@ -311,9 +311,9 @@ section('orbit about the cursor, orbit/pan speeds, Shift pans mid-orbit, rectang
   const lastFace = () => { const fs = [...m2.root.faces.values()]; return fs[fs.length - 1]; };
   T2.set('rect');
   click([0, 0, 0]);
-  ok(T2.key('ArrowUp') && T2.lock?.kind === 'axis-z', 'Rectangle: Up after the first click locks (blue)');
+  ok(T2.key('ArrowUp') && T2.planeSel?.kind === 'axis-z' && !T2.lock, 'Rectangle: Up after the first click chooses the blue plane (0.15 FX.1149)');
   move([3, 2, 0]);
-  ok(T2.tool.wh && close(Math.abs(T2.tool.wh[0]), 3, 1e-6) && close(Math.abs(T2.tool.wh[1]), 2, 1e-6) && /blue plane/.test(T2.tool.lockText()), `Up keeps a rectangle on the level (blue) plane, two dimensions, not a line (${T2.tool.wh})`);
+  ok(T2.tool.wh && close(Math.abs(T2.tool.wh[0]), 3, 1e-6) && close(Math.abs(T2.tool.wh[1]), 2, 1e-6) && /facing blue/.test(T2.tool.lockText()), `Up keeps a rectangle on the level (blue) plane, two dimensions, not a line (${T2.tool.wh})`);
   click([3, 2, 0]);
   ok(m2.root.faces.size === 1 && close(faceArea(m2.root, lastFace()), 6, 1e-6), 'and clicking makes the 3 × 2 face');
   cam.eye = [-8, -12, 9];   // (the plane x = 6 seen at an angle, not edge-on)
