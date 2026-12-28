@@ -3,7 +3,7 @@ title: Move, copy and make arrays
 summary: Move things by clicking or by an exact distance, copy them with a modifier key, and make a row of evenly spaced copies.
 section: tasks
 order: 50
-keywords: move, copy, duplicate, array, row, spacing, divide, offset, stretch, columns, repeat, multiple copy, scatter, random, seed, sunflower, spiral, distribute, position, coordinates, place by numbers, turning point
+keywords: move, align, catch, snap to sides, line up, centers, copy, duplicate, array, row, spacing, divide, offset, stretch, columns, repeat, multiple copy, scatter, random, seed, sunflower, spiral, distribute, position, coordinates, place by numbers, turning point
 ---
 
 {{ui:Move}} ({{key:M}}) moves whatever is selected from one point to another. Holding a modifier key makes it a copy, and after a copy you can type how many more you want.
@@ -24,6 +24,32 @@ To move along one axis only, press an arrow key after the first click: {{key:Rig
 
 To place a group or component by numbers, select it and type a {{ui:Position}} in {{ui:Entity info}}: it moves so that its [turning point](topic:rotate-scale#a-turning-point-you-type) lands there.
 
+## Lift to the height of another object
+
+After the first click of {{ui:Move}}, press {{key:Up}} to keep the move on the blue axis, then lift. When the bottom, middle or top of what you lift comes level with the bottom, middle or top of another object near it, the move catches there. A thin outline is drawn round both boxes at that height, and the status line says which pair caught, such as "Bottom at the top of Table." When several are close, the nearest wins.
+
+In the lab only for now. Tick {{ui:Views}} › {{ui:Height pane}} to see the caught height as a see-through pane: a level rectangle over both boxes that reaches a little past them, with a line where its height cuts the objects under it. It shows only while a catch holds, so it goes when you lift on past the level, hold {{key:Shift}}, press {{key:Esc}} or finish the move. It is off at first and stays as you set it on this computer. Pictures, renders, presentation view and drawing sheets never show it. In a model with very many faces the pane is drawn without the cut lines.
+
+- Hold {{key:Shift}} to lift freely, with no catches. ({{key:Ctrl}} means copy while moving.)
+- A typed distance is used exactly as typed.
+- A corner or midpoint you point at still sets the height, as before.
+- Other groups and components of the open group count, and each connected piece of loose geometry. Objects more than three widths of what you lift away sideways do not.
+- The catches use each object's box in the axes of the open group, so a turned table catches at its box. With the model's axes tipped, or snapping switched off, there are no catches.
+- A single placed component that stands on faces follows the face under the pointer instead.
+- The catches are not offered for the {{ui:Rotate}} or {{ui:Scale}} tools. Sideways, sides and centers catch as described below.
+
+It is one undo step, like any move.
+
+## Sides and centers catch while you drag
+
+In the lab only for now. While you move something, its left side, right side or center catches the left side, right side or center of another object when they come within a few pixels, and the same front to back and, when the move goes up or down, bottom to top. A thin line is drawn through both where they line up. Click there (or let go of the mouse, if you are dragging) and the two are exactly equal.
+
+- Hold {{key:Alt}} to let go of the catch.
+- A corner, a midpoint or an edge you point at wins over the catch, and a typed distance is used as typed.
+- The nearest match on each direction wins. Up to 200 objects near by are looked at.
+- The catch uses each object's box in the axes of the open group. With snapping switched off there is none.
+- {{ui:Catch on sides and centers}} in the settings turns it off. While it is on, {{key:Alt}} pressed during a move lets go of the catch instead of switching to copying.
+
 ## Moving part of a shape stretches it
 
 Geometry that is not grouped is connected. If you select one face or a few edges and move them, the faces attached to them stretch to follow. Move the top face of a box to the side and the box leans; move one edge of the roof and the roof changes pitch. Faces that can no longer stay flat fold into triangles.
@@ -36,7 +62,7 @@ To move a whole object without stretching it, select all of it first (triple-cli
 2. Press {{key:M}}.
 3. Hold {{key:Ctrl}} (or {{key:Alt}}) and click the point to move from. On a Mac, {{key:Mod}} or {{key:Alt}} does the same. The tip says "Ctrl moves instead", which means you are copying.
 
-   You can also press and release {{key:Ctrl}} or {{key:Alt}} after the first click to switch between moving and copying.
+   You can also press and release {{key:Ctrl}} after the first click to switch between moving and copying ({{key:Alt}} does this too while {{ui:Catch on sides and centers}} is off).
 
 4. Click where the copy goes, or type a distance and press {{key:Enter}}.
 
@@ -72,6 +98,8 @@ To keep a row editable, turn on {{ui:Arrays made with Rotate and Move stay live}
 An array of identical copies can be made to differ: select them all and use {{ui:Scale each…}} (see Rotate and scale) to resize each one about its own middle, at random or as a gradient.
 
 ## Scatter copies
+
+Guides that end with scattering: [a rock](topic:guide-rock) and [ground with grass](topic:guide-terrain-grass).
 
 One pebble, one stud or one small plant, and you want two hundred of them over a surface, not in rows. Make the thing a group or component, select the faces it should stand on (or select nothing), and choose {{ui:Scatter copies…}} (Edit and Object menus). The window lists the groups and components of the group you are editing: tick what to copy, and give each a weight (weights 3 and 1 give about three copies of the first for each of the second). Things you had selected are ticked already. The faces you had selected are the area; with none selected, the copies stand on the ground, on a circle or a rectangle about the group's own origin.
 

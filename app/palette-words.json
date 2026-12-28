@@ -5,6 +5,16 @@
   "object snap",
   "snaps"
  ],
+ "camera.trace-frames": [
+  "trace",
+  "gif",
+  "animated gif",
+  "flipbook",
+  "onion skin",
+  "rotoscope",
+  "frame by frame",
+  "animation"
+ ],
  "camera.axes": [
   "axes",
   "show axes",
@@ -229,6 +239,12 @@
  ],
  "edit.paste": [
   "paste"
+ ],
+ "edit.round-corner": [
+  "round corner",
+  "fillet",
+  "chamfer edge",
+  "bevel solid"
  ],
  "edit.punch": [
   "punch",

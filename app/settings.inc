@@ -16,6 +16,7 @@
  *   (no key) Rendering › Your machine: read-only, filled by compute-mc.js (0.7 CU.1)
  *   bed       3D printer bed for Check for 3D printing: '' (not set, default) / 180 / 220 / 256 / 300 (printprep.js BEDS) /
  *             custom (Enter your own: bedOwn [width, depth, height] mm, each 10–5000)
+ *   newGrid   the ground grid in new models (FX.1194; on at the start)
  *   (own key) New models: localStorage modelcraft.template (0.7.1 71.13, model-info.js); File › Model › Preferences… opens this tab
  *   stepMm    STEP files stay in millimeters instead of the model's unit (step-unit.js, MW.1740; off at the start)
  * Product names here only describe whose controls these resemble (nominative, plain text).
@@ -51,10 +52,24 @@
   <legend><?= Lang::e('set.nav') ?></legend>
   <label class="shell-check"><input type="checkbox" name="mcOrbitAt"> <?= Lang::e('set.nav.cursor') ?></label>
   <label class="shell-check"><input type="checkbox" name="mcOrbitSel"> <?= Lang::e('set.nav.selection') ?></label>
+  <div class="shell-row"><?php /* MW.1782: how a drag turns the view */ ?>
+    <label for="mc-set-orbit-style"><?= Lang::e('mw1782.style') ?></label>
+    <select id="mc-set-orbit-style" name="mcOrbitStyle" class="field-cc">
+      <option value="upright"><?= Lang::e('mw1782.style.upright') ?></option>
+      <option value="free"><?= Lang::e('mw1782.style.free') ?></option>
+      <option value="vertical"><?= Lang::e('mw1782.style.vertical') ?></option>
+    </select>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('mw1782.style.hint') ?></p>
   <div class="shell-row">
     <label for="mc-set-orbit-speed"><?= Lang::e('set.nav.orbit_speed') ?></label>
     <span class="shell-range"><input type="range" id="mc-set-orbit-speed" name="mcOrbitSpeed" min="0.25" max="3" step="0.25"><output for="mc-set-orbit-speed" class="tabular" data-mc-out="orbitSpeed"></output></span>
   </div>
+  <div class="shell-row"><?php /* MW.1692: English until a translation run adds the keys */ ?>
+    <label for="mc-set-fine-step"><?= Lang::has('set.nav.fine_step') ? Lang::e('set.nav.fine_step') : 'Fine turn step (degrees)' ?></label>
+    <input type="number" id="mc-set-fine-step" name="mcFineStep" min="0.1" max="5" step="0.1" inputmode="decimal" class="field-cc">
+  </div>
+  <p class="shell-hint-text"><?= Lang::has('set.nav.fine_step_hint') ? Lang::e('set.nav.fine_step_hint') : 'Alt with an arrow key turns the view by this much, whatever the orbit speed; held, the view keeps turning.' ?></p>
   <div class="shell-row">
     <label for="mc-set-pan-speed"><?= Lang::e('set.nav.pan_speed') ?></label>
     <span class="shell-range"><input type="range" id="mc-set-pan-speed" name="mcPanSpeed" min="0.25" max="3" step="0.25"><output for="mc-set-pan-speed" class="tabular" data-mc-out="panSpeed"></output></span>
@@ -70,6 +85,15 @@
     <label><input type="radio" name="mcCursor" value="full"> <i class="bi bi-border-inner" aria-hidden="true"></i> <?= Lang::e('set.full_screen') ?></label>
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.crosshair_pick_box_drawing') ?></p>
+</fieldset>
+<fieldset data-sec-group="pointer" class="shell-set" data-numpad-set>
+  <legend><?= Lang::e('numpad.set.legend') ?></legend>
+  <select class="select-cc" data-cc-numpad aria-label="<?= Lang::e('numpad.set.legend') ?>">
+    <option value="auto"><?= Lang::e('numpad.set.auto') ?></option>
+    <option value="always"><?= Lang::e('numpad.set.always') ?></option>
+    <option value="never"><?= Lang::e('numpad.set.never') ?></option>
+  </select>
+  <p class="shell-hint-text"><?= Lang::e('numpad.set.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="pointer" class="shell-set" data-touch-crosshair-set>
   <legend><?= Lang::e('touchx.set.legend') ?></legend>
@@ -92,6 +116,8 @@
   <label class="shell-check"><input type="checkbox" name="mcSnap"> <?= Lang::e('set.snap.snap') ?></label>
   <label class="shell-check"><input type="checkbox" name="mcCollide"> <?= Lang::e('set.snap.collide') ?></label>
   <p class="shell-hint-text"><?= Lang::e('set.snap.hint') ?></p>
+  <label class="shell-check"><input type="checkbox" name="mcCatchSides"> <?= Lang::e('set.snap.catchsides') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.snap.catchsides.hint') ?></p>
 </fieldset>
 <?php /* 0.14 MW.212: a typed 3x or /3 after copying one group or component keeps an Array modifier instead of separate copies (off at the start) */ ?>
 <fieldset data-sec-group="pointer" class="shell-set">
@@ -151,7 +177,18 @@
   </div>
   <p class="shell-hint-text"><?= Lang::e('set.corner.hint') ?></p>
 </fieldset>
+<?php /* MW.1729: view-lights-ui.js fills this; modelcraft.js stores it (lights3d) */ ?>
+<fieldset data-sec-group="screen" class="shell-set" data-mc-lights>
+  <legend><?= Lang::has('mw1729.look') ? Lang::e('mw1729.look') : '3D look' ?></legend>
+  <div data-view-lights></div>
+</fieldset>
 <?php /* 0.7 CU.1 (session compute): what this machine can render with; compute-mc.js fills it from compute/probe.js */ ?>
+<?php /* MW.1551: modelcraft.js fills and stores this */ ?>
+<fieldset data-sec-group="screen" class="shell-set">
+  <legend><?= Lang::e('mw1551.title') ?></legend>
+  <span class="shell-range"><input type="range" id="mc-set-grid-below" name="mcGridBelow" min="0" max="100" step="5" aria-label="<?= Lang::e('mw1551.title') ?>"><output for="mc-set-grid-below" class="tabular" data-mc-gridbelow-out></output></span>
+  <p class="shell-hint-text"><?= Lang::e('mw1551.hint') ?></p>
+</fieldset>
 <fieldset data-sec-group="screen" class="shell-set" data-compute-set>
   <legend><?= Lang::e('compute.set.title') ?></legend>
   <p class="shell-hint-text"><strong><?= Lang::e('compute.card.title') ?></strong><br><?= Lang::e('compute.card.lede') ?></p>
@@ -178,6 +215,8 @@
     <button type="button" class="btn-line btn-sm-cc" data-mc-template-clear><?= Lang::e('set.newmodels.clear') ?></button>
   </p>
   <p class="shell-hint-text"><?= Lang::e('set.newmodels.hint') ?></p>
+  <label class="shell-check"><input type="checkbox" name="mcNewGrid"> <?= Lang::e('set.newmodels.grid') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.newmodels.grid.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="files" class="shell-set">
   <legend><?= Lang::e('set.printbed') ?></legend>

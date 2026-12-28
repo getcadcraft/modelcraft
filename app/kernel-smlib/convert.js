@@ -231,6 +231,13 @@ export function ccBrep(N, topo, { join = 1e-9, exactOnly = false } = {}) {
         rec = g.rec;
       } else { free.set(i, surface); rec = { kind: 'nurbs' }; }
     }
+    // cc-nurbs's cone is the ONE nappe its axis points into; the kernel's record may name the other one (a cone that runs to its
+    // apex), where cc-nurbs would measure the face as nothing: the record is turned round to the nappe the face's edges lie on
+    if (rec.kind === 'cone' && f.loops.length) {
+      let h = 0;
+      for (const L of f.loops) for (const ce of L) { const e = edges[Math.abs(ce) - 1]; h += dot(sub(A.cpoint(e.c, (e.t[0] + e.t[1]) / 2), rec.o), rec.z); }
+      if (h < 0) { rec = { ...rec, z: rec.z.map((x) => -x), y: rec.y.map((x) => -x) }; out = -out; }
+    }
     surfaces.push(rec); faces.push({ s: i, out, loops: f.loops });
   });
   const brep = { v: 1, surfaces, vertices: t.vertices, edges, faces };
@@ -263,6 +270,9 @@ export function exactMeasure(N, topo) {
     if (typeof N.brep.measurable === 'function' && !N.brep.measurable(brep)) return null;
     const m = N.brep.measure(brep);
     if (!m || !Number.isFinite(m.volume) || !(m.volume > 0) || !Number.isFinite(m.area) || !m.centroid || !m.centroid.every(Number.isFinite)) return null;
+    // no face has a negative area: one that comes out so was written the wrong way out, and the total is then short by twice it
+    // (seen: a shelled cone, area -28 for 349). SMLib's own integral is asked instead.
+    if (m.faceArea && m.faceArea.some((a) => !(a >= -1e-9 * Math.abs(m.area)))) return null;
     return { volume: m.volume, area: m.area, centroid: m.centroid.slice() };
   } catch (e) { return null; }
 }

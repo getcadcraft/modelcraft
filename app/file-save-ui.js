@@ -5,13 +5,15 @@
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { materials as fileMaterials } from './ws-shading.js';
-import { getHost } from "./host.js";
+import { getHost, saveAsking } from "./host.js";
 import { fileIds, olderCopy } from './ids-mc.js';
 import { cleanFilaments } from './filament-keep.js';
 import { FILAMENT_FILE_VERSION } from './model.js';
 import { prettyJson } from './file-text.js';
 import { RAW_B64 } from './mesh.js';
 import * as i18n from "./i18n.js";
+import { UP_SETTINGS, upWord, usdUpGet, usdUpSet, usdUpFor } from './usd-up-mc.js';   // MW.1695
+import { stampJson } from './checksum/checksum.js';
 
 export function mountFileSave(ctx) {
   const { ST, ui, model, cam, docData, applyFormat, newUnits, host, view, tools, print, setTool, startStyle, styleToUi, renderScenes, scheduleInfo, showUnits, base, ask } = ctx;
@@ -125,7 +127,7 @@ export function mountFileSave(ctx) {
     const { view: lastView, ...restOfFile } = j;   // 0.8 DC.27 H3: the camera changes on every save, so it goes last
     return { ...restOfFile, view: lastView };
   };
-  function modelText(stamp = false) { return prettyJson(modelData({ stamp })); }
+  function modelText(stamp = false) { return stampJson(prettyJson(modelData({ stamp }))); }   // MW.1726: the checksum line
   /**
    * 0.10 PERF.38: the same text written in the page's worker pool (file-text.js), so Save and the autosave copy do not hold
    * the page (2.5 s at 500k faces). The page only gathers the data; without workers (or if the pool fails) it is written here.
@@ -154,7 +156,7 @@ export function mountFileSave(ctx) {
   async function modelTextAsync(stamp = false) {
     const j = modelData({ raw: true, stamp });
     const text = await inWorker('fileText', { j }, rawBuffers(j));
-    return typeof text === 'string' ? text : prettyJson(modelData());   // the details were stamped in j already
+    return typeof text === 'string' ? text : stampJson(prettyJson(modelData()));   // the details were stamped in j already
   }
   /** 0.11 PERF.24: the autosave's first copy: the text and how each mesh reads back from it (file-text.js fileTextChecked). */
   async function baseTextChecked() {
@@ -163,10 +165,10 @@ export function mountFileSave(ctx) {
     return r && typeof r.text === 'string' ? r : { text: modelText(), slots: {} };
   }
   /** An export (glb | obj | dae) written in the worker pool; null = do it on the page (no workers, or the job failed). */
-  async function exportInWorker(kind, { gameSet, up = 'auto' } = {}) {
+  async function exportInWorker(kind, { gameSet, up = 'auto', unit = 'auto', gltfUnit = 'm' } = {}) {
     const j = model.toJSON(false, { raw: true, shown: kind === 'dae' });   // DAE writes meshes as they show; glTF and OBJ their own mesh
     j.images = [...model.images].map(([id, im]) => ({ id, ...im }));
-    return inWorker('exportFile', { j, kind, name: base(), lang: i18n.catalog(), gameSet, up });
+    return inWorker('exportFile', { j, kind, name: base(), lang: i18n.catalog(), gameSet, up, unit, gltfUnit });
   }
   ST.usdOpenNote = '';
   /**
@@ -187,11 +189,18 @@ export function mountFileSave(ctx) {
     tools.escape();
     const choices = [['usda', ctx.t('usd.dialog.format.usda'), 'btn-line'], ['usdc', ctx.t('usd.dialog.format.usdc'), 'btn-line'], ['usdz', ctx.t('usd.dialog.format.usdz'), 'btn-line']];
     if (!usdOnly) choices.unshift(['modelcraft', ctx.t('usd.format.modelcraft'), 'btn-plot'], ['modelcraft-older', ctx.t('file.older.choice'), 'btn-line']);   // 0.11 DC.27: the copy for 0.10 and older is a choice, never the default
-    const c = await ask({ title: usdOnly ? ctx.t('usd.dialog.title') : ctx.t('usd.save_as.h'), text: ctx.t('usd.save_as.text'), buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ...choices] });
+    // MW.1695: the up axis of the USD choices, remembered in this browser
+    const mk = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+    const upSel = mk('select', {}, ...UP_SETTINGS.map((u) => mk('option', { value: u }, upWord('mw1695.up.opt.' + u))));
+    upSel.dataset.usdUp = '';
+    upSel.value = usdUpGet();
+    upSel.addEventListener('change', () => usdUpSet(upSel.value));
+    const body = mk('div', {}, mk('p', {}, ctx.t('usd.save_as.text')), mk('label', {}, upWord('mw1695.up.field') + ' ', upSel), mk('p', {}, upWord('mw1695.up.note')));
+    const c = await ask({ title: usdOnly ? ctx.t('usd.dialog.title') : ctx.t('usd.save_as.h'), body, buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ...choices] });
     if (!c || c === 'cancel') return false;
     if (c === 'modelcraft-older') {   // 0.11 DC.27: new ids numbered again into the range 0.10 and older read (ids-mc.js olderCopy); not this model's file
       let data;
-      try { data = prettyJson(olderCopy(modelData({ stamp: true }))); } catch { print(ctx.t('file.older.full')); return false; }
+      try { data = stampJson(prettyJson(olderCopy(modelData({ stamp: true })))); } catch { print(ctx.t('file.older.full')); return false; }
       const name = base() + ' (0.10).modelcraft';   // i18n-ignore: a file name
       const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
       if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
@@ -212,12 +221,12 @@ export function mountFileSave(ctx) {
     }
     try {
       const { saveUsd } = await import('./usd-modelcraft.js');
-      const out = saveUsd(JSON.parse(modelText()), model, { format: c, name: base() + '.modelcraft' });
+      const out = saveUsd(JSON.parse(modelText()), model, { format: c, name: base() + '.modelcraft', up: usdUpFor(c, upSel.value) });
       const name = base() + '.' + c;
       const type = c === 'usda' ? 'model/vnd.usda' : c === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream';
       const r = await fileHost.save({ target: null, data: typeof out.data === 'string' ? out.data : new Blob([out.data], { type }), name, types: [{ description: ctx.t('usd.file.type'), extensions: ['.' + c] }] });
       if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-      print(ctx.t('usd.done', { name: r.path || r.name || name, n: out.report.objects }));
+      print(ctx.t('usd.done', { name: r.path || r.name || name, n: out.report.objects }) + ' ' + upWord('mw1695.up.said', { axis: out.report.up.toUpperCase() }));
       return true;
     } catch (err) { print(ctx.t('app.save.failed', { error: String(err?.message || err) })); return false; }
   }
@@ -225,6 +234,7 @@ export function mountFileSave(ctx) {
   const startPicture = (r) => {
     if (r.target?.handle || r.path) ST.docFile = r.target;
     if (!ST.docFile) return;
+    view.paintPv?.drop();   // 0.16: the file's picture never shows a color that is only being looked at
     view.draw();
     fileHost.recentPicture(ST.docFile, [ui.gl, ui.over]);
   };
@@ -249,7 +259,8 @@ export function mountFileSave(ctx) {
     // writing the opened file in place: the text comes from the worker pool; a save that may open the browser's dialog keeps
     // the click's activation, so its text is written here first (0.10 PERF.38)
     const data = target?.writable ? await modelTextAsync(true) : modelText(true);
-    const r = await fileHost.save({ target, data, name, types: MODEL_TYPES });
+    // MW.1347: the model's file changed on disk since it was opened or saved → ask before anything is written
+    const r = await saveAsking(fileHost, { target, data, name, types: MODEL_TYPES }, (w) => ask({ title: w.title, text: w.text, buttons: [['cancel', w.cancel, 'btn-line'], ['asnew', w.asNew, 'btn-line'], ['over', w.over, 'btn-plot']] }));
     if (!r.ok) { if (!r.cancelled) print(ctx.t('app.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
     if (r.target?.writable) ST.saveTarget = r.target; else if (asNew) ST.saveTarget = null;
     ST.leftOut = null;   // asked once

@@ -15,7 +15,7 @@ import { addBody } from './addon-bodies-mc.js';
 import { fillDef } from './component-kinds-mc.js';
 import { setModifiers } from './group-mods.js';
 import { isStacked } from './model.js';
-import { cleanScad, SCAD_MAX_SRC } from './component-made.js';
+import { cleanScad, isScad, SCAD_MAX_SRC } from './component-made.js';
 import { scadValues } from './io/meshfmt/read-scad.js';
 import { ident } from './vec.js';
 import { el } from './ui-util.js';
@@ -29,7 +29,7 @@ const drafts = new Map();      // key → the script text in the Edit script box
 const keyOf = (model, id) => model.uid + '/' + id;
 export const failureOf = (model, id) => failures.get(keyOf(model, id)) || '';
 export const isBusy = (model, id) => running.has(keyOf(model, id));
-export const isScad = (made) => !!made && made.kind === 'scad' && made.addon === '' && !!made.scad;
+export { isScad };
 
 /** Run the script → { bodies, notes } in millimetres, Z up (the reader's own unit); throws the reader's message. */
 export async function runScad(scad) {

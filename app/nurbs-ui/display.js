@@ -56,8 +56,15 @@ export class NurbsDisplay {
   }
   surfaceMesh(it, mode, tol) {
     const T = this.T, s = this.scale, N = this.N;
-    const tess = it.trim ? N.trim.tessellate(it.surface, it.trim, { tol, curvature: mode === 'curvature' })   // 0.8 DC.54 S2: cut along the trim loops
-      : mode === 'curvature' ? N.analysis.maps(it.surface, { tol }) : N.surface.tessellate(it.surface, { tol });
+    // MW.1379: zebra is painted per vertex, so a flat or gently bent surface needs more of them than its shape does, or its stripes smear into a ramp
+    let fine = {};
+    if (mode === 'zebra') {
+      const g0 = N.surface.tessellate(it.surface, { tol });
+      const dense = (list) => { const k = Math.max(1, Math.ceil(96 / (list.length - 1))); return list.flatMap((x, i) => (i + 1 < list.length ? Array.from({ length: k }, (_, j) => x + (list[i + 1] - x) * j / k) : [x])); };
+      fine = { uParams: dense(g0.uParams), vParams: dense(g0.vParams) };
+    }
+    const tess = it.trim ? N.trim.tessellate(it.surface, it.trim, { tol, ...fine, curvature: mode === 'curvature' })   // 0.8 DC.54 S2: cut along the trim loops
+      : mode === 'curvature' ? N.analysis.maps(it.surface, { tol }) : N.surface.tessellate(it.surface, { tol, ...fine });
     const n = tess.positions.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
     for (let i = 0; i < n * 3; i++) { pos[i] = tess.positions[i] * s; nor[i] = tess.normals[i]; }
     const g = new T.BufferGeometry();
@@ -108,6 +115,13 @@ export class NurbsDisplay {
       col.needsUpdate = true;
     }
   }
+  /** MW.1724: the opened edges of the shown faces, worked out once for each patch set. */
+  openedLines(doc) {
+    if (!doc?.shells?.some((h) => h.open?.length)) return [];
+    if (this.opened?.doc !== doc) this.opened = { doc, list: this.N.sheet.openEdges(doc.items, doc.shells) };
+    const shown = (id) => !doc.items.find((i) => i.id === id)?.hidden;
+    return this.opened.list.filter((o) => shown(o.a) || shown(o.b)).map((o) => o.pts);
+  }
   surfaces() { const out = []; for (const c of this.cache.values()) if (c.obj?.isMesh) out.push(c.obj); return out; }
   draw(doc, { mode = 'shaded', cvs = false, net = null, poles = null, comb = false, iso = 0, picks = [], tol = 0.05, marks = [], sides = [], len = 0.1, dens = 64 } = {}) {
     this.doc = doc; this.mode = mode;
@@ -146,7 +160,16 @@ export class NurbsDisplay {
       } catch { /* an item that went away */ }
     }
     // MW.413: the fillet's radius points, drawn on the edge (mm)
-    if (marks && marks.length) this.extra.add(new this.T.Points(new this.T.BufferGeometry().setAttribute('position', new this.T.BufferAttribute(Float32Array.from(marks.flat().map((v) => v * this.scale)), 3)), this.mat('points', COL.picked, { size: 11 })));
+    if (marks && marks.length) this.extra.add(new this.T.Points(new this.T.BufferGeometry().setAttribute('position', new this.T.BufferAttribute(Float32Array.from(marks.flat().map((v) => v * this.scale)), 3)), this.mat('points', COL.picked, marks.over ? { size: 11, depthTest: false } : { size: 11 })));
+    // MW.1671: an arrow on each picked surface, pointing to the side the ball of a fillet between surfaces goes on
+    for (const a of (marks && marks.arrows) || []) {
+      const L = a.length * this.scale, ar = new this.T.ArrowHelper(new this.T.Vector3(...a.dir).normalize(), new this.T.Vector3(...a.from.map((v) => v * this.scale)), L, COL.picked, L * 0.3, L * 0.18);
+      ar.userData.nurbsArrow = true; ar.renderOrder = 6;
+      for (const o of [ar.line, ar.cone]) o.material.depthTest = false;
+      this.extra.add(ar);
+    }
+    // MW.1724: the opened edges of sheets, in the edge colour, so the opening can be seen
+    for (const o of this.openedLines(doc)) { const l = this.line(o, COL.edge); l.userData.nurbsOpened = true; l.renderOrder = 4; this.extra.add(l); }
     // MW.545: the face a focused fillet number belongs to: a tint over it and the number drawn on it
     for (const sd of sides || []) {
       const c = this.cache.get(sd.id);
@@ -158,6 +181,7 @@ export class NurbsDisplay {
       const T = this.T, ov = new T.Mesh(c.obj.geometry.clone(), new T.MeshBasicMaterial({ color: COL.picked, transparent: true, opacity: 0.45, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       ov.userData.nurbsSide = sd.id;
       this.extra.add(ov);
+      if (sd.text === '') continue;   // MW.1723: a chosen sheet is tinted, with no number on it
       try {
         const bb = new T.Box3().setFromBufferAttribute(c.obj.geometry.getAttribute('position')), ctr = bb.getCenter(new T.Vector3());
         const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64;
@@ -321,11 +345,47 @@ export class NurbsDisplay {
     }
     return best;
   }
+  /** MW.1694: the net line of a shown net within 5 px of the pointer → { id, row: true (row i) | false (column j), index } | null. */
+  netLineAt(x, y, project) {
+    let best = null, d = 5;
+    const seg = (a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)) : 0;
+      return Math.hypot(a[0] + t * dx - x, a[1] + t * dy - y);
+    };
+    for (const it of this.doc ? this.doc.items : []) {
+      if (!this.netIds?.has(it.id)) continue;
+      const q = it.surface.cvs.map((row) => row.map((p) => project(p)));
+      q.forEach((row, i) => row.forEach((a, j) => {
+        if (!a) return;
+        if (row[j + 1]) { const k = seg(a, row[j + 1]); if (k < d) { d = k; best = { id: it.id, row: true, index: i }; } }
+        if (q[i + 1]?.[j]) { const k = seg(a, q[i + 1][j]); if (k < d) { d = k; best = { id: it.id, row: false, index: j }; } }
+      }));
+    }
+    return best;
+  }
+  /** MW.1694: pick what shows inside [x0, y0, x1, y1] (view pixels) of the surface being edited: the one with picks, else the
+   *  one the panel's Control net card shows, else (or when the box misses it) the shown net with the most points inside. */
+  boxPick(S, [x0, y0, x1, y1], project, mode) {
+    const found = new Map();
+    for (const it of this.doc ? this.doc.items : []) {
+      if (!this.netIds?.has(it.id)) continue;
+      const list = [];
+      it.surface.cvs.forEach((row, i) => row.forEach((p, j) => { const q = project(p); if (q && q[0] >= x0 && q[0] <= x1 && q[1] >= y0 && q[1] <= y1) list.push([i, j]); }));
+      found.set(it.id, list);
+    }
+    let id = [S.poles?.id, S.poleTarget].find((k) => k && found.has(k));
+    if (mode !== 'remove' && !found.get(id)?.length) for (const [k, list] of found) if (list.length > (found.get(id)?.length || 0)) id = k;
+    const list = found.get(id);
+    if (list?.length) S.pickPoleList(id, list, mode);
+    else if (mode === 'replace') S.clearPoles();
+  }
   /** The arrow of the handle under the pointer: { axis: 'u' | 'v' | 'n', perMm: [x, y] its pixels for one millimetre } | null. */
   axisAt(x, y, project) {
     const H = this.handle;
     if (!H) return null;
     const o = H.frame.origin, a = project(o);
+    // MW.1694: the point under the handle stays clickable (and double-clickable) even where an arrow points almost at the eye and is drawn short
+    if (a && Math.hypot(a[0] - x, a[1] - y) < 9) return null;
     let best = null, d = 8;
     for (const k of ['u', 'v', 'n']) {
       const dir = H.frame[k], b = dir && a && project(o.map((v, c) => v + dir[c] * H.len));
@@ -364,15 +424,16 @@ export class NurbsDisplay {
     return n;
   }
   /** The item under a THREE.Raycaster: curves by their lines, surfaces by their faces; sub = the nearest edge or end. */
-  pick(raycaster) {
+  pick(raycaster, { skip = null } = {}) {
     const objs = [...this.cache.values()].map((c) => c.obj).filter((o) => o.visible);
     const hits = raycaster.intersectObjects(objs, false);
-    const h = hits[0];
+    const h = skip ? hits.find((x) => !skip.includes(x.object.userData.nurbs?.id)) : hits[0];   // Trim by a surface: the second click looks past the first surface
     if (!h) return null;
     const ref = { ...h.object.userData.nurbs };
     const it = this.doc && this.N.doc.item(this.doc, ref.id);
     if (!it) return null;
     if (it.kind === 'surface' && h.uv) {
+      ref.uv = [h.uv.x, h.uv.y];   // the place clicked, in the surface's own parameters
       const [ua, ub] = this.N.surface.domainU(it.surface), [va, vb] = this.N.surface.domainV(it.surface);
       const fu = (h.uv.x - ua) / ((ub - ua) || 1), fv = (h.uv.y - va) / ((vb - va) || 1);
       const d = { u0: fu, u1: 1 - fu, v0: fv, v1: 1 - fv };
@@ -387,9 +448,62 @@ export class NurbsDisplay {
   dispose() { this.setCloud(null); for (const c of this.cache.values()) this.disposeObj(c.obj); this.cache.clear(); this.disposeObj(this.extra); this.group.parent?.remove(this.group); }
 }
 
+/** MW.1694: Shift adds to the pick, Ctrl (Cmd on a Mac keyboard) takes away, neither replaces it. */
+const pickMode = (ev) => (ev.ctrlKey || ev.metaKey ? 'remove' : ev.shiftKey ? 'add' : 'replace');
+
+/**
+ * MW.1694: a box dragged over control points. The host calls this LAST, for a press nothing else took: the press is left to
+ * the host (a click without a drag does what it did before); only once the pointer has moved 4 px is the drag ours. Then the
+ * host's moves and release are held back, and on release every control point of the surface being edited that shows inside the
+ * box is picked, the ones behind the surface too. Alt and touch are left to the host. → true when the press is being watched.
+ *   o = { session, display, project, at(ev), box: the element the pointer's client places are drawn over,
+ *         hold(on) (stop the view turning), takeover() (drop the host's own half-made press), listed() (a held press opened the view's list) }
+ */
+export function boxPress(ev, o) {
+  const { session: S, display: d } = o;
+  if (ev.button !== 0 || ev.altKey || ev.pointerType === 'touch' || !d.netIds?.size) return false;
+  const start = o.at(ev), from = [ev.clientX, ev.clientY], pointer = ev.pointerId;
+  let drag = false, el = null;
+  o.hold?.(true);
+  const stop = () => {
+    for (const [type, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key]]) window.removeEventListener(type, f, true);
+    el?.remove(); el = null;
+    o.hold?.(false);
+  };
+  const move = (e) => {
+    if (e.pointerId !== pointer) return;
+    if (!drag) {
+      if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) <= 4) return;
+      if (o.listed?.()) { stop(); return; }   // the press was held still first: the view's own "Under the pointer" list has it
+      drag = true; d.lastPole = null;
+      o.takeover?.();
+      // the view will not see these moves, so anything timing a held press (that same list) is told the press is over
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: -1 }));
+      el = document.createElement('div'); el.className = 'nui-boxsel'; el.setAttribute('aria-hidden', 'true'); el.dataset.nurbsBox = '';
+      document.body.append(el);
+    }
+    e.stopPropagation(); e.preventDefault();
+    const r = o.box.getBoundingClientRect(), cx = Math.max(r.left, Math.min(r.right, e.clientX)), cy = Math.max(r.top, Math.min(r.bottom, e.clientY));
+    Object.assign(el.style, { left: Math.min(from[0], cx) + 'px', top: Math.min(from[1], cy) + 'px', width: Math.abs(cx - from[0]) + 'px', height: Math.abs(cy - from[1]) + 'px' });
+  };
+  const up = (e) => {
+    if (e.pointerId !== pointer) return;
+    const was = drag;
+    stop();
+    if (!was || e.type === 'pointercancel') return;
+    e.stopPropagation(); e.preventDefault();
+    const end = o.at(e);
+    d.boxPick(S, [Math.min(start[0], end[0]), Math.min(start[1], end[1]), Math.max(start[0], end[0]), Math.max(start[1], end[1])], o.project, pickMode(e));
+  };
+  const key = (e) => { if (e.key === 'Escape' && drag) { e.stopPropagation(); e.preventDefault(); drag = false; el?.remove(); el = null; window.removeEventListener('pointermove', move, true); } };
+  for (const [type, f] of [['pointermove', move], ['pointerup', up], ['pointercancel', up], ['keydown', key]]) window.addEventListener(type, f, true);
+  return true;
+}
+
 /**
  * MW.772: a press in the view, before the host's own picking. An arrow of the handle starts a drag along it (one Undo step on
- * release); a control point of a shown net is picked (Shift adds). → true when the press was taken.
+ * release); a control point of a shown net is picked (Shift adds, Ctrl drops; twice: its row, with Alt its column), and so
+ * is every point along a clicked net line (MW.1694). → true when the press was taken.
  *   o = { session, display, project(p mm) → [x, y] | null, at(ev) → [x, y] in the same pixels, hold(on) (stop the view turning),
  *         preview(doc | null) (draw this patch set for now), moved(result), label }
  */
@@ -397,10 +511,19 @@ export function polePress(ev, o) {
   const { session: S, display: d } = o;
   const [x, y] = o.at(ev), hit = d.axisAt(x, y, o.project);
   if (!hit) {
-    const p = d.poleAt(x, y, o.project);
-    if (!p) return false;
+    const p = d.poleAt(x, y, o.project), line = p ? null : d.netLineAt(x, y, o.project);
+    if (!p && !line) return false;
     ev.stopPropagation(); ev.preventDefault();
-    S.pickPole(p.id, p.i, p.j, ev.shiftKey);
+    const mode = pickMode(ev);
+    if (line) { d.lastPole = null; if (line.row) S.pickPoleRow(line.id, line.index, mode); else S.pickPoleColumn(line.id, line.index, mode); return true; }
+    // MW.1694: a second press on the same point within half a second is a double-click: its row, with Alt its column
+    // (counted here: a pointer event carries no click count)
+    const was = d.lastPole, now = ev.timeStamp;
+    const twice = was && was.id === p.id && was.i === p.i && was.j === p.j && now - was.at < 500;
+    d.lastPole = twice ? null : { id: p.id, i: p.i, j: p.j, at: now };
+    if (!twice) S.pickPole(p.id, p.i, p.j, mode === 'add' ? 'toggle' : mode);
+    else if (ev.altKey) S.pickPoleColumn(p.id, p.j, mode);
+    else S.pickPoleRow(p.id, p.i, mode);
     return true;
   }
   ev.stopPropagation(); ev.preventDefault();

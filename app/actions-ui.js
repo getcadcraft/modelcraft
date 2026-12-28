@@ -15,10 +15,11 @@ import { connected, paintFaces, paintInstance, faceNormal, intersectFaces, hideS
 import { dist, sub, cross, dot, norm } from './vec.js';
 import { alignFrameToFace, alignFrameToMeshFace, alignFrameToAxes, faceAxes, resetFrame } from './frame-face.js';   // 0.14 MW.473
 import { formatVolume } from './units.js';
+import { levelSteps } from './camera.js';   // MW.1782
 import { mountMyObjectsMc } from './my-objects-mc.js';   // 0.13 PO.3: My objects
 
 export function mountActions(ctx) {
-  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
+  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, fineTurn, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
 
   // 0.14 MW.503: where a My objects row dropped on the view lands: the face under the pointer (standing on it, up along its outward normal) or the ground
   const dropLanding = (cx, cy) => {
@@ -79,7 +80,9 @@ export function mountActions(ctx) {
     'picture-solid': () => { pictureSolidDialog(); },   // 0.13 MW.95
     'vase': () => { vaseDialog(); },   // 0.13 MW.101
     'picture-frame': () => { pictureFrameDialog(); },   // 0.14 MW.463
+    'edit-frame': () => { pictureFrameDialog(true); },
     'grid-bin': () => { gridBinDialog(); },   // 0.13 MW.102
+    'tool-tray': () => { toolTrayDialog(); },   // 0.16 MW.1532
     'scale-each': () => { scaleEachDialog(); },   // 0.13 MW.66
     'scatter-copies': () => { scatterCopiesDialog(); },   // 0.13 MW.116
     ...Object.fromEntries(['broadleaf', 'conifer', 'shrub', 'palm'].map((k) => ['grow-' + k, () => { closeMenus(); addPlant(k); }])),   // Grow (grow/)
@@ -91,6 +94,8 @@ export function mountActions(ctx) {
     'woodjoint': () => { woodJointDialog(); },   // 0.13 MW.106
     'mold': () => { moldDialog(); },   // 0.14 MW.457
     'punch': () => { punchDialog(); },   // 0.13 MW.107
+    'round-corner': () => { closeMenus(); setTool('roundcorner'); },   // MW.1533
+    'trace-frames': () => ST.openTrace(),   // 0.16 MW.1363: trace over a moving picture
     'channel': () => { channelDialog(); },   // 0.14 MW.151
     'game-set': () => { gameSetDialog(); },   // 0.14 MW.149
     'swept-solid': () => { sweptSolidDialog(); },   // 0.14 MW.122
@@ -107,6 +112,7 @@ export function mountActions(ctx) {
     'mesh-separate': () => { host.meshParts.separate(); },   // 0.15 (mesh-parts-mc.js)
     'mesh-combine': () => { host.meshParts.combine(); },
     'extents': () => { zoomExtents(); },
+    'level-view': () => { closeMenus(); levelView(); },   // MW.1782
     'copy': () => { copySelection(); },
     'cut': () => { if (copySelection()) { eraseSelection(); print(ctx.t('app.cut')); } },
     'paste': () => { startPaste(false); },
@@ -173,6 +179,11 @@ export function mountActions(ctx) {
     'orbit-right': () => { arrowStep('ArrowRight', false, {}, true); },
     'orbit-up': () => { arrowStep('ArrowUp', false, {}, true); },
     'orbit-down': () => { arrowStep('ArrowDown', false, {}, true); },
+    // MW.1692: one fine step (a menu or a click; the keys also hold)
+    'turn-left': () => { fineTurn('left'); },
+    'turn-right': () => { fineTurn('right'); },
+    'turn-up': () => { fineTurn('up'); },
+    'turn-down': () => { fineTurn('down'); },
     'nudge-left': () => { arrowStep('ArrowLeft', true); },
     'nudge-right': () => { arrowStep('ArrowRight', true); },
     'nudge-up': () => { arrowStep('ArrowUp', true); },
@@ -182,6 +193,7 @@ export function mountActions(ctx) {
     'keys-blender': () => { setKeys('blender'); },
   };
   async function act(name) {
+    if (window.ccHost?.refusedAction('.mc-tools [data-act="' + name + '"]')) return;   // MW.1813
     closeMenus();
     const fn = Object.hasOwn(ACTIONS, name) ? ACTIONS[name] : null;
     if (fn) { try { const r = fn(name); if (r) await r; } catch (e) { if (!e?.locked) throw e; } }   // 0.14 MW.470: a refusal by a locked folder is already on the status line   // only the commands that awaited in the switch wait here, so the rest end in the same tick as before
@@ -521,6 +533,26 @@ export function mountActions(ctx) {
     view.invalidate();
     print(ctx.t('app.view.done', { view: ctx.t('ui.views.' + name) }));
   }
+  /** MW.1782: a rolled view (free turning, a matched photo, a scene saved rolled) back to blue up; eye and target hold. */
+  let levelling = 0;
+  function levelView(quiet = false) {
+    cancelAnimationFrame(levelling);
+    const step = levelSteps(cam);
+    if (!quiet) print(ctx.t(step ? 'mw1782.level.done' : 'mw1782.level.already'));
+    if (!step) return;
+    if (ST.anim) { cancelAnimationFrame(ST.anim); ST.anim = null; }
+    const ms = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420, t0 = performance.now();   // i18n-ignore: a media query
+    let last = null;
+    const frame = (now) => {
+      if (last && cam.up !== last) return;   // something else set the camera meanwhile
+      const k = ms ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1;
+      step(k * k * (3 - 2 * k));
+      last = cam.up;
+      view.invalidate();
+      if (k < 1) levelling = requestAnimationFrame(frame);
+    };
+    if (ms) levelling = requestAnimationFrame(frame); else frame(t0);
+  }
   function frameSelection() {
     const bb = tools.selBox();
     if (!bb) { zoomExtents(); return; }
@@ -529,5 +561,5 @@ export function mountActions(ctx) {
     view.invalidate();
   }
 
-  return { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection };
+  return { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection, levelView };
 }

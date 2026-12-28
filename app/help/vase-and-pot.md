@@ -1,12 +1,12 @@
 ---
 title: Vase and pot
-summary: Make a vase or plant pot, a lamp shade or a night light for a 3D printer from a body shape, a cross-section, twist and a pattern, each as closed solids.
+summary: Make a vase or plant pot, a lamp shade, a lamp base or a night light for a 3D printer from a body shape, a cross-section, twist and a pattern, each as closed solids.
 section: tasks
 order: 104
-keywords: vase, pot, plant pot, planter, flower pot, saucer, lid, drain holes, twist, ribs, vase mode, spiral, cross-section, star, polygon, 3d print, lamp shade, lampshade, shade, night light, lamp, straight end, collar, hose, stub, seat, adapter, reducer, neck
+keywords: vase, pot, plant pot, planter, flower pot, saucer, lid, drain holes, twist, ribs, vase mode, spiral, cross-section, star, polygon, 3d print, lamp shade, lampshade, shade, night light, lamp, lamp base, bulb holder, socket, cord grip, straight end, collar, hose, stub, seat, adapter, reducer, neck
 ---
 
-{{ui:Vase and pot…}} makes a vase or a plant pot from a few choices and typed sizes. {{ui:Make}} at the top of the window also gives a {{ui:Lamp shade}} or a {{ui:Night light}} (below). The vase, the saucer and the lid are each one closed solid, so each passes the print check and saves as STL and 3MF.
+{{ui:Vase and pot…}} makes a vase or a plant pot from a few choices and typed sizes. {{ui:Make}} at the top of the window also gives a {{ui:Lamp shade}}, a {{ui:Lamp base}} or a {{ui:Night light}} (below). The vase, the saucer and the lid are each one closed solid, so each passes the print check and saves as STL and 3MF.
 
 ## Make one
 
@@ -56,6 +56,60 @@ Choose {{ui:Lamp shade}} under {{ui:Make}}. The body, cross-section, twist, patt
 
 Nothing is claimed about heat, fire or electrical safety: the shade is a plastic shape, and the instructions of the lamp holder, the bulb and the printing material decide what may sit near them.
 
+## Lamp base
+
+Choose {{ui:Lamp base}} under {{ui:Make}} to print the body of a lamp round a **bought** bulb holder.
+
+**Safety first.** The holder, the cord, the plug and the switch are bought, finished, approved parts. The print only carries them. Use only a low-heat (LED) bulb, and stay within the wattage printed on the holder and given with the bulb. Nothing printed may touch a live part, and you do not open or wire anything inside the holder that its own instructions do not tell you to. The cord is held by its grip, on the outer jacket, never by the wires or their screws. A printed part has no safety approval: if you are not sure, do not plug it in.
+
+{{ui:Make}} places the **base**, its **cover** beside it, and with a printed grip the **clamp bar**, each one closed solid, in one undo step.
+
+### Make a base, step by step
+
+This example is in the lab build. It uses the starting choices: a round base for a large screw cap holder in a cup.
+
+1. Buy the holder, the cord with its plug and switch, and an LED bulb. Measure the holder: how wide and how deep the part is that will sit in the base.
+2. Open {{ui:Vase and pot…}} and set {{ui:Make}} to {{ui:Lamp base}}.
+3. Leave {{ui:Base shape}} on {{ui:Round}}: 70 high, 120 wide at the bottom, 100 at the top (millimeters).
+4. Under the holder choices, keep {{ui:Large screw cap (E27)}} and {{ui:In a cup}}. Type your own {{ui:Seat diameter}} and {{ui:Seat depth}} over the starting 40 and 25. Tick {{ui:Clamp slot and screw post}} to hold the holder down.
+5. Leave the cable on an 8 channel, out at the side, with the printed clamp bar.
+6. Set {{ui:Bulb base above the top of the base}} from your holder, then read the line under the preview. It names the sizes of the base and the cover, the printing advice and the nearest distance from the bulb to a printed part.
+7. Click {{ui:Make}}. With the starting sizes the base is 120 across and 70 high and the cover 114.5 across. The base, the cover and the clamp bar lie ready to export; one undo removes all three.
+8. For a shade that sits on it, open the window again, choose {{ui:Lamp shade}}, set {{ui:Ring for the lamp holder}} to {{ui:Bottom}}, type a {{ui:Hole for the lamp holder}} that fits your holder, and click {{ui:Make}}.
+9. Print the parts (see **Printing** below). Then fit the cord and holder as the holder's own instructions say, clamp the cord on its outer jacket, fix your weight in the pocket and screw the cover on.
+
+### The shape
+
+{{ui:Base shape}} is {{ui:Round}}, {{ui:Square with rounded corners}} (with a {{ui:Corner radius}}) or {{ui:From the vase outline}}. The first two take a {{ui:Base height}}, a {{ui:Width at the bottom}} and a {{ui:Width at the top}}. The last one takes the outline from the Body, Cross-section, Twist and Pattern choices with their widths, over the {{ui:Base height}}; that outline is the outside of the base. {{ui:Base wall}} is the wall of the hollow underside.
+
+### The holder
+
+{{ui:Cap size of the bulb}} offers the large and small screw caps (E27, E14), the bayonet cap (B22) and twist-lock pins (GU10). Picking one fills {{ui:Seat diameter}} and {{ui:Seat depth}} with a starting size. Holders differ widely: **measure your holder** and type its sizes over them.
+
+- {{ui:In a cup}}: a round seat in the top with a hole in its floor for the cord. {{ui:Clamp slot and screw post}} adds a slot beside the seat with a pilot hole, for a screw and washer that hold down an edge of the holder.
+- {{ui:On a threaded tube}}: a hole on the axis (10.5 to start with, for the common 10 mm tube) and a hexagon or round pocket under the top for the nut and washer. The tube is bought.
+
+### The cable
+
+The cord goes down from the seat into the hollow and out {{ui:At the side, near the bottom}} or {{ui:Through the underside}}. {{ui:Cable channel width}} is 8 to start with, and the turns have a radius of three channel widths. That needs height and room: a base too low or too narrow is refused, with the size it needs.
+
+- {{ui:Printed clamp bar, two screws}}: a saddle with a notch hangs under the top; the bar screws up into it from below and squeezes the cord by about 1 mm. Use short screws for plastic, and check that a pull on the cord does not move it. A thin cord may need a sleeve or a narrower channel.
+- {{ui:Hole for a bought grommet}}: the way out has the {{ui:Grommet hole diameter}}. Buy a grommet or cord grip that holds your cord.
+
+A cord that leaves through the underside needs feet pads taller than the cord.
+
+### Underneath
+
+The cover closes the hollow with the {{ui:Gap round the cover}}, has a low rim, and is screwed to four posts (pilot holes 2.5 mm). It has shallow recesses for stick-on feet pads. {{ui:Weight pocket}} ({{ui:Round}} or {{ui:Rectangular}}, with its size and height) stands on the inside of the cover, behind the cord, for a weight you supply and fix.
+
+### The shade and the bulb
+
+{{ui:Draw the lamp shade on it}} draws the shade from the {{ui:Lamp shade}} settings in the window, its ring resting on the top of the base, see-through. It is not made: make it with {{ui:Lamp shade}} (ring at the {{ui:Bottom}}). {{ui:Collar for the shade ring}} adds a short collar that the ring slips over, when the {{ui:Hole for the lamp holder}} is wider than the seat or tube by enough; otherwise the window says that none is made and the ring sits on the holder. With {{ui:Draw a bulb}}, {{ui:Bulb base above the top of the base}} places the bulb: set it from your holder. The line under the preview gives the nearest distance from the bulb to the base or the drawn shade, red under your {{ui:Least gap}}.
+
+### Printing
+
+Print the base upside down, top face on the bed. A cup seat then needs support for its floor, and a collar needs support under the top face. With the tube and no collar none is needed. The cover and the bar print flat as placed.
+
 ## Night light
 
 Choose {{ui:Night light}} under {{ui:Make}} to build a light body round a small low-voltage light you already have, such as a little USB light. **Measure your light** first.
@@ -83,6 +137,6 @@ A vase is built with 96 points round and one level about every 3 mm (20 to 80 le
 
 Handles and spouts, a picture or text on the wall, and opening the settings again after the solids are made are not built (the last settings you used are kept for the next time).
 
-For lamps, none of these is made: a base that holds a bulb holder, anything sized from a lamp-cap standard, a holder thread, any part that carries mains voltage, wiring, a list of named bulb or holder sizes, and a light in the rendered picture.
+For lamps, none of these is made: anything sized from a lamp-cap standard (the cap choices of the lamp base give starting sizes only), a holder thread, any part that carries mains voltage, wiring, and a light in the rendered picture.
 
-A printed sample (on a lamp or round a light), vase mode in a slicer, and the Studio windows have not been checked here. See [Get a model ready for 3D printing](topic:print-3d) and [Picture to print](topic:picture-to-print). Storage bins and baseplates are made with [Grid bin and baseplate](topic:grid-bin-and-baseplate).
+A printed sample (on a lamp or round a light), a printed lamp base with a real holder, vase mode in a slicer, and the Studio windows have not been checked here. See [Get a model ready for 3D printing](topic:print-3d) and [Picture to print](topic:picture-to-print). Storage bins and baseplates are made with [Grid bin and baseplate](topic:grid-bin-and-baseplate).

@@ -95,6 +95,11 @@ When no tool is in the middle of something, the arrow keys move the camera:
 |---|---|
 | {{key:Left}} {{key:Right}} {{key:Up}} {{key:Down}} | Orbit |
 | {{key:Shift}} with an arrow | Pan |
+| {{key:Alt}} with an arrow (Option on a Mac) | Turn the view one degree |
+
+The one-degree turn works while a tool is drawing or moving too: it does not lock an axis, and the step you are in goes on. Hold the keys and the view keeps turning at a steady 30° a second after a short pause; let go of either key to stop. It turns about the same point as the plain arrows, and **Orbit speed** does not change it. Set the size of a press with **Fine turn step** (1° at the start, from 0.1° to 5°) in {{ui:Settings}} ({{key:Mod+,}}), {{ui:ModelCraft}} tab, beside **Orbit speed**. In a value box or a text box the keys do what they did before.
+
+The four commands, **Turn the view one degree left**, **right**, **up** and **down**, can be given other keys where the other keys are changed (menu style › Customize). Some systems take {{key:Alt}} with an arrow before the page sees it: give them other keys there.
 
 ## Mouse
 
@@ -175,7 +180,16 @@ Copy, paste, undo, save and open keep the keys listed above. Typed values, the v
 | A second finger during a one-finger action | Cancels that action |
 | {{ui:Orbit}} tool, then drag one finger | Orbit |
 
-To type a value on a touch screen, tap the value box at the bottom, type, and press the keyboard's Enter (or Go) key.
+To type a value on a touch screen, tap the value box at the bottom. A tap with a finger or a pen on a value box opens our own **number pad** beside the box: digits, the decimal point, minus, `+ * / ( )`, Backspace (hold it to repeat), {{ui:Clear}}, {{ui:Next}} and {{ui:Enter}}. In the value box it also has `x`, the comma, the foot and inch marks and the units mm, cm and m, so `200,100`, `3x` and `5'6"` can be typed. Number boxes in dialogs open it too.
+- {{ui:Enter}} does what the Enter key does in that box. {{ui:Next}} takes the value and goes to the next value box, as Tab does.
+- The first key replaces the value of a box you have just tapped. Tap in the box again to put the caret where you want it.
+- {{ui:abc}} closes the pad and lets the device's own keyboard come for that box, for names, variables and formulas. The pad is back after you leave the box.
+- The ✕ button, the Esc key or a tap outside the pad and the box closes it. Drag the bar at the top to move it; it stays there until you close the app.
+- A mouse click never opens the pad.
+
+{{ui:Number pad on touch}} in Settings chooses {{ui:Auto}}, {{ui:Always}} or {{ui:Never}}. With {{ui:Auto}}, typing on a real keyboard closes the pad and keeps it closed until you close the app.
+
+The {{ui:abc}} button beside the value box and the {{ui:abc}} key on the pad are the same choice: the value box then uses the device's keyboard, on this device, until you tap the button beside the box again.
 
 ## Where Move lives
 

@@ -3,7 +3,9 @@
  * usd-modelcraft.js — ModelCraft ↔ OpenUSD (0.7 XF.9 + XF.2, session `usd`; conventions docs/USD-CONVENTIONS.md § 9).
  * DOM-free. The library is cc-usd (./usd/, a copy of lib/usd written by tools/usd/sync.mjs).
  *
- *   saveUsd(file, model, { format: 'usda' | 'usdc' | 'usdz', name, appVersion }) → { data: string | Uint8Array (| Blob: a .usda past 300 M characters), report }
+ *   saveUsd(file, model, { format: 'usda' | 'usdc' | 'usdz', name, appVersion, up }) → { data: string | Uint8Array (| Blob: a .usda past 300 M characters), report }
+ *        `up` 'z' (default, ModelCraft's own) or 'y' (MW.1695: the builder turns points, normals and placements; `cadcraft:`
+ *        data stay Z up and openUsd turns the native geometry of a Y-up file back before comparing)
  *        `file` = the .modelcraft file's JSON (what Save writes: model.toJSON() + view, images, render, anim, issues)
  *   openUsd(bytes, { name, read }) → { file, report }          the .modelcraft JSON again: open it as a .modelcraft is opened
  *   importUsd(model, bytes, name, { read }) → { def, report }    any USD scene into the open model (call inside change())
@@ -23,7 +25,7 @@
  * **Any other USD file** opens (or imports) as groups, MD.1 meshes (UVs, normals, colours, per-face materials as paints),
  * shared prototypes as components, lamps and cameras — in metres, Z up, whatever the file's units and up axis.
  */
-import { UsdBuilder, openStage, sceneOf, sniffUsd, hexToLinear, linearToHex, mul, invert, valueAt, localMatrix, UsdError, writeUsdaTo } from './usd/index.js';
+import { UsdBuilder, openStage, sceneOf, sniffUsd, hexToLinear, linearToHex, mul, invert, valueAt, localMatrix, UsdError, writeUsdaTo, unturnUpPoints, unturnUpMatrix } from './usd/index.js';
 import { TextChunks } from './chunks.js';   // 0.11 PERF.26 (lib/textout)
 import { writeM3d } from './usd/m3d.js';
 import { Model, faceTris, edgeFaces, cleanScene, isColor, isMaterialPaint, isImagePaint } from './model.js';
@@ -37,8 +39,8 @@ const fromB64 = (s) => { const bin = atob(s); const u = new Uint8Array(bin.lengt
 
 // ====================================================================== save
 
-export function saveUsd(file, model, { format = 'usda', name = '', appVersion = '' } = {}) {
-  const b = new UsdBuilder({ app: 'ModelCraft', appVersion, source: name, doc: t('usd.doc', { name: name || 'model' }) });
+export function saveUsd(file, model, { format = 'usda', name = '', appVersion = '', up = 'z' } = {}) {
+  const b = new UsdBuilder({ app: 'ModelCraft', appVersion, source: name, doc: t('usd.doc', { name: name || 'model' }), upAxis: up === 'y' ? 'Y' : 'Z' });
   const report = { objects: 0, defs: 0, prototypes: 0, notes: [] };
   const L = b.layer;
   const S = (p, n, v) => b.attr(p, n, 'string', v, { custom: true, uniform: true });
@@ -100,6 +102,7 @@ export function saveUsd(file, model, { format = 'usda', name = '', appVersion = 
   }
   // 0.11 PERF.26: .usda written a prim at a time into a TextChunks: the same string as b.write('usda') up to 300 M characters, a Blob past it
   const data = format === 'usdz' ? b.usdz(textures) : format === 'usda' ? writeUsdaTo(b.layer, new TextChunks('\n')).finish().output('model/vnd.usda') : b.write(format);
+  report.up = up === 'y' ? 'y' : 'z';
   return { data, report };
 }
 
@@ -132,6 +135,7 @@ export function openUsd(bytes, opts = {}) {
     if (imgs.length) file.images = imgs;
     return { file, report };
   }
+  const yUp = stage.meta.upAxis === 'Y';   // MW.1695: the native geometry of such a file is turned back to our Z up
   let file;
   try { file = JSON.parse(own); } catch { throw new UsdError('damaged', t('ccusd.damaged', { reason: 'cadcraft:model' })); }
   if (!file || typeof file !== 'object' || !Array.isArray(file.defs)) throw new UsdError('damaged', t('ccusd.damaged', { reason: 'cadcraft:model' }));
@@ -155,8 +159,8 @@ export function openUsd(bytes, opts = {}) {
     const prim = defPrims.get(id);
     // geometry another program changed → read from the native mesh
     const g = prim.children.find((c) => strAttr(c, 'cadcraft:geometry') === id);
-    if (g && geometryChanged(g, dj)) {
-      const mesh = meshFromPrim(g);
+    if (g && geometryChanged(g, dj, yUp)) {
+      const mesh = meshFromPrim(g, yUp);
       if (mesh) {
         report.edited++;
         if (dj.kind === 'mesh') dj.mesh = mesh.toJSON();
@@ -184,7 +188,8 @@ export function openUsd(bytes, opts = {}) {
       for (const i of dj.insts) {
         const c = seen.get(i.id);
         if (!c) continue;
-        const m = localMatrix(c).m;
+        const lm = localMatrix(c).m;
+        const m = yUp ? unturnUpMatrix(lm) : lm;
         if (!Array.isArray(i.m) || m.some((x, k) => Math.abs(x - i.m[k]) > 1e-7 * Math.max(1, Math.abs(i.m[k])))) { i.m = m; report.moved++; }
         const hidden = valueAt(c.props.get('visibility'))?.v === 'invisible';
         if (hidden !== !!i.hidden) { if (hidden) i.hidden = true; else delete i.hidden; }
@@ -201,10 +206,10 @@ export function openUsd(bytes, opts = {}) {
 const strAttr = (prim, n) => { const v = valueAt(prim.props.get(n)); return v && typeof v.v === 'string' ? v.v : null; };
 
 /** The native points no longer the definition's own (as floats)? */
-function geometryChanged(g, dj) {
+function geometryChanged(g, dj, yUp) {
   const pv = valueAt(g.props.get('points'));
   if (!pv) return true;
-  const pts = pv.v;
+  const pts = yUp ? unturnUpPoints(pv.v) : pv.v;
   let mine;
   if (dj.kind === 'mesh' && dj.mesh) {
     try { mine = Mesh.fromJSON(dj.mesh).toArrays().p; } catch { return true; }
@@ -216,10 +221,10 @@ function geometryChanged(g, dj) {
   for (let i = 0; i < pts.length; i++) if (Math.fround(mine[i]) !== pts[i]) return true;
   return false;
 }
-function meshFromPrim(g) {
+function meshFromPrim(g, yUp) {
   const pv = valueAt(g.props.get('points')), c = valueAt(g.props.get('faceVertexCounts')), x = valueAt(g.props.get('faceVertexIndices'));
   if (!pv || !c || !x) return null;
-  const p = pv.v, n = p.length / 3;
+  const p = yUp ? unturnUpPoints(pv.v) : pv.v, n = p.length / 3;
   for (const k of x.v) if (k < 0 || k >= n) return null;
   let s = 0;
   for (const k of c.v) s += k;
@@ -232,9 +237,11 @@ function meshFromPrim(g) {
 // ====================================================================== import any USD scene
 
 export function importUsd(model, bytes, name, opts = {}) {
-  const stage = stageOf(bytes, { ...opts, name: opts.fileName || name || 'import.usd' });
-  return importScene(model, sceneOf(stage), name);
+  return importScene(model, bytes?.frame ? bytes : readUsdScene(bytes, { ...opts, name: opts.fileName || name || 'import.usd' }), name);   // 0.16: or the scene already read
 }
+
+/** The reading half of importUsd: the file as a plain scene. */
+export function readUsdScene(bytes, opts = {}) { return sceneOf(stageOf(bytes, opts)); }
 
 /**
  * A plain scene (lib/usd scene.js) into the model, inside the caller's change(): → { def (an unplaced group), report }.

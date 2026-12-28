@@ -145,6 +145,10 @@ export function import3dm(model, scene, name) {
     }
   }
   fill(top, scene.items, 0);
+  // 0.16 MW.1340: the file's document user text is kept with the model; a key the model already has keeps its value
+  const have = new Set(model.docUserText.map((x) => x.key));
+  const add = (scene.userText || []).filter((x) => x.key && !have.has(x.key));
+  if (add.length) model.setDocUserText([...model.docUserText, ...add].slice(0, 500));
   return { def: top, report };
 }
 

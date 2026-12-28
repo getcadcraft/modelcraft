@@ -28,13 +28,19 @@
  *   collide  tools.collide (also the Collide button): Move and Push/pull stop where solids touch (collide.js)
  *   corner   'cube' (default; the view cube top right, viewcube.js + viewcube-camera.js) | 'axes' (X/Y/Z triad bottom left) | 'none'
  *   orbitSel false (default) | true: with a selection every orbit turns about the middle of its box (0.14 MW.467)
+ *   orbitStyle 'upright' (default) | 'free' | 'vertical': how a drag turns the view (MW.1782)
  *   orbitAt  'cursor' (default: orbit turns about the model point under the cursor, the view centre when there is none) | 'centre'
  *   orbitSpeed, panSpeed  0.25–3 (default 1): cam.orbitSpeed / cam.panSpeed for every orbit and pan (mouse, trackpad, touch, keys)
  *   stepMm   false (default: a STEP file is in the model's unit, step-unit.js) | true: every STEP export is in millimeters (MW.1740)
  * `window.modelcraft` = {model, cam, tools, view, host, ui, settings, clip()} for tests and the console.
  */
+import { safe3d } from './safe3d.js';   // MW.1278: safe graphics
+import { showChip, offerButton, settingsSwitch, logOn, watchLoss, logLine, watchLightOffer, rendererName } from './safe-gfx.js';
+import { LOW_RE } from './compute/probe.js';   // MW.1785: what counts as a modest graphics chip
 import { ownedOf } from './openings.js';   // 0.16: openings cut by components
 import { createViewports } from './viewports-mc.js';
+import { cleanBelow } from './view-floor-mc.js';   // MW.1551
+import { createSplitViews } from './split-modelcraft.js';   // 0.17 ORS4.33
 import { mountFloatViews } from './float-view-mc.js';   // 0.14 MW.156
 import { mountVariables } from './variables-ui.js';   // 0.14 MW.274
 import { popout } from '/assets/js/app-workspace-popout.js';   // 0.14 MW.156: the shared pop-up window
@@ -42,10 +48,13 @@ import { Model, connected, eraseSel, unhideAll, hiddenCount, isStacked } from '.
 import { Camera, VIEWS } from './camera.js';
 import { sceneOf, warmScene, setDimTextSize } from './infer.js';
 import { Tools, TOOL_NAMES } from './tools.js';
+import { wholeShape, wholeType, wholeLine } from './shapes-shelf-resize.js';   // 0.16 MW.1265: studded bricks
 import { View3D } from './view3d.js';
+import { cleanAllLights } from './view-lights.js';   // MW.1729: Settings › 3D look › Light sources
+import { mountViewLights, LIGHT_WORDS } from './view-lights-ui.js';
 import './viewimage.js';
 import './section-box-tool.js';   // 0.14 MW.317: registers the Section box tool
-import { formatLength, formatVolume, localeUnits, UNIT_LABELS, setLengthPrecision } from './units.js';
+import { formatLength, parseLength, formatVolume, localeUnits, UNIT_LABELS, setLengthPrecision } from './units.js';
 import { defaultUnit } from './unit-prefs.js';   // 0.7 UNITS: Settings › General › Units
 import './io.js';
 import './io/obj.js';      // 0.7 XF.3: OBJ + MTL with textures (io/; io.js's OBJ stays for the m3d copies)
@@ -61,6 +70,10 @@ import { el } from './ui-util.js';
 import { useSetting as useDecimalComma, mount as mountDecimalComma, active as decimalCommaActive, says as sayDecimalList, useSelectOnEntry as useDecimalSelect } from './decimal-comma.js';   // MW.1746
 import { mountViewCube, mountAxisIcon } from './viewcube.js';
 import * as i18n from "./i18n.js";
+import { okStep } from './fine-turn.js';   // MW.1692
+import { mountHostSettings } from './settings-file.js';   // MW.1685
+import { heldClass } from './class-link.js';   // MW.1350: ?class=beginner; MW.1685: or the host file
+import { startClassWindow } from './class-window.js';
 import { cameraCubeOptions } from './viewcube-camera.js';
 import { getHost } from "./host.js";
 import { installAgents } from './agents.js';
@@ -95,13 +108,14 @@ import './mesh/sculpt-tool.js';   // 0.7 MD.7: the sculpt tool (registers itself
 import './ws-sculpt.js';   // 0.7 MD.7: the Sculpt workspace (registers itself)
 import './loopcut-tool.js';   // DC.118: the Loop cut tool of the push/pull modeler (registers itself)
 import './face-angle-tool.js';   // 0.14 MW.505: the Set face angle tool (registers itself)
+import './round-corner-tool.js';   // MW.1533: Round corner (registers itself)
 import './freehand-tool.js';   // 0.14 MW.347: the Freehand tool (registers itself)
 import { mountShapeHandles } from './shapes-shelf-handles.js';   // 0.15 MW.608: size handles on a placed shelf shape
 import './shapes-shelf-tool.js';   // 0.14 MW.445: the Shapes shelf panel and tool (registers itself)
 import { materials as fileMaterials, attachShading, makeMaterialFromPhoto } from './ws-shading.js';   // 0.7 MT.1: the Shading workspace (registers itself) and the file's node materials
 import { toMesh as curveToMesh } from './ws-curve.js';   // 0.7 MD.6: the Curve workspace (registers itself)
 import './ws-render.js';   // 0.7 RN.11: the Render workspace (registers itself)
-import './ws-sheets.js';   // 0.16: the Sheets workspace (registers itself)
+import './ws-sheets-entry.js';   // 0.16: the Sheets workspace (registers itself; its code loads when it is first opened)
 import { DocData } from './doc-data.js';
 import { mountModelShell } from './shell-mount.js';   // 0.8 round 3: the shell's seven modules (calc, reasons, totals, lessons, Suggest, activity, Ask)
 import './problems-modelcraft.js';   // 0.8 P.6: the print check as shared Problems
@@ -111,6 +125,8 @@ import { curvePanel } from './mesh/curve-panel.js';
 import { ModEval, cleanMods, cleanLattice, cleanCurve, cleanSoft, cleanGrow, VIEW_FACES } from './mesh/mod-eval.js';   // 0.7 MD.3: what a mesh with modifiers shows
 import { modPanel } from './mesh/mod-panel.js';
 import { cleanGroup, copyArray, canModify as canArray, modifierDef } from './group-mods.js';   // 0.8 GH.2: the stack on a group or component
+import { exactDef } from './curves/round.js';
+import { useExactSolids } from './model-report.js';
 import { setMeshHooks, meshDef } from './model.js';
 import { markBaked } from './surfaces-bake-mc.js';   // MW.1742
 import './mesh.js';
@@ -141,6 +157,7 @@ import { qualityControls, cleanChoice } from './acis/ui.js';   // MW.88: how fin
 import { installTouchCrosshair } from './touch-crosshair-ui.js';
 import { mountPaintLights } from './paint-lights-ui.js';
 import { keeper as keepCopy } from './render/keep-copy.js';   // 0.14 MW.362: the kept copy for another rendering program
+import { bootNumpad } from './numpad-boot.js';   // the number pad for touch and pen
 import { mountRestore } from './restore-mc.js';   // 0.13 ORS4.35: restore points, revert to saved, repeat last command
 import { stepUnitPref } from './step-unit.js';   // MW.1740: STEP files in the model's unit
 /** 0.14 CVT.3: a picker's file types plus the kinds of file add-ons open (api.files.importer): resin slice files and the like. */
@@ -159,9 +176,14 @@ const lx = (key, nodes) => {
   return t(key, mark).split(/\uE000(\d+)\uE001/).map((x, i) => (i % 2 ? nodes[names[+x]] : x)).filter((x) => x !== '');
 };
 
+bootNumpad();   // loads numpad.js on the first finger or pen; keeps its setting
+
+useExactSolids(exactDef);   // reports and IFC quantities read round shapes from their true circles
+
 const root = document.querySelector('[data-modelcraft]');
 // root plus any toolbar torn off into its own window (app-toolbar-tear.js), so pressed states reach the bar there too (0.9 fix 2026-11-02)
 const tearAll = (s) => (window.ccToolbarTear?.all ? window.ccToolbarTear.all(root, s) : [...root.querySelectorAll(s)]);
+if (globalThis.ccHost && !globalThis.ccHost.done) await globalThis.ccHostReady;   // MW.1685: the host file is read before the settings
 if (root) init(root);
 
 function init(root) {
@@ -175,7 +197,7 @@ function init(root) {
     crumbs: $('[data-crumbs]'), closeCtx: $('[data-close-ctx]'), comps: $('[data-comps]'), compsEmpty: $('[data-comps-empty]'), tags: $('[data-tags]'), tagAdd: $('[data-tag-add]'),
     scenes: $('[data-scenes]'), scenesEmpty: $('[data-scenes-empty]'), sceneNav: $('[data-scene-nav]'), scenebar: $('[data-scenebar]'),
     fileOpen: $('[data-file-open]'), fileImport: $('[data-file-import]'),
-    mode: $('[data-style-mode]'), edges: $('[data-style-edges]'), shadows: $('[data-style-shadows]'), sun: $('[data-sun]'),
+    mode: $('[data-style-mode]'), quality: $('[data-style-quality]'), qualityOut: $('[data-style-quality-out]'), edges: $('[data-style-edges]'), shadows: $('[data-style-shadows]'), sun: $('[data-sun]'),
     sunMonth: $('[data-sun-month]'), sunDay: $('[data-sun-day]'), sunHour: $('[data-sun-hour]'), sunHourOut: $('[data-sun-hour-out]'),
     sunLat: $('[data-sun-lat]'), sunLon: $('[data-sun-lon]'), sunTz: $('[data-sun-tz]'), sunInfo: $('[data-sun-info]'),
   };
@@ -194,8 +216,11 @@ function init(root) {
     jobUrl: new URL('./mesh/mod-job.js', import.meta.url).href,
   });
   modEval.onNote = (n) => print(t('app.mod.note.' + n));
-  // MD.4: the view's subdivision budget follows the machine's tier (Settings › Rendering › Your machine)
-  import('./compute-mc.js').then((c) => c.machine()).then(({ info }) => import('./compute/probe.js').then((P) => modEval.setBudget(VIEW_FACES[P.TIER_DEFAULTS[info.tier]?.realtime] || 0))).catch(() => {});
+  // MD.4: the view's subdivision budget follows the machine's tier (Settings › Rendering › Your machine).
+  // Measuring the machine takes a few hundred milliseconds of the main thread, so it waits for the first picture and a quiet moment.
+  const budgetFromMachine = () => import('./compute-mc.js').then((c) => c.machine()).then(({ info }) => import('./compute/probe.js').then((P) => modEval.setBudget(VIEW_FACES[P.TIER_DEFAULTS[info.tier]?.realtime] || 0))).catch(() => {});
+  const whenQuiet = () => setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(budgetFromMachine, { timeout: 4000 }) : budgetFromMachine()), 1500);
+  if (document.readyState === 'complete') whenQuiet(); else window.addEventListener('load', whenQuiet, { once: true });
   setMeshHooks({ clean: cleanMods, cleanGroup, cleanLattice, cleanCurve, cleanSoft, cleanGrow, cleanFur, shown: (d) => modEval.shown(d), rendered: (d) => modEval.rendered(d), lines: (d) => modEval.lines(d) });
   ST.fileName = t('app.file.untitled');
   ST.shell = null;   // 0.8 round 3: shell-mount.js (mounted at the end of init)
@@ -209,7 +234,7 @@ function init(root) {
   window.ccDocData = (id) => docData.forAddon(id);
   ST.modelFormat = null;      // 0.8 D8.6: Model info › Precision and text ({precision, dimSize, textHeight}, model-info.js cleanFormat), the file's `format`
   /** Hand the file's format to the kernel (length precision, dimension text size) and redraw. */
-  function applyFormat() { setLengthPrecision(ST.modelFormat?.precision ?? null); setDimTextSize(ST.modelFormat?.dimSize ?? 12); showUnits(); view.invalidate(); }
+  function applyFormat() { setLengthPrecision(ST.modelFormat?.precision ?? null); setDimTextSize(ST.modelFormat?.dimSize ?? 12); view.dimHide = ST.modelFormat?.dimBehind === 'hide'; view.coverKey = null; showUnits(); view.invalidate(); }
   ST.modelSite = null;        // 0.8 EG.63: the site this model sits in (address, sources + day + licence, outlines), kept from an accepted .ccsite.json; the file's `site` (optional key, site-context.js cleanSite)
   ST.bimLink = null; ST.bimLinksRaw = null;   // 0.11 SU.1814 (su-finish-11): part-link-mc.js, mounted at the end; the file's `bimLinks` until it is
   ST.modelInfo = null;        // 0.7.1 71.13: Model info › About ({author, org, description}, model-info.js cleanInfo), the file's `info`
@@ -259,8 +284,9 @@ function init(root) {
   const host = {
     model, cam, path: [], sel: [], overlayState: null, mouse: null,
     get units() { return model.units; },
+    catchOnSides: () => settings.catchSides !== false,   // Settings: Catch on sides and centers
     selectSizeOnEntry: () => settings.selectSizeOnEntry !== false,   // Settings › ModelCraft: a size box selects its whole content when you enter it
-    scene() { if (!ST.sc || ST.sc.version !== model.version) ST.sc = sceneOf(model); return ST.sc; },
+    scene() { if (!ST.sc || ST.sc.version !== model.version) { const L = globalThis.ccAboutLog, s = L?.step?.(L.word('shell.actlog.step.rebuild')); ST.sc = sceneOf(model); s?.end(); } return ST.sc; },
     // 0.14 MW.470: an object in a locked Outliner folder is not picked in the view (click, window, Select all); only the list passes { list: true }
     setSel(s, o) {
       s = s.filter(Boolean);
@@ -330,9 +356,9 @@ function init(root) {
   };
   let view;
   try { view = new View3D(ui.gl, ui.over, {
-    model, cam,
-    ui: () => ({ path: host.path, sel: host.sel, anchor: host.anchorId?.() ?? null, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden, floorGrid: ST.floorGrid, hideAxes: ST.hideAxes, softDashed: ST.softDashed, pinsOn: ST.pinsOn !== false }),
-  }); } catch (e) {
+    model, cam, gfx: safe3d,
+    ui: () => ({ path: host.path, sel: host.sel, anchor: host.anchorId?.() ?? null, overlay: host.overlayState, mouse: host.mouse, present: ST.presentation, hideRest: ST.hideRest, showHidden: ST.showHidden, floorGrid: ST.floorGrid, gridBelow: ST.gridBelow, hideAxes: ST.hideAxes, softDashed: ST.softDashed, pinsOn: ST.pinsOn !== false }),
+  }); view.lightTune = () => ST.renderSettings; } catch (e) {
     // 2026-11-29 (DOME.36, FX.536 for BimCraft): a browser with WebGL turned off or blocked made three.js throw its own raw line and left a dead page. Say what it means,
     // in the stage and on the status line, with the link to the help topic that explains it; any other error is thrown as before.
     if (!/WebGL/i.test(String((e && e.message) || e))) throw e;
@@ -344,6 +370,10 @@ function init(root) {
     a.textContent = t('view3d.nowebgl.help');
     a.addEventListener('click', (ev) => { const h = window.cadcraftHelp; if (h && typeof h.open === 'function') { ev.preventDefault(); h.open('3d-view-will-not-start'); } });
     note.append(t('view3d.nowebgl'), ' ', a);
+    safe3d.drawn();   // MW.1278: the start did end, with a message
+    logLine(t('view3d.nowebgl'), 'error');
+    const again = offerButton(document, safe3d, (why) => { ui.msg.textContent = why; });
+    if (again) note.append(' ', again);
     ui.stage.append(note);
     ui.msg.textContent = t('view3d.nowebgl');
     return;
@@ -377,7 +407,27 @@ function init(root) {
   // 0.9 RH.1: four views at once (Top, Perspective, Front, Right); the Rhino layout turns it on, Camera › Four views does too
   const viewports = createViewports({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: () => model.bbox(), t: i18n.t,
     onCamera: () => { root.querySelector('[data-persp]')?.setAttribute('aria-checked', String(cam.persp)); view.invalidate(); } });
-  window.modelcraft = { selFilter, viewports, docData: () => docData, file: () => JSON.parse(modelText()), model, cam, tools, view, host, ui, viewCube, axisIcon, cubeView: cubeOpts.getView, presenting: () => ST.presentation,
+  // 0.17 ORS4.33: views side by side, saved by name (split-views.js); the four-view window and it never run together
+  let split = null;
+  root.querySelector('[data-split-views]')?.addEventListener('click', () => {
+    split ||= createSplitViews({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: () => model.bbox(), t: i18n.t, say: (m) => print(m),
+      is3d: () => !ui.gl.hidden && !ST.presentation && viewports.layout !== 'four', onBegin: () => viewports.set('single') });
+    window.modelcraft.split = split;
+    closeMenus();
+    split.open();
+  });
+  // LAB PROOF (docs/LIBRARY-FINISHES-SPEC.md): put a Library item's finishes on an object already placed (the group of instance iid at the root)
+  const libraryFinishes = async (iid, item, sidecar) => {
+    const F = await import('./finishes-mc.js');
+    const parts = item?.body?.type === 'mesh' ? F.cleanFinishes(sidecar, item.body.indices.length / 3) : null;
+    const inst = model.context([]).def.insts.get(iid), def = inst && model.defs.get(inst.def);
+    if (!parts || !def) return 0;
+    let n = 0;
+    model.change('finishes', () => { n = F.applyFinishes(def, item, parts); }, [def.id]);
+    afterHistory();
+    return n;
+  };
+  window.modelcraft = { ...(new URL(import.meta.url).pathname.includes('/dev/') ? { libraryFinishes } : {}), selFilter, viewports, docData: () => docData, file: () => JSON.parse(modelText()), model, cam, tools, view, host, ui, viewCube, axisIcon, cubeView: cubeOpts.getView, presenting: () => ST.presentation,
     afterHistory, print, get timeline() { return ST.timeline; }, get xrmc() { return ST.xrmc; },
     setWorkspace, get workspace() { return ST.wsId; },   // 0.7: workspaces (tests, the console)
     get fileName() { return ST.fileName; }, get sceneIndex() { return ST.sceneIndex; }, goScene: (i) => goScene(i),
@@ -422,14 +472,14 @@ function init(root) {
     file: () => JSON.parse(modelText()), base,   // 0.7 AS.6: usd_export
     say: print, frame: zoomExtents,   // 0.9 SU.810b: a live link's update in the status bar; the first one comes into view
     // 0.7 AS.6 (assistants-gaps): render_still / render_queue get the Render dialog's own hooks (as kind === 'render' opens it)
-    render: async () => { const { mcScene } = await import('./render-mc.js'); const rx = host.renderExtra; try { await rx?.prepare?.(); } catch { /* the scan stays out of the picture */ } return { scene: (s) => mcScene(model, cam, view.style, s, { extra: host.renderExtra, colorShow: view.colorShow }), prepare: () => host.renderExtra?.prepare?.(), scans: () => host.renderExtra?.info?.() || null, viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft',
+    render: async () => { const { mcScene } = await import('./render-mc.js'); const { speciesFor, stageYears } = await import('./detail-swap.js'); const species = await speciesFor(model); const years = await stageYears(model, species); const rx = host.renderExtra; try { await rx?.prepare?.(); } catch { /* the scan stays out of the picture */ } return { scene: (s) => mcScene(model, cam, view.style, s, { extra: host.renderExtra, colorShow: view.colorShow, detail: true, species }), prepare: () => host.renderExtra?.prepare?.(), scans: () => host.renderExtra?.info?.() || null, viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }), settings: () => ST.renderSettings, planting: years && { years }, fileBase: base, download: (blob, name) => download(blob, name, blob.type || 'application/octet-stream'), appName: 'ModelCraft',
       // 0.14 MW.390: view_render moves the view camera for one picture and puts it back; the sun is the model's own place and date
       camera: () => ({ eye: cam.eye.slice(), target: cam.target.slice(), fov: cam.fov, persp: cam.persp, aspect: cam.aspect, ...(cam.up ? { up: cam.up.slice() } : {}) }),
       setCamera: (c) => { cam.set({ eye: c.eye || cam.eye, target: c.target || cam.target, fov: c.fov || cam.fov, persp: c.persp !== undefined ? c.persp : cam.persp, ...(c.up ? { up: c.up } : {}) }); cam.clip(cam.sceneRadius); view.invalidate(); },
       modelSun: () => { const s = view.style.sun || {}; return { month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15, ...(Number.isFinite(s.lat) ? { lat: s.lat } : {}), ...(Number.isFinite(s.lon) ? { lon: s.lon } : {}), ...(Number.isFinite(s.tz) ? { tz: s.tz } : {}) }; } }; } });
 
   // ---- settings (Settings › ModelCraft; per viewer conveniences only) ----
-  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitSpeed: 1, panSpeed: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, decimalComma: true, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000, viewLod: 'balanced' };   // viewLod: MW.716; 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
+  const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, catchSides: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitStyle: 'upright', orbitSpeed: 1, panSpeed: 1, fineStep: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, decimalComma: true, newGrid: true, gridBelow: 100, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000, viewLod: 'balanced', lights3d: {} };   // viewLod: MW.716; 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
   const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
   SET_DEFAULTS.stepMm = false;   // MW.1740: true = every STEP export stays in millimeters, whatever the model's unit
@@ -442,17 +492,22 @@ function init(root) {
       if (['pan', 'orbit'].includes(v.touch2)) out.touch2 = v.touch2;
       if (typeof v.snap === 'boolean') out.snap = v.snap;
       if (typeof v.collide === 'boolean') out.collide = v.collide;
+      if (typeof v.catchSides === 'boolean') out.catchSides = v.catchSides;
       if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
       if (['small', 'medium', 'large', 'full'].includes(v.cursor)) out.cursor = v.cursor;
       if (['', '180', '220', '256', '300', 'custom'].includes(v.bed)) out.bed = v.bed;   // 0.6 LC.21: printprep.js BEDS; custom = bedOwn
       if (okBedOwn(v.bedOwn)) out.bedOwn = v.bedOwn;
       if (v.orbitAt === 'cursor' || v.orbitAt === 'centre') out.orbitAt = v.orbitAt;
       if (typeof v.orbitSel === 'boolean') out.orbitSel = v.orbitSel;   // 0.14 MW.467
+      if (['upright', 'free', 'vertical'].includes(v.orbitStyle)) out.orbitStyle = v.orbitStyle;   // MW.1782
       if (SPEED(v.orbitSpeed)) out.orbitSpeed = v.orbitSpeed;
       if (SPEED(v.panSpeed)) out.panSpeed = v.panSpeed;
+      if (okStep(v.fineStep)) out.fineStep = v.fineStep;   // MW.1692
       if (typeof v.curveFreeNew === 'boolean') out.curveFreeNew = v.curveFreeNew;   // 0.14 MW.469
       if (typeof v.liveArrays === 'boolean') out.liveArrays = v.liveArrays;   // 0.14 MW.212
       if (typeof v.selectSizeOnEntry === 'boolean') out.selectSizeOnEntry = v.selectSizeOnEntry;   // owner 2026-12-12
+      if (Number.isFinite(v.gridBelow)) out.gridBelow = cleanBelow(v.gridBelow);   // MW.1551
+      if (typeof v.newGrid === 'boolean') out.newGrid = v.newGrid;   // FX.1194: the ground grid in new models (on unless turned off)
       if (typeof v.decimalComma === 'boolean') out.decimalComma = v.decimalComma;   // MW.1746
       if (['basic', 'pastels', 'rainbow', 'neons', 'earth', 'grays', 'user'].includes(v.palette)) out.palette = v.palette;   // owner 2026-12-12: the Colors panel's palette and the colors added with [+], kept in this browser
       if (v.userPalette && typeof v.userPalette === 'object' && Array.isArray(v.userPalette.colors)) { const cs = [...new Set(v.userPalette.colors.filter((c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).map((c) => c.toLowerCase()))].slice(0, 64); if (cs.length) out.userPalette = { name: String(v.userPalette.name || '').slice(0, 80), colors: cs }; }   // a palette from the account or a file, in use here
@@ -467,28 +522,61 @@ function init(root) {
       if (v.reduceBy === 'share' || v.reduceBy === 'count') out.reduceBy = v.reduceBy;
       if (Number.isFinite(v.reduceShare) && v.reduceShare >= 1 && v.reduceShare <= 99) out.reduceShare = Math.round(v.reduceShare);
       if (Number.isFinite(v.reduceCount) && v.reduceCount >= 8 && v.reduceCount <= 1e9) out.reduceCount = Math.floor(v.reduceCount);
+      if (v.lights3d !== undefined) out.lights3d = cleanAllLights(v.lights3d);   // MW.1729
       if (v.acisQuality) out.acisQuality = cleanChoice(v.acisQuality);   // MW.88: Coarse / Normal / Fine / Custom, kept here, never in the DWG
     } catch { /* private window: defaults */ }
     return out;
   };
   const settings = loadSettings();
+  // MW.1350: a class window reads keys the push-pull way (the Beginner style's) and keeps the person's own choice stored as it was
+  const classId = heldClass(location.search);
+  let ownKeys = settings.keys;
+  if (classId) settings.keys = 'sketchup';
+  // MW.1685: the host file's fixed options cannot be written by anything (Settings, a key, a command, an import)
+  window.ccHost?.checkNames([...Object.keys(SET_DEFAULTS)]);
+  window.ccHost?.lock(settings);
   // MW.1746: typed boxes read a decimal comma; side panels and Entity info can move to their own windows, so they are mounted too
   useDecimalComma(() => settings.decimalComma); useDecimalSelect(() => settings.selectSizeOnEntry !== false);
   mountDecimalComma(document);
   document.querySelectorAll('aside.mc-panel, [data-info]').forEach((a) => mountDecimalComma(a));
-  const persist = () => { try { localStorage.setItem('modelcraft.settings', JSON.stringify(settings)); } catch { /* fine */ } };
+  const persist = () => { try { localStorage.setItem('modelcraft.settings', JSON.stringify(classId ? { ...settings, keys: ownKeys } : settings)); } catch { /* fine */ } };
+  if (classId) {
+    startClassWindow({ id: classId, t, status: ui.msg });
+    root.removeAttribute('data-bim-url');   // no new browser tab: Massing to BimCraft saves its file instead
+  }
   window.modelcraft.settings = settings;
   stepUnitPref.keepMm = () => !!settings.stepMm;   // MW.1740
   // settings that came from the account were written to the browser's storage: take them in (else the next change here would write the old ones back)
-  window.modelcraft.reloadSettings = () => { Object.assign(settings, loadSettings()); applySettings(); };
+  window.modelcraft.reloadSettings = () => { Object.assign(settings, loadSettings()); if (classId) { ownKeys = settings.keys; settings.keys = 'sketchup'; } applySettings(); };
   const settingsDlg = document.querySelector('[data-app-settings]');
+  settingsSwitch(settingsDlg, safe3d, '[data-mc-settings]');   // MW.1278
+  showChip(ui.stage, safe3d);
+  watchLoss(ui.stage, ui.gl, safe3d);
+  logOn(safe3d, 'antialias off, default power, pixel ratio 1, no shadows');
+  // MW.1785: Light graphics: said in the log when on; else offered once, for a modest graphics chip or slow frames
+  safe3d.holds = () => model.root.faces.size > 0 || model.root.insts.size > 0;   // MW.1785: a reload would close what is drawn
+  if (safe3d.light()) logLine('Light graphics is on: antialias off, pixel ratio 1, no shadows', 'info');
+  view.lightWatch = watchLightOffer({ sg: safe3d, host: ui.stage, canvas: ui.over, chip: () => rendererName(view.renderer), modest: LOW_RE });
   mountMachineCard(settingsDlg);
   if (benchParam()) openBench();   // 0.7 CU.8: the render bench (/lab/modelcraft?bench=render)
   const blender = () => settings.keys === 'blender';
+  // MW.1729: the Light sources block; the main light's direction is held while the sun study or the Realistic style sets it
+  const lw = (k) => (i18n.has(k) ? t(k) : LIGHT_WORDS[k]);
+  const viewLights = mountViewLights({ box: settingsDlg?.querySelector('[data-view-lights]'), key: () => 'model', get: () => settings.lights3d, status: (m) => print(m),
+    set: (v, save) => { settings.lights3d = v; view.setLights(v); if (save) persist(); },
+    tr: (k) => (i18n.has(k) ? t(k) : null),
+    note: () => (view.renderer?.isCpuView ? lw('mw1729.safe') : view.lightsHeld() === 'realistic' ? lw('mw1729.realistic') : ''),
+    locked: () => (view.lightsHeld() === 'sun' ? lw('mw1729.sun') : view.lightsHeld() === 'realistic' ? lw('mw1729.realistic') : '') });
+  if (settingsDlg) new MutationObserver(() => { if (settingsDlg.open) viewLights.sync(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
   function applySettings() {
     tools.snapping = settings.snap;
     tools.collide = settings.collide;
+    view.setLights(settings.lights3d);   // MW.1729
+    viewLights?.sync();
     cam.orbitSpeed = settings.orbitSpeed;
+    const wasFree = cam.orbitStyle === 'free';
+    cam.orbitStyle = settings.orbitStyle;
+    if (wasFree && settings.orbitStyle !== 'free') levelView(true);   // MW.1782: the other styles stand upright
     cam.panSpeed = settings.panSpeed;
     ui.vcb.title = decimalCommaActive() ? t('app.input.semicolon') : '';   // MW.1746
     viewCube.setVisible(settings.corner === 'cube');
@@ -497,6 +585,9 @@ function init(root) {
     const ks = root.querySelector('[data-mc-keys]');
     if (ks) ks.value = settings.keys;
     for (const b of root.querySelectorAll('[data-act^="keys-"]')) b.setAttribute('aria-checked', String(b.dataset.act === 'keys-' + settings.keys));
+    if (classId) {   // MW.1350: the key choice is held with the style
+      for (const n of [ks, ...root.querySelectorAll('[data-act^="keys-"]'), ...(settingsDlg?.querySelectorAll('input[name="mcKeys"]') || [])]) if (n) n.disabled = true;
+    }
     if (settingsDlg) {
       settingsDlg.querySelectorAll('input[name="mcKeys"]').forEach((r) => { r.checked = r.value === settings.keys; });
       settingsDlg.querySelectorAll('input[name="mcScroll"]').forEach((r) => { r.checked = r.value === settings.scroll; });
@@ -504,10 +595,16 @@ function init(root) {
       const sn = settingsDlg.querySelector('input[name="mcSnap"]'), co = settingsDlg.querySelector('input[name="mcCollide"]');
       if (sn) sn.checked = settings.snap;
       if (co) co.checked = settings.collide;
+      const cs = settingsDlg.querySelector('input[name="mcCatchSides"]');
+      if (cs) cs.checked = settings.catchSides !== false;
       const la = settingsDlg.querySelector('input[name="mcLiveArrays"]');
       if (la) la.checked = settings.liveArrays;
       const ss = settingsDlg.querySelector('input[name="mcSelectSize"]');
       if (ss) ss.checked = settings.selectSizeOnEntry !== false;
+      const ng = settingsDlg.querySelector('input[name="mcNewGrid"]');
+      if (ng) ng.checked = settings.newGrid !== false;
+      const gbl = settingsDlg.querySelector('input[name="mcGridBelow"]');   // MW.1551
+      if (gbl) { gbl.value = String(settings.gridBelow); settingsDlg.querySelector('[data-mc-gridbelow-out]').textContent = t('mw1551.percent', { n: settings.gridBelow }); }
       const dc = settingsDlg.querySelector('input[name="mcDecimalComma"]');   // MW.1746
       if (dc) dc.checked = settings.decimalComma;
       const vr = settingsDlg.querySelector('input[name="mcViewsRow"]');   // 0.14 MW.480: shown with the Modeler keys only
@@ -525,6 +622,10 @@ function init(root) {
       if (oa) oa.checked = settings.orbitAt === 'cursor';
       const os = settingsDlg.querySelector('input[name="mcOrbitSel"]');
       if (os) os.checked = !!settings.orbitSel;
+      const ost = settingsDlg.querySelector('select[name="mcOrbitStyle"]');   // MW.1782
+      if (ost) ost.value = settings.orbitStyle;
+      const fs = settingsDlg.querySelector('input[name="mcFineStep"]');   // MW.1692
+      if (fs) fs.value = String(settings.fineStep);
       for (const [n, k] of [['mcOrbitSpeed', 'orbitSpeed'], ['mcPanSpeed', 'panSpeed']]) {
         const r = settingsDlg.querySelector(`input[name="${n}"]`), o = settingsDlg.querySelector(`[data-mc-out="${k}"]`);
         if (r) r.value = String(settings[k]);
@@ -540,6 +641,7 @@ function init(root) {
     const vl = settingsDlg?.querySelector('select[name="mcViewLod"]'); if (vl) vl.value = settings.viewLod;   // MW.716
     const smm = settingsDlg?.querySelector('input[name="mcStepMm"]'); if (smm) smm.checked = !!settings.stepMm;   // MW.1740
     view.lod?.set(settings.viewLod);
+    ST.gridBelow = settings.gridBelow; view.invalidate();   // MW.1551
     acisCtl?.set(settings.acisQuality);
     speedMeterCtl?.set(settings.speedMeter);
     keyTexts();
@@ -552,6 +654,7 @@ function init(root) {
     applySettings();
     if (say) print(say);
   }
+  if (window.ccHost && settingsDlg) mountHostSettings(settingsDlg);   // MW.1685: fixed options are shown held
   if (settingsDlg) {
     // MW.88: the curved-faces choice sits under the controls fieldset (an own control, built by lib/acis/ui.js)
     acisCtl = qualityControls({ value: settings.acisQuality, idPrefix: 'mcAcisQ', onChange: (c) => setSetting('acisQuality', c) });
@@ -565,9 +668,11 @@ function init(root) {
       else if (t.name === 'mcScroll') setSetting('scroll', t.value);
       else if (t.name === 'mcTouch2') setSetting('touch2', t.value);
       else if (t.name === 'mcSnap') setSetting('snap', t.checked);
+      else if (t.name === 'mcCatchSides') setSetting('catchSides', t.checked);
       else if (t.name === 'mcCollide') setSetting('collide', t.checked);
       else if (t.name === 'mcLiveArrays') setSetting('liveArrays', t.checked);
       else if (t.name === 'mcSelectSize') setSetting('selectSizeOnEntry', t.checked);
+      else if (t.name === 'mcNewGrid') setSetting('newGrid', t.checked);   // FX.1194: new models only; the open one keeps its grid
       else if (t.name === 'mcDecimalComma') setSetting('decimalComma', t.checked, t.checked ? tr('app.settings.decimal_comma_on') : tr('app.settings.decimal_comma_off'));   // MW.1746
       else if (t.name === 'mcReduceMode') setSetting('reduceMode', t.value);   // 0.14 MW.512
       else if (t.name === 'mcViewLod') setSetting('viewLod', t.value);   // MW.716
@@ -591,6 +696,8 @@ function init(root) {
       }
       else if (t.name === 'mcOrbitAt') setSetting('orbitAt', t.checked ? 'cursor' : 'centre');
       else if (t.name === 'mcOrbitSel') setSetting('orbitSel', t.checked);
+      else if (t.name === 'mcOrbitStyle') setSetting('orbitStyle', t.value);   // MW.1782
+      else if (t.name === 'mcFineStep') { if (okStep(Number(t.value))) setSetting('fineStep', Number(t.value)); else t.value = String(settings.fineStep); }   // MW.1692
       else if (t.name === 'mcStepMm') setSetting('stepMm', t.checked, t.checked ? tr('app.settings.stepmm_on') : tr('app.settings.stepmm_off'));   // MW.1740
     });
     // 0.7.1: the orbit and pan speed sliders act while they move
@@ -598,6 +705,7 @@ function init(root) {
       const k = { mcOrbitSpeed: 'orbitSpeed', mcPanSpeed: 'panSpeed' }[e.target.name];
       const v = k && Number(e.target.value);
       if (SPEED(v)) setSetting(k, v);
+      if (e.target.name === 'mcGridBelow') setSetting('gridBelow', cleanBelow(Number(e.target.value)));   // MW.1551
     });
     settingsDlg.addEventListener('cc-settings-reset', () => { Object.assign(settings, SET_DEFAULTS); persist(); applySettings();
       // the push-pull keys again: a Modeler style goes back to ModelCraft's own (IP.3: the style and the keys stay one)
@@ -607,6 +715,7 @@ function init(root) {
   }
   root.querySelectorAll('[data-mc-toggle]').forEach((b) => b.addEventListener('click', () => toggle(b.dataset.mcToggle)));
   function setKeys(v) {
+    if (classId) { applySettings(); return; }   // MW.1350: held
     setSetting('keys', v, v === 'blender' ? t('app.keys.set.blender') : t('app.keys.set.sketchup'));
     // 0.5 IP.3: the menu style is the one source of truth — picking a key set here picks the matching style
     const ci = window.ccInput, p = ci?.current();
@@ -622,7 +731,7 @@ function init(root) {
    */
   window.modelcraft.syncKeyStyle = () => {
     const ci = window.ccInput, p = ci?.current();
-    if (!p) return;
+    if (!p || classId) return;   // MW.1350: a class window writes nothing about styles or keys
     let carried = true;
     try { carried = !!localStorage.getItem('modelcraft.keys.carried'); if (!carried) localStorage.setItem('modelcraft.keys.carried', '1'); } catch { /* private window */ }
     if (!carried && settings.keys === 'blender' && p.id === 'modelcraft') { ci.setStyle('modeler'); return; }
@@ -633,7 +742,10 @@ function init(root) {
   window.addEventListener('cc-input-ready', () => window.modelcraft.syncKeyStyle());
   queueMicrotask(() => window.modelcraft.syncKeyStyle());
   // the menu styles' messages go to the status line; while a tool is busy its letters stay its own (X/Y/Z lock an axis …)
-  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!tools.tool.busy };
+  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!tools.tool.busy,
+    // MW.1692: a fine turn given another key turns, and holds, the same way (the shell hands over the keydown)
+    keyRun: (id, e) => { const d = /^camera\.turn-(left|right|up|down)$/.exec(id); if (d) fineTurn(d[1], e); return !!d; } };
+  import('./solid-engine-mc.js').then((m) => m.mountEnginePick(root.querySelector('[data-mc-engine]'), t)).catch((e) => console.warn('engine selector:', e));   // i18n-ignore
   root.querySelector('[data-mc-keys]')?.addEventListener('change', (e) => { setKeys(e.target.value); ui.over.focus({ preventScroll: true }); });
   function toggle(k) {
     setSetting(k, !settings[k], k === 'snap'
@@ -705,6 +817,7 @@ function init(root) {
   const setTool = (name, arg) => {
     // 0.7: Model's tools work in the Model workspace (the others bring their own)
     if (ST.wsId !== 'model' && name !== 'select') { print(t('app.ws.model_tool', { ws: t(getWorkspace(ST.wsId).labelKey) })); return; }
+    if (name !== 'select' && window.ccHost?.refusedAction('.mc-tools [data-tool="' + name + '"]')) return;   // MW.1813: a tool the host refuses, whatever asks
     tools.set(name, arg);
     ST.shell?.tool(name);   // 0.8 EG.23: lessons hear which tool ran
     for (const b of tearAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === name));
@@ -744,13 +857,14 @@ function init(root) {
 
 
   mountShapeHandles({ ui, host, view, model, tools, t });
-  const { hideHint, cursorEv, cancelStep, arrowStep, markTouch } = mountPointer({
+  const { hideHint, cursorEv, cancelStep, arrowStep, fineTurn, markTouch } = mountPointer({
     ST, ui, cam, host, view, tools, settings, blender, toggle, print, setTool, unhideEverything, eraseSelection, closeMenus, scheduleInfo, focusView, root,
     get openCtxMenu() { return openCtxMenu; },
     get act() { return act; },
     get selectAll() { return selectAll; },
     get stdView() { return stdView; },
     get setPresentation() { return setPresentation; },
+    get setPreview() { return setPreview; },
     get sayLock() { return sayLock; },
     get finishTransform() { return finishTransform; },
     get frameSelection() { return frameSelection; },
@@ -766,7 +880,10 @@ function init(root) {
   // ---- the crosshair and pick box (cursor-mc.js), and the offset crosshair for fingers (touch-crosshair-ui.js) ----
   ST.xhair = mountCursor({ over: ui.over, tools, settings, cameraDragging: () => !!ST.camDrag });
   host.softDashed = () => !!ST.softDashed && !ST.presentation;   // 0.14 MW.237
+  host.pivotMarks = () => ST.pivotMarks !== false;   // the faint crosses at turning points that were set
+  host.heightPane = () => !!ST.heightPane;   // the see-through pane at a caught height
   host.pickRadius = () => ST.xhair.spec().pick;
+  host.dimCover = () => { if (!view?.dimHide) return null; view.ensureCover(); return (id) => view.coverFor(id); };   // MW.1168
   installTouchCrosshair({
     root, over: ui.over, el, t, status: print, settingsDlg, onTouch: markTouch,
     view: { panBy: (dx, dy) => { cam.pan(dx, dy); view.invalidate(); }, zoomAt: (x, y, f) => { cam.zoomAt(1 / f, x, y); view.invalidate(); } },
@@ -788,7 +905,7 @@ function init(root) {
 
 
 
-  const { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, text3dDialog } = mountInfo({
+  const { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, text3dDialog } = mountInfo({
     ui, model, cam, host, view, tools, print, setTool, syncTool, curveObjectFrom, groupModCtx, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, meshInfo, convertToMesh, divideAsk, explodeSel, syncSectionMenu, closeMenus, scheduleInfo, tagSelection, focusView, root, setInfoTitle, download,
     get wsId() { return ST.wsId; },
     get wsHost() { return ST.wsHost; },
@@ -816,10 +933,10 @@ function init(root) {
   ST.objSets = mountObjectSets({ ST, model, host, view, print, askText, scheduleInfo, root });   // 0.14 MW.379: objects kept by name
   // 0.14 MW.274: the model's variables (value box and size fields, Model › Variables…)
   const variables = mountVariables({ ui, model, host, tools, view, print, t, focusView, changed: () => host.changed() });
-  const { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection } = mountActions({
+  const { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection, levelView } = mountActions({
     docData, get colorLabel() { return colorLabel; },   // 0.14 MW.247: Cut list
     openVariables: () => variables.open(),
-    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
+    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, fineTurn, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
     get newModel() { return newModel; },
     get fileHost() { return fileHost; },
     get OPEN_TYPES() { return withAddonTypes(OPEN_TYPES); },   // 0.14 CVT.3: plus the kinds of file add-ons open (api.files.importer)
@@ -888,9 +1005,27 @@ function init(root) {
     host.setSel([]);
     view.invalidate();
   }
+  /** Is placement iid of the open context a shelf cutter still marked as a hole? */
+  const holeAt = (iid) => String(model.def(ctxDef().insts.get(iid)?.def)?.starter || '').startsWith('beginner-hole');
+  const cutterAt = (iid) => holeAt(iid) && !!model.def(ctxDef().insts.get(iid).def).shape;
+  async function groupCut(iids) {
+    const path = host.path.slice();
+    try {
+      print(t('app.solid.loading'));
+      const [C, L, { shWord }] = await Promise.all([import('./shapes-shelf-cut.js'), import('./solids.js'), import('./shapes-shelf-words.js')]);
+      const M = await L.manifold(), split = C.cutSplit(model, model.context(path).def, iids);
+      const r = L.solidOp(M, model, path, 'subtract', split.solids, split.holes);
+      host.setSel(r.iids.map((id) => ({ t: 'i', id })));
+      print(shWord('sh.cut.done'));
+    } catch (err) { print(err.message); }
+    afterHistory();
+    host.changed();
+  }
   function makeGroup(kind) {
     const sel = host.sel.filter((s) => s.t !== 'g' && s.t !== 'd' && s.t !== 's');
     if (!sel.length) { print(t('app.group.none')); return; }
+    // 0.16 MW.1718: a cutter from the Shapes shelf grouped with a solid cuts it (shapes-shelf-cut.js)
+    if (kind === 'group' && sel.length > 1 && sel.every((s) => s.t === 'i') && sel.some((s) => cutterAt(s.id)) && sel.some((s) => !holeAt(s.id))) { groupCut(sel.map((s) => s.id)); return; }
     // a selected face brings its edges; a lone edge selection brings everything connected to it? No: exactly what is selected.
     const iid = model.change(kind === 'group' ? t('app.undo.make_group') : t('app.undo.make_component'), (m) => m.makeGroup(m.context(host.path).def, sel, kind), [model.context(host.path).def.id]);
     if (iid) {
@@ -902,17 +1037,28 @@ function init(root) {
   }
   // ---- meshes (0.7 MD.1) ----
   /** Entity info for a mesh placement: its counts and size, Convert to geometry, Explode, Make unique. */
-  function meshInfo(d, inst, iid, counts, { row, btn, notes, u }) {
+  function meshInfo(d, inst, iid, counts, { row, btn, notes, u, lenBox }) {
     const src = d.curve || d.soft || d.grow ? d.shown : d.mesh, I = src.info();   // a curve object (MD.6): what it makes
     row(t('app.info.mesh.faces'), String(I.faces));
     row(t('app.info.mesh.verts'), String(I.verts));
     row(t('app.info.mesh.edges'), String(I.edges));
     row(t('app.info.solid'), I.closed ? t('app.yes') : t('app.no'));
     const m = inst.m, k = Math.cbrt(Math.abs(m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2])));
-    if (I.closed) row(t('app.info.volume'), formatVolume(I.volume * k * k * k, u));
+    const exact = I.closed ? exactDef(d) : null;   // a cylinder or a tube: from its true circles, not its flat sides
+    if (I.closed) row(t(exact ? 'app.info.volume.curve' : 'app.info.volume'), formatVolume((exact ? exact.volume : I.volume) * k * k * k, u));
     const bb = src.bounds();
     const sc = [0, 1, 2].map((q) => Math.hypot(m[q * 4], m[q * 4 + 1], m[q * 4 + 2]));
-    if (bb) [t('app.info.width'), t('app.info.depth'), t('app.info.height')].forEach((lb, q) => row(lb, formatLength((bb.max[q] - bb.min[q]) * sc[q], u)));
+    // 0.16 MW.1265: a studded brick takes a typed size: it is made again in the nearest whole studs or plates
+    const brick = lenBox && wholeShape(model, ctxDef(), iid);
+    if (bb) [t('app.info.width'), t('app.info.depth'), t('app.info.height')].forEach((lb, q) => {
+      const size = (bb.max[q] - bb.min[q]) * sc[q];
+      if (!brick) { row(lb, formatLength(size, u)); return; }
+      lenBox(lb, 'mc-size' + q, size, (L) => {
+        const out = model.change(t('m3d.undo.scale'), (mm) => wholeType(mm, mm.context(host.path).def, iid, q, L));
+        scheduleInfo(); view.invalidate();
+        return out && { line: wholeLine(out.made, t) };
+      });
+    });
     if (!I.closed && I.boundary) notes.push(el('p', { className: 'mc-note' }, t('app.info.mesh.open', { n: I.boundary })));
     if (d.curve) {
       btn(t('app.info.curve.edit'), () => { ST.wsHost.meshPath = [...host.path, iid]; setWorkspace('curve'); });
@@ -974,8 +1120,8 @@ function init(root) {
   // 0.14 MW.267: scene pictures (hover card, list views, View > Scene tabs)
   ST.scenePics = mountScenePictures({ ST, root, model, view, ui, tools, t: (k, v) => t(k, v), print, settings, persist, renderScenes, scheduleInfo: () => scheduleInfo(), closeMenus: () => closeMenus() });
   window.modelcraft.scenePics = ST.scenePics;
-  const { perspBtn, setPresentation, secPlanesBtn, secCutsBtn, startStyle, styleToUi } = mountViewMenu({
-    ST, $, ui, model, cam, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root,
+  const { perspBtn, setPresentation, setPreview, secPlanesBtn, secCutsBtn, startStyle, styleToUi } = mountViewMenu({
+    ST, $, ui, model, cam, MC_UNITS, host, view, tools, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root, settings,
     get stepScene() { return stepScene; },
     get t() { return t; },
   });
@@ -1091,6 +1237,18 @@ function init(root) {
   root.querySelector('[data-refpic-open]')?.addEventListener('click', () => openRefPics());
   root.querySelector('[data-refpic-menu]')?.addEventListener('click', () => { closeMenus(); openRefPics().then(() => { const s = root.querySelector('[data-refpic-sec]'); try { window.ccAutoFocus?.get('auto-modelcraft-right')?.reveal('refpic', true); } catch { /* folding is a convenience */ } s?.scrollIntoView({ block: 'nearest' }); }); });
   { const rd = docData.forAddon('refpics'); rd.onOpen(() => { if (!ST.refpics && rd.data('list')) openRefPics(); }); }
+  // ---- MW.1363: trace over a moving picture (trace-frames-ui.js). Loaded on first use, or at once when an opened file carries a tracing (addons.trace). ----
+  ST.trace = null; ST.traceLoading = null;
+  function loadTrace() {
+    ST.traceLoading ??= import('./trace-frames-ui.js').then(({ mountTrace }) => {
+      ST.trace = mountTrace({ root, stage: ui.stage, model, host, view, cam, tools, docData, t, print, download, base, parseLength, formatLength, zoomExtents });
+      window.modelcraft.trace = ST.trace;
+      return ST.trace;
+    });
+    return ST.traceLoading;
+  }
+  ST.openTrace = () => loadTrace().then((x) => x.open());
+  { const tr = docData.forAddon('trace'); tr.onOpen(() => { if (!ST.trace && tr.data('list')) loadTrace().then(() => view.invalidate()); }); }
   // ---- MW.534: Map under the model (map-under-mc.js). Loaded on first use, or at once when an opened file carries a map (`mapUnder`). ----
   ST.mapUnder = null; ST.mapUnderRaw = null; ST.mapUnderLoading = null;
   ST.loadMapUnder = () => {

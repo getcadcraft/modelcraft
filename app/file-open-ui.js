@@ -5,6 +5,9 @@
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { readJsonFile } from './textin.js';
+import { busy } from './app-busy.js';
+import { painted, orStopped, throwIfStopped } from './open-stop.js';
+import { readForJob } from './open-read.js';   // 0.16: the file parsed off the page
 import { takeIdBlock } from './ids-mc.js';
 import { clean as cleanAttachments } from './attachments.js';   // 0.15 MW.691
 import { materials as fileMaterials } from './ws-shading.js';
@@ -14,6 +17,7 @@ import { cleanInfo, cleanFormat } from './model-info.js';
 import { cleanSite } from './site-context.js';
 import { cleanFilaments } from './filament-keep.js';   // 0.15 MW.796
 import { stripPoints, sizeText } from './restore-mc.js';   // 0.15 MW.731: Open without restore points
+import { changedNotice } from './checksum/notice.js';
 
 export function mountFileOpen(mnt) {
   const { ST, ui, model, cam, docData, applyFormat, host, view, tools, print, setTool, texMats, hideHint, afterHistory, zoomExtents, perspBtn, styleToUi, renderScenes, scheduleInfo, showUnits, fileHost, offerAddons, confirmDiscard } = mnt;
@@ -42,18 +46,54 @@ export function mountFileOpen(mnt) {
   const firstOf = (files) => files.find((f) => /\.(gltf|obj|fbx)$/i.test(f?.name || '')) || files[0];
   fileHost.onOpenFiles(async (files) => { const f = firstOf(files); if (f) await openFromHost(f, { others: files }); });
 
-  async function openFile(file, { recovered = false, noPoints = false } = {}) {
+  /**
+   * The file read under the shared card (0.16). Stop works until the file is read; loading it into the model then holds the page,
+   * so Stop goes and the card says why. The card stays until done() is called. A recovered copy has no Stop.
+   */
+  function readCarded(file, read, { stop = true } = {}) {
+    let done = () => {};
+    const held = new Promise((r) => { done = r; });
+    const large = (file.size || 0) > 8 * 1048576;   // a large file's parse holds the page: the card goes up first
+    return new Promise((resolve, reject) => {
+      busy({ title: mnt.t('mc.open.h', { file: file.name }), detail: file.size ? sizeText(file.size) : '', delayMs: large ? 0 : (file.size || 0) < 1048576 ? 1500 : 300, stop }, async (job) => {
+        job.stage(mnt.t('mc.open.reading'));
+        if (large) await painted();
+        const j = await orStopped(job, read(job));
+        await painted();   // Stop pressed while the file was parsed
+        throwIfStopped(job);
+        job.canStop(false);
+        job.stage(mnt.t('mc.open.replacing'));
+        if (large) await painted();
+        resolve({ j, done });
+        await held;
+      }).catch(reject);
+    });
+  }
+
+  /** MW.1481: the open or import is one line of Help > Activity log (name, kind, size, time). */
+  async function openFile(file, opts) {
+    const logged = globalThis.ccAboutLog?.openStep?.(file?.name, file?.size);
+    try { return await openModelFile(file, opts); } finally { logged?.end(); }
+  }
+  async function openModelFile(file, { recovered = false, noPoints = false } = {}) {
     if (!isModelFile(file)) { mnt.importFile(file); return false; }
+    let carded = null;
     try {
       if ((file.size || 0) > 200 * 1048576) throw new Error(mnt.t('app.open.toobig'));
-      let j;
+      carded = await readCarded(file, async (job) => {
       if (isUsdFile(file)) {
         // 0.7 XF.9: our own USD opens exactly as it was saved; anyone else's as groups and meshes (usd-modelcraft.js)
-        const { openUsd } = await import('./usd-modelcraft.js');
-        const r = openUsd(await bytesOf(file), { name: file.name });
-        j = r.file;
+        const r = await readForJob(mnt.t, job, file, 'usdOpen', { bytesOf });
         ST.usdOpenNote = r.report.foreign ? mnt.t('usd.note.foreign') : r.report.notes.join(' ');
-      } else j = await readJsonFile(file);   // 0.10 PERF.20: a project over 32 MB is read in parts (textin.js), never one string
+        return r.file;
+      }
+      // 0.16: parsed by the reading worker and handed over in pieces (a crash-recovery copy is already text in hand)
+      if (!recovered && typeof Worker === 'function') return (await readForJob(mnt.t, job, file, 'model', { bytesOf })).json;
+      return readJsonFile(file);   // 0.10 PERF.20: a project over 32 MB is read in parts (textin.js), never one string
+      }, { stop: !recovered });
+      const j = carded.j;
+      // MW.1726: was the file changed or cut since it was saved? (a recovery copy is not a saved file)
+      const changed = !recovered && !isUsdFile(file) ? await changedNotice(new Uint8Array(await (file.arrayBuffer ? file.arrayBuffer() : file.bytes())), file.name) : '';
       const cut = noPoints && j && j.format === 'modelcraft' ? stripPoints(j) : null;   // 0.15 MW.731: before anything is built
       tools.escape();
       model.setImages(j.images);   // 0.5 RC.11 (b): the file's imported textures (untrusted: checked)
@@ -98,15 +138,19 @@ export function mountFileOpen(mnt) {
       else { mnt.adoc.clean(); print(mnt.t('app.open.done', { file: file.name }) + (ST.usdOpenNote ? ' ' + ST.usdOpenNote : '')); }
       if (attached.dropped) print(mnt.t('attach.open.dropped', { n: attached.dropped }));
       if (model.sectionHatch?.fallbacks) print(mnt.t('app.sechatch.open_lost', { n: model.sectionHatch.fallbacks }));   // 0.16 MW.1103
+      if (changed) print(changed);   // MW.1726
       ST.usdOpenNote = '';
       if (cut?.n) { ST.leftOut = { n: cut.n, file: ST.fileName }; print(mnt.t('restore.open.left', { name: file.name, n: cut.n, size: sizeText(cut.size) })); }
       else if (cut) print(mnt.t('restore.open.none', { name: file.name }));
       return true;
     } catch (err) {
+      if (err && err.openStopped) { ST.usdOpenNote = ''; print(mnt.t('mc.open.stopped', { file: file.name })); return false; }
       if (!recovered) await fileHost.recent.refused(file);   // a file this app could not read leaves its Recent list
-      print(err instanceof SyntaxError ? mnt.t('app.open.notjson') : err.message);
+      const why = err instanceof SyntaxError ? mnt.t('app.open.notjson') : err.message;
+      window.ccAboutLog?.note(file.name + ': ' + why, 'error');   // MW.1278: Help > Activity log
+      print(why);
       return false;
-    }
+    } finally { carded?.done(); }
   }
 
   /** 0.15 MW.731: File > Open without restore points (a ModelCraft model only). The file on disk is only read; the first Save asks. */

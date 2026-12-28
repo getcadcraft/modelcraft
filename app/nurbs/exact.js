@@ -31,6 +31,10 @@
  *   boolean(brepA, brepB, op 'union' | 'subtract' | 'intersect') → { brep, from: [{ solid: 0 | 1, face } | null per result face],
  *       also: [[{ solid, face }] the other input faces a merged face is made of], same: [true when that face is an input face unchanged], stats }
  *       | { empty: true }        throws analytic.Refuse(why) when the case cannot be done exactly
+ *   0.17 (s-3329) TOUCHING SOLIDS: surfaces that touch along a curve without crossing (stats.touches pairs of faces) cut nothing:
+ *      both faces stay whole and the result has a wall of zero thickness along the touch (a hole that touches a wall stays a hole,
+ *      two holes that touch stay two holes). Curves on one surface that only touch are not joined by a vertex. Every in / out
+ *      decision is made by a sample away from the touch (another place along the edge is asked where the first lies on it).
  */
 import * as V from './vec.js';
 import * as A from './analytic.js';
@@ -151,6 +155,7 @@ export function boolean(brA, brB, op) {
 
   // ---------------------------------------------------------------- 1. every pair that meets, looked at before any work
   const ssCache = new Map(), pairs = [];
+  let touches = 0;   // pairs of faces whose surfaces touch along a curve without crossing (analytic.intersectSS `touch`): neither is cut
   for (const fa of facesOf[0]) for (const fb of facesOf[1]) {
     if (!boxMeet(fa.box, fb.box, eps * 10)) continue;
     if (fa.u === fb.u) continue;
@@ -158,6 +163,7 @@ export function boolean(brA, brB, op) {
     let ss = ssCache.get(key);
     if (!ss) { ss = A.intersectSS(US[fa.u].rec, US[fb.u].rec, eps); ssCache.set(key, ss); }   // throws Refuse for a pair not built
     if (ss.curves && ss.curves.length) pairs.push([fa, fb, ss]);
+    else if (ss.touch) touches++;
   }
   for (const s of US) if (s.solids.size === 2) s.active = true;
 
@@ -351,6 +357,10 @@ export function boolean(brA, brB, op) {
       donePair.add(key);
       for (const x of crossCarriers(i, j)) {
         if (!covered(i, x.t1) || !covered(j, x.t2)) continue;
+        // a line, circle or ellipse that only TOUCHES another (no crossing: a convex curve and its tangent, two tangent circles):
+        // no boundary of the result changes from one to the other there, so it is no vertex. The loops stay apart in the topology
+        // and touch in space (a hole that touches a wall stays a hole). An ssi curve's `tangent` may be a crossing: it stays a vertex.
+        if (x.tangent && CR[i].c.kind !== 'ssi' && CR[j].c.kind !== 'ssi') continue;
         const v = vertexAt(x.p);
         addEvent(i, x.t1, v); addEvent(j, x.t2, v);
       }
@@ -387,13 +397,15 @@ export function boolean(brA, brB, op) {
   const startOf = (h) => (h.dir > 0 ? h.a.v0 : h.a.v1), endOf = (h) => (h.dir > 0 ? h.a.v1 : h.a.v0);
   const tanAt = (h, atEnd) => { const c = CR[h.a.cr].c, t = (h.dir > 0) === atEnd ? h.a.hi : h.a.lo; return V.mul(V.norm(A.cderiv(c, t)), h.dir); };
   /** A point on surface u a clear distance to the left (side 1) or right (−1) of the atom's middle; left = normal × direction. */
-  function sideSample(u, atom, side, among) {
-    const rec = US[u].rec, c = CR[atom.cr].c, t = (atom.lo + atom.hi) / 2, m = A.cpoint(c, t);
-    let d = atom.clear.get(u);
+  function sideSample(u, atom, side, among, k = 0) {
+    // k: which place along the atom (FRACS[0] = its middle). Another place is asked for when the middle is where another curve
+    // touches the atom, or where the other solid's boundary touches this surface (trySides, wholeSample).
+    const rec = US[u].rec, c = CR[atom.cr].c, t = atom.lo + (atom.hi - atom.lo) * FRACS[k], m = A.cpoint(c, t), ck = k ? u + ':' + k : u;
+    let d = atom.clear.get(ck);
     if (d === undefined) {
       d = Infinity;
       for (const o of among) { if (o === atom || !boxHas(o.box, m, d)) continue; d = Math.min(d, A.segDist(CR[o.cr].c, o.lo, o.hi, m)); }
-      atom.clear.set(u, d);
+      atom.clear.set(ck, d);
     }
     let delta = Math.min(0.01 * size, d / 4);
     if (c.kind === 'circle' || c.kind === 'ellipse') delta = Math.min(delta, Math.min(c.a, c.b) ** 2 / Math.max(c.a, c.b) / 4);
@@ -407,6 +419,15 @@ export function boolean(brA, brB, op) {
     if (!(delta > sliver)) A.refuse('sliver', { at: 'side' });
     const w = V.norm(V.cross(A.normalAt(rec, m), A.cderiv(c, t)));
     return A.project(rec, V.add(m, V.mul(w, delta * side)));
+  }
+  /** A sample that cannot be judged where it is (no clear room beside the atom there, or it lies on the other solid's boundary: a
+   *  touch) says nothing about the atom: `f(k)` is asked again at the next place along it. Nothing is decided by a sample that
+   *  refused; when every place refuses, the first refusal stands. */
+  const elsewhere = (e) => e instanceof A.Refuse && (e.why === 'degenerate' || (e.why === 'sliver' && e.vars && e.vars.at === 'side'));
+  function trySides(f) {
+    let first = null;
+    for (let k = 0; k < FRACS.length; k++) { try { return f(k); } catch (e) { if (!elsewhere(e)) throw e; first = first || e; } }
+    throw first;
   }
   const R = op === 'union' ? (x, y) => x || y : op === 'intersect' ? (x, y) => x && y : (x, y) => x && !y;
   /** Has the result a face at q on surface u, and facing which way: 1 (the surface's normal), −1, or 0 (none). */
@@ -439,10 +460,20 @@ export function boolean(brA, brB, op) {
     if (!s.active) {
       // faces the other solid never touches: kept or dropped whole
       for (const f of s.faces) {
-        let q;
-        if (!f.bnd.length) q = A.at(s.rec, 0.3, 0.2);
-        else { const b = f.bnd[0], mine = f.bnd.flatMap(atomsOf); q = sideSample(u, atomsOf(b)[0], b.dir * f.outc, mine); }
-        const inOther = boxMeet(f.box, sbox[1 - f.k], eps * 10) && pointInSolid(1 - f.k, q);
+        const near = boxMeet(f.box, sbox[1 - f.k], eps * 10);
+        let inOther;
+        if (!f.bnd.length) inOther = near && pointInSolid(1 - f.k, A.at(s.rec, 0.3, 0.2));
+        else {
+          // one sample just inside the face, beside its first edge; where that one lies on the other solid's boundary (the solids
+          // touch there) the next place along the edge, then the face's other edges, are asked
+          const mine = f.bnd.flatMap(atomsOf), nb = Math.min(f.bnd.length, 4);
+          let first = null, got = false;
+          for (let bi = 0; bi < nb && !got; bi++) {
+            const b = f.bnd[bi], at = atomsOf(b)[0];
+            try { inOther = trySides((k) => { const q = sideSample(u, at, b.dir * f.outc, mine, k); return near && pointInSolid(1 - f.k, q); }); got = true; } catch (e) { if (!elsewhere(e)) throw e; first = first || e; }
+          }
+          if (!got) throw first;
+        }
         const keep = f.k === 0 ? (op === 'intersect' ? inOther : !inOther) : (op === 'union' ? !inOther : inOther), flip = f.k === 1 && op === 'subtract';
         if (!keep) continue;
         const sign = flip ? -f.outc : f.outc;
@@ -454,7 +485,7 @@ export function boolean(brA, brB, op) {
     const among = atomsOn[u], hes = { 1: [], '-1': [] };
     for (const atom of among) {
       const onL = [null, null], onR = [null, null];
-      const sl = status(u, sideSample(u, atom, 1, among), onL), sr = status(u, sideSample(u, atom, -1, among), onR);
+      const [sl, sr] = trySides((k) => [status(u, sideSample(u, atom, 1, among, k), onL), status(u, sideSample(u, atom, -1, among, k), onR)]);
       if (sl === sr) continue;
       if (sl) hes[sl].push(he(atom, sl > 0 ? 1 : -1, sl, u, onL));
       if (sr) hes[sr].push(he(atom, sr > 0 ? -1 : 1, sr, u, onR));
@@ -557,9 +588,6 @@ export function boolean(brA, brB, op) {
       chainOf.set(a, cur); prev = a;
     }
   });
-  const vmap = new Map(), vertices = [];
-  const vnew = (v) => { let i = vmap.get(v); if (i === undefined) { i = vertices.length; vertices.push(VP[v]); vmap.set(v, i); } return i; };
-  const edges = chains.map((ch) => ({ c: ch.c, t: [ch.lo, ch.hi], v: [vnew(ch.v0), vnew(ch.v1)] }));
   const smap = new Map(), surfaces = [];
   const faces = RF.map((f) => {
     let s = smap.get(f.u); if (s === undefined) { s = surfaces.length; surfaces.push(US[f.u].rec); smap.set(f.u, s); }
@@ -571,6 +599,18 @@ export function boolean(brA, brB, op) {
     });
     return { s, out: f.sign, loops };
   });
+  // Vertices. The ends of edges that follow one another round a face's loop are one vertex. Two sheets of the result that only TOUCH
+  // at a point both have a vertex at (two circles that touch where each has its own vertex: 0.17, s-3329) are joined by no loop there:
+  // each sheet keeps its own vertex at that one place, and the topology stays that of a solid (Euler–Poincaré holds). Where every
+  // edge at a point is reached round the loops (any ordinary vertex) this is one vertex, numbered as before.
+  const endPar = chains.map((_, i) => [2 * i, 2 * i + 1]).flat(), endFind = (a) => { while (endPar[a] !== a) { endPar[a] = endPar[endPar[a]]; a = endPar[a]; } return a; };
+  for (const f of faces) for (const L of f.loops) L.forEach((ce, k) => {
+    const nx = L[(k + 1) % L.length], arrive = 2 * (Math.abs(ce) - 1) + (ce > 0 ? 1 : 0), leave = 2 * (Math.abs(nx) - 1) + (nx > 0 ? 0 : 1);
+    endPar[endFind(arrive)] = endFind(leave);
+  });
+  const vmap = new Map(), vertices = [];
+  const vnew = (end, v) => { const r = endFind(end); let i = vmap.get(r); if (i === undefined) { i = vertices.length; vertices.push(VP[v]); vmap.set(r, i); } return i; };
+  const edges = chains.map((ch, i) => ({ c: ch.c, t: [ch.lo, ch.hi], v: [vnew(2 * i, ch.v0), vnew(2 * i + 1, ch.v1)] }));
   const brep = { v: 1, surfaces, vertices, edges, faces };
   const chk = BR.check(brep);
   if (!chk.ok) A.refuse('topology', { at: 'check', badEdges: chk.badEdges, openLoops: chk.openLoops, genus: chk.genus });
@@ -585,5 +625,5 @@ export function boolean(brA, brB, op) {
   const srcs = RF.map((f) => (f.from ? [f.from] : sourcesOf(f)));
   const from = RF.map((f, k) => srcs[k][0] || (() => { const src = US[f.u].faces.find((x) => x.k === 0) || US[f.u].faces[0]; return src ? { solid: src.k, face: src.i } : null; })());
   const also = srcs.map((l) => l.slice(1));
-  return { brep, from, also, same, stats: { ...chk, carriers: CR.length, atoms: ATOMS.length, cut: pairs.length } };
+  return { brep, from, also, same, stats: { ...chk, carriers: CR.length, atoms: ATOMS.length, cut: pairs.length, touches } };
 }

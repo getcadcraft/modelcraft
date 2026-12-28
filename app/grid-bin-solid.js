@@ -23,6 +23,9 @@
  *                                           compartment (o.scoop = true alone is the front one); stats.scoop = {r, asked} when cut
  *   evenLayout / joinCells / splitCell / resizeLayout / layoutRects   compartments drawn from above (MW.679): a grid of small
  *                                           cells, {cols, rows, cells: rows × cols of compartment ids, the first row at the back}
+ *   dividers where you want them (MW.1705): a layout may carry xs (cols − 1) and ys (rows − 1), each a rising list of shares of
+ *                                           the inner width / depth where a divider's middle stands, xs from the left, ys from the
+ *                                           BACK (in row order); absent = even. dividerCentres / moveDivider / lineHidden / equalDividers
  *   binSolid o.ridge = {front, back, left, right}: a pull ridge's height in mm on the outside of a wall (0 or absent = none),
  *                                           stats.ridges [{side, h, out, len, z0}]; front is −y, left is −x
  *   labelWords(text)                     the names typed for the labels, one label each, '|' starting a second line
@@ -62,6 +65,9 @@ export const GRID = {
   // sloped label holder outside a wall (ours): how thick at its top, the floor wall under the plate, its angle from upright,
   // how far past the top end the slot's cutter runs; the slot itself has the sizes of the label slot above
   wedgeTop: 2.2, wedgeFoot: 1.2, wedgeMin: 30, wedgeMax: 60, wedgeAngle: 45, wedgeOver: 6,
+  // the same holder with the slot open at one end (ours): how far down the face the plate starts (the upper rail), the most
+  // the retaining bump stands up (never more than the plate's play), its width along the slot and its distance from the open end
+  sideTop: 1.0, sideBump: 0.3, sideBumpW: 1.6, sideBumpIn: 3.0,
   letterH: 6, letterRise: 0.6, letterMin: 2.5, maxLabels: 24,
   // limits of ours
   seat: 0.1, stackSeat: 0.1,
@@ -245,8 +251,61 @@ export function layoutRects(layout) {
   }
   const out = [...by.values()];
   if (out.some((q) => q.n !== (q.c1 - q.c0 + 1) * (q.r1 - q.r0 + 1))) throw refuse('shape', 'a compartment that is not a rectangle');
+  checkShares(layout.xs, C); checkShares(layout.ys, R);
   return out.map(({ n, ...q }) => q);
 }
+
+/* ---------- dividers where you want them (MW.1705) ---------- */
+/** A list of divider shares for n cells: absent, or n − 1 numbers between 0 and 1, rising. */
+function checkShares(list, n) {
+  if (list === undefined || list === null) return;
+  if (!Array.isArray(list) || list.length !== n - 1 || list.some((v, i) => !(Number.isFinite(v) && v > 0 && v < 1 && (i === 0 || v > list[i - 1])))) throw refuse('shape', 'divider places that do not match the grid');
+}
+/** The middle of each of the n − 1 dividers, measured from the low inside face (left, or back) of an inside `span` wide. */
+export function dividerCentres(list, n, span, div) {
+  if (list) return list.map((v) => v * span);
+  const cell = (span - (n - 1) * div) / n;
+  return Array.from({ length: n - 1 }, (_, i) => (i + 1) * (cell + div) - div / 2);
+}
+/** Each cell's two faces [from, to], measured from the low inside face. */
+export function cellSpans(list, n, span, div) {
+  const c = dividerCentres(list, n, span, div);
+  return Array.from({ length: n }, (_, i) => [i ? c[i - 1] + div / 2 : 0, i < n - 1 ? c[i] - div / 2 : span]);
+}
+/**
+ * Put divider i of axis 'x' (from the left) or 'y' (from the back) with its middle at `pos` mm on an inside `span` wide. The
+ * other dividers stay; no cell gets narrower than `min`, so dividers never cross. → {layout, pos, limit: 'low' | 'high' | null}
+ * (limit: the asked place was past it and pos is that limit). The layout given is not changed.
+ */
+export function moveDivider(layout, axis, i, pos, span, div, min) {
+  const key = axis === 'y' ? 'ys' : 'xs', n = axis === 'y' ? layout.rows : layout.cols;
+  if (!(i >= 0 && i < n - 1) || !Number.isFinite(pos)) return { layout, pos: null, limit: null };
+  const c = dividerCentres(layout[key], n, span, div), room = min + 1e-7;   // a hair over, so the limit itself still builds
+  const lo = (i ? c[i - 1] + div / 2 : 0) + room + div / 2, hi = (i < n - 2 ? c[i + 1] - div / 2 : span) - room - div / 2;
+  if (lo > hi) return { layout, pos: c[i], limit: 'low' };   // no room on either side of this line: it stays
+  const at = clamp(pos, lo, hi), limit = pos < lo - 1e-6 ? 'low' : pos > hi + 1e-6 ? 'high' : null;
+  const list = layout[key] ? [...layout[key]] : c.map((v) => v / span);
+  list[i] = at / span;
+  return { layout: { ...layout, [key]: list }, pos: at, limit };
+}
+/** True when every pair of cells across divider i is joined: there is no wall on that line at all. */
+export function lineHidden(layout, axis, i) {
+  return axis === 'y' ? layout.cells[i].every((id, c) => id === layout.cells[i + 1][c]) : layout.cells.every((row) => row[i] === row[i + 1]);
+}
+/** The same compartments with every divider even again. */
+export function equalDividers(layout) { const { xs, ys, ...rest } = layout; return rest; }
+/** A list of shares carried to another number of cells: one more cell halves the widest one, one less drops the last divider. */
+function resizeShares(list, from, to) {
+  let out = [...list];
+  for (let n = from; n < to; n++) {
+    const edges = [0, ...out, 1];
+    let at = 0;
+    for (let i = 1; i < edges.length - 1; i++) if (edges[i + 1] - edges[i] > edges[at + 1] - edges[at] + 1e-12) at = i;
+    out.splice(at, 0, (edges[at] + edges[at + 1]) / 2);
+  }
+  return out.slice(0, to - 1);
+}
+const shares = (layout) => ({ ...(layout.xs ? { xs: [...layout.xs] } : {}), ...(layout.ys ? { ys: [...layout.ys] } : {}) });
 
 /** Join everything between two cells [c, r] into one compartment. The box grows until it holds every compartment it touches
  *  whole, so no compartment is ever left L-shaped. */
@@ -264,14 +323,14 @@ export function joinCells(layout, a, b) {
     }
   }
   const fresh = -1;
-  return { cols: layout.cols, rows: layout.rows, cells: renumber(layout.cells.map((row, r) => row.map((id, c) => (c >= c0 && c <= c1 && r >= r0 && r <= r1 ? fresh : id)))) };
+  return { cols: layout.cols, rows: layout.rows, cells: renumber(layout.cells.map((row, r) => row.map((id, c) => (c >= c0 && c <= c1 && r >= r0 && r <= r1 ? fresh : id)))), ...shares(layout) };
 }
 
 /** Break the compartment under cell [c, r] back into single cells. */
 export function splitCell(layout, at) {
   const id = layout.cells[at[1]][at[0]];
   let next = layout.cols * layout.rows + 1000;
-  return { cols: layout.cols, rows: layout.rows, cells: renumber(layout.cells.map((row) => row.map((v) => (v === id ? next++ : v)))) };
+  return { cols: layout.cols, rows: layout.rows, cells: renumber(layout.cells.map((row) => row.map((v) => (v === id ? next++ : v)))), ...shares(layout) };
 }
 
 /** The same drawing on a grid of another size: compartments are kept where they still fit (cut off at the edge), new cells are
@@ -279,7 +338,8 @@ export function splitCell(layout, at) {
 export function resizeLayout(layout, cols, rows) {
   const C = count(cols, 'cols'), R = count(rows, 'rows');
   let next = 1000000;
-  return { cols: C, rows: R, cells: renumber(Array.from({ length: R }, (_, r) => Array.from({ length: C }, (_, c) => (r < layout.rows && c < layout.cols ? layout.cells[r][c] : next++)))) };
+  return { cols: C, rows: R, cells: renumber(Array.from({ length: R }, (_, r) => Array.from({ length: C }, (_, c) => (r < layout.rows && c < layout.cols ? layout.cells[r][c] : next++)))),
+    ...(layout.xs ? { xs: resizeShares(layout.xs, layout.cols, C) } : {}), ...(layout.ys ? { ys: resizeShares(layout.ys, layout.rows, R) } : {}) };
 }
 
 /* ---------- a bin ---------- */
@@ -321,10 +381,14 @@ export function binSolid(o = {}) {
   const xl0 = -W / 2 + wall, yl0 = -D / 2 + wall;
   const boxes = [];
   if (rects) {
-    if (!(sw > 0 && sd > 0)) throw refuse('compartment', 'the grid cells have no room beside the dividers', { min: 2 * wall });
+    const xs = o.layout.xs, ys = o.layout.ys;
+    if (!((sw > 0 || xs) && (sd > 0 || ys))) throw refuse('compartment', 'the grid cells have no room beside the dividers', { min: 2 * wall });
+    // moved dividers (MW.1705) give each axis its own cell faces; an even axis keeps the sums it always had, to the last bit
+    const across = xs && cellSpans(xs, gx, W - 2 * wall, div), along = ys && cellSpans(ys, gy, D - 2 * wall, div);
     for (const q of rects) {
       const n = q.c1 - q.c0 + 1, m = q.r1 - q.r0 + 1;   // row 0 is at the back (+y)
-      boxes.push({ x: xl0 + q.c0 * (sw + div), y: yl0 + (gy - 1 - q.r1) * (sd + div), w: n * sw + (n - 1) * div, d: m * sd + (m - 1) * div, shelf: true });
+      boxes.push({ x: xs ? xl0 + across[q.c0][0] : xl0 + q.c0 * (sw + div), y: ys ? yl0 + (D - 2 * wall - along[q.r1][1]) : yl0 + (gy - 1 - q.r1) * (sd + div),
+        w: xs ? across[q.c1][1] - across[q.c0][0] : n * sw + (n - 1) * div, d: ys ? along[q.r1][1] - along[q.r0][0] : m * sd + (m - 1) * div, shelf: true });
     }
   } else {
     for (let ix = 0; ix < nx; ix++) for (let iy = 0; iy < ny; iy++) boxes.push({ x: xl0 + ix * (sw + div), y: yl0 + iy * (sd + div), w: sw, d: sd, shelf: iy === ny - 1 });
@@ -423,6 +487,12 @@ export function binSolid(o = {}) {
       throw refuse('wedge', 'the box is too low for this label holder', { why: 'lowopen', min: need });
     }
     wedge = { side, w: width, h: zt - z3, out, angle, z0: z3, zt, face, slot: { side: 'wedge', w: pw, d, t: G.labelT, gap, over: G.slotOver, hidden: 0 } };
+    // 'left' or 'right', as seen from outside that wall: the slot is open at that end and the plate slides in. The holder's
+    // outline is the same; the plate is lower (it sits between an upper and a lower rail) and reaches the open end
+    if (o.wedgeOpen === 'left' || o.wedgeOpen === 'right') {
+      wedge.open = o.wedgeOpen;
+      Object.assign(wedge.slot, { w: width - G.slotRail - gap, d: face - G.sideTop - gap - G.wedgeFoot, open: o.wedgeOpen });
+    }
   }
   // the outside pocket: s runs from the wall's outside face inward. A lip slotLip thick over a channel labelT + gap deep, then
   // at least the wall's own thickness. Under a stacking lip the pocket is closed at the top (the lip is left as it is) and the
@@ -534,8 +604,40 @@ export function binSolid(o = {}) {
     const bar = (n0, n1, half) => { const u0 = -G.wedgeOver, u1 = sl.d + sl.gap; return run([at(u0, n0), at(u1, n0), at(u1, n1), at(u0, n1)], -half, half); };
     const half = sl.w / 2 + sl.gap, deep = G.slotLip + sl.t + sl.gap;
     let body = run([[-0.2, z0], [0, z0], [out, z0 + out], [G.wedgeTop, zt], [-0.2, zt]], -width / 2, width / 2);
-    body = cut(body, bar(-deep, -G.slotLip, half));
-    body = cut(body, bar(-G.slotLip - 0.2, 1, half - sl.over));
+    if (!wedge.open) {
+      body = cut(body, bar(-deep, -G.slotLip, half));
+      body = cut(body, bar(-G.slotLip - 0.2, 1, half - sl.over));
+    } else {
+      // the open end is at +1 or -1 along the wall: right, seen from outside, is +x on the front, -x on the back, -y on the
+      // left wall, +y on the right wall
+      const end = (side === 'front' || side === 'right' ? 1 : -1) * (wedge.open === 'right' ? 1 : -1);
+      const along = (from, to) => (end > 0 ? [from, to] : [-to, -from]);   // measured toward the open end
+      const closed = -width / 2 + G.slotRail, past = width / 2 + 1;
+      // below 45 degrees the upper edges are tilted so that no face under the upper rail hangs more than 45 degrees
+      const lean = Math.tan(Math.max(0, 45 - angle) * Math.PI / 180);
+      const top = G.sideTop, foot = top + sl.d, over = sl.over - sl.gap;
+      // a cutter whose upper edge is at u = e(n)
+      const tool = (e, u1, n0, n1, [a0, a1]) => run([at(e(n0), n0), at(u1, n0), at(u1, n1), at(e(n1), n1)], a0, a1);
+      body = cut(body, tool((n) => top - sl.gap - (n + deep) * lean, foot + sl.gap, -deep, -G.slotLip, along(closed, past)));
+      body = cut(body, tool((n) => top + over - (n + G.slotLip) * lean, foot - over, -G.slotLip - 0.2, 1, along(closed + over, past)));
+      // a low bump with sloping sides across the slot floor near the open end: the plate rides over it and is held lightly to
+      // the rails. Its sides cross the floor at a slant; a finer curve here left slivers that opened the placed solid
+      const rise = Math.min(G.sideBump, sl.gap), c = end * (width / 2 - G.sideBumpIn), hw = G.sideBumpW / 2, under = -deep - 0.05;
+      const prof = [[-hw, -deep - 0.2], [hw, -deep - 0.2], [0.75 * hw, under], [0.25 * hw, -deep + rise], [-0.25 * hw, -deep + rise], [-0.75 * hw, under]];
+      const put = (a, u, n) => {
+        const [s, z] = at(u, n), r = (low ? -1 : 1) * (face + s);
+        return alongX ? [a, r, z] : [r, a, z];
+      };
+      const ring = (u) => prof.map(([a, n]) => put(c + a, u, n)), lo = ring(top + 2), hi = ring(foot + sl.gap + 0.1);
+      const mid = (r) => [0, 1, 2].map((k) => r.reduce((t, p) => t + p[k], 0) / r.length), ml = mid(lo), mh = mid(hi);
+      let bump = [];
+      for (let i = 0; i < prof.length; i++) {
+        const j = (i + 1) % prof.length;
+        bump.push([lo[i], lo[j], hi[j]], [lo[i], hi[j], hi[i]], [ml, lo[j], lo[i]], [mh, hi[i], hi[j]]);
+      }
+      if (volume(bump) < 0) bump = bump.map(([p, q, r]) => [p, r, q]);
+      body = join([body, bump]);
+    }
     fills.push(body);
   }
   if (fills.length) tris = join([tris, ...fills]);
@@ -550,16 +652,20 @@ export function binSolid(o = {}) {
     tris = cut(tris, box(pw / 2, G.slotLip, deep));
   }
   // holes from below, one stepped skin each (all apart from each other, so one cut)
-  if (holes !== 'none') {
-    const hs = [];
-    for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
-      const cx = (i - (U - 1) / 2) * G.pitch, cy = (j - (V - 1) / 2) * G.pitch;
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) hs.push(holeSkin(cx + sx * G.holeSpacing, cy + sy * G.holeSpacing, -1, holes, fit, 0));
-    }
-    tris = cut(tris, hs.flat());
-  }
+  if (holes !== 'none') tris = cut(tris, footHoles(U, V, holes, fit).flat());
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes ' + tris.length + ' triangles, more than ' + MAX_TRIS + ' allowed', { triangles: tris.length });
-  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}), ...(pocket ? { pocket } : {}), ...(ridges.length ? { ridges } : {}), ...(wedge ? { wedge: { side: wedge.side, w: wedge.w, h: wedge.h, out: wedge.out, angle: wedge.angle, z0: wedge.z0, slot: wedge.slot } } : {}), ...(cutTo !== null ? { scoop: { r: cutTo, asked } } : {}) }) };
+  return { tris, stats: statsOf(tris, { kind, units: [U, V], inside: [cw, cd], compartments: boxes.length, lipOn: lip, holes: holes === 'none' ? 0 : 4 * U * V, label, ...(slot ? { slot } : {}), ...(pocket ? { pocket } : {}), ...(ridges.length ? { ridges } : {}), ...(wedge ? { wedge: { side: wedge.side, w: wedge.w, h: wedge.h, out: wedge.out, angle: wedge.angle, z0: wedge.z0, slot: wedge.slot, ...(wedge.open ? { open: wedge.open } : {}) } } : {}), ...(cutTo !== null ? { scoop: { r: cutTo, asked } } : {}) }) };
+}
+
+/** The cutters for the holes under the feet of U × V grid units, four per foot: one closed skin each, all apart from each
+ *  other.  Shared by the bin and the Tool tray's grid block (MW.1589).  holes: 'magnet' | 'screw' | 'both'. */
+export function footHoles(U, V, holes, fit) {
+  const hs = [];
+  for (let i = 0; i < U; i++) for (let j = 0; j < V; j++) {
+    const cx = (i - (U - 1) / 2) * G.pitch, cy = (j - (V - 1) / 2) * G.pitch;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) hs.push(holeSkin(cx + sx * G.holeSpacing, cy + sy * G.holeSpacing, -1, holes, fit, 0));
+  }
+  return hs;
 }
 
 /** A hole going up from z0: magnet (wide, magnetH deep), screw (narrow, screwH deep) or both stepped; `base` = the z the depth
@@ -612,7 +718,8 @@ export function labelSolid(o = {}) {
   let tris = box(x, 0, slot.d, 0, slot.t);
   // the room for letters: clear of the lips on both sides, of the stacking lip at the wall end, and of the plate's edges
   const hid = slot.hidden + slot.gap + 0.4, edge = 0.5;
-  const yLo = slot.side === 'front' ? hid : edge, yHi = slot.side === 'back' ? slot.d - hid : slot.d - edge;
+  const rail = slot.open ? slot.over - slot.gap + 0.4 : 0;   // a side-open holder has its rails over the top and bottom edges
+  const yLo = slot.side === 'front' ? hid : Math.max(edge, rail), yHi = slot.side === 'back' ? slot.d - hid : slot.d - Math.max(edge, rail);
   const room = [slot.w - 2 * (slot.over - slot.gap + 0.4), yHi - yLo];
   let height = 0, missing = 0, shrunk = false;
   if (lines.length) {
@@ -661,9 +768,31 @@ export function splitCells(total, mLo, mHi, bed, tabs) {
   throw refuse('bed', 'the bed is too small for a piece of one unit', { min: P + (tabs ? G.tabDepth : 0) });
 }
 
+/**
+ * How many whole units fit a drawer of width × depth (mm). {nx, ny: units on one plate (0 when not even one fits), wholeX, wholeY:
+ * whole units in the drawer, leftX, leftY: what the whole units leave over, restX, restY: the part of the drawer past one plate of
+ * `limit` units (0 when one plate is enough), plates: how many plates it takes}.
+ */
+export function drawerFit(width, depth, unit = G.pitch, limit = MAX_PLATE_UNITS) {
+  const one = (mm) => {
+    const size = Number.isFinite(mm) && mm > 0 ? mm : 0, whole = Math.floor(size / unit + 1e-9), n = Math.min(whole, limit);
+    return { whole, n, left: Math.max(0, size - whole * unit), rest: whole > limit ? size - limit * unit : 0, plates: Math.max(1, Math.ceil(whole / limit)) };
+  };
+  const x = one(width), y = one(depth);
+  return { nx: x.n, ny: y.n, wholeX: x.whole, wholeY: y.whole, leftX: x.left, leftY: y.left, restX: x.rest, restY: y.rest, plates: x.plates * y.plates };
+}
+
+/** The four margins that share a fit's left-over: on every side equally, or all on the right and the back. An axis past the plate limit gets none. */
+export function drawerMargins(fit, side = 'share') {
+  const axis = (left, rest) => { const m = rest > 0 ? 0 : Math.round(left * 1000) / 1000; return side === 'one' ? [0, m] : [m / 2, m / 2]; };
+  const [l, r] = axis(fit.leftX, fit.restX), [f, b] = axis(fit.leftY, fit.restY);
+  return { l, r, f, b };
+}
+
 const marginOf = (m) => {
   const v = typeof m === 'number' ? { l: m, r: m, f: m, b: m } : { l: num(m?.l, 0), r: num(m?.r, 0), f: num(m?.f, 0), b: num(m?.b, 0) };
-  for (const k of Object.keys(v)) if (!(v[k] >= 0 && v[k] <= 30)) throw refuse('margin', 'a margin must be 0 to 30', { min: 0, max: 30 });
+  // up to one unit: what a drawer leaves over, put on one side
+  for (const k of Object.keys(v)) if (!(v[k] >= 0 && v[k] <= G.pitch)) throw refuse('margin', 'a margin must be 0 to ' + G.pitch, { min: 0, max: G.pitch, why: 'wide' });
   return v;
 };
 

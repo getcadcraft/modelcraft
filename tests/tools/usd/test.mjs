@@ -536,6 +536,31 @@ else {
   }
 }
 
+// ------------------------------------------------------------------
+section('the builder\'s Y up (MW.1695): a turn, never a mirror');
+{
+  const make = (upAxis) => {
+    const b = new U.UsdBuilder({ app: 'Test', upAxis });
+    // a tetrahedron, not symmetric, its corner at (1, 2, 3); Z up
+    const pts = new Float32Array([1, 2, 3, 3, 2, 3, 1, 5, 3, 1, 2, 8]);
+    const g = b.group(b.root, 'G', { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 20, 30, 1] });
+    b.mesh(g, 'M', { points: pts, counts: [3, 3, 3, 3], indices: [0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3], normals: { values: new Float32Array(Array(12).fill(0).map((_, k) => (k % 3 === 2 ? 1 : 0))), interp: 'faceVarying' } });
+    return b.write('usda');
+  };
+  const read = (text) => { const st = U.openStage('a.usda', { read: (n) => (n === 'a.usda' ? enc.encode(text) : null) }); const g = st.root.children[0].children[0], mp = g.children[0]; const m = U.meshOf(mp), W = U.worldMatrix(mp), p = [];
+    for (let k = 0; k < m.points.length; k += 3) for (let r = 0; r < 3; r++) p.push(W[r] * m.points[k] + W[4 + r] * m.points[k + 1] + W[8 + r] * m.points[k + 2] + W[12 + r]);
+    return { st, p, i: Array.from(m.indices), n: m.primvars.get('normals').values }; };
+  const vol = ({ p, i }) => { let v = 0; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [0, 1, 2].map((k) => i[t + k] * 3); v += (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c])) / 6; } return v; };
+  const z = read(make('Z')), y = read(make('Y'));
+  ok(z.st.meta.upAxis === 'Z' && y.st.meta.upAxis === 'Y', 'upAxis written');
+  ok(z.p.every((v, k) => (k % 3 === 0 ? y.p[k] === v : k % 3 === 1 ? y.p[k] === z.p[k + 1] : y.p[k] === -z.p[k - 1])), 'world points (x, y, z) → (x, z, −y), placement included');
+  ok(Math.abs(vol(y) - vol(z)) < 1e-9 && vol(y) > 0, 'volume the same and positive (' + vol(y).toFixed(3) + ')');
+  ok(y.n[0] === 0 && y.n[1] === 1 && y.n[2] === 0, 'a +Z normal turns to +Y');
+  ok(!make('Y').includes('rotate') && make('Z') === make(undefined), 'no rotation op added; the default is still Z, byte for byte');
+  const F = U.sceneOf(y.st).frame;
+  ok(Math.abs(F[6] - 1) < 1e-12 && Math.abs(F[9] + 1) < 1e-12, 'the reader turns a Y-up stage back to Z up');
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 fs.rmSync(OUT, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);

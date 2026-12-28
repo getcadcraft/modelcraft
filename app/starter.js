@@ -12,6 +12,7 @@
  *                                           meters, standing on z = 0 (or lying on it, for wall things).
  */
 import { addPolygon, pushPull, rectPts, ngonPts, paintFaces, meshDef, softenEdges } from './model.js';
+import { DETAIL_KINDS, lightPlant } from './detail.js';   // trees and shrubs that render detailed (detail-swap.js)
 import { entourage } from './entourage.js';   // 0.5 RC.11 (e): a byte-identical copy of lib/entourage/entourage.js
 import { ident } from './vec.js';
 import { t } from './i18n.js';
@@ -92,14 +93,15 @@ const MAKE = {
 // ---- entourage (0.5 RC.11 (e)): trees, shrubs, people and cars from lib/entourage (CC0), each part a group in its own
 // colour (a car's see-through glass painted with the library's tinted glass), organic parts softened so they read as
 // surfaces, not wireframes. Millimetres in the generator → meters here. ----
-const ENTOURAGE = entourage();
+const ENTOURAGE = [...entourage(), ...DETAIL_KINDS.filter((k) => k.starter).map((k) => lightPlant(k.slug))];   // and the light stand-ins of detail.js's plants
+const CLIMBER = lightPlant('climber-leaf');
 /** One entourage item's parts into component c; `recolor` {part name: '#rrggbb'} and `omit` [part names] are how a scene changes the season (0.8 EG.61). */
 function entourageParts(m, c, e, recolor = {}, omit = [], scale = null) {
   for (const p of e.parts) {
     if (omit.includes(p.name)) continue;
-    const polys = [], color = p.alpha < 1 ? 'mat:glass-tinted' : (recolor[p.name] || p.color);
-    for (let i = 0; i < p.I.length; i += 3) {
-      const v = (k) => [p.P[p.I[i + k] * 3] / 1000, p.P[p.I[i + k] * 3 + 1] / 1000, p.P[p.I[i + k] * 3 + 2] / 1000];
+    const P = p.P || p.positions, I = p.I || p.indices, polys = [], color = p.alpha < 1 ? 'mat:glass-tinted' : (recolor[p.name] || p.color);
+    for (let i = 0; i < I.length; i += 3) {
+      const v = (k) => [P[I[i + k] * 3] / 1000, P[I[i + k] * 3 + 1] / 1000, P[I[i + k] * 3 + 2] / 1000];
       polys.push({ loops: [[v(0), v(1), v(2)]], color });
     }
     const d = meshDef(m, polys, part(p.name), 'group');
@@ -138,11 +140,12 @@ export function buildUmbrella(model, color, name = 'Umbrella') {
 export function buildPlant(model, sp, name, { which = 'mature' } = {}) {
   const sz = (which === 'plant' && sp.size.plant) || sp.size.mature;
   const c = model.newDef('component', model.uniqueName(name || sp.botanical));
-  const e = ENTOURAGE.find((x) => 'entourage:' + x.slug === modelOf(sp));
+  // a climber has no entourage model: its own light plant, which renders detailed (turf stays the flat slab)
+  const e = ENTOURAGE.find((x) => 'entourage:' + x.slug === modelOf(sp)) || (sp.type === 'climber' || sp.form === 'vine' ? CLIMBER : null);
   if (e) {
     // the parts' own extent (e.size is the nominal one), so the plant ends up the size the list says
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z1 = 0;
-    for (const p of e.parts) for (let i = 0; i < p.P.length; i += 3) { x0 = Math.min(x0, p.P[i]); x1 = Math.max(x1, p.P[i]); y0 = Math.min(y0, p.P[i + 1]); y1 = Math.max(y1, p.P[i + 1]); z1 = Math.max(z1, p.P[i + 2]); }
+    for (const p of e.parts) { const P = p.P || p.positions; for (let i = 0; i < P.length; i += 3) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); y0 = Math.min(y0, P[i + 1]); y1 = Math.max(y1, P[i + 1]); z1 = Math.max(z1, P[i + 2]); } }
     const sxy = (sz.s * 1000) / Math.max(x1 - x0, y1 - y0, 1);
     entourageParts(model, c, e, {}, [], [sxy, sxy, (sz.h * 1000) / Math.max(z1, 1)]);
   } else {

@@ -392,7 +392,19 @@ function spanParams(s, dir, tol, maxPerSpan) {
     }
     // a chord over parameter step h deviates from the curve by at most h²·M/8; half the tolerance each way, so a cell's
     // middle (both directions at once) stays within it
-    const n = deg > 1 ? Math.min(maxPerSpan, Math.max(2, Math.ceil(h * Math.sqrt(M / (4 * tol))))) : 1;
+    let n = deg > 1 ? Math.min(maxPerSpan, Math.max(2, Math.ceil(h * Math.sqrt(M / (4 * tol))))) : 1;
+    // a straight direction of a TWISTED patch (a bilinear one over four corners out of one plane) still leaves its two triangles:
+    // by a quarter of the mixed derivative's part along the normal, times the cell's two steps
+    if (deg === 1) {
+      const os = distinctKnots(dir === 'u' ? s.knotsV : s.knotsU).map((x) => x.u), L = Math.max(...os.slice(1).map((x, i) => x - os[i]));
+      let T = 0;
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 6; j++) {
+        const t = a + h * (i + 0.5) / 5.5, o = oa + (ob - oa) * (j + 0.5) / 7;
+        const D = dir === 'u' ? derivs(s, t, o, 2) : derivs(s, o, t, 2), N = V.cross(D[1][0], D[0][1]), l = V.len(N);
+        if (l > 0) T = Math.max(T, Math.abs(V.dot(D[1][1], N)) / l);
+      }
+      if (T * h * L > 4 * tol) n = Math.min(maxPerSpan, Math.ceil(Math.sqrt(T * h * L / (4 * tol))));
+    }
     for (let i = 1; i <= n; i++) out.push(a + h * i / n);
   }
   return out;

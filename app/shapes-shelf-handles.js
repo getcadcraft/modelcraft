@@ -14,8 +14,9 @@
  *
  * Adds `handles-size` to window events: `cc-mc-shape-sizes` {id, sizes} when a drag ends, so the shelf's panel follows.
  */
-import { handleSizes, handlePoint, localDrag, sizeFromDrag, shapeMesh, meshSig, recipeOf, keepMiddle, middleRate, loadFromMiddle } from './shapes-shelf-place.js';
-import { makeShape, clampSizes } from './shapes-shelf.js';
+import { handleSizes, handlePoint, localDrag, sizeFromDrag, shapeMesh, meshSig, recipeOf, keepMiddle, keepFarEnd, middleRate, loadFromMiddle } from './shapes-shelf-place.js';
+import { makeShape, clampSizes, shapeProblem } from './shapes-shelf.js';
+import { shWord } from './shapes-shelf-words.js';
 import { apply, applyDir, mmul, norm, lineLine, dot, sub } from './vec.js';
 import { formatLength } from './units.js';
 import { niceStep } from './view-floor-mc.js';
@@ -34,9 +35,9 @@ export function shapeHandlesOf(model, path, sel) {
   const W = mmul(ctx.m, inst.m), list = [];
   for (const h of hs) {
     const lp = handlePoint(sh.id, sh.sizes, h.k);
-    if (!lp || !Number.isFinite(sh.sizes[h.k])) continue;
+    if (!lp || !Number.isFinite(sh.sizes[h.k]) || h.whole?.fixed?.(sh.sizes)) continue;
     const dirV = h.dir === 'z' ? [0, 0, 1] : h.dir === 'y' ? [0, 1, 0] : [1, 0, 0];
-    list.push({ k: h.k, p: apply(W, lp), axis: norm(applyDir(W, dirV)), value: sh.sizes[h.k], param: h.param });
+    list.push({ k: h.k, p: apply(W, lp), axis: norm(applyDir(W, dirV)), value: sh.sizes[h.k], param: h.param, whole: h.whole });
   }
   return list.length ? { iid: sel[0].id, def, id: sh.id, sizes: sh.sizes, W, list } : null;
 }
@@ -47,8 +48,10 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
   const active = () => tools.name === 'select' || tools.name === 'shapes';
   const now = () => (active() ? shapeHandlesOf(model, host.path, host.sel) : null);
   const pos = (e) => { const r = over.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  const nameOf = (id) => t('sh.shape.' + id.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
-  const label = (H, i) => t('sh.size.' + H.list[i].k) + ': ' + formatLength(H.list[i].value, model.units);
+  const nameOf = (id) => shWord('sh.shape.' + id.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()));
+  const label = (H, i) => textOf(H.list[i]);
+  // a whole count reads "5 studs"; a length "Width: 2 m"
+  const textOf = (h) => (h.whole ? t('sh.count.' + h.whole.word, { n: h.value }) : shWord('sh.size.' + h.k) + ': ' + (h.param?.angle ? +h.value.toFixed(1) + '°' : formatLength(h.value, model.units)));
 
   const hit = (H, p, touch) => {
     const vp = host.cam.viewProj();
@@ -72,7 +75,7 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
       g.fillRect(s[0] - 5, s[1] - 5, 10, 10); g.strokeRect(s[0] - 5, s[1] - 5, 10, 10);
       if (on) {
         g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
-        const txt = t('sh.size.' + h.k) + ': ' + formatLength(h.value, model.units), w = g.measureText(txt).width;
+        const txt = textOf(h), w = g.measureText(txt).width;
         g.fillStyle = c.bg; g.globalAlpha = 0.85; g.fillRect(s[0] + 9, s[1] - 10, w + 8, 20); g.globalAlpha = 1;
         g.fillStyle = c.ink; g.fillText(txt, s[0] + 13, s[1]);
       }
@@ -91,6 +94,7 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
       const old = m.def(inst.def), md = m.newMeshDef(shapeMesh(solid), old?.name);
       md.shape = recipeOf(id, sizes, md.mesh);
       if (drag.centre && old?.mesh) inst.m = keepMiddle(inst.m, old.mesh, md.mesh);   // amendLast starts again from before the drag
+      else inst.m = keepFarEnd(inst.m, id, drag.from, sizes, drag.k);
       inst.def = md.id;
       m.purge();
     };
@@ -107,11 +111,14 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
     if (!L) return;
     if (d.s0 === null) d.s0 = L.s;
     const dw = [d.axis[0] * (L.s - d.s0), d.axis[1] * (L.s - d.s0), d.axis[2] * (L.s - d.s0)];
-    const step = e.altKey ? 0 : niceStep(d.from[d.k]);
+    const step = e.altKey ? 0 : niceStep(d.from[d.k] > 0 ? d.from[d.k] : d.H.list[d.i].param.def);
     const v = sizeFromDrag(d.H.id, d.k, d.from, localDrag(dw, d.W0), step, d.rate);
     if (v === null || (!d.moved && Math.abs(v - d.from[d.k]) < 1e-12)) return;
     if (d.last !== null && Math.abs(v - d.last) < 1e-12) return;
     const sizes = clampSizes(d.H.id, { ...d.from, [d.k]: v });
+    // sizes the recipe refuses are not taken: the shape stays as it was and the reason is said
+    const bad = shapeProblem(d.H.id, sizes);
+    if (bad) { host.print?.(shWord('sh.roof.bad.' + bad)); return; }
     if (!rebuild(sizes, !d.moved)) { end(false); return; }
     d.moved = true; d.last = v;
     const H = shapeHandlesOf(model, host.path, [{ t: 'i', id: d.H.iid }]);
@@ -147,7 +154,7 @@ export function mountShapeHandles({ ui, host, view, model, tools, t }) {
     let centre = false;
     try { centre = loadFromMiddle(window.localStorage); } catch { /* no store: off */ }
     drag = { H, i, k: h.k, P0: h.p, axis: h.axis, W0: H.W, from: { ...H.sizes }, centre, rate: centre ? middleRate(H.id, H.sizes, h.k) : null, s0: L ? L.s : null, moved: false, last: null, step: null, pid: e.pointerId };
-    host.print?.(t(centre ? 'sh.handle.hint-middle' : 'sh.handle.hint', { size: t('sh.size.' + h.k) }));
+    host.print?.(h.param.angle ? shWord('sh.roof.handle') : t(h.whole ? 'sh.handle.hint-whole' : centre ? 'sh.handle.hint-middle' : 'sh.handle.hint', { size: shWord('sh.size.' + (h.param.word || h.k)) }));
     view.invalidate();
   }, true);
   stage.addEventListener('pointermove', (e) => {

@@ -3,7 +3,7 @@ title: Reduce a heavy file as it comes in
 summary: When an imported file holds more triangles than a limit, ModelCraft asks whether to bring it in as it is or reduce it to a share or a number of triangles, object by object.
 section: tasks
 order: 103
-keywords: level of detail, frame rate, slow view, zoom out, import, reduce, decimate, heavy, triangles, polygons, lighter, simplify, large file, glTF, OBJ, STL, FBX, 3dm, STEP, limit, undo
+keywords: stop, cancel, opening a large file, level of detail, frame rate, slow view, zoom out, import, reduce, decimate, heavy, triangles, polygons, lighter, simplify, large file, glTF, OBJ, STL, FBX, 3dm, STEP, limit, undo
 ---
 
 A scan or a CAD export can hold millions of triangles. When a file you import holds more than the limit in Settings (two million to start with), ModelCraft stops after reading it and asks what to do.
@@ -45,3 +45,14 @@ An object you keep whole can still draw quickly. When an object holds more than 
 - Objects with painted colors, a paint mask or baked pictures, curve objects and lattices are always drawn full.
 - To take triangles out of a file for good as it comes in, use **Reduce** above.
 
+## Stop a file that is still opening (in the lab)
+
+A file that takes more than a moment to open shows a card with its name, what is happening and a {{ui:Stop}} button ({{key:Esc}} does the same). The 3D view stays live while an import is read, so you can look around your model.
+
+- **Which files.** Imports of glTF, GLB, OBJ, STL, PLY, STEP, 3DM, DXF, DWG, SKP, Collada, FBX, Alembic, USD, NASTRAN, `.sc` and `.solidcraft` designs, Unity packages and the other scene formats, and opening a `.modelcraft` or USD model.
+- **Stop** during reading leaves your model as it was: nothing is added, there is no undo step, and you can import the same file again.
+- **The last step cannot be stopped.** Placing the read objects into the model holds the window for a moment, so Stop goes away and the card says so. To take back a finished import, use Edit > Undo.
+- **A large `.modelcraft` model** is read off the page, so the window keeps drawing. Stop leaves your open model, its undo steps and its file name. Once ModelCraft starts putting the new model in place it cannot be stopped, and the card says {{ui:Putting the model in place}}.
+- **Their own Stop.** IFC and the formats read by the conversion engine (IGES and others) have their own panel with {{ui:Cancel}}.
+- **No Stop** for OpenSCAD scripts, files that an add-on reads, or when your browser cannot start a background reader (the card then says that reading cannot be stopped).
+- A glTF file packed with Draco compression is read the older way, without the card.

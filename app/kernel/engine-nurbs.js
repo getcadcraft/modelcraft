@@ -52,6 +52,21 @@ export function createNurbsEngine(N, { manifold = null, tol: defTol = 0.05 } = {
     const sw = B.sew(B.facesOf(s.doc, s.id), { tol }), why = B.exactWhy(s.doc, s.id) || 'measure';
     return { method: 'approximate', why, tol, volume: sw.volume, area: sw.area, centroid: null, faces: sol.faces.length };
   }
+  /** The solid's mesh, held against its measured volume: one that does not close or lies more than 2 % off (a chord tolerance
+   *  too coarse for a small or thin body) is made again finer. strict (opts.faithful): one still off is refused. */
+  function faithfulMesh(s, tol, strict) {
+    let want = null, mesh = null, err = null;
+    try { want = numbers(s, tol).volume; } catch { /* a solid that cannot be measured: its mesh is taken as it comes */ }
+    const off = (m) => (want ? Math.abs(m.report.volume - want) / Math.abs(want) : 0), good = (m) => !!m && m.report.closed && off(m) <= 0.02;
+    const size = want ? Math.cbrt(Math.abs(want)) : tol * 100;
+    for (const t of [tol, Math.min(tol / 10, size * 1e-3), Math.min(tol / 100, size * 1e-4)]) {
+      try { const m = B.mesh(s.doc, s.id, { tol: t }); if (!mesh || (m.report.closed && off(m) < off(mesh))) mesh = m; } catch (e) { err = err || e; }
+      if (good(mesh)) return mesh;
+    }
+    if (!mesh) throw err;
+    if (strict && !good(mesh)) fail('krn.err.failed', { cause: mesh.report.closed ? 'mesh_volume' : 'mesh_open', vars: {} });
+    return mesh;
+  }
   /** What a made or imported solid's Result carries: its numbers, or (opts.measure === false, an exact solid) only what it is. */
   const numbersOr = (s, opts) => (opts && opts.measure === false && !B.exactWhy(s.doc, s.id) ? { method: 'exact', faces: B.solid(s.doc, s.id).faces.length } : numbers(s, (opts && opts.tol) || defTol));
   /** Plain exact topology (shapes.js) as a cc-nurbs solid: the faces laid out from the records, then through cc-nurbs' own check. */
@@ -65,7 +80,11 @@ export function createNurbsEngine(N, { manifold = null, tol: defTol = 0.05 } = {
     let made;
     try {
       const laid = N.brep.toFaces(brep, { tol });
-      const r = B.addFaces(N.doc.newDoc(), laid.items.map((it, i) => ({ surface: it.surface, trim: it.trim, name: typeof topo.faces[i].name === 'string' ? topo.faces[i].name : '', aka: topo.faces[i].aka })), typeof name === 'string' ? name : '', tol);
+      const list = laid.items.map((it, i) => ({ surface: it.surface, trim: it.trim, name: typeof topo.faces[i].name === 'string' ? topo.faces[i].name : '', aka: topo.faces[i].aka }));
+      const add = (opts) => B.addFaces(N.doc.newDoc(), list, typeof name === 'string' ? name : '', tol, opts);
+      let r;
+      // two faces tangent along an edge (a cusp in the outline) cannot be told apart by nearness: join by the topology we were given
+      try { r = add(); } catch (e) { if (!e || e.code !== 'nurbs.err.solid_open') throw e; r = add({ brep: laid.brep }); }
       const its = B.facesOf(r.doc, r.id);
       made = { doc: { ...r.doc, solids: r.doc.solids.map((b) => (b.id === r.id ? { ...b, brep: { ...N.brep.withSig(laid.brep, its), tol } } : b)) }, id: r.id };
     } catch (e) {
@@ -174,9 +193,13 @@ export function createNurbsEngine(N, { manifold = null, tol: defTol = 0.05 } = {
     return shape(() => SH.revolved(loops, A0, U, Nd, name, { angle }));
   }
   /** A patch set holding only the solid `sid` of doc (its faces, fresh ids from `prefix`). */
+  const byIdOf = new WeakMap();
   function isolate(doc, sid, prefix = 's') {
     const sol = B.solid(doc, sid), map = new Map(sol.faces.map((f, i) => [f, prefix + (i + 1)]));
-    const items = sol.faces.map((f) => ({ ...doc.items.find((it) => it.id === f), id: map.get(f) }));
+    // (the faces by id, kept for the document: a STEP file of thousands of faces is taken apart solid by solid)
+    let by = byIdOf.get(doc);
+    if (!by) { by = new Map(doc.items.map((it) => [it.id, it])); byIdOf.set(doc, by); }
+    const items = sol.faces.map((f) => ({ ...by.get(f), id: map.get(f) }));
     return { doc: { ...N.doc.newDoc(), items, solids: [{ ...sol, id: prefix + 'b', faces: items.map((i) => i.id) }] }, id: prefix + 'b' };
   }
   const together = (list) => {
@@ -268,11 +291,12 @@ export function createNurbsEngine(N, { manifold = null, tol: defTol = 0.05 } = {
         solid: keep(one.doc, one.id), op, volume: rep.volume, area: rep.area, faces: rep.faces, tol,
         ...(method !== 'approximate' ? { centroid: rep.centroid, edges: rep.edges, vertices: rep.vertices, shells: rep.shells, genus: rep.genus, deviation: 0 } : { why: rep.why, deviation: rep.deviation, residual: rep.residual, ...(rep.surfaceWhy ? { surfaceWhy: rep.surfaceWhy } : {}) }),
         ...(method === 'surface' ? { why: 'edge_fitted', edgeTol: rep.edgeTol, edgeDev: rep.edgeDev, fittedEdges: rep.fittedEdges, pointTol: rep.pointTol } : {}),
+        ...(rep.touches ? { touches: rep.touches } : {}),   // the solids touch without crossing in this many pairs of faces: a wall of zero thickness there (s-3329)
         display: { closed: rep.closedAgain, volume: rep.volumeAgain, triangles: rep.triangles },
       });
     },
     tessellate(solid, opts = {}) {
-      const t0 = clock(), s = get(solid), tol = opts.tol || defTol, m = run(() => B.mesh(s.doc, s.id, { tol }));
+      const t0 = clock(), s = get(solid), tol = opts.tol || defTol, m = run(() => faithfulMesh(s, tol, opts.faithful));
       return result(id, 'approximate', t0, { mesh: { positions: m.positions, indices: m.indices, ...(m.triFace ? { triFace: m.triFace } : {}) }, closed: m.report.closed, triangles: m.report.triangles, volume: m.report.volume, area: m.report.area, tol, joined: m.report.joined });
     },
     measure(solid, opts = {}) {
@@ -301,15 +325,23 @@ export function createNurbsEngine(N, { manifold = null, tol: defTol = 0.05 } = {
       if (opts.require && !methodMeets(method, opts.require)) fail('krn.err.not_exact', { why: (out.solids.find((x) => !x.closed || x.curves !== 'exact') || {}).why || (surf ? 'edge_fitted' : 'polyline_edges'), method });
       return result(id, method, t0, { text: out.text, solids: out.solids });
     },
+    /**
+     * 0.17: every solid comes back CHECKED (lib/nurbs/step.js verifySolid): `checks[i]` = { ok, why?, exact, mesh, tol, … } for
+     * solids[i]. A solid whose check failed carries no exact topology, so it is never 'exact' or 'surface' here; a host that has
+     * another reading of the file (triangles) keeps that one for it. `dropped`: solids of the file that are no solids here (a face
+     * would not read, or the faces do not close); when none is left the call fails with nurbs.err.step_no_solid.
+     * opts: { place = true (an assembly's solids where the file puts them, each place a solid), onProgress(done, total, phase) }
+     */
     fromStep(text, opts = {}) {
-      const t0 = clock(), doc = run(() => N.step.readStep(text)), sols = B.solids(doc);
-      if (!sols.length) fail('krn.err.failed', { cause: 'nurbs.err.step_empty', vars: {} });
+      const t0 = clock(), report = {}, doc = run(() => N.step.readStep(text, report, { place: opts.place !== false, onProgress: typeof opts.onProgress === 'function' ? opts.onProgress : null })), sols = B.solids(doc);
+      const dropped = report.dropped || [];
+      if (!sols.length) fail('krn.err.failed', dropped.length ? { cause: 'nurbs.err.step_no_solid', vars: { faces: dropped.reduce((n, d) => n + d.faces, 0), read: dropped.reduce((n, d) => n + d.read, 0) } } : { cause: 'nurbs.err.step_empty', vars: {} });
       const ones = sols.map((b) => isolate(doc, b.id));
       // each solid as it reads back: exact topology, or (phase 3) free-form faces with edges on them ('surface'), else approximate
       const ms = ones.map((one) => (!B.exactWhy(one.doc, one.id) ? 'exact' : (() => { const a = typeof B.measureAny === 'function' ? run(() => B.measureAny(one.doc, one.id)) : null; return a && a.method !== 'approximate' ? a.method : 'approximate'; })()));
       const method = ms.every((x) => x === 'exact') ? 'exact' : ms.every((x) => x !== 'approximate') ? 'surface' : 'approximate';
       if (opts.require && !methodMeets(method, opts.require)) fail('krn.err.not_exact', { why: ones.some((one) => !B.topologyOf(one.doc, one.id)) ? 'no_topology' : 'edge_fitted', method });
-      return result(id, method, t0, { solids: ones.map((one) => keep(one.doc, one.id)), count: ones.length });
+      return result(id, method, t0, { solids: ones.map((one) => keep(one.doc, one.id)), count: ones.length, methods: ms, checks: sols.map((b) => (report.checks && report.checks[b.id]) || null), dropped, placed: report.placed || 0, unplaced: report.unplaced || 0, faces: report.faces || null });
     },
     exportSolid(solid, opts = {}) {
       const s = get(solid), as = opts.as || engine.caps.exports, tol = opts.tol || defTol, num = numbers(s, tol), one = isolate(s.doc, s.id);

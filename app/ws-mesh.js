@@ -15,6 +15,8 @@
  * O proportional, Shift+V vertex slide, Shift+E crease, Tab back to Model. Push-pull: M move, Q rotate, S scale, P push/pull
  * (extrude), F offset (inset), E erase, Shift+C crease, Ctrl+A all, Esc none (twice: back to Model), Space finishes.
  */
+import { planeTargets } from './mesh-plane-cut-mc.js';   // MW.1703: Plane cut
+import { planeCutSection } from './mesh/plane-cut-panel.js';
 import { registerWorkspace } from './workspaces.js';
 import { COMMANDS } from './mesh/edit-tool.js';
 import { PRIMITIVES, makePrimitive } from './mesh/primitives.js';
@@ -31,7 +33,7 @@ export const MESH_WS = registerWorkspace({
   groups: [
     { labelKey: 'app.mesh.group.select', items: [G('mode-vert', 'dot'), G('mode-edge', 'slash-lg'), G('mode-face', 'square-fill'), G('select-all', 'check2-all'), G('select-linked', 'diagram-2'), G('select-loop', 'arrow-repeat'), G('select-ring', 'circle'), G('paint-select', 'brush'), G('lasso-select', 'bounding-box-circles'), G('take-set', 'collection'), G('select-more', 'plus-circle'), G('select-less', 'dash-circle')] },
     { labelKey: 'app.mesh.group.transform', items: [G('grab', 'arrows-move'), G('rotate', 'arrow-clockwise'), G('scale', 'arrows-angle-expand'), G('edge-slide', 'arrow-left-right'), G('prop-toggle', 'bullseye')] },
-    { labelKey: 'app.mesh.group.shape', items: [G('extrude', 'box-arrow-up'), G('inset', 'bounding-box-circles'), G('bevel', 'bezier'), G('loopcut', 'distribute-vertical'), G('knife', 'scissors'), G('bisect', 'slash-square'), G('spin', 'arrow-counterclockwise'), G('subdivide', 'grid-3x3'), G('crease', 'vector-pen')] },
+    { labelKey: 'app.mesh.group.shape', items: [G('extrude', 'box-arrow-up'), G('inset', 'bounding-box-circles'), G('bevel', 'bezier'), G('loopcut', 'distribute-vertical'), G('knife', 'scissors'), G('bisect', 'slash-square'), G('plane-cut', 'layers-half'), G('spin', 'arrow-counterclockwise'), G('subdivide', 'grid-3x3'), G('crease', 'vector-pen')] },
     { labelKey: 'app.mesh.group.join', items: [G('merge', 'intersect'), G('dissolve', 'eraser'), G('fill', 'square'), G('grid-fill', 'grid'), G('bridge', 'bezier2'), G('flip', 'arrow-down-up'), G('smooth', 'droplet'), G('separate', 'box-arrow-up-right'), G('delete', 'trash')] },
     { labelKey: 'app.mesh.group.mesh', items: [G('add', 'plus-square'), G('remesh', 'grid-3x3-gap'), G('quadremesh', 'grid'), G('paintcolors', 'palette'), G('done', 'box-arrow-left')] },
   ],
@@ -43,6 +45,7 @@ export const MESH_WS = registerWorkspace({
   toolState(cmd, host) {
     const name = cmd.slice(5);
     if (name === 'add' || name === 'done') return { ok: true };
+    if (name === 'plane-cut' && host.tools.name !== 'meshedit' && (host.tools.name === 'planecut' || pickedMeshes(host).length)) return { ok: true };
     if (painting(host)) return { ok: true, pressed: name === 'paintcolors' };   // any other command goes back to editing first
     if (name === 'remesh') return editing(host) ? { ok: true } : { ok: false, why: host.t('app.mesh.why.no_mesh') };
     return editing(host) ? { ok: true } : { ok: false, why: host.t('app.mesh.why.no_mesh') };
@@ -140,6 +143,7 @@ function command(name, host) {
   if (name === 'remesh') { remesh(host); return true; }
   if (name === 'quadremesh') { quadRemesh(host); return true; }
   const tool = editing(host);
+  if (!tool && name === 'plane-cut') return planeCutSelected(host);
   if (!tool) { host.print(t('app.mesh.why.no_mesh')); return false; }
   if (!COMMANDS.includes(name)) return false;
   const ok = tool.command(name, host.cursor());
@@ -308,6 +312,9 @@ async function quadRemesh(host) {
   host.renderPanel();
 }
 
+// the Cylinder keeps the fact that its ends are circles, so its volume is πr²h and not the flat sides' (curves/round.js checks every corner)
+const ROUND = { cylinder: { id: 'meshCylinder', sizes: {}, sig: 'primitive' } };
+
 /** Add a mesh: a list of shapes; the one picked is placed at the view's centre on the ground, and edited. */
 async function addDialog(host) {
   const { t, el } = host;
@@ -317,7 +324,7 @@ async function addDialog(host) {
   const s = niceSize(host.cam.height ? host.cam.height / 5 : host.cam.pixelSize() * host.view.h / 5);
   const opts = { plane: { size: s }, grid: { size: s, x: 10 }, cube: { size: s }, circle: { r: s / 2 }, cylinder: { r: s / 2, h: s }, cone: { r: s / 2, h: s }, uvsphere: { r: s / 2 }, icosphere: { r: s / 2 }, torus: { R: s / 2, r: s / 8 } }[key];
   const mesh = makePrimitive(key, opts);
-  const path = host.placeMesh(mesh, t('app.mesh.prim.' + key));
+  const path = host.placeMesh(mesh, t('app.mesh.prim.' + key), { shape: ROUND[key] });
   if (path) { if (editing(host) || painting(host)) host.tools.set('select'); start(host, path); }
   void el;
 }
@@ -328,8 +335,24 @@ function niceSize(x) {
 }
 
 /** The right panel: what is selected, how it edits, the last operation's settings, or meshes to add. */
+/** MW.1703: the selected mesh objects (nothing being edited): Plane cut takes them all. */
+const pickedMeshes = (host) => host.sel.filter((s) => s.t === 'i' && host.model.context([...host.path, s.id])?.def.mesh).map((s) => s.id);
+function planeCutSelected(host) {
+  if (host.tools.name === 'planecut') return true;
+  const iids = host.sel.filter((s) => s.t === 'i').map((s) => s.id);
+  if (!pickedMeshes(host).length) { host.print(host.t('app.mesh.planecut.pick')); return false; }
+  const found = planeTargets(host.model, host.path, iids);
+  if (!found.list) { host.print(host.t(found.error)); return false; }
+  host.tools.set('planecut', { parentPath: [...host.path], iids });
+  host.tip(host.tools.tool.hint);
+  host.renderPanel();
+  return true;
+}
+
 function panel(host, box) {
   const { t, el } = host;
+  const cut = host.tools.name === 'planecut' ? host.tools.tool.op : editing(host)?.op?.kind === 'planecut' ? editing(host).op : null;
+  if (cut) { box.append(planeCutSection(host, cut)); return t('app.mesh.cmd.plane-cut'); }
   const brush = painting(host);
   if (brush?.mesh) { paintPanel(host, box, brush, () => stopPainting(host)); return t('app.colors.title'); }
   const tool = editing(host);
@@ -405,7 +428,7 @@ function panel(host, box) {
 function addPrimitive(host, p) {
   const s = niceSize(host.cam.height ? host.cam.height / 5 : 1);
   const opts = { plane: { size: s }, grid: { size: s, x: 10 }, cube: { size: s }, circle: { r: s / 2 }, cylinder: { r: s / 2, h: s }, cone: { r: s / 2, h: s }, uvsphere: { r: s / 2 }, icosphere: { r: s / 2 }, torus: { R: s / 2, r: s / 8 } }[p];
-  const path = host.placeMesh(makePrimitive(p, opts), host.t('app.mesh.prim.' + p));
+  const path = host.placeMesh(makePrimitive(p, opts), host.t('app.mesh.prim.' + p), { shape: ROUND[p] });
   if (path) start(host, path);
 }
 

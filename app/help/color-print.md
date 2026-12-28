@@ -43,6 +43,8 @@ If the patch is not the one you wanted, press {{key:Mod+Z}} once and draw the lo
 3. Type the {{ui:Filament}} number each color is loaded as on your printer: here yellow 1, blue 2 and red 3.
 4. Click {{ui:Download 3MF}}. The status line says the brushed colors are in the file as 3 colors.
 
+To print each color as its own solid instead, see [Split by color](topic:paint-colors#split-by-color).
+
 ## In your slicer
 
 Open the 3MF and check which filament each color got. The file holds the colors in filament-number order, but a slicer decides for itself how to match them to its filaments. We have not opened these files in any slicer yet.
@@ -52,3 +54,4 @@ Open the 3MF and check which filament each color got. The file holds the colors 
 - **The edges between colors look stepped**: they follow the faces. Undo back, subdivide once more, and paint again.
 - **A filament number is not used**: give the colors the numbers you want, for example red 4. The unused numbers are written as gray placeholders, so red stays fourth.
 - **You want fewer filaments**: set {{ui:Merge close colors down to}} in the same window, or give two colors the same number.
+- **Your filaments are other shades**: add them under {{ui:My spools}} in the same window and snap the close colors to them. See [My spools](topic:print-3d#my-spools).

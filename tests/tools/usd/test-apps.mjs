@@ -264,6 +264,51 @@ if (want('partcraft')) {
   ok(ao.usdc.report.parts === 2 && insts.length === 3 && insts.every((p) => p.meta.get('instanceable')?.v === true && p.instanceKey), 'two prototypes, three instanceable placements');
   const shared = new Set(insts.map((p) => p.instanceKey));
   ok(shared.size === 2, 'the two flanges share one prototype');
+
+  // MW.1695: the up axis. An L bracket 20 × 40 (PartCraft's up) × 10 with a hole near the top of the tall arm.
+  const br = F.lBracket(), br_r = K.regenerate(br, M), UP = await import(DEV + 'mesh-up.js');
+  // every triangle mesh of a stage with its world placement, as { p (flat, the file's own axes), i }
+  const world3 = (bytes, name) => {
+    const stage = U.openStage(name, { read: (n) => (n === name ? bytes : null) });
+    const out = [];
+    const walk = (prim) => {
+      if (prim.typeName === 'Mesh') { const m = U.meshOf(prim), W = U.worldMatrix(prim), p = [];
+        for (let k = 0; k < m.points.length; k += 3) { const [x, y, z] = [m.points[k], m.points[k + 1], m.points[k + 2]]; p.push(W[0] * x + W[4] * y + W[8] * z + W[12], W[1] * x + W[5] * y + W[9] * z + W[13], W[2] * x + W[6] * y + W[10] * z + W[14]); }
+        out.push({ p, i: Array.from(m.indices) }); }
+      for (const c of prim.children) walk(c);
+    };
+    for (const c of stage.root.children) if (c.specifier !== 'class') walk(c);
+    return { stage, meshes: out };
+  };
+  const boxOf = (p) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let k = 0; k < p.length; k++) { lo[k % 3] = Math.min(lo[k % 3], p[k]); hi[k % 3] = Math.max(hi[k % 3], p[k]); } return { lo, hi, size: hi.map((v, k) => v - lo[k]), mid: hi.map((v, k) => (v + lo[k]) / 2) }; };
+  const volOf = ({ p, i }) => { let v = 0; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [0, 1, 2].map((k) => i[t + k] * 3); v += (p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c])) / 6; } return v; };
+  const zfile = partUsd(br, br_r, { format: 'usdz', name: 'bracket.usdz' });
+  const y = world3(zfile.data, 'b.usdz'), yb = boxOf(y.meshes[0].p);
+  ok(zfile.report.up === 'y' && y.stage.meta.upAxis === 'Y', '.usdz is Y up by default');
+  ok(Math.abs(yb.size[1] - 0.04) < 1e-6 && Math.abs(yb.size[0] - 0.02) < 1e-6 && Math.abs(yb.size[2] - 0.01) < 1e-6, 'the tall side (PartCraft Y, 40 mm) lies along the file\'s Y: ' + yb.size);
+  ok(Math.abs(volOf(y.meshes[0]) * 1e9 / br_r.stats.volume - 1) < 0.001, 'volume from the file\'s mesh = the part\'s, positive: ' + (volOf(y.meshes[0]) * 1e9).toFixed(1));
+  ok(partUsd(br, br_r, { format: 'usda', name: 'bracket.usda' }).data === fs.readFileSync(path.join(ROOT, 'tools/usd/fixtures/mw1695-bracket-before.usda'), 'utf8'), '.usda is byte for byte what it was before MW.1695 (Z up)');
+  // the reader turns the Y-up file back to Z up, metres: the same box as the Z-up file, hole where it was (no mirror)
+  const sceneBox = (bytes) => { const sc = U.sceneOf(U.openStage('s.usdz', { read: (n) => (n === 's.usdz' ? bytes : null) })); let node = sc.root; while (!node.mesh) node = node.children[0]; const F4 = sc.frame, P0 = node.mesh.points, p = []; for (let k = 0; k < P0.length; k += 3) p.push(F4[0] * P0[k] + F4[4] * P0[k + 1] + F4[8] * P0[k + 2], F4[1] * P0[k] + F4[5] * P0[k + 1] + F4[9] * P0[k + 2], F4[2] * P0[k] + F4[6] * P0[k + 1] + F4[10] * P0[k + 2]); return p; };
+  const fromY = sceneBox(zfile.data), fromZ = sceneBox(partUsd(br, br_r, { format: 'usdz', name: 'bracket.usdz', up: 'z' }).data);
+  ok(fromY.length === fromZ.length && fromY.every((v, k) => Math.abs(v - fromZ[k]) < 1e-9), 'read back, the Y-up and Z-up files are the same points (the hole at the same end, not mirrored)');
+  // the setting forced to z
+  UP.upPref.get = () => 'z';
+  const forced = partUsd(br, br_r, { format: 'usdz', name: 'bracket.usdz' });
+  ok(forced.report.up === 'z' && world3(forced.data, 'f.usdz').stage.meta.upAxis === 'Z', 'the Up axis setting Z: .usdz is Z up');
+  UP.upPref.get = () => 'auto';
+  // an assembly, Y up: each placed part's box centre in the file = its place in the assembly (mm, Y up)
+  const asm2 = A.newAssembly('Two');
+  const j1 = A.insertPart(asm2, br, { place: Vx.translation([10, 20, 30]) });
+  const j2 = A.insertPart(asm2, box, { place: Vx.translation([300, 5, -40]) });
+  const b2 = new Map([[j1.part, br_r], [j2.part, K.regenerate(P.readPart(asm2.parts[j2.part].part), M)]]);
+  const w2 = A.placeAll(asm2, b2).world;
+  const ay = assemblyUsd(asm2, b2, w2, { format: 'usdz', name: 'two.usdz' });
+  const got = world3(ay.data, 'two.usdz');
+  const want2 = [j1, j2].map((i) => { const W = w2.get(i.id), P0 = b2.get(i.part).mesh.positions, p = []; for (let k = 0; k < P0.length; k += 3) p.push(...[0, 1, 2].map((r) => W[r] * P0[k] + W[4 + r] * P0[k + 1] + W[8 + r] * P0[k + 2] + W[12 + r])); return boxOf(p); });
+  const have = got.meshes.map((m) => boxOf(m.p));
+  ok(ay.report.up === 'y' && have.length === 2 && want2.every((w) => have.some((h) => h.mid.every((v, k) => Math.abs(v * 1000 - w.mid[k]) < 0.01) && h.size.every((v, k) => Math.abs(v * 1000 - w.size[k]) < 0.01))), 'an assembly, Y up: every part where the assembly has it, within 0.01 mm');
+  ok(got.meshes.every((m) => volOf(m) > 0), 'no mirrored part');
 }
 
 // ------------------------------------------------------------------ TakeoffCraft

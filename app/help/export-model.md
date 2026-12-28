@@ -33,7 +33,7 @@ To keep millimeters in every STEP file, tick {{ui:Write STEP files in millimeter
 
 ### Save a .3dm file
 
-{{ui:Export}}, then {{ui:Rhino (.3dm)}}, writes **.3dm**, for free-form modelers, with ModelCraft's own writer (lab build): the model's faces as meshes, one for each group or component placement, named for it, in millimeters. Paint colors are kept (faces of another color go as a mesh of their own), and tags become layers; material data and images are not written. For **exact curves and surfaces**, save from the **Surfaces** workspace with its **.3dm…** button: see [Surfaces](topic:nurbs-surfaces). The status bar says how many meshes and triangles went out. The list above is about the other CAD formats; the .3dm file was checked with an open library for the format, not yet in a free-form modeling program.
+{{ui:Export}}, then {{ui:Rhino (.3dm)}}, writes **.3dm**, for free-form modelers, with ModelCraft's own writer (lab build): the model's faces as meshes, one for each group or component placement, named for it, in millimeters. Paint colors are kept (faces of another color go as a mesh of their own), and tags become layers; material data and images are not written. [User text](topic:import-3dm-files#user-text-016-in-the-lab) on objects and on the document is written back. For **exact curves and surfaces**, save from the **Surfaces** workspace with its **.3dm…** button: see [Surfaces](topic:nurbs-surfaces). The status bar says how many meshes and triangles went out. The list above is about the other CAD formats; the .3dm file was checked with an open library for the format, not yet in a free-form modeling program.
 
 **Original file, unchanged** saves the CAD file you imported again, byte for byte. **Your changes are not in it.** It is kept only until the page is closed or reloaded.
 
@@ -142,6 +142,12 @@ While a [section box or section plane](topic:sections) cuts the view, the drawin
 - **DXF:** the layers OUTLINE, CREASE, HIDDEN, CUT and FILL, each with its linetype, color and line weight. A parallel view is written at full size in the model's unit, so it can be dimensioned in a CAD program; a perspective view is written at page size. Faces that are not cut and shadows are not in the DXF.
 
 Faces that lie in one plane and have one color are one path: a box side is one path. A face that cannot be seen is not written. Faces are written back to front, so what is in front covers what is behind; faces that cut through each other are not split. A picture on a face is written as its mean color. Not written: the pictures themselves, soft shadows, shadows that fall on faces, see-through faces and [section styles](topic:sections#section-styles) (a cut takes the hatch or the plain fill). The file is made on your computer; with a large model, a note first says it will be big, and Stop ends the work at any time.
+
+### How long a view takes
+
+After a view is made, a line under the buttons says how long it took and how much is in it, such as "Made in 1.8 s: 12,400 faces, 3,150 lines". (In the lab.) The faces are those of the model that were read, before flat ones are joined; the lines are the straight pieces drawn. The time is for making the drawing, not for saving the file.
+
+While a view of more than 50,000 faces is made, the same place names the step at work. **Stop** ends it: nothing is saved, and the window is ready again. With hidden edges drawn dashed there are more lines to write, so it usually takes somewhat longer than with them left out. A larger model takes longer: on a fast computer about 1 second for 100,000 faces and about 5 seconds for 500,000, and more on a slower one. A model made of very many separate objects (tens of thousands) is slow to show and to stop; groups placed many times are lighter.
 
 ## Four views in one picture
 

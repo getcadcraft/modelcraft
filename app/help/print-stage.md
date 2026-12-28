@@ -128,6 +128,8 @@ Advanced settings in the 3MF: layer height, temperatures, retraction length, fir
 
 These three programs were tried by slicing our files from their command line, not by opening them on screen, and other versions have not been tried. They may show their own notice about settings from another program. Bambu Studio kept its own settings: set vase mode, the pause and the print settings there by hand. Its command line did not slice the vase file at all. G-code and STL do not carry any of this beyond what is printed.
 
+**More settings for the slicer** (in the lab), under the print settings: your own name and value lines, written into both settings files of the 3MF after ours. A line with the name of one of ours takes its place. A named set keeps them.
+
 ## Printing in several colors: what purging costs
 
 When the plate holds two or more colors, press {{ui:Preview layers}}: under the layers the card adds a block {{ui:Printing in several colors}} with a line such as "2 colors, 50 color changes: about 6.2 g and 50 min more if printed in color", and the totals with them. Nothing is shown, and nothing changes, when the plate has one color.

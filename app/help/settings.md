@@ -3,7 +3,7 @@ title: ModelCraft settings
 summary: Pick the key style you know, make a trackpad orbit and pan without the camera buttons, and turn snapping and solid collisions on or off.
 section: reference
 order: 5
-keywords: decimal comma, typing numbers, semicolon, settings, preferences, controls, key style, keymap, shortcuts, blender, trackpad, touchpad, scroll, orbit, pinch, snap, snapping, collide, collision, overlap, intersect, pass through, search settings, find a setting, sound, tone, chime, beep, notification, job finished
+keywords: light graphics, drawn with, slow view, decimal comma, typing numbers, semicolon, settings, preferences, controls, key style, keymap, shortcuts, blender, trackpad, touchpad, scroll, orbit, pinch, snap, snapping, collide, collision, overlap, intersect, pass through, search settings, find a setting, sound, tone, chime, beep, notification, job finished, lighting, lights, light sources, fill light, back light, main light, surrounding light, brighten shadow side
 ---
 
 Open {{ui:Settings}} with the gear in the app bar or {{key:Mod+,}}. The first tab, {{ui:ModelCraft}}, holds the settings that belong to this app; {{ui:General}} holds the ones every CadCraft app shares (theme, toolbar, panels). ModelCraft's settings exist only in the app: you change them here, and this browser remembers them.
@@ -37,6 +37,8 @@ In the Modeler style you can also orbit by holding {{key:Alt}} and dragging, and
 
 The {{ui:Snap}} button at the bottom right of the view does the same for this session's work (it is saved too). In the Modeler style, {{key:Shift+Tab}} switches it.
 
+**Catch on sides and centers** (in the lab; on at the start): while you move something with {{ui:Move}}, its sides and center line up with those of objects near it. It changes one key: while it is on, {{key:Alt}} pressed during a move lets go of the catch and no longer turns the move into a copy. Press {{key:Ctrl}} for that. See [Move and copy](topic:move-copy#sides-and-centers-catch-while-you-drag).
+
 ## Solids stop where they touch
 
 **Stop solids where they touch** (on at the start) keeps a wall from being dragged through another wall. With {{ui:Move}} (and {{key:G}}, and paste-then-move with {{key:Mod+D}}) the selection slides up to the other solid and stops touching it; with {{ui:Push/pull}} a face stops where it meets another solid. Resting on something and sliding along it are fine — only passing into the inside is stopped. Things that already overlap when you start can still be pulled apart.
@@ -59,6 +61,25 @@ Collisions are checked for moves and push/pull. {{ui:Rotate}} and {{ui:Scale}} d
 
 The size of your printer's bed: {{ui:Not set}} (the start), 180 × 180 × 180, 220 × 220 × 250, 256 × 256 × 256 or 300 × 300 × 400 mm, or {{ui:Enter your own}}. With {{ui:Enter your own}}, give the width, depth and height of your printer's build volume in millimeters, each from 10 to 5000. [Check for 3D printing](topic:print-3d) then says when a model is larger than the bed; with {{ui:Not set}}, the size is not checked.
 
+## Light sources {#light-sources}
+
+{{ui:Settings}} › {{ui:ModelCraft}} › {{ui:3D look}} › {{ui:Light sources}} (lab build) sets the four lights of the modeling view one by one:
+
+- {{ui:Main}}: the sun light of the view.
+- {{ui:Fill}}: a weaker light that lifts the side the main light leaves dark. Off at the start.
+- {{ui:Back}}: a light from behind the model that picks out its outline. Off at the start.
+- {{ui:Surrounding}}: the soft light that comes from all around.
+
+Each has a tick to switch it off and a {{ui:Strength}} from 0 to 3. {{ui:Main}}, {{ui:Fill}} and {{ui:Back}} also have {{ui:Direction around}} (positive to the right; 0° is your side with {{ui:My view}}, the front of the model with {{ui:The model}}), {{ui:Direction up}} and {{ui:Fixed to}}: {{ui:My view}} (the light travels with you) or {{ui:The model}} (a lit face stays lit). The main light starts fixed to the model.
+
+{{ui:Balanced}} switches all four on: main 1.1, fill 0.5 from the other side and lower, back 0.4 from behind and above, surrounding 1.0. {{ui:Defaults}} puts the picture back exactly as it was.
+
+While {{ui:Sun shadows}} are on, the date, time and place decide where the main light comes from, so its direction is greyed; its strength and the other lights still apply. The {{ui:Realistic}} style has its own sun and sky, so these lights do not apply there. They do not apply in the safe view either. This browser remembers them; they are not saved in the model. Pictures made by Render do not change.
+
+## Drawn with
+
+Under {{ui:3D graphics}}. {{ui:Drawn with}} says how the 3D view is drawn: {{ui:For this computer}} (the step ModelCraft settled on here), the graphics card, {{ui:Light graphics}}, safe graphics, or the processor with no graphics card. {{ui:Light graphics}} is for speed on a modest graphics chip: the view starts again with no smoothed edges, shadows or sharp high-density drawing, and {{ui:Realistic}} draws with plain surfaces. Safe graphics is for a view that will not draw right. See [When the 3D view does not start](topic:3d-view-will-not-start#when-the-3d-view-does-not-start).
+
 ## STEP files
 
 {{ui:Write STEP files in millimeters}} is off at the start: a STEP file is then in the unit the model is set to. Turn it on to keep millimeters in every STEP file. See [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file).
@@ -66,6 +87,8 @@ The size of your printer's bed: {{ui:Not set}} (the start), 180 × 180 × 180, 2
 ## Orbit and pan
 
 **Orbit about what is under the cursor** (on at the start): orbit turns around the part of the model under the pointer, and pan keeps that point under the pointer; over empty space both use the center of the view. Turn it off to always orbit around the center of the view. **Orbit speed** and **Pan speed** go from 0.25× to 3× (1× is the start) and apply to the mouse, the trackpad, touch and the arrow keys. See [Orbit, pan and zoom](topic:orbit-pan-zoom).
+
+**Turning the view** (in the lab only) chooses how a drag turns: **Upright** (the start), **Free** or **Around the vertical only**. See [Choose how the view turns](topic:orbit-pan-zoom#choose-how-the-view-turns).
 
 ## Cursor
 

@@ -23,12 +23,16 @@
  *   sweep2(profile, rail1, rail2, { tol, keepHeight, maxSections }) — the profile's ends ride on the two rails (scaled to the gap)
  *   network(profiles, guides, { tol, fitTol }) → a Gordon surface through a grid of curves (each profile meets each guide once)
  *   coons(c0, c1, d0, d1, { tol }) — four boundary curves meeting at the corners (c0 = S(u,0), c1 = S(u,1), d0 = S(0,v), d1 = S(1,v))
+ *   coons3(a, b, c) — a triangle of curves (one side of the patch shrunk to a point) · crown(s, h, { order }) — the middle lifted, edges kept
  *   offset(s, d, { tol }) · extend(s, edge, length, { at }) (exact: the edge span's own polynomial carried on) · rebuild(s, nu, nv, du, dv)
+ *   extendStraight(s, edge, { length, lengthEnd, vary, angle, tol }) — a new strip leaving an edge tangent or at an angle (MW.1368)
  *   planarPatch(corners) (a bilinear patch through 4 points) · polynomial(curve, tol) (a rational curve fitted as a polynomial one)
+ *   fromNet(grid, { degU, degV, weights, knotsU, knotsV, through }) — a surface from a grid of points: as its control net, or through them
  */
 import * as B from './basis.js';
 import * as C from './curve.js';
 import * as F from './fit.js';
+import * as K0 from './continuity.js';
 import * as S from './surface.js';
 import * as V from './vec.js';
 
@@ -107,6 +111,42 @@ export function planarPatch([p00, p10, p11, p01]) {
   return { degU: 1, degV: 1, knotsU: [0, 0, 1, 1], knotsV: [0, 0, 1, 1], cvs: [[p00.slice(), p01.slice()], [p10.slice(), p11.slice()]], w: null };
 }
 
+// ------------------------------------------------------------------------------------------------ from a net of points
+
+/** MW.1367: a surface from grid[i][j] = a point, rows along u (i), places in a row along v (j).
+ *  By default the points are the control net (degree 3, lowered to count − 1; knots clamped and even unless given). through: the
+ *  surface passes through them instead: a curve through each row (all rows share the averaged chord parameters, so they share one
+ *  knot vector), then skinned through those curves; weights and given knots play no part. → { surface, report } */
+export function fromNet(grid, { degU = 3, degV = 3, weights = null, knotsU = null, knotsV = null, through = false } = {}) {
+  if (!Array.isArray(grid) || grid.length < 2) fail('nurbs.err.net_few');
+  const nu = grid.length, nv = Array.isArray(grid[0]) ? grid[0].length : 0;
+  if (nv < 2) fail('nurbs.err.net_few');
+  for (let i = 1; i < nu; i++) { const n = Array.isArray(grid[i]) ? grid[i].length : 0; if (n !== nv) fail('nurbs.err.net_rows', { row: i + 1, have: n, want: nv }); }
+  if (nu * nv > C.MAX_CVS) fail('nurbs.err.too_many', { max: C.MAX_CVS });
+  const pts = grid.map((row) => row.map((p) => {
+    if (!Array.isArray(p) || p.length < 2 || p.length > 3 || !p.every(Number.isFinite)) fail('nurbs.err.cv_value');
+    return [p[0], p[1], p.length > 2 ? p[2] : 0];
+  }));
+  for (let i = 1; i < nu; i++) if (pts[i].every((p, j) => V.dist(p, pts[i - 1][j]) <= 1e-9)) fail('nurbs.err.net_doubled', { a: i, b: i + 1 });
+  for (const d of [degU, degV]) if (!Number.isInteger(d) || d < 1 || d > C.MAX_DEG) fail('nurbs.err.degree', { max: C.MAX_DEG });
+  const du = Math.min(degU, nu - 1), dv = Math.min(degV, nv - 1);
+  if (!through) {
+    const surface = S.cleanSurface({ degU: du, degV: dv, knotsU: knotsU || B.clampedUniform(nu, du), knotsV: knotsV || B.clampedUniform(nv, dv), cvs: pts, w: weights });
+    return { surface, report: { through: false } };
+  }
+  const tv = new Array(nv).fill(0);
+  for (const row of pts) F.params(row, 'chord').forEach((t, j) => { tv[j] += t / nu; });
+  tv[0] = 0; tv[nv - 1] = 1;
+  for (let j = 1; j < nv; j++) if (!(tv[j] > tv[j - 1])) fail('nurbs.err.net_doubled_col', { a: j, b: j + 1 });
+  const curves = pts.map((row) => F.interpolate(row, dv, { params: tv }));
+  const r = loft(curves, { degree: du });
+  const surface = S.cleanSurface(S.swap(r.surface));   // loft runs u along the sections; here u is across the rows, as in the other way
+  let deviation = 0;
+  const tu = r.report.params;
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) deviation = Math.max(deviation, V.dist(S.point(surface, tu[i], tv[j]), pts[i][j]));
+  return { surface, report: { through: true, deviation } };
+}
+
 // ------------------------------------------------------------------------------------------------ skinning
 
 /** § 10.3: v parameters averaged over the control-point columns (chord or centripetal). */
@@ -123,8 +163,9 @@ function skinParams(H, kind) {
   return t;
 }
 
-export function loft(sections, { degree = 3, params = null, kind = 'chord', d0 = null, d1 = null } = {}) {
+export function loft(sections, { degree = 3, params = null, kind = 'chord', d0 = null, d1 = null, dd0 = null, dd1 = null, closed = false, inner = null } = {}) {
   if (sections.length < 2) fail('nurbs.err.sections', { min: 2 });
+  if (closed) return loftClosed(sections, { degree, params, kind, inner });
   const cs = compatible(sections), H = cs.map((c) => C.hcvs(c));
   const t = params ? params.slice() : skinParams(H, kind);
   for (let k = 1; k < t.length; k++) if (!(t[k] > t[k - 1])) fail('nurbs.err.sections_order');
@@ -133,9 +174,31 @@ export function loft(sections, { degree = 3, params = null, kind = 'chord', d0 =
   const dd = (d) => (d ? d.map((x) => [x[0], x[1], x[2], x.length > 3 ? x[3] : 0]) : null);
   // MW.408: d0 / d1 may be a function of the made-compatible sections and their parameters (loftends.js builds the rows from those)
   const e0 = typeof d0 === 'function' ? d0({ cs, H, t }) : d0, e1 = typeof d1 === 'function' ? d1({ cs, H, t }) : d1;
-  const r = F.interpolateMany(cols, t, degree, { d0: dd(e0), d1: dd(e1) });
+  const g0 = typeof dd0 === 'function' ? dd0({ cs, H, t }) : dd0, g1 = typeof dd1 === 'function' ? dd1({ cs, H, t }) : dd1;
+  const r = F.interpolateMany(cols, t, degree, { d0: dd(e0), d1: dd(e1), dd0: dd(g0), dd1: dd(g1), di: innerRows(inner, H) });
   const surface = rowsToSurface(cs[0].deg, r.deg, cs[0].knots, r.knots, r.rows);
   return { surface, report: { exact: true, params: t } };
+}
+
+/** MW.1775: `inner` = [{ i, v }]: the surface runs with the derivative v (per unit of loft parameter) at every point of section i.
+ *  The rows are homogeneous (weight times v, weight unchanged), so they hold exactly on arcs as well. */
+function innerRows(inner, H) {
+  if (!inner || !inner.length) return null;
+  return Object.fromEntries(inner.map(({ i, v }) => [i, H[i].map((q) => [v[0] * q[3], v[1] * q[3], v[2] * q[3], 0])]));
+}
+
+/** MW.1662: a ring. The last section joins the first; the surface is periodic in the loft direction (degree 1: straight between
+ *  neighbors). `params`: one per section and the one at which the first comes round again, from 0 to 1. */
+function loftClosed(sections, { degree, params, kind, inner }) {
+  if (sections.length < 3) fail('nurbs.err.sections', { min: 3 });
+  const cs = compatible(sections), H = cs.map((c) => C.hcvs(c)), m = H.length;
+  const t = params ? params.slice() : skinParams([...H, H[0]], kind);
+  for (let k = 1; k < t.length; k++) if (!(t[k] > t[k - 1])) fail('nurbs.err.sections_order');
+  const cols = H[0].map((_, i) => H.map((row) => row[i]));
+  const r = F.interpolateClosed(cols, t, degree, { di: innerRows(inner, H) });
+  if (m !== t.length - 1) fail('nurbs.err.sections_order');
+  const surface = rowsToSurface(cs[0].deg, r.deg, cs[0].knots, r.knots, r.rows);
+  return { surface, report: { exact: true, params: t, closed: true } };
 }
 
 // ------------------------------------------------------------------------------------------------ sweeps
@@ -207,8 +270,12 @@ function sweepBy(place, { tol, maxSections, degree = 3 }) {
   }
 }
 
-export function sweep1(profile, rail, { tol = 0.01, frame = 'rmf', scale = null, twist = null, up = null, maxSections = 256 } = {}) {
+export function sweep1(profile, rail, { tol = 0.01, frame = 'rmf', scale = null, twist = null, up = null, maxSections = 256, toPoint = false } = {}) {
   const r = C.reparam(rail, 0, 1), pr = C.reparam(profile, 0, 1);
+  if (toPoint) {   // MW.1633: the section runs down to nothing at the rail's far end
+    if (V.dist(C.point(r, 0), C.point(r, 1)) <= 1e-6 * (C.arcLength(r) || 1)) fail('nurbs.err.sweep_point_closed');
+    scale = (t) => 1 - t;
+  }
   const f0 = frames(r, [0], { frame, up })[0];
   return sweepBy((ts) => {
     const fs = frames(r, ts, { frame, up });
@@ -216,10 +283,25 @@ export function sweep1(profile, rail, { tol = 0.01, frame = 'rmf', scale = null,
   }, { tol, maxSections });
 }
 
-export function sweep2(profile, rail1, rail2, { tol = 0.01, keepHeight = false, maxSections = 256 } = {}) {
+export function sweep2(profile, rail1, rail2, { tol = 0.01, keepHeight = false, maxSections = 256, toPoint = false } = {}) {
   const r1 = C.reparam(rail1, 0, 1), r2 = C.reparam(rail2, 0, 1), pr = C.reparam(profile, 0, 1);
+  // MW.1633: how far apart the rails start, and whether they meet at their far ends
+  const wide = V.dist(C.point(r1, 0), C.point(r2, 0)), meet = Math.max(1e-6 * wide, 1e-9);
+  const endsMeet = V.dist(C.point(r1, 1), C.point(r2, 1)) <= meet;
+  if (toPoint && !endsMeet) fail('nurbs.err.sweep_point_apart');
+  if (!toPoint && endsMeet && wide > meet) fail('nurbs.err.rails_meet_end');
+  if (toPoint) {
+    if (V.dist(C.point(r1, 0), C.point(r1, 1)) <= 1e-6 * (C.arcLength(r1) || 1)) fail('nurbs.err.sweep_point_closed');
+    let last = null;
+    for (let i = 0; i < 256; i++) {   // they may meet at the far ends only, and must not cross on the way
+      const x = V.sub(C.point(r2, i / 256), C.point(r1, i / 256));
+      if (V.len(x) <= meet || (last && V.dot(x, last) < 0 && V.len(x) < wide * 0.05)) fail('nurbs.err.rails_meet');
+      last = x;
+    }
+  }
   const frameAt = (t) => {
     const A = C.point(r1, t), Bp = C.point(r2, t), x = V.sub(Bp, A), d = V.len(x);
+    if (toPoint && t >= 1) return { o: V.mul(V.add(A, Bp), 0.5), X: [0, 0, 0], Y: [0, 0, 0], Z: [0, 0, 0], d: 0 };
     if (d < 1e-12) fail('nurbs.err.rails_meet');
     const X = V.mul(x, 1 / d);
     let Z = V.add(C.tangent(r1, t), C.tangent(r2, t));
@@ -233,7 +315,7 @@ export function sweep2(profile, rail1, rail2, { tol = 0.01, keepHeight = false, 
   if (V.dist(e.start, g0.o) > Math.max(tol, 1e-6 * g0.d) * 10 || V.dist(e.end, V.add(g0.o, V.mul(g0.X, g0.d))) > Math.max(tol, 1e-6 * g0.d) * 10) fail('nurbs.err.profile_off_rails');
   const local = pr.cvs.map((p) => { const q = V.sub(p, g0.o); return [V.dot(q, g0.X), V.dot(q, g0.Y), V.dot(q, g0.Z)]; });
   return sweepBy((ts) => ts.map((t) => {
-    const g = frameAt(t), s = g.d / g0.d, sh = keepHeight ? 1 : s;
+    const g = frameAt(t), s = g.d / g0.d, sh = keepHeight ? (toPoint ? 1 - t : 1) : s;
     return { deg: pr.deg, knots: pr.knots.slice(), w: pr.w ? pr.w.slice() : null, cvs: local.map(([a, b, c]) => V.add(g.o, V.add(V.add(V.mul(g.X, a * s), V.mul(g.Y, b * sh)), V.mul(g.Z, c * sh)))) };
   }), { tol, maxSections });
 }
@@ -399,6 +481,78 @@ export function coons(c0, c1, d0, d1, { tol = 1e-6 } = {}) {
   return { surface: sumNets(x, y, z), report: { exact: dev === 0, deviation: dev, cornerGap: gap } };
 }
 
+// ------------------------------------------------------------------------------------------------ MW.1258: three curves, and a crown
+
+/** A triangle of curves as a four-sided patch with one side shrunk to the shared corner (a degenerate edge v1). The first curve is
+ *  the edge v0, the other two are u0 and u1 (whichever starts at the first curve's start is u0). report.sides names the surface edge of
+ *  each curve in the order given; report.corner is the point the degenerate edge sits at. */
+export function coons3(a, b, c, { tol = 1e-6 } = {}) {
+  const ends = [a, b, c].map((x) => C.endsOf(x));
+  const d = (p, q) => V.dist(p, q);
+  const A = ends[0];
+  const nearest = (P, e) => Math.min(d(P, e.start), d(P, e.end));
+  // the second curve is the left side when it starts from the first curve's start, else the third one is
+  const swapped = nearest(A.start, ends[1]) + nearest(A.end, ends[2]) > nearest(A.start, ends[2]) + nearest(A.end, ends[1]);
+  const left = swapped ? c : b, right = swapped ? b : c;
+  const far = (x, from) => { const e = C.endsOf(x); return d(e.start, from) < d(e.end, from) ? e.end : e.start; };
+  const pl = far(left, A.start), pr = far(right, A.end);
+  const size = Math.max(d(A.start, A.end), d(pl, A.start), 1e-9);
+  if (d(pl, pr) > Math.max(tol, 1e-9 * size) * 1e3) fail('nurbs.err.corners3', { gap: d(pl, pr) });
+  const apex = V.mul(V.add(pl, pr), 0.5);
+  if (d(apex, A.start) < 1e-9 * size || d(apex, A.end) < 1e-9 * size || d(A.start, A.end) < 1e-9 * size) fail('nurbs.err.corners3', { gap: 0 });
+  const point = { deg: 1, knots: [0, 0, 1, 1], cvs: [apex.slice(), apex.slice()], w: null };
+  const r = coons(a, point, left, right, { tol });
+  return { surface: r.surface, report: { ...r.report, corner: apex, sides: swapped ? ['v0', 'u1', 'u0'] : ['v0', 'u0', 'u1'] } };
+}
+
+const greville = (U, p, i) => { let t = 0; for (let k = 1; k <= p; k++) t += U[i + k]; return t / p; };
+
+/** Enough control points in one direction for the edge orders o0 (at 0) and o1 (at 1): degree at least 3 and at least o0 + o1 + 5
+ *  control points, by exact degree elevation and by inserting knots in the middle of the widest span. */
+function roomFor(s, dir, o0, o1) {
+  let out = s;
+  const deg = () => (dir === 'u' ? out.degU : out.degV), n = () => (dir === 'u' ? out.cvs.length : out.cvs[0].length);
+  if (deg() < 3) out = S.elevate(out, dir, 3 - deg());
+  while (n() < o0 + o1 + 5) {
+    const ks = B.distinctKnots(dir === 'u' ? out.knotsU : out.knotsV);
+    let at = 0.5, w = 0;
+    for (let i = 0; i + 1 < ks.length; i++) if (ks[i + 1].u - ks[i].u > w + 1e-9) { w = ks[i + 1].u - ks[i].u; at = (ks[i].u + ks[i + 1].u) / 2; }
+    out = S.insertKnot(out, dir, at, 1);
+  }
+  return out;
+}
+
+/** Lift the middle of a surface by h (mm) along its normal at the middle (parameters ½, ½), its edges kept. order = the continuity
+ *  to keep on the edges [v0, v1, u0, u1]: 0 the edge itself, 1 also its tangent plane, 2 also its curvature (1, 2 or 3 rows of control
+ *  points stay where they are). Each control point moves along the normal by h · k · b(u) · b(v) at its Greville parameters, where
+ *  b(t) = t^(order at 0 + 1) · (1 − t)^(order at 1 + 1), and k makes the middle move by exactly h. Positive h goes to the side of
+ *  the normal with +Z (where it has no Z part: +Y, then +X). h = 0 returns the surface itself. */
+export function crown(s, h, { order = [0, 0, 0, 0] } = {}) {
+  if (!Number.isFinite(h)) fail('nurbs.err.crown');
+  if (h === 0) return { surface: s, report: { crown: 0, height: 0 } };
+  const o = [0, 1, 2, 3].map((i) => Math.min(2, Math.max(0, Math.trunc(order[i]) || 0)));
+  let w = S.reparam(s);
+  w = roomFor(w, 'u', o[2], o[3]);
+  w = roomFor(w, 'v', o[0], o[1]);
+  let N = S.normal(w, 0.5, 0.5);
+  if (!(V.len(N) > 0.5)) fail('nurbs.err.crown');
+  const up = Math.abs(N[2]) > 1e-6 ? N[2] : Math.abs(N[1]) > 1e-6 ? N[1] : N[0];
+  if (up < 0) N = V.mul(N, -1);
+  const nu = w.cvs.length, nv = w.cvs[0].length;
+  const bump = (U, p, n, o0, o1) => Array.from({ length: n }, (_, i) => {
+    if (i <= o0 || i >= n - 1 - o1) return 0;   // these rows carry the edge (and its tangent, its curvature): they never move
+    const t = greville(U, p, i);
+    return t ** (o0 + 1) * (1 - t) ** (o1 + 1);
+  });
+  const bu = bump(w.knotsU, w.degU, nu, o[2], o[3]), bv = bump(w.knotsV, w.degV, nv, o[0], o[1]);
+  const moved = (amount) => ({ ...w, cvs: w.cvs.map((row, i) => row.map((p, j) => (bu[i] * bv[j] === 0 ? p.slice() : V.add(p, V.mul(N, amount * bu[i] * bv[j]))))) });
+  const before = S.point(w, 0.5, 0.5);
+  const unit = V.dot(V.sub(S.point(moved(1), 0.5, 0.5), before), N);   // one evaluation: how far a factor of 1 moves the middle
+  if (!(unit > 1e-12)) fail('nurbs.err.crown');
+  const surface = moved(h / unit);
+  return { surface, report: { crown: h, height: V.dot(V.sub(S.point(surface, 0.5, 0.5), before), N), normal: N } };
+}
+
 // ------------------------------------------------------------------------------------------------ edits that make a new surface
 
 export function offset(s, d, { tol = 0.01, maxCvs = 60 } = {}) {
@@ -546,4 +700,116 @@ export function extend(s, edge, length, { at = 0.5 } = {}) {   // at: where the 
   if (flip) out = S.reverse(out, 'u');
   if (dir === 'v') out = S.swap(out);
   return { surface: out, report: { exact: true, length: l1, joint: flip ? d1 / (1 + d1) : 1 / (1 + d1) } };
+}
+
+/** MW.1368: a new surface that leaves `edge` of `s` straight, tangent to it (angle 0) or tilted by `angle` degrees about the edge
+ *  towards the front of the surface (the side S.normal points to). `length` (mm) at the start of the edge; `lengthEnd` (blank = the
+ *  same) at its end, changing evenly ('linear') or eased ('smooth', 3f² − 2f³) with the distance f along the edge. The strip is the
+ *  ruled surface from the edge curve to a far curve fitted to P + L·D within `tol` (on the edge curve's own knots and weights, more
+ *  knots when needed), its front on the same side as the first surface. → { surface, report } (the strip's edge v0 is on the edge). */
+export function extendStraight(s, edge, { length, lengthEnd = '', vary = 'linear', angle = 0, tol = 0.01 } = {}) {
+  const l0 = Number(length), l1 = lengthEnd === '' || lengthEnd == null ? l0 : Number(lengthEnd), deg = Number(angle), want = Number(tol);
+  if (!(l0 > 0 && l1 > 0 && Number.isFinite(l0) && Number.isFinite(l1))) fail('nurbs.err.length');
+  if (!(deg >= -90 && deg <= 90)) fail('nurbs.err.extend_angle');
+  if (!['linear', 'smooth'].includes(vary) || !(want > 0)) fail('nurbs.err.extend_opt');
+  const e = S.edgeParams(s, edge);
+  let c = C.reparam(S.edgeCurve(s, edge));
+  const size = S.size(s), len = C.arcLength(c);
+  if (!(len > 1e-7 * size)) fail('nurbs.err.extend_pole');
+  const th = deg * Math.PI / 180, cos = Math.cos(th), sin = Math.sin(th);
+  const along = e.dir === 'u';   // a u edge (u fixed) runs along v; the cross derivative is Su
+  // the frame at edge parameter t (0..1): the point, the unit tangent T, the unit outward cross direction D (angle 0), the normal N
+  const raw = (t) => {
+    const uv = S.edgeUV(s, edge, e.a + (e.b - e.a) * t), d = S.derivs(s, uv[0], uv[1], 1);
+    const Dc = V.mul(along ? d[1][0] : d[0][1], -e.inward), T = along ? d[0][1] : d[1][0];
+    return { uv, P: d[0][0], Dc, T };
+  };
+  const span = (d) => d[1] - d[0];
+  const tiny = 1e-9 * size / Math.max(span(S.domainU(s)), span(S.domainV(s)));
+  const frame = (t) => {
+    let f = raw(t);
+    // one point where the net pinches (a corner beside a collapsed edge): read the direction just inside the edge
+    for (const h of [1e-7, 1e-5, 1e-3]) {
+      if (V.len(f.Dc) > tiny && V.len(f.T) > tiny) break;
+      const g = raw(t < 0.5 ? t + h : t - h); f = { ...g, P: f.P, uv: g.uv };
+    }
+    if (!(V.len(f.Dc) > tiny)) fail('nurbs.err.extend_flat');
+    if (!(V.len(f.T) > tiny)) fail('nurbs.err.extend_pole');
+    const T = V.norm(f.T), D = V.norm(f.Dc), N = S.normal(s, f.uv[0], f.uv[1]);
+    return { P: f.P, T, D, N };
+  };
+  // D turned about T towards N: the part along the edge is kept, the part across it turns
+  const turned = ({ T, D, N }) => {
+    if (th === 0) return D;
+    const par = V.mul(T, V.dot(D, T)), perp = V.sub(D, par), r = V.len(perp);
+    if (!(r > 1e-9)) fail('nurbs.err.extend_flat');
+    return V.add(par, V.add(V.mul(perp, cos), V.mul(N, r * sin)));
+  };
+  // how far along the edge (0..1 of its arc length) parameter t is
+  const fraction = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : Math.abs(l1 - l0) === 0 ? t : C.arcLength(c, 0, t) / len);
+  const lengthAt = (t) => { if (l1 === l0) return l0; let f = fraction(t); if (vary === 'smooth') f = f * f * (3 - 2 * f); return l0 + (l1 - l0) * f; };
+  const far = new Map();
+  const target = (t) => {
+    let q = far.get(t);
+    if (!q) { const f = frame(t); q = V.add(f.P, V.mul(turned(f), lengthAt(t))); far.set(t, q); }
+    return q;
+  };
+  // tight enough that a short strip still meets the surface within the continuity angle
+  const goal = Math.min(want, 5e-4 * Math.min(l0, l1));
+  const MAX = 200;
+  let best = null;
+  for (;;) {
+    const got = farCurve(c, target);
+    if (!best || got.error < best.error) best = got;
+    if (got.error <= goal) break;
+    if (c.deg < 3) { c = C.elevate(c, 3 - c.deg, { removeKnots: false }); continue; }
+    const ks = B.distinctKnots(c.knots);
+    if (c.cvs.length + ks.length - 1 > MAX) break;
+    c = C.refine(c, ks.slice(0, -1).map((k, i) => (k.u + ks[i + 1].u) / 2));
+  }
+  let surface = ruled(best.edge, best.far).surface;
+  // the strip's normal is T × D (before any turn): point it the same way as the first surface's
+  let side = 0;
+  for (const t of [0.5, 0.25, 0.75, 0.1, 0.9]) { const f = frame(t); side = V.dot(V.cross(f.T, f.D), f.N); if (Math.abs(side) > 1e-6) break; }
+  const reversed = side < 0;
+  if (reversed) surface = S.reverse(surface, 'u');
+  const m = K0.surfaceEdge(s, edge, surface, 'v0', { samples: 33 });
+  const meets = { gap: m.gap, angle: m.angle, cls: !(m.gap <= m.tol.g0) ? 'none' : m.angle <= m.tol.g1 ? 'G1' : 'G0' };
+  return { surface, report: { kind: 'straight', angle: deg, lengthStart: l0, lengthEnd: l1, vary, fitError: best.error, tol: want, meets, reversed } };
+}
+
+/** The curve on c's knots and weights whose points are nearest target(t), ends exact. → { edge: c, far, error (greatest) } */
+function farCurve(c, target) {
+  const p = c.deg, U = c.knots, n = c.cvs.length, w = c.w || c.cvs.map(() => 1);
+  const ks = B.distinctKnots(U), ts = [];
+  const PER = Math.max(8, 2 * p + 2);
+  for (let i = 0; i + 1 < ks.length; i++) for (let k = 0; k < PER; k++) ts.push(ks[i].u + (ks[i + 1].u - ks[i].u) * k / PER);
+  ts.push(1);
+  const basis = (t) => {
+    const k = B.findSpan(n - 1, p, t, U), N = B.basisFuns(k, t, p, U), row = new Array(n).fill(0);
+    let sum = 0;
+    for (let a = 0; a <= p; a++) { const i = k - p + a; row[i] = N[a] * w[i]; sum += row[i]; }
+    return row.map((x) => x / sum);
+  };
+  const first = target(0), last = target(1);
+  const cvs = Array.from({ length: n }, (_, i) => (i === 0 ? first.slice() : i === n - 1 ? last.slice() : [0, 0, 0]));
+  const m = n - 2;
+  if (m > 0) {
+    const A = Array.from({ length: m }, () => new Array(m).fill(0)), R = Array.from({ length: m }, () => [0, 0, 0]);
+    for (const t of ts) {
+      const row = basis(t), q = V.sub(target(t), V.add(V.mul(first, row[0]), V.mul(last, row[n - 1])));
+      for (let a = 0; a < m; a++) {
+        if (!row[a + 1]) continue;
+        for (let b = 0; b < m; b++) A[a][b] += row[a + 1] * row[b + 1];
+        for (let d = 0; d < 3; d++) R[a][d] += row[a + 1] * q[d];
+      }
+    }
+    const X = V.solve(A, R);
+    if (!X) fail('nurbs.err.fit_singular');
+    X.forEach((x, i) => { cvs[i + 1] = x.slice(0, 3); });
+  }
+  const far = { deg: p, knots: U.slice(), cvs, w: c.w ? c.w.slice() : null };
+  let error = 0;
+  for (let i = 0; i + 1 < ts.length; i++) for (const t of [ts[i], (ts[i] + ts[i + 1]) / 2]) error = Math.max(error, V.dist(C.point(far, t), target(t)));
+  return { edge: c, far, error };
 }

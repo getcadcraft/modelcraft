@@ -21,6 +21,7 @@ export function materialsUsed(model) {
     for (const p of d.mesh && d.mesh.paints ? d.mesh.paints : []) add(p);
     for (const i of d.insts.values()) add(i.color);
   }
+  for (const b of model.buildUps || []) for (const l of b.layers) add(l.material);   // 0.16 MW.1442: the materials of the layers
   return [...seen].sort();
 }
 

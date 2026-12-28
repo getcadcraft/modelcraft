@@ -3,7 +3,7 @@ title: Render a picture of the model
 summary: Make a picture that looks like daylight: sky, sun from your model's place and date, soft shadows, glass and metal looks, then save it as a PNG.
 section: tasks
 order: 112
-keywords: render, field of view, fov, lens, ready camera, aerial, outside, inside, sunset, dusk, day, light by name, dispersion, abbe number, gem, diamond, crystal, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise
+keywords: render, field of view, fov, lens, ready camera, aerial, outside, inside, sunset, dusk, day, light by name, dispersion, abbe number, gem, diamond, crystal, preset, presets, scene preset, interior, exterior, section view, night, one click, rendering, path tracing, path traced, ray tracing, global illumination, reflections, refraction, high quality, photo, photoreal, realistic, picture, image, png, still, sky, sun, daylight, shadows, soft shadows, ambient occlusion, glass, metal, glossy, materials, exposure, brightness, overcast, dusk, studio, presentation, fog, haze, mist, smoke, cloud, volume, light shafts, god rays, caustics, adaptive sampling, noise, clouds, cloudy sky, blue sky, cloud seed
 ---
 
 {{ui:Render a picture…}} makes a picture of the view that looks like daylight rather than a drawing: a sky, the sun where your model's place and date put it, soft shadows, light from the whole sky that darkens corners and gaps, and colors that can look like glass, metal or gloss paint. The model is not changed.
@@ -47,6 +47,7 @@ Under the Scene buttons the dialog has three more groups:
 
 - {{ui:Light}}: {{ui:Day}}, {{ui:Overcast}}, {{ui:Sunset}}, {{ui:Dusk}} and {{ui:Night}} set the sky, the sun's height and direction, and the brightness together, over the scene you chose. Every setting stays below and can be changed; once you change one, no light is pressed. {{ui:Night}} also switches the model's lamps on and says how many; with no lamps it says so and the picture is dark. Switching lamps on changes the model, so they stay on after you close the dialog; Undo switches them off again, and the other four lights leave lamps as they are. The sun's height comes from the model's place and date; with no place it is a plain guess.
 - {{ui:Field of view (degrees, across)}}: type the angle the camera sees across the picture, 15 to 100 degrees, and the {{ui:Lens (mm)}} beside it follows (a 35 mm film equivalent); type the lens and the angle follows. Below 15 or above 100 the number is kept to the nearest allowed angle and a hint says so. It sets the view's own camera, so it works in the fast render and the path tracer, and the 3D view changes as you type.
+- {{ui:Keep the size}} (ticked to start, remembered with the dialog): as the angle or lens changes, the camera moves closer or farther along its line to the point it looks at, so the model there keeps its size on screen and only the perspective changes. In ModelCraft one {{ui:Undo}} puts the camera and the angle back together. If the camera would have to be closer or farther than the view allows, the angle stays where it was and the status line says why. With the tick off the camera stays put and the model changes size. In a parallel view the tick is greyed; it still keeps the scale as set. The ready cameras and saved scenes keep their own place and angle.
 - {{ui:Ready cameras}}: {{ui:Outside, front}}, {{ui:Outside, back}}, {{ui:Outside, left}}, {{ui:Outside, right}}, {{ui:Aerial}} and {{ui:Inside}} put the view where that camera stands and save it as a [scene](topic:scenes) of the same name, listed with your other scenes. Each press saves one more (a second {{ui:Aerial}} is saved as "Aerial 2"), and Undo removes it. The outside cameras stand at eye height (1.6 m), look level so walls stay upright, and step back until the whole model is in view. {{ui:Aerial}} looks down 30° from the front-right corner with the whole model in view. {{ui:Inside}} stands in the middle of the model at eye height, 75° across. The outside cameras and {{ui:Inside}} also turn {{ui:Two-point perspective (vertical lines stay vertical)}} on, and {{ui:Aerial}} turns it off.
 
 "Front" is the side seen looking along +Y (the model's −Y side, which faces south when north is +Y); a turned north set in the file is not read. Left and right are as you see them standing in front. A very long or L-shaped building is fitted by its box, so an inner corner can still hide something. The field of view stays as you typed it for the outside views.
@@ -60,6 +61,8 @@ Under the Scene buttons the dialog has three more groups:
 | {{ui:Quality}} | How many passes (or, in high quality, samples) are averaged: {{ui:Draft}} 16, {{ui:Good}} 64, {{ui:Best}} 256. More passes give smoother shadows and edges and take longer |
 | {{ui:Sky}} | {{ui:Clear sky}}, {{ui:Overcast}} (soft light, faint shadows), {{ui:Dusk}} (low, warm light) or {{ui:White studio}} (a plain white background) |
 | {{ui:Sun}} | The sun comes from the date, time and place in {{ui:Style}} › sun. Tick {{ui:Use another date and time for this picture}} to try another time without changing the model's style |
+| {{ui:Warmth (K)}} | The color temperature of the sun and sky light, 2500 to 10000. 6500 leaves it as it is; lower is warmer, higher is cooler. Lamps keep their own color. The view's sun takes the same color |
+| {{ui:Shadow softness}} | 0 to 100: the size of the sun. 50 is the usual sun, 0 gives hard edges, 100 very soft ones. A sky picture alone is blurred above 50 instead. With sun shadows on, the view's shadow edges follow |
 | {{ui:Brightness}} | Lighter or darker, in steps (stops) |
 | {{ui:Ground under the model}} | A ground that takes the shadows and fades into the horizon. Turn it off for a model that floats |
 | {{ui:Show scans in the picture}} | With a scan shown: its points as colored dots (see [Scans in the picture](topic:render#scans-in-the-picture)) |
@@ -115,7 +118,7 @@ Firefox and most Chrome setups on Linux have no WebGPU yet, so high quality uses
 
 In this mode edges are not drawn, library textures show their color and roughness but not their bumps (a [material made with nodes](topic:shading#in-high-quality-pictures) shows its normal and bumps), and a section cut is made on the model before the picture starts.
 
-{{ui:Denoise (clears the grain left after the samples)}} is on by default: when the picture is done, or stopped, the grain that is left is cleared by a neural network made for this (Intel Open Image Denoise's published network, run on your own computer: on the graphics card, else on the processor). A picture with few samples comes out clean; {{ui:Show}} › {{ui:The picture before denoising}} shows it as rendered.
+{{ui:Denoise (clears the grain left after the samples)}} is on by default: when the picture is done, or stopped, the grain that is left is cleared by a neural network made for this (Intel Open Image Denoise's published network, run on your own computer: on the graphics card, else on the processor). A picture with few samples comes out clean; {{ui:Show}} › {{ui:The picture before denoising}} shows it as rendered. {{ui:Denoise on}}, beside it, says which part of the computer does that: {{ui:Automatic}} (the graphics card when it can be used, else the processor), {{ui:Graphics card}} or {{ui:Processor}}. The processor gives the same picture and leaves the graphics card to other programs, but takes longer, minutes for a large picture; {{ui:Stop}} ends it and keeps the grain. With {{ui:Graphics card}} chosen and none that can be used, the picture keeps its grain and the line under it says so. The choice also applies to the render queue and to a re-mixed picture. Pictures traced without WebGPU are not denoised.
 
 ## Render in the view
 
@@ -133,6 +136,17 @@ Each lamp in the {{ui:Lamps}} list can take a maker's light profile: {{ui:IES pr
 Windows of clear glass help the sky's light find its way into a room, so indoor pictures under a sky clear sooner.
 
 The {{ui:Fast}} mode and the WebGL path tracer show the {{ui:Physical sky}} and {{ui:Sky picture (HDRI)}} as a clear sky and ignore light profiles.
+
+## Clouds and the blue overhead
+
+With the {{ui:Physical sky}}, four controls sit under {{ui:Haze}}:
+
+- {{ui:Clouds}} sets how much of the sky fair-weather clouds cover. At 0 % the sky is clear. More cover dims the direct sun, so shadows get softer and then faint.
+- {{ui:Cloud size}} goes from many small clouds to a few large ones.
+- {{ui:Seed}} is a number that picks the clouds: the same number draws the same ones, another number draws others.
+- {{ui:Blue overhead}} makes the blue high in the sky deeper. The sky near the horizon stays as it was.
+
+The clouds are part of the sky: they light the scene and show in glass and shiny surfaces, but they cast no cloud-shaped shadows on the ground. With {{ui:Clouds}} above 0, the sky's {{ui:Turn}} slider also shows and turns them round the model. They are drawn by the high-quality render on the graphics card only; the fast render, the WebGL engine and the view do not show them, and there are no other cloud kinds and no moving clouds.
 
 ## A picture at the horizon
 
@@ -187,6 +201,8 @@ Both keep extra layers on the graphics card. At large sizes a graphics card may 
 
 After a high-quality setup, {{ui:Add this picture to the queue}} under {{ui:Render queue}} keeps the picture as it is set now; the video dialog's {{ui:Add this animation to the queue}} does the same for a whole animation, path traced frame by frame. {{ui:Start the queue}} renders them one after another on this computer, and {{ui:Save}} beside each finished one downloads it. Closing the page keeps the queue: open the same model and it goes on where it stopped. While a picture renders, the list shows the passes made and, after the second pass, about how long is left. {{ui:Finish now}} beside a running picture keeps it as it is: it ends after the pass in work (with a long pass that can take a moment), the picture so far is cleaned up and saved the same way as a full one, it reads {{ui:Done, 3 of 10 passes}} (grainier than a full render), and the queue goes on to the next job. For an animation, {{ui:Finish now}} ends after the frame in work and closes the video with the frames made so far. {{ui:Stop the queue}} is different: it pauses and nothing is kept as done. The queue needs WebGPU.
 
+A connected assistant can start a picture here without waiting for it: the job appears in this list (shown with High quality), and the assistant can ask how far it is, fetch the picture or stop it (a stopped job reads **Stopped**).
+
 ## Fog, smoke, noise and caustics
 
 These live in {{ui:Fog, smoke and noise}} and work in {{ui:High quality}} on the graphics card; the other engines leave them out.
@@ -214,10 +230,26 @@ cadcraft render house.modelcraft -o house.png --width 1280 --height 720 --sample
 - A `.bin`, `.mtl` or picture file that a glTF or OBJ names is looked for in the model's own folder, not in folders under it: put them beside the model.
 - `--scene "Front"` renders a saved [scene](topic:scenes). Without it, the picture is of the view saved in the file; a file with no saved view (glTF, OBJ) is framed to show the whole model.
 - `--samples` sets how many samples each pixel gets (the file's {{ui:Quality}} if you leave it out). `--seconds 10` stops after about ten seconds with what it has: a whole picture, with more grain. Every pixel always gets at least one sample. The limit covers the tracing only: smoothing the noise comes after it and can take as long again or longer on a busy computer, so add `--no-denoise` when the total time matters.
-- `--no-denoise` keeps the grain. `--threads` sets how many processor threads it uses (all of them by default).
+- `--no-denoise` keeps the grain. `--denoise-on auto|processor|card` takes the same words as {{ui:Denoise on}}: the command line always works on the processor, so `auto` and `processor` do the same, and `card` leaves the grain and says why.
+- `--threads` sets how many processor threads it uses (all of them by default).
 - The sky, exposure, ground, sun and other {{ui:Render}} settings are the ones saved in the model.
 
 It traces the light the same way as {{ui:High quality}} does, on the processor, so it is slower than a graphics card. A sky picture or volume file chosen in the window is not kept in the model, so it is not used. Sharp light patterns through glass (caustics) are not traced here. Pictures that are not PNG or JPEG show as plain faces, and glTF files with Draco compression are refused.
+
+### The animation as numbered pictures
+
+`--frames` takes a folder in place of `-o` and writes the model's [animation](topic:animation) as `frame-0001.png`, `frame-0002.png` and so on. Frame 1 is the start of the animation, and both ends are pictures: two seconds at 12 frames a second are 25 frames.
+
+```
+cadcraft render house.modelcraft --frames out --fps 12 --width 640 --height 360 --samples 16
+```
+
+- The camera follows the camera keys on the timeline, with its lens; groups and components with keys are where the timeline puts them; animated lamps change too. Shape keys and skinned meshes do not move.
+- A model with no keys but two or more [scenes](topic:scenes) is filmed along them, as {{ui:From scenes}} does. With neither, the command says there is no animation and writes nothing.
+- `--fps` is the frame rate (the one saved with the animation, else 24). `--from` and `--to` are times in seconds, and `--every 6` takes every sixth frame. The numbers stay those of the whole animation, so parts made in separate runs fit together.
+- Frames already in the folder are kept and counted, so a stopped run goes on where it left off. `--overwrite` writes them again: use it after changing the model or a setting, or old and new pictures are mixed.
+- `--seconds` is a time limit for each frame. `--format exr` writes EXR. A line is printed for each frame, and after the first an estimate of the time left.
+- The `-o` options for size, samples, threads and smoothing work the same. While only the camera moves the model is prepared once; a frame in which something else moved is prepared again.
 
 ## How long it takes
 

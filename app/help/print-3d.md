@@ -30,6 +30,18 @@ Colors brushed with [Paint colors](topic:paint-colors) are in the list too, one 
 
 **Filament numbers.** Each color has a {{ui:Filament}} box (1 to 32). The file lists its colors in that order, and a number nothing uses is written as a gray placeholder, so later ones keep their place: give red 3 with 1 and 2 unused and red is listed third. Colors without a number take the lowest free ones (shown gray in their boxes), and two colors with one number print as one. Numbers are remembered in this browser for the same colors. The model also keeps them in its own file (lab build): they are written when you close {{ui:Check for 3D printing}} after changing one, or when you download the 3MF, and they are outside Undo. Save the model to keep them. When you open the model elsewhere the file's numbers show first; a color the file does not name takes the number this browser remembers, if the file does not use it. An older ModelCraft cannot open a model that holds filament numbers ({{ui:Save as}} has a copy for 0.10 and older, without them). A worked example with pictures: [Paint a block in three colors](topic:color-print). The 3MF itself only holds the order: whether your slicer matches it to its filaments depends on the slicer, so check the assignment there.
 
+## My spools
+
+In the lab build (0.16), a 3MF color choice can be matched to the filament you own.
+
+1. Under the color list, open **My spools**. Pick a color, type a name (the maker and material are optional) and press **Add spool**. Change a spool in place or remove it with **×**. The list is kept in this browser, is the same in ModelCraft and PartCraft, and is never written into the design. **Save as CSV** and **Read a CSV…** move it to another browser; a CSV has the columns name, color (#rrggbb or r,g,b), maker and material, and reading one adds to the list.
+2. Beside each color you then see the nearest spool, the two colors side by side, and **same**, **close** or **far**. The difference is measured the way people see it (CIEDE2000): under 1 is the same, under 6 is close. Screen colors are only a guide to what a filament looks like when printed.
+3. **Snap close colors to my spools** changes every close color to its spool's color and puts the spool's name in the name box, unless you typed a name. Colors far from every spool stay and are listed. Two colors that land on one spool print as one, and keep the lower of their filament numbers.
+4. To give one color a spool by hand, however far it is, click the color in the list and then a square under it.
+5. **Undo the snap** puts the colors of the design back.
+
+Snapping changes what is written into the 3MF only, not the design. Like the other color choices it is remembered in this browser, so it applies again the next time you open the window until you undo it.
+
 ## What the check looks for
 
 These stop a print or spoil it, and make the dialog say "Not ready to print":
@@ -72,9 +84,9 @@ Choose your printer's bed size in {{ui:Settings}} › {{ui:ModelCraft}} › {{ui
 
 ## Print tools
 
-Under the dialog's findings, **Print tools** opens {{ui:Supports preview}} (where supports go and about how much), {{ui:Wall thickness}} (walls too thin to print), {{ui:Hollow}} and {{ui:Repair}}. See [Supports, wall thickness, hollowing and repair](topic:print-tools). {{ui:Split for printing}} cuts a model too big for the bed into pieces with connectors and numbered joints: see [Split a big model for printing](topic:print-split). {{ui:Picture to print…}} makes a photo into a thin plate for a printer: see [Picture to print](topic:picture-to-print). {{ui:Vase and pot…}} makes a printable vase or plant pot, with a saucer and a lid: see [Vase and pot](topic:vase-and-pot).
+Under the dialog's findings, **Print tools** opens {{ui:Supports preview}} (where supports go and about how much), {{ui:Wall thickness}} (walls too thin to print, and in the lab build gaps too narrow), {{ui:Hollow}} and {{ui:Repair}}. See [Supports, wall thickness, hollowing and repair](topic:print-tools). {{ui:Split for printing}} cuts a model too big for the bed into pieces with connectors and numbered joints: see [Split a big model for printing](topic:print-split). {{ui:Picture to print…}} makes a photo into a thin plate for a printer: see [Picture to print](topic:picture-to-print). {{ui:Vase and pot…}} makes a printable vase or plant pot, with a saucer and a lid: see [Vase and pot](topic:vase-and-pot).
 
-For a grip, a honeycomb or a raised picture that prints as shape, add a [Relief modifier](topic:modifiers#relief-a-pattern-as-real-shape) to a mesh before you check.
+For a grip, a honeycomb, a raised picture, or the grain and joints of a painted material that print as shape, add a [Relief modifier](topic:modifiers#relief-a-pattern-as-real-shape) to a mesh before you check.
 
 ## Not checked
 

@@ -83,6 +83,10 @@ WebM plays in browsers and VLC, and video editors convert it. {{ui:MP4 video (H.
 Rendering a video needs a browser that encodes video itself (WebCodecs): recent Chrome, Edge, Firefox and Safari 17 do. Without it, choose {{ui:PNG pictures, one per frame (ZIP)}}.
 :::
 
+## Frames from the command line (in the lab)
+
+The CadCraft command line can render the animation as numbered pictures on a computer with no window and no graphics card, such as a server: `cadcraft render house.modelcraft --frames out --fps 12`. Save the model with its timeline first. It path traces each frame, as the [render queue](topic:render#the-render-queue) does, not with the fast renderer that {{ui:Render video}} uses, and the options are under [Render a picture](topic:render#the-animation-as-numbered-pictures).
+
 ## Things to know
 
 - Only whole groups and components move. Faces, edges, the sun's time and the style do not change over time yet.

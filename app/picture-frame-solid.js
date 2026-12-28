@@ -13,6 +13,9 @@
  *   (stats.flattened). The lip bridges the rabbet by lip + clear (stats.bridge).
  *
  *   frameSolid(o)       → {tris, stats, rings, spots} one closed skin (o.cut / o.join needed only for tabs and hangers)
+ *   buttons (with tabs): at each place a turn button printed in place instead of the recess: a pocket in the back, a pin with a wide
+ *                         head, and a flat bar with `play` all round. The bar lies flush with the back, turns a quarter over the
+ *                         backing, and the step is 2 mm deeper than the backing (not 1) so the bar rests on it. Needs o.cut and o.join.
  *   splitFrame(f, o)    → [{tris, name, dx, dy}] four pieces cut at the miters (the four places on an oval) with a pair of
  *                         pegs and sockets at each joint; o.cut(keep, cutters) subtracts, o.join([a, b…]) unites
  *   sectionOf(o)        → {pts, flattened, overhang, ...} the closed section polygon, for tests and the preview
@@ -27,6 +30,10 @@ export const EDGES = ['square', 'chamfer', 'round', 'bead', 'step'];
 export const OUTLINES = ['rect', 'rounded', 'arch', 'oval'];
 export const PAPERS = { A6: [105, 148], A5: [148, 210], A4: [210, 297], A3: [297, 420], '4x6': [101.6, 152.4], '5x7': [127, 177.8], '8x10': [203.2, 254] };
 export const LIP_T = 1.2;   // the lip is never thinner than this over the rabbet
+/** Turn button (mm): bar width and length, thickness, pin and head; `wall` is the least frame left outside a pocket. */
+export const BUTTON = { w: 6, len: 18, t: 2, pinR: 1.2, headT: 0.8, headOver: 0.5, wall: 1.2, playMin: 0.1, playMax: 0.5 };
+/** True when the back of this frame is wide enough for a turn button. */
+export const buttonsFit = (o) => o.mouldW - (o.lip + o.clear) >= BUTTON.w + 0.5;
 
 const refuse = (code, msg, extra = {}) => Object.assign(new Error(msg), { code }, extra);
 const TAU = Math.PI * 2;
@@ -87,7 +94,8 @@ export function simplePolygon(P) {
 function check(o) {
   const num = (v) => Number.isFinite(v);
   const { picW, picH } = o;
-  if (!(picW >= 10 && picW <= 1000 && picH >= 10 && picH <= 1000)) throw refuse('size', 'the picture must be 10 to 1000 mm each way', { min: 10, max: 1000 });
+  const maxW = o.twin ? 2100 : 1000;   // the side-by-side layout sweeps one outline round both pictures (picture-frame-two.js)
+  if (!(picW >= 10 && picW <= maxW && picH >= 10 && picH <= 1000)) throw refuse('size', 'the picture must be 10 to 1000 mm each way', { min: 10, max: 1000 });
   for (const k of ['mouldW', 'mouldH']) if (!(o[k] > 0)) throw refuse('profile', 'the moulding width and height must be above zero');
   if (!PROFILES.includes(o.profile)) throw refuse('profile', 'unknown profile ' + o.profile);
   if (!EDGES.includes(o.edge)) throw refuse('profile', 'unknown edge ' + o.edge);
@@ -103,7 +111,7 @@ function check(o) {
 export function sectionOf(o) {
   check(o);
   const lip = o.lip, clear = o.clear, W = o.mouldW, H = o.mouldH, maxO = Math.min(85, Math.max(5, o.maxOverhang ?? 45));
-  const depth = o.glassT + o.matT + o.backT + 1, sr = lip + clear, z0 = depth + LIP_T;
+  const depth = o.glassT + o.matT + o.backT + (o.deep || (o.buttons && o.tabs > 0 && buttonsFit(o)) ? BUTTON.t : 1), sr = lip + clear, z0 = depth + LIP_T;
   if (!(W >= sr + 3)) throw refuse('rabbet', 'the moulding is too narrow: the lip and clearance leave under 3 mm of back', { need: sr + 3 });
   if (!(H >= z0 + 0.6)) throw refuse('rabbet', 'the moulding is too low for the glass, mat and backing', { need: z0 + 0.6, depth });
   // the front, from the window out
@@ -154,7 +162,7 @@ export function sectionOf(o) {
 }
 
 /* ---------- the outline family ---------- */
-function geom(o) {
+export function geom(o) {
   const a = o.picW / 2, b = o.picH / 2, lip = o.lip;
   const kind = o.outline;
   if (kind === 'rect') { if (!(a - lip >= 1 && b - lip >= 1)) throw refuse('size', 'the lip is wider than the picture allows'); return { kind, a, b }; }
@@ -261,7 +269,13 @@ export function frameSolid(o = {}) {
   const spots = {};
   const backW = O.mouldW - sec.sr;
   // turn tabs: a recess at the back beside the rabbet wall
-  if (O.tabs > 0) {
+  const withButtons = !!(O.buttons && O.tabs > 0 && buttonsFit(O));
+  if (withButtons) {
+    const play = O.play ?? 0.3;
+    if (!(play >= BUTTON.playMin - 1e-9 && play <= BUTTON.playMax + 1e-9)) throw refuse('play', 'the play round the pin must be 0.1 to 0.5 mm', { min: BUTTON.playMin, max: BUTTON.playMax });
+    if (typeof O.cut !== 'function' || typeof O.join !== 'function') throw refuse('cut', 'the turn buttons need the solid library');
+  }
+  if (O.tabs > 0 && !withButtons) {
     if (typeof O.cut !== 'function') throw refuse('cut', 'the tabs need the solid library');
     const L = Math.min(8, backW - 3), W = 14, D = Math.min(2, sec.z0 - 1);
     if (!(L >= 3 && D >= 0.8)) throw refuse('tabs', 'the back is too narrow for turn tabs', { max: backW });
@@ -304,14 +318,24 @@ export function frameSolid(o = {}) {
     if (!two) spots.hang = made[0];
     spots.hangs = made;
   }
+  // turn buttons, after the hangers so that they keep clear of the keyholes
+  let buttons = 0, buttonsLeft = 0;
+  if (withButtons) {
+    const play = O.play ?? 0.3, list = buttonSpots(G, O, sec, play, spots.hangs ?? []);
+    buttons = list.spots.length; buttonsLeft = list.left; spots.buttons = list.spots;
+    for (const b of list.spots) {
+      const m = buttonSolids(b, play, O.cut);
+      tris = O.join([O.cut(tris, m.pocket), m.pin, m.head]).concat(m.bar);
+    }
+  } else if (O.buttons && O.tabs > 0) buttonsLeft = (G.kind === 'arch' ? 3 : 4) * Math.round(O.tabs);
   if (tris.length > MAX_TRIS) throw refuse('size', 'this makes more than ' + MAX_TRIS + ' triangles', { triangles: tris.length });
   const ex = extent(tris);
-  const stats = { width: ex.width, depth: ex.depth, height: ex.height, triangles: tris.length, volume: volume(tris) / 1000, flattened: sec.flattened, overhang: sec.overhang, bridge: sec.bridge, rabbetDepth: sec.depth, rabbetW: O.picW + 2 * O.clear, rabbetH: O.picH + 2 * O.clear, windowW: O.picW - 2 * O.lip, windowH: O.picH - 2 * O.lip, backW, mesh: tris.length > GROUP_MAX_TRIS };
+  const stats = { width: ex.width, depth: ex.depth, height: ex.height, triangles: tris.length, volume: volume(tris) / 1000, flattened: sec.flattened, overhang: sec.overhang, bridge: sec.bridge, rabbetDepth: sec.depth, rabbetW: O.picW + 2 * O.clear, rabbetH: O.picH + 2 * O.clear, windowW: O.picW - 2 * O.lip, windowH: O.picH - 2 * O.lip, backW, mesh: tris.length > GROUP_MAX_TRIS, buttons, buttonsLeft, buttonsNarrow: !!(O.buttons && O.tabs > 0 && !withButtons) };
   return { tris, stats, rings: { geom: G, sec, outer: ringAt(G, O.mouldW - O.lip, n), O }, spots };
 }
 
 /** Where turn-tab recesses go at ring offset t: [{x, y, nx, ny}] with the outward normal. */
-function tabSpots(G, O, t, cnt, W) {
+export function tabSpots(G, O, t, cnt, W) {
   const out = [];
   const line = (len, mk) => { const U = len - W / 2 - 3; if (!(U > 0)) throw refuse('tabs', 'a side is too short for turn tabs', { max: len }); for (let i = 0; i < cnt; i++) out.push(mk(cnt === 1 ? 0 : -U + (2 * U * i) / (cnt - 1))); };
   if (G.kind === 'rect' || G.kind === 'rounded') {
@@ -333,6 +357,127 @@ function tabSpots(G, O, t, cnt, W) {
     }
   }
   return out;
+}
+
+/* ---------- turn buttons ---------- */
+/** The convex outline of circles of radius r round the given centers (u, v), counter-clockwise; `outside` keeps the polygon outside the circles. */
+function roundHull(centers, r, outside) {
+  const N = 32, R = outside ? r / Math.cos(Math.PI / N) : r, P = [];
+  for (const [x, y] of centers) for (let i = 0; i < N; i++) P.push([x + R * Math.cos((TAU * i) / N), y + R * Math.sin((TAU * i) / N)]);
+  P.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => { const h = []; for (const p of list) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 1e-9) h.pop(); h.push(p); } h.pop(); return h; };
+  return [...half(P), ...half(P.slice().reverse())];
+}
+const REACH = BUTTON.len - BUTTON.w;   // from the pin to the center of the far round end
+
+/** A button's own frame: u along the frame side, v toward the window; the pin at (0, 0). */
+const place = (b, poly) => poly.map(([u, v]) => [b.x - b.ny * u - b.nx * v, b.y + b.nx * u - b.ny * v]);
+
+/** Everything the bar passes over on its quarter turn, plus the play: the pocket's outline. */
+function pocketOutline(b, play) {
+  const c = [[0, 0]];
+  for (let i = 0; i <= 12; i++) { const a = (Math.PI / 2) * (i / 12); c.push([REACH * Math.cos(a), REACH * Math.sin(a)]); }
+  return place(b, roundHull(c, BUTTON.w / 2 + play, true));
+}
+
+/** The bar's outline, drawn along the frame (turned = 0) or a quarter turned over the backing (turned = 1). */
+export function barOutline(b, turned = 0) {
+  return place(b, roundHull([[0, 0], turned ? [0, REACH] : [REACH, 0]], BUTTON.w / 2, false));
+}
+
+/** {pocket (cutter), pin, head (joined to the frame), bar (its own shell)} for one button. */
+export function buttonSolids(b, play, cut) {
+  const { pinR, headT, headOver, t } = BUTTON, floor = t + play, seg = 32, out = 1 / Math.cos(Math.PI / seg);
+  const headR = pinR + play + headOver;
+  const cyl = (r, z0, z1) => cylinder([b.x, b.y, z0], [b.x, b.y, z1], r, seg);
+  let bar = prism(barOutline(b), 0, t);
+  bar = cut(bar, cyl((pinR + play) * out, -1, t + 1));
+  bar = cut(bar, cyl((headR + play) * out, -1, headT + play));
+  return { pocket: prism(pocketOutline(b, play), -1, floor), pin: cyl(pinR, headT - 0.2, floor + 0.3), head: cyl(headR, 0, headT), bar };
+}
+
+/** Do two convex polygons come closer than `gap`? (separating axes of both) */
+function tooNear(A, B, gap) {
+  for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+    const p = P[i], q = P[(i + 1) % P.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (L < 1e-9) continue;
+    const nx = (q[1] - p[1]) / L, ny = (p[0] - q[0]) / L;
+    const span = (S) => S.reduce((r, s) => { const d = s[0] * nx + s[1] * ny; return [Math.min(r[0], d), Math.max(r[1], d)]; }, [Infinity, -Infinity]);
+    const a = span(A), b = span(B);
+    if (a[0] - b[1] >= gap || b[0] - a[1] >= gap) return false;
+  }
+  return true;
+}
+
+function inPolygon(p, P) {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < ((P[j][0] - P[i][0]) * (p[1] - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+  return c;
+}
+
+/**
+ * Where the turn buttons go: {spots: [{x, y, nx, ny}] (the pin and the outward normal), left: how many found no room}. A button
+ * that would break the outer wall, meet another pocket or a keyhole, or (split frames) lie near a cut is moved along its side
+ * toward the middle; if no place fits it is left out and counted.
+ */
+export function buttonSpots(G, O, sec, play, hangs, plan = null) {   // plan: how many on [bottom, right, top, left]
+  const r = BUTTON.w / 2 + play, backW = O.mouldW - sec.sr, cnt = Math.max(1, Math.round(O.tabs));
+  const d = Math.min(8, backW - r / Math.cos(Math.PI / 32) - 0.05 - Math.min(BUTTON.wall, Math.max(0.2, backW - r - 2)));
+  if (!(d >= BUTTON.pinR + 0.5)) return { spots: [], left: (G.kind === 'arch' ? 3 : 4) * cnt };
+  const t = sec.sr + d - O.lip, limit = ringAt(G, O.mouldW - O.lip - Math.min(BUTTON.wall, Math.max(0.2, backW - r - 2)) + 0.02, 40);
+  const along = REACH + 2 * r, mid = REACH / 2;   // the pocket's length along the side, and its middle measured from the pin
+  const sides = [];   // {n: [nx, ny], at(c): pin for a pocket middle at c, U: the farthest pocket middle}
+  const straight = (nx, ny, cx, cy, half) => sides.push({ U: half - along / 2, at: (c) => ({ x: cx - ny * (c - mid), y: cy + nx * (c - mid), nx, ny }) });
+  if (G.kind === 'rect' || G.kind === 'rounded') {
+    const hx = G.kind === 'rounded' ? G.a - G.R + d : G.a + O.clear, hy = G.kind === 'rounded' ? G.b - G.R + d : G.b + O.clear;
+    straight(0, -1, 0, -(G.b + t), hx); straight(1, 0, G.a + t, 0, hy); straight(0, 1, 0, G.b + t, hx); straight(-1, 0, -(G.a + t), 0, hy);
+  } else if (G.kind === 'arch') {
+    const lo = -(G.b + t), hy = (G.yc - lo) / 2;
+    straight(0, -1, 0, lo, G.a + O.clear); straight(1, 0, G.a + t, (G.yc + lo) / 2, hy); straight(-1, 0, -(G.a + t), (G.yc + lo) / 2, hy);
+  } else {
+    // the oval: a quarter of the way round counts as a side
+    const point = (th) => { const c = Math.cos(th), s = Math.sin(th), l = Math.hypot(G.b * c, G.a * s); return { x: G.a * c + (t * G.b * c) / l, y: G.b * s + (t * G.a * s) / l, nx: (G.b * c) / l, ny: (G.a * s) / l }; };
+    for (const th0 of [1.5 * Math.PI, 0, 0.5 * Math.PI, Math.PI]) {
+      const c = Math.cos(th0), s = Math.sin(th0), speed = Math.hypot(G.a * s, G.b * c), half = (speed * Math.PI) / 4;
+      sides.push({ U: half - along / 4, at: (u) => point(th0 + (u - mid) / speed) });
+    }
+  }
+  const splitPlanes = O.split ? cuts(G) : null, clearCut = Math.max(3, Math.min(8, 0.4 * backW)) + 1;
+  const planes = splitPlanes ? [0, 1, 2, 3].map((j) => {
+    const a = splitPlanes.rays[j], b = splitPlanes.rays[(j + 1) % 4];
+    return [[a.u[1], -a.u[0], a.u[1] * a.O[0] - a.u[0] * a.O[1]], [-b.u[1], b.u[0], -b.u[1] * b.O[0] + b.u[0] * b.O[1]], ...splitPlanes.extra[j]];
+  }) : null;
+  // a keyhole and its slot: a box up from the head
+  const holes = hangs.map((h) => { const k = h.dia / 2; return [[h.x - k, h.y - k], [h.x + k, h.y - k], [h.x + k, h.y + h.slot + k], [h.x - k, h.y + h.slot + k]]; });
+  const taken = [], spots = [];
+  let left = 0;
+  const fits = (b) => {
+    const P = pocketOutline(b, play);
+    // only the outer wall is checked: what reaches past the window side is over the open rabbet
+    if (!P.every((p) => inPolygon(p, limit))) return null;
+    if (taken.some((q) => tooNear(P, q, 1.2)) || holes.some((q) => tooNear(P, q, 1))) return null;
+    if (planes && !planes.some((hs) => hs.every(([nx, ny, c]) => P.every((p) => nx * p[0] + ny * p[1] - c <= -clearCut)))) return null;
+    return P;
+  };
+  for (const [k, side] of sides.entries()) {
+    const per = plan ? plan[k] : cnt;
+    for (let i = 0; i < per; i++) {
+      const U = side.U;
+      const want = per === 1 || U <= 0 ? 0 : -U + (2 * U * i) / (per - 1);
+      let got = null;
+      const max = Math.max(0, U) * 2 + 8;
+      for (let step = 0; step <= max && !got; step += 1) {
+        for (const c of step === 0 ? [want] : [want + (want > 0 ? -step : step), want + (want > 0 ? step : -step)]) {
+          if (Math.abs(c) > Math.max(0, U) + 1e-9) continue;
+          const b = side.at(c), P = fits(b);
+          if (P) { got = b; taken.push(P); break; }
+        }
+      }
+      if (got) spots.push(got); else left++;
+    }
+  }
+  return { spots, left };
 }
 
 /* ---------- splitting ---------- */

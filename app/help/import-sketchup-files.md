@@ -32,19 +32,28 @@ Explode the import group ({{ui:Entity info}} › {{ui:Explode}}) when you want i
 - **Soft and smooth edges** stay soft, so curved surfaces still look smooth.
 - **Sizes** come out right in any unit: SketchUp files are in inches inside, and ModelCraft converts them.
 
+## Dimensions and text labels (0.16, in the lab)
+
+- **Linear dimensions** come in as ModelCraft dimensions, one for each placed copy of the group or component that holds them. An end that lies on a corner of the imported model is attached to it, so it follows {{ui:Push/pull}} and moves; any other end stays at its place. The value shown is the measured length. Designer is responsible for confirming values.
+- **Typed words** on a SketchUp dimension are not kept (the measured length shows), and the status bar says how many there were.
+- **A dimension that measures one direction only** (level or upright across a slope) comes in with its second end free.
+- **Text labels** from SketchUp 2020 and earlier files come in as leader texts, without an arrow where the text had no leader. A label that pointed at a face starts in the middle of that face, not at the exact spot picked in SketchUp.
+- **Hidden** dimensions and texts, and those on a hidden tag, are left out and counted.
+
 ## What does not come in
 
 The status bar says what was left out, with counts.
 
 - **Some textures** keep only their material's color: a texture missing from the file, an image in a format browsers can't show (such as a Photoshop file), or a texture without a size. Faces with a projected texture come in with the texture placed approximately.
 - **Tags on loose faces and edges.** ModelCraft tags groups and components only, so a face or edge with its own tag comes in untagged, and the status bar counts them. Make such faces into a group ({{key:Shift+G}}) and tag the group.
-- **Images** placed in the model, text, dimensions, guides, section planes, scenes and styles.
+- **Images** placed in the model, guides, section planes, scenes and styles.
+- **Radius, diameter and angle dimensions** are not read. In files from SketchUp 2021 or later, text labels, and dimensions attached to a group as a whole path, are not read either; the status bar counts what it could not read.
 
 ## Problems
 
 - "This is not a SketchUp file." or "This SketchUp file is damaged: …": the file is cut off or is something else with a `.skp` name. Save it again from SketchUp, or ask for a fresh copy.
 - A file from a SketchUp version newer than ModelCraft knows is refused with the version it found.
-- A model that is all images, text or dimensions says it has nothing to show.
+- A model that is all images, text or dimensions says it has nothing to show. Dimensions and texts in a group that holds nothing else are left out.
 
 ## Take the model back
 

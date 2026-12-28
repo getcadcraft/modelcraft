@@ -3,7 +3,7 @@ title: Grid bin and baseplate
 summary: Make storage bins and baseplates that fit the 42 mm storage grid, with compartments, magnet and screw holes, and baseplates split to fit your printer, each as a closed solid.
 section: tasks
 order: 105
-keywords: grid, bin, baseplate, sorting tray, dividers, draw compartments, compartment layout, saved layout, label, label slot, label pocket, outside label, stacked bins, printed label, storage, drawer, organizer, compartments, magnets, screw holes, 42 mm, split, puzzle tabs, 3d print, pull ridge, finger ridge, grip, handle, pull out, shelf, drawer front, finger scoop, scoop radius, wedge label, sloped label, angled label, label holder, edit label text
+keywords: grid, bin, baseplate, sorting tray, dividers, draw compartments, compartment layout, saved layout, label, label slot, label pocket, outside label, stacked bins, printed label, storage, drawer, organizer, compartments, magnets, screw holes, 42 mm, split, puzzle tabs, 3d print, pull ridge, finger ridge, grip, handle, pull out, shelf, drawer front, finger scoop, scoop radius, wedge label, sloped label, angled label, label holder, edit label text, fit a drawer, fill the drawer, drawer size, tool tray, tool insert, pocket, grip recess, shadow board, photo of tools
 ---
 
 {{ui:Grid bin and baseplate…}} makes storage bins and baseplates that fit the 42 mm storage grid, from a few typed numbers. Each bin and each baseplate piece is one closed solid, so each passes the print check and saves as STL and 3MF.
@@ -22,7 +22,16 @@ The grid is a 42 mm square for every unit. A bin has a stepped foot under each u
 
 - **Bin**: units wide and deep (1 to 8), the height in 7 mm units, a stacking lip on or off, compartments (see below) with a wall and a divider thickness, a floor height, finger scoops in each compartment (see below), a label (see below), and holes in the feet: none, magnets, screws or both. It can also have a pull ridge on the outside of any wall (see below). The lip is 4.4 mm high and stands above the height you chose, so a bin 3 units high with a lip is 25.4 mm tall.
 - **Open box**: the same feet and floor, with walls up to a typed outside height in mm. It has no lip. It is the floor for a box of your own, or a sorting tray when you draw its compartments from above (see below).
-- **Baseplate**: units wide and deep (1 to 12), a margin on every side to fill a drawer, and either a plain frame that is open through the middle, or a floor under the sockets with magnet holes, screw holes or both. The floor under the sockets is 3.4 mm to start (2.4 mm for the magnet and 1 mm of material).
+- **Baseplate**: units wide and deep (1 to 12), a margin to fill a drawer (one figure for every side, or {{ui:Margin by side}} once {{ui:Fill the drawer}} has set it), and either a plain frame that is open through the middle, or a floor under the sockets with magnet holes, screw holes or both. The floor under the sockets is 3.4 mm to start (2.4 mm for the magnet and 1 mm of material).
+
+
+## Fit a drawer
+
+In the lab only for now. In {{ui:Baseplate}}, open {{ui:Fit a drawer}} and type the inside {{ui:Drawer width}} and {{ui:Drawer depth}} you measured. The line under them says how many whole units fit and what is left over: a drawer of 370 × 290 mm takes 8 × 6 units (336 × 252 mm) with 34 mm left in width and 38 mm in depth.
+
+{{ui:Fill the drawer}} sets the units and turns the left-over space into margins: {{ui:Shared on each side}} puts half on each side, {{ui:All on one side (right and back)}} puts it all there. The margins stay in {{ui:Margin by side}}, where you can change each one; typing in the single margin field again sets every side to that figure.
+
+The filled plate is exactly as large as the drawer you typed. If it has to drop in freely, type a little under the measured size. One plate takes at most 12 units each way; for a longer drawer the window says how many millimeters are left for a second plate, which you make separately. A drawer smaller than one unit (42 mm) takes none.
 
 ## Compartments drawn from above
 
@@ -38,6 +47,21 @@ Each compartment is numbered, back left first. A divider of the {{ui:Divider}} t
 **An example: a screw tray with one long place and eight small ones.** Choose {{ui:Bin}} or {{ui:Open box}}, set the width to 3 units and the depth to 2, and set {{ui:Compartments}} to {{ui:Drawn from above}}. Type 4 grid cells across and 3 along. Drag along the top row from the first cell to the last: the count under the drawing reads 9 compartments, one long one at the back and eight small ones. Type "Screws" as the layout name, click {{ui:Save layout}}, then {{ui:Make}}.
 
 **Keep a layout.** Type a {{ui:Layout name}} and click {{ui:Save layout}}. Choose it under {{ui:Saved layouts}} to use it on any other bin or open box: the grid cells come with it, and the compartments stretch to the size of that bin. {{ui:Delete}} removes the chosen one. Layouts are kept in this browser, beside the window's other settings.
+
+### Dividers where you want them
+
+In the lab only for now. Compartments need not be equal: every divider line of the drawing can be put where you want it. With {{ui:Equal sizes}} the drawing shows too; moving a divider there turns the compartments into {{ui:Drawn from above}} with the dividers where you put them, and the window says so.
+
+1. Click a divider line. The whole grid line lights up, also where compartments are joined across it. A line with every cell joined across it has no wall and cannot be picked.
+2. Type {{ui:Distance from the left wall}} (for a line across, {{ui:Distance from the front wall}}), or {{ui:Compartment before it}}. A bare number is in the model's unit; a unit may be typed, such as 12.5, 20mm, 3/4" or 1.5in. The distance runs from the inner face of the wall to the middle of the divider. The compartment before it is the clear width between the divider before (or the wall) and this one, so it is half the divider less than the distance for the first compartment.
+3. Or drag the line. The length shows beside the pointer. It catches at even spacing and at whole millimeters (sixteenths of an inch in an inch model); hold {{key:Alt}} to move it freely.
+4. {{key:Tab}} goes from box to box and on to the next divider, across from the left and then from the front, so a whole layout can be typed without the mouse.
+
+{{ui:Equal}} puts all dividers evenly spaced again. No compartment can be narrower than twice the wall, and dividers cannot cross: a place past the limit stops there and the window names the smallest compartment. More cells across or along split the widest one; fewer take out the last divider.
+
+A saved layout keeps each divider as a share of the inside, not as a length, so it stretches to a bin of another size. Scoops, label shelves and label slots follow each compartment's new width.
+
+**Change a bin already placed.** Select it and click {{ui:Edit bin…}} in {{ui:Entity info}}. The window opens with the bin's settings; {{ui:Change bin}} remakes it where it stands, as one undo step. Shape changes you made to the bin by hand are replaced, and label plates already placed stay as they are. Bins placed before this have no settings kept.
 
 Very small compartments have not been tried on a printer. A compartment must be at least twice the wall across inside, a label slot needs much more (see below), and a very large bin with many compartments can reach the triangle limit, which the window says.
 
@@ -92,9 +116,14 @@ The pocket needs a bin 2 units high or more (a rim at least 13.35 mm up with the
 
 In the lab only for now. {{ui:Sloped holder outside a wall}} puts the label on a face that leans toward you, so that you can read it from above and in front: a wedge under the rim on the outside of the wall you choose in {{ui:Holder wall}}. It is offered for a bin and for an open box.
 
-{{ui:Angle from upright}} is how far the face leans, 30 to 60 degrees (45 to start). The top of the wedge is 1 mm under the rim (under the lip, when there is one), the face has a slot 12 mm high with two side lips and a floor the plate rests on, and the underside comes back to the wall at 45 degrees, so it should print without supports with the bin upright. The side lips are a 1 mm overhang along the slope. The wedge is as long as the straight part of the wall less 1 mm at each end, at most 80 mm.
+{{ui:Angle from upright}} is how far the face leans, 30 to 60 degrees (45 to start). The top of the wedge is 1 mm under the rim (under the lip, when there is one), the face has a slot for the plate (12 mm high with two side lips and a floor the plate rests on, when the plate is bowed in), and the underside comes back to the wall at 45 degrees, so it should print without supports with the bin upright. The lips and rails are overhangs of at most 1 mm. The wedge is as long as the straight part of the wall less 1 mm at each end, at most 80 mm.
 
-One plate is made beside the bin, for the name in {{ui:Label text}} (type | for a second line). **The wall goes on above the holder, so the plate cannot slide down the slope from above:** put it in by bowing it a little and letting its two ends spring in behind the side lips. The open top end of the slot leaves its edge free, to push it out with a fingernail. **The holder and its plate have not been tried on a printer.**
+One plate is made beside the bin, for the name in {{ui:Label text}} (type | for a second line). {{ui:Plate goes in}} says how it gets into the slot:
+
+- {{ui:Bowed in}} (to start): the slot is open at its top end and has a lip down each side. **The wall goes on above the holder, so the plate cannot slide down the slope from above:** put it in by bowing it a little and letting its two ends spring in behind the side lips. The open top end leaves its edge free, to push it out with a fingernail.
+- {{ui:From the left}} or {{ui:From the right}}, as seen standing in front of the holder's wall, outside the bin: the slot is open at that end and closed at the other. A rail along its upper long edge and one along its lower long edge each cover the plate by 0.8 mm, so the plate cannot come out toward you or up the slope; it only slides along the wall. The plate is stiff and plain, as long as the slot and 11 mm high (letters are made smaller to fit between the rails). A low bump with sloping sides on the slot floor near the open end, as high as the plate's play (0.2 mm, at most 0.3), takes up the slack as the plate rides over it. **Keep that side free, about the plate's length, to slide the plate in and out**; the note under the rows and the size line say which end is open. The holder itself is the same size as with {{ui:Bowed in}}.
+
+**The holder and its plate have not been tried on a printer**, and neither has the sliding fit or the bump: print one bin and one plate first, and change {{ui:Label clearance}} on the {{ui:Fit}} page if the plate is too tight or too loose.
 
 **The holder leaves the bin's grid square.** At 45 degrees it stands about 11.7 mm out from the wall (about 9 mm at 30 degrees, 14 mm at 60), and the size line shows the real size. Keep the next square free on that side, or put that side at the open front of a shelf or drawer.
 
@@ -137,6 +166,38 @@ With **One piece per plate** ticked (it shows when Split is on), each piece is p
 ## Seating a bin on a plate
 
 The feet are made to sit 0.1 mm lower than the bottom of the plate, so the foot's slope and the socket's slope are 0.25 mm apart all the way up and the bin's body rests on the top of the plate. To check it in the model, move the bin onto the plate and 0.1 mm down. A second bin stands on the lip of the first with its feet 0.1 mm above the rim's base. The lip is kept 0.4 mm thick at the rim, so in the top 0.4 mm of the lip the clearance shrinks from 0.25 mm to 0.05 mm.
+
+## Tool tray
+
+In the lab only for now. {{ui:Tool tray…}} (the {{ui:Tools}} and {{ui:Add}} menus, or search "tool tray") makes a tray, or a solid block on the 42 mm grid, with a pocket cut to the outline of each tool. Designer is responsible for confirming values. For a first tray step by step, with pictures, see [Make a tool tray](topic:tool-tray).
+
+### Outlines from a photo
+
+Lay the tools on a sheet of paper and photograph them. Choose the photo and the {{ui:Paper size}} (A4, Letter, or {{ui:Other size}} with its width and length): the paper gives the scale.
+
+- Use white paper, light from above, and flat tools. Hold the camera square over the sheet.
+- The paper gives the scale at the paper's height. A tall tool comes out larger than it is: check its pocket and lower the {{ui:Clearance}} if needed.
+- The sheet is straightened and every dark piece on it becomes an outline. If the sheet is not found (a tool over its edge, a light table), click {{ui:Click the paper's corners}} and then the four corners.
+- {{ui:Lighter / Darker}} changes what counts as a tool and traces again. {{ui:Outline smoothing}} (0.3 mm to start) makes the outline simpler; it only ever moves outward.
+- A tool touching the paper's edge is marked as cut off.
+
+### Outlines from a drawing
+
+Choose {{ui:SVG drawing}}. Every closed shape is one tool; shapes inside another are ignored. Open paths are left out and listed. A file with its own units is read at its size; for a file without, choose what {{ui:One unit is}} (1 millimeter to start).
+
+### The tray and its pockets
+
+- {{ui:Kind}}: {{ui:Tray}} (length, width, height, corner radius) or {{ui:Grid block}} (units wide and deep, height in 7 mm units, with the feet of a bin, so it sits on a baseplate).
+- Each pocket is the outline grown by the {{ui:Clearance}} (0.5 mm to start), cut from the top to the {{ui:Pocket depth}}, or to the tool's {{ui:Own depth}}. At least the {{ui:Floor thickness}} stays; under a grid block it is counted from the top of the feet.
+- {{ui:Grip recesses}}: none, one or two opposite. A round recess of the {{ui:Recess diameter}} (22 mm to start) goes to the pocket's depth in the middle of the longest side. Drag its white dot along the outline.
+- Move a tool by dragging it (or with the arrow keys), turn it with the blue handle (Shift for 15° steps) or by typing {{ui:Turn}}, {{ui:Mirror}} it or {{ui:Remove}} it.
+- {{ui:Arrange}} packs the tools with the {{ui:Gap between tools}} and names those that do not fit. {{ui:Fit tray to tools}} sets the tray's size or the block's units (and the height when a pocket needs it) to hold the arrangement.
+- A pocket that would be too deep, reach past the edge, or run into another is refused, with the tool's name.
+- A grid block can have {{ui:Holes in the feet}}, four under each unit, as a bin does: {{ui:None}} (to start), {{ui:Magnets}}, {{ui:Screws}}, or {{ui:Magnets and screws}} (a magnet hole with a screw hole going on above it). The sizes start at the bin's: magnet 6.5 mm across and 2.4 mm deep, screw 3 mm across and 6 mm deep, and can be typed over (the magnet hole fits a foot up to 7 mm across). At least 0.6 mm must stay between the deepest hole and the lowest pocket floor, so a deep pocket and a deep screw hole can be refused: make the pocket shallower, the block taller or the holes shallower. A tray that is not a grid block has no feet and no holes. {{ui:Entity info}} lists the holes and their sizes.
+
+### Change it later
+
+The tray keeps its settings and tools in the model file. Select it: {{ui:Entity info}} shows {{ui:Change settings}}, which opens the window with everything, and {{ui:Update}} rebuilds the tray where it is, with its name and material, in one undo step. A tray you changed by hand since (push/pull, a cut) asks first. The photo itself is not kept: choose it again to trace again.
 
 ## What is not built
 

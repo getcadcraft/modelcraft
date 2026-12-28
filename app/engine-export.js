@@ -12,7 +12,7 @@ import { writeCad } from './convert/write-out.js';
 import { fcstdArchive } from './convert/fcstd-out.js';
 import { apply, det3 } from './vec.js';
 import { faceTris, paintHex } from './model.js';
-import { write3dm } from './io/3dm/write.js';
+import { write3dm, nestedLayers } from './io/3dm/write.js';
 
 const KIND = { step: 'step', iges: 'iges', fcstd: 'fcstd', sldprt: 'sldprt', f3d: 'f3d', '3dm': 'rhino', 'usd-exact': 'usd' };
 
@@ -42,9 +42,16 @@ export function meshesOf(model, name) {
     if (i < 0) i = layers.push({ name: tag, color: rgb(model.tag(tag)?.color) || [0, 0, 0] }) - 1;
     return i;
   };
+  // 0.16 MW.1340: the placement's own name, and its user text with that of the groups around it (the inner key wins)
+  const said = (path) => {
+    let def = model.root, inst = null;
+    const text = new Map();
+    for (const iid of path) { inst = def?.insts.get(iid); for (const x of inst?.userText || []) text.set(x.key, x); def = inst && model.defs.get(inst.def); }
+    return { name: inst?.name || '', userText: [...text.values()].map((x) => ({ ...x })) };
+  };
   model.walk((d, wm, path, inherited) => {
     if (!d.faces.size) return;
-    const mirror = det3(wm) < 0, byPaint = new Map(), layer = layerOf(path);
+    const mirror = det3(wm) < 0, byPaint = new Map(), layer = layerOf(path), own = said(path);
     for (const face of d.faces.values()) {
       const paint = face.color || inherited, hex = paint ? paintHex(paint) : '';
       let g = byPaint.get(hex);
@@ -60,10 +67,13 @@ export function meshesOf(model, name) {
       if (!g.indices.length) continue;
       triangles += g.indices.length / 3;
       const color = rgb(hex);
-      objects.push({ type: 'mesh', name: (path.length ? d.name : '') || name, layer, ...(color ? { color } : {}), positions: g.positions, indices: g.indices });
+      objects.push({ type: 'mesh', name: own.name || (path.length ? d.name : '') || name, layer, ...(color ? { color } : {}), ...(own.userText.length ? { userText: own.userText } : {}), positions: g.positions, indices: g.indices });
     }
   });
-  return { objects, layers, triangles };
+  // 0.16 MW.1340: a tag that came from a nested layer ("A::B") goes back as that tree
+  const tree = nestedLayers(layers);
+  for (const o of objects) o.layer = tree.map[o.layer];
+  return { objects, layers: tree.layers, triangles };
 }
 const rgb = (hex) => (/^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : null);
 
@@ -72,7 +82,7 @@ export async function writeCadFile(cmd, { model, t, print, download, base }) {
     try {
       const { objects, layers, triangles } = meshesOf(model, base);
       if (!objects.length) { print(t('convert.write.no_faces')); return; }
-      download(write3dm({ application: 'ModelCraft', layers, objects }), base + '.3dm', 'application/octet-stream');
+      download(write3dm({ application: 'ModelCraft', layers, objects, userText: model.docUserText }), base + '.3dm', 'application/octet-stream');
       print(t('app.export.3dm_done', { file: base + '.3dm', meshes: objects.length, triangles }));
     } catch (e) { print(t('app.export.3dm_failed', { error: String((e && e.message) || e) })); }
     return;

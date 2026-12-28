@@ -284,6 +284,12 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 @media (max-width: 1000px) {
   .mc-vcb-input { width: 7rem; }
 }
+/* 0.17: between the phone layout and a wide window the status line wraps onto a second one rather than cut its controls off */
+@media (min-width: 761px) and (max-width: 1400px) {
+  html:not(.cc-phone) .mc-status { flex-wrap: wrap; justify-content: flex-end; row-gap: .25rem; }
+  html:not(.cc-phone) .mc-status .mc-tip { flex: 1 1 8rem; max-width: max-content; }
+  html:not(.cc-phone) .mc-status .mc-msg { flex: 1 1 5rem; }
+}
 @media (max-width: 760px) {
   body.app-shell .sp-tab { bottom: .75rem; }
   .mc-tools { flex-wrap: nowrap; overflow-x: auto; }
@@ -569,6 +575,9 @@ html.cc-compact.cc-land .mc-tl-lanes { max-height: 4rem; }
 .rp-row { border-top: var(--pen-1) solid var(--line); padding: .5rem 0; display: grid; gap: .35rem; }
 .rp-line { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
 .rp-line .mc-input { width: 7rem; }
+.rp-tone { flex-wrap: nowrap; }
+.rp-tone input[type="range"] { flex: 1 1 4rem; width: 4rem; min-width: 0; }
+.rp-value { display: inline-block; min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
 .rp-name { overflow-wrap: anywhere; }
 /* 0.13 MW.44: Red and cyan 3D sliders under the View menu item */
 .mc-stereo-opts { display: grid; gap: .25rem; padding: .25rem .8rem .5rem 1.6rem; font-size: .8125rem; }
@@ -809,3 +818,78 @@ body.mc-float-win { margin: 0; overflow: hidden; }
 .mc-gridbtn:hover { color: var(--ink); }
 .mc-gridbtn[aria-pressed="true"] { color: var(--ink); background: var(--sheet); border-color: var(--action); box-shadow: inset 0 -2px 0 var(--action); }
 .mc-gridbtn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+/* MW.1363: the frame strip while tracing a moving picture (trace-frames-ui.js), along the bottom of the view */
+.mc-trace { position: absolute; z-index: 4; left: 3rem; right: .5rem; bottom: .5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .5rem; padding: .35rem .5rem; font-size: .8125rem; background: color-mix(in srgb, var(--sheet) 92%, transparent); border: var(--pen-1) solid var(--line); border-radius: var(--radius); }
+.mc-trace label { display: inline-flex; align-items: center; gap: .25rem; margin: 0; }
+.mc-trace select { width: auto; }
+.mc-trace input[type="range"] { width: 6rem; }
+.mc-trace [data-tr="at"] { min-width: 7.5rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mc-dialog.mc-trace-dlg .mc-dialog-text { display: flex; flex-direction: column; gap: .5rem; padding: .75rem 1rem; }
+.mc-dialog.mc-trace-dlg .mc-dialog-text p { margin: 0; }
+.mc-dialog.mc-trace-dlg .mc-row .k { flex: 0 0 7.5rem; }
+.mc-dialog.mc-trace-dlg .mc-dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; padding: 0 1rem .75rem; }
+
+/* ---- 0.16 MW.1285: Preview. The view fills the app; the bars and sides are not drawn; a running tool's options float over it ---- */
+.mc-preview-exit { display: none; }
+.mc.is-preview { position: relative; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stage"; }
+/* !important: the shell's toolbar styles (torn-off groups, input layouts) are more specific than this */
+.mc.is-preview > .mc-tools, .mc.is-preview > .mc-left, .mc.is-preview > .mc-timeline, .mc.is-preview > .shell-phone-bar { display: none !important; }
+.mc.is-preview > .mc-right, .mc.is-preview > .mc-status { display: none; }
+body:has(.mc.is-preview) > .app-bar, body:has(.mc.is-preview) .shell-pintabs { display: none !important; }
+.mc.is-preview .mc-hint, .mc.is-preview .mc-gridbtn, .mc.is-preview .mc-scenebar { display: none; }
+/* the selection filter's button only while a filter is on (it changes what a click picks, so it stays in sight then) */
+.mc.is-preview .mc-stage .sf:not(.is-on) { display: none; }
+@media (pointer: coarse), (max-width: 760px) { .mc.is-preview .mc-stage .sf.is-on { top: 4rem; } }
+/* the running tool's line and Measurements box (and whatever has the typing), at the top right under the view cube */
+.mc.is-preview[data-pv-tool]:not([data-pv-tool="select"]) > .mc-status,
+.mc.is-preview > .mc-status:focus-within {
+  display: flex; flex-wrap: wrap; gap: .4rem .75rem; position: absolute; grid-area: auto; z-index: 6;
+  top: 11rem; right: .75rem; width: 19rem; max-width: calc(100% - 1.5rem); padding: .5rem .75rem; border: var(--pen-2) solid var(--ink); border-radius: var(--radius);
+}
+.mc.is-preview > .mc-status > :not(.mc-tip):not(.mc-msg):not(.mc-vcb) { display: none; }
+.mc.is-preview > .mc-status > .mc-tip { max-width: 100%; flex-basis: 100%; white-space: normal; }
+.mc.is-preview > .mc-status > .mc-msg { flex-basis: 100%; white-space: normal; }
+.mc.is-preview > .mc-status > .mc-msg:empty { display: none; }
+.mc.is-preview > .mc-status > .mc-vcb { margin-left: 0; }
+/* Paint and Lights choose from a right-hand section: only that section floats, and the tool's line moves to the bottom right */
+.mc.is-preview[data-pv-tool="paint"] > .mc-right, .mc.is-preview[data-pv-tool="light"] > .mc-right {
+  display: block; position: absolute; grid-area: auto; z-index: 5; top: 11rem; right: .75rem; bottom: auto; left: auto;
+  width: 19rem; max-width: calc(100% - 1.5rem); max-height: calc(100% - 13rem); overflow: auto; border: var(--pen-2) solid var(--ink); border-radius: var(--radius);
+}
+.mc.is-preview[data-pv-tool="paint"] > .mc-right > :not([data-af-id="colors"]):not(:has([data-matlib])) { display: none; }
+.mc.is-preview[data-pv-tool="light"] > .mc-right > :not([data-lights-sec]) { display: none; }
+.mc.is-preview[data-pv-tool="paint"][data-pv-tool] > .mc-status, .mc.is-preview[data-pv-tool="light"][data-pv-tool] > .mc-status { top: auto; bottom: .75rem; right: auto; left: .75rem; }
+@media (pointer: coarse), (max-width: 760px) {
+  .mc.is-preview .mc-preview-exit { display: inline-flex; gap: .35rem; align-items: center; position: absolute; top: .75rem; left: .75rem; z-index: 7; min-height: 2.75rem; }
+}
+@media (max-width: 760px) {
+  .mc.is-preview { height: 100vh; height: 100dvh; }
+  .mc.is-preview > .mc-status { top: auto !important; bottom: .75rem !important; }
+}
+
+/* 0.17 ORS4.33: views side by side (split-views.js) */
+.split-pane { position: absolute; overflow: hidden; background: var(--sheet); box-shadow: inset 0 0 0 1px var(--grid, #c9d1d9); }
+.split-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.split-bar { position: absolute; left: .4rem; top: .4rem; right: .4rem; display: flex; flex-wrap: wrap; gap: .3rem; pointer-events: none; }
+.split-bar > * { pointer-events: auto; }
+.split-bar select.split-view { width: auto; max-width: 14rem; }
+.split-dialog { width: min(32rem, 94vw); }
+.split-layouts, .split-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+.split-saved { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .3rem; }
+.split-saved li { display: flex; gap: .4rem; justify-content: space-between; }
+
+/* MW.1350: a class window (class-window.js). The words on the status row are added after the message; nothing else moves.
+   News, reports sent from another site and links that leave the app are hidden; a link inside a sentence stays as plain words. */
+.mc-class-note { flex: 0 0 auto; white-space: nowrap; color: var(--ink-2); }
+html[data-cc-class] [data-whatsnew-open], html[data-cc-class] li:has(> [data-whatsnew-link]), html[data-cc-class] li:has(> [data-help-slug^="whats-new"]), html[data-cc-class] [data-help-slug^="whats-new"], html[data-cc-class] [data-about-beta],
+html[data-cc-class] [data-class-hidden] { display: none !important; }
+html[data-cc-class] [data-class-unlinked] { color: inherit; text-decoration: none; cursor: default; }
+.mc-soft-formula { display: flex; flex-direction: column; gap: .3rem; margin: .4rem 0; }
+.mc-soft-expr { width: 100%; min-width: 0; font-family: var(--bs-font-monospace, monospace); resize: vertical; }
+.mc-soft-param { display: grid; grid-template-columns: minmax(1.5rem, auto) 1fr 4.5rem; align-items: center; gap: .2rem .3rem; }
+.mc-soft-param input[type="range"] { width: 100%; min-width: 0; }
+.mc-soft-param input[type="number"] { width: 100%; min-width: 0; }
+.mc-soft-param input[data-soft-key="min"] { grid-column: 2; width: 4.5rem; }
+.mc-soft-param input[data-soft-key="max"] { grid-column: 3; }
+.mc-soft-pname { overflow-wrap: anywhere; }
+.mc-soft-error { color: var(--bs-danger-text-emphasis, #b02a37); }

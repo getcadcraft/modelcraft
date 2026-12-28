@@ -40,11 +40,13 @@ function unb64(s) {
   return u;
 }
 
-export function exportGltf(model, { lights = true, cameras = true, gameSet } = {}) {
+export function exportGltf(model, { lights = true, cameras = true, gameSet, unit = 'm' } = {}) {
+  const k1 = unit === 'mm' ? 1000 : 1;   // 0.16 MW.1714: meters is glTF's unit; millimeters only when asked for, and the file says so
+  const scaled = (m) => (k1 === 1 ? m : m.map((v, i) => (i >= 12 && i < 15 ? v * k1 : v)));
   const report = { meshes: 0, triangles: 0, materials: 0, textures: 0, lights: 0, cameras: 0, skipped: {} };
   const skip = (k, n = 1) => { report.skipped[k] = (report.skipped[k] || 0) + n; };
   const gltf = {
-    asset: { version: '2.0', generator: 'ModelCraft' },   // i18n-ignore: written into the file
+    asset: { version: '2.0', generator: 'ModelCraft', ...(k1 === 1 ? {} : { extras: { unit: 'millimeter', note: 'Numbers are in millimeters. The glTF unit is the meter, so other programs will read them as meters.' } }) },   // i18n-ignore: written into the file
     scene: 0, scenes: [{ name: 'Model', nodes: [0] }], nodes: [], meshes: [], materials: [], textures: [], images: [], samplers: [],   // i18n-ignore: written into the file
     accessors: [], bufferViews: [], buffers: [], cameras: [], extensionsUsed: [], extensions: {},
   };
@@ -122,7 +124,7 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet } = {
   // ---- one primitive from flat corner lists
   const primitive = (b, paint, maps = null) => {
     const n = b.pos.length / 3;
-    const attributes = { POSITION: accessor(Float32Array.from(b.pos), 'VEC3', 5126, 34962, true), NORMAL: accessor(Float32Array.from(b.nor), 'VEC3', 5126, 34962) };
+    const attributes = { POSITION: accessor(k1 === 1 ? Float32Array.from(b.pos) : Float32Array.from(b.pos, (v) => v * k1), 'VEC3', 5126, 34962, true), NORMAL: accessor(Float32Array.from(b.nor), 'VEC3', 5126, 34962) };
     if (b.uv && b.uv.length === n * 2) attributes.TEXCOORD_0 = accessor(Float32Array.from(b.uv), 'VEC2', 5126, 34962);
     if (b.uv1 && b.uv1.length === n * 2) attributes.TEXCOORD_1 = accessor(Float32Array.from(b.uv1), 'VEC2', 5126, 34962);
     if (b.col && b.col.length === n * 4) attributes.COLOR_0 = accessor(Float32Array.from(b.col), 'VEC4', 5126, 34962);
@@ -202,7 +204,7 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet } = {
   };
   const nodeFor = (def, m, name, depth, dflt = null) => {
     const node = { name: name || def.name || 'Node' };   // i18n-ignore: written into the file
-    if (m && !isIdent(m)) node.matrix = m.map((v) => (Math.abs(v) < 1e-15 ? 0 : v));
+    if (m && !isIdent(m)) node.matrix = scaled(m).map((v) => (Math.abs(v) < 1e-15 ? 0 : v));
     gltf.nodes.push(node);
     const i = gltf.nodes.length - 1;
     const mesh = meshFor(def, dflt);
@@ -236,7 +238,7 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet } = {
       const light = { name: L.name || (L.kind === 'spot' ? 'Spot' : 'Lamp'), type: L.kind === 'spot' ? 'spot' : 'point', color: hexToLinear(L.color), intensity: L.lumens / (4 * Math.PI) };   // i18n-ignore: written into the file
       if (L.kind === 'spot') light.spot = { innerConeAngle: 0, outerConeAngle: Math.min(Math.PI / 2, (L.angle * Math.PI) / 360) };
       list.push(light);
-      gltf.nodes.push({ name: light.name, matrix: aim(L.p, L.dir), extensions: { KHR_lights_punctual: { light: list.length - 1 } } });
+      gltf.nodes.push({ name: light.name, matrix: scaled(aim(L.p, L.dir)), extensions: { KHR_lights_punctual: { light: list.length - 1 } } });
       gltf.nodes[0].children.push(gltf.nodes.length - 1);
       report.lights++;
     }
@@ -249,10 +251,10 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet } = {
       const d = sub(c.target, c.eye);
       if (!(len(d) > 1e-9)) continue;
       const cam = c.persp !== false
-        ? { name: s.name, type: 'perspective', perspective: { yfov: (c.fov * Math.PI) / 180, znear: 0.05 } }
-        : { name: s.name, type: 'orthographic', orthographic: { xmag: c.height / 2, ymag: c.height / 2, znear: 0.05, zfar: 1e5 } };
+        ? { name: s.name, type: 'perspective', perspective: { yfov: (c.fov * Math.PI) / 180, znear: 0.05 * k1 } }
+        : { name: s.name, type: 'orthographic', orthographic: { xmag: (c.height / 2) * k1, ymag: (c.height / 2) * k1, znear: 0.05 * k1, zfar: 1e5 * k1 } };
       gltf.cameras.push(cam);
-      gltf.nodes.push({ name: s.name, matrix: aim(c.eye, d), camera: gltf.cameras.length - 1 });
+      gltf.nodes.push({ name: s.name, matrix: scaled(aim(c.eye, d)), camera: gltf.cameras.length - 1 });
       gltf.nodes[0].children.push(gltf.nodes.length - 1);
       report.cameras++;
     }

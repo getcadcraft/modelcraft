@@ -3,7 +3,7 @@ title: Section planes: cut the model open
 summary: Place a section plane to see inside the model, slide it through, reverse it or turn the cut off.
 section: tasks
 order: 49
-keywords: section, section plane, section cut, cut, cutaway, clip, inside, floor plan, slice, cross section
+keywords: section, section plane, section cut, cut, cutaway, clip, inside, floor plan, slice, cross section, build-up, wall layers
 ---
 
 A section plane cuts the model open, so you can see and work inside it: a floor plan of a house, the inside of a cabinet. The model is not changed; the cut is only a view.
@@ -46,9 +46,10 @@ Notes:
 
 - Deleting a style puts the objects and tags that had it back to the plane's look. One {{key:Ctrl+Z}} brings the style and every assignment back.
 - {{ui:Fill}} off draws the outline alone.
+- {{ui:Show layers}} (on to start) lets a solid with a build-up show its layers under the style, with the style's outline. Off, it shows as one fill.
 - The outline weight is a thousandth of the model's size for each step, so it grows as you zoom in, and it is hidden in the [presentation view](topic:styles-shadows#presentation-view).
 - Styles are saved in the ModelCraft file. A file made before styles open unchanged.
-- Only closed solids are filled. A section style on an object wins over the material hatch.
+- Only closed solids are filled. A section style on an object wins over the material hatch (a build-up of layers still shows while Show layers is on).
 
 ## Hatch by material
 
@@ -65,10 +66,30 @@ Notes:
 Good to know:
 
 - A material with no row takes the hatch of its kind: concrete, brick, wood, earth (ground), insulation; stone and metal get lines. Tile, glass and plain colors keep the dark fill. **None** is the dark fill, **Solid tone** fills in the line color.
-- A solid takes the material that covers most of its face area. Layers inside one solid, a solid inside another solid and your own hatch drawings are not built.
+- A solid takes the material that covers most of its face area, unless it has a build-up of layers (below). A solid inside another solid and your own hatch drawings are not built.
 - The hatch belongs to the drawing: it is saved in the file, so everyone who opens it sees the same cut. A Library material is never changed; the file keeps its own row. A file made before this opens as One color; a new model starts as By material. Changing the setting is one undo step.
 - The pattern keeps its real size on the cut face (a spacing of 5 cm times the scale), turns with the plane and stays put when you zoom or orbit. It is in pictures, the PDF and the print of the view, and in the [line drawing](topic:export-model#the-view-as-a-line-drawing-svg-pdf-dxf) as lines.
 - A hatched cut is drawn light with dark lines, so it reads on screen and on paper.
+
+## Layers inside a solid: build-ups
+
+*(0.16, in the lab)* A wall that is one solid can still be plaster, brick and insulation where a section cuts it. A **build-up** is a named set of 2 to 12 layers, each with a material and a thickness. For a worked example, see [A layered wall in section](topic:layered-wall).
+
+1. Select a group or component that is a closed solid, with nothing placed inside it. In {{ui:Entity info}}, under **Build-up**, choose {{ui:New build-up…}} (or one you made before). A new one starts with three layers (white stucco 20 mm, red brick as the rest, oak boards 100 mm), measured from the largest face.
+2. Set each layer's material and thickness. Tick {{ui:Rest}} on one layer to give it whatever thickness the others leave. Move layers up or down, add and remove them.
+3. Click {{ui:Pick the face it is measured from}}, then the face the first layer lies on. {{ui:Flip}} runs the layers the other way.
+4. Cut through the solid with a section plane or the section box. Each layer shows with its own hatch, with a line between layers, and openings through the solid cut every layer.
+
+- The face may be flat, or a curved wall made of soft-edged facets; on a curved wall the layers are arcs.
+- Without a Rest layer the layers end where their thicknesses end, and what is left shows the object's own material.
+- The list under the preview gives each layer's thickness and volume. "about" marks a volume worked out from slices of a curved solid.
+- A build-up is shared: an edit changes every object that uses it, in one undo step. {{ui:Duplicate build-up}} makes a separate copy.
+- On a component the choice belongs to the component, so all its copies follow. On a group it belongs to that group.
+- Layers show only when {{ui:Cut face fill}} is {{ui:By material}}. {{ui:One color}} and {{ui:One hatch}} fill the whole cut as they do for any solid. A file made before hatching opens as One color.
+- Paint on the outside faces is not changed.
+- If an edit removes the face the layers were measured from, the object shows one fill and Entity info asks you to pick the face again.
+- Pictures, print and the [line drawing](topic:export-model#the-view-as-a-line-drawing-svg-pdf-dxf) show the layers. In the SVG and DXF each band is a closed region on a layer named by its material.
+- The file keeps build-ups. A version of ModelCraft from before them opens the file and shows one fill; saved there, the build-ups are not kept.
 
 ## Section box
 

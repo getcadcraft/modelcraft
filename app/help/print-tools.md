@@ -84,6 +84,12 @@ A printer can't make a wall thinner than about two widths of its nozzle: 0.8 mm 
 
 On a very large model only some faces cast a ray, and the others take their neighbors' thickness; the card says how many were measured.
 
+### Gaps too narrow to print
+
+**Narrowest gap (mm)**, on the same card (lab build, 0.16), finds slots and slits that could close up in printing. It starts at 0.4 mm; type 0 to 10, and 0 turns it off. Each face is measured straight out to the face opposite (within 60° of facing it). The sides of a gap under the limit are **blue**; a wall that is both too thin and at a gap shows red. Each side is listed as "Gap 0.30 mm at (x, y, z)", in millimeters, with {{ui:Show}}.
+
+Not built: a gap is found where the middle of a triangle looks across it, so faces that overlap only near their edges can be missed.
+
 ## Hollow
 
 Hollowing keeps the outside as it is and takes out the inside, leaving walls as thick as you ask. Resin prints use less resin and pull less on the build plate; filament prints use less plastic than infill would.
@@ -124,4 +130,4 @@ What can't be fixed safely is listed under **Left for you** and marked in purple
 
 For push/pull groups you can also fix one at a time in {{ui:Entity info}} › {{ui:Show problems}} / {{ui:Fix}}, which keeps the faces you drew. See [Solid tools](topic:solids).
 
-Related: [Get a model ready for 3D printing](topic:print-3d) · [Vase and pot](topic:vase-and-pot) · [Grid bin and baseplate](topic:grid-bin-and-baseplate) · [The Beginner style](topic:beginner) · [Not built yet](topic:not-built-yet#3d-printing)
+Related: [Get a model ready for 3D printing](topic:print-3d) · [Vase and pot](topic:vase-and-pot) · [Grid bin and baseplate](topic:grid-bin-and-baseplate) · [Tool tray](topic:grid-bin-and-baseplate#tool-tray) · [The Beginner style](topic:beginner) · [Not built yet](topic:not-built-yet#3d-printing)

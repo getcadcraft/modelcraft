@@ -3,7 +3,7 @@ title: The Beginner style
 summary: A few big buttons to start 3D modeling: drop shapes, make holes, move and align, group so the holes cut, and check the result for 3D printing.
 section: start
 order: 12
-keywords: beginner, beginners, easy, simple, first model, kids, school, shapes, box, cylinder, sphere, cone, roof, hole, holes, cut, subtract, align, align to one shape, centers on a side, mirror across one shape, from the middle, resize from the center, line up, stack, put beside, gap, group, drop to the ground, menu style, ribbon
+keywords: class link, classroom, teacher, students, beginner, beginners, easy, simple, first model, kids, school, shapes, box, cylinder, sphere, cone, roof, hole, holes, cut, subtract, align, align to one shape, centers on a side, mirror across one shape, from the middle, resize from the center, line up, stack, put beside, gap, group, drop to the ground, menu style, ribbon
 ---
 
 New to 3D? The **Beginner** menu style puts a few big buttons on the first tab, so you can build things from shapes and holes before you learn to draw faces and push them up. Choose it in {{ui:Settings}} ({{key:Mod+,}}) › {{ui:ModelCraft}} › {{ui:Menus, keys and mouse}} › {{ui:Beginner}}. Every other style stays as it was; switch back at any time.
@@ -75,6 +75,27 @@ Press {{ui:Start}} on a lesson. Tick {{ui:Mentor mode}} to get a {{ui:Give me a 
 
 In the lab build, {{ui:Show me}} on the running step draws a pointer from the panel to what to press next, switching to the Model workspace, ribbon tab or menu that holds it when needed. Once the right tool is on, it points at the face to click, or says what to click. It only points: it presses nothing and leaves your model as it is. Any click or key removes it. When the Lessons panel would cover the spot, the panel moves to the other side. When a floating card lies over the button, Show me says so: close the card and press it again. If your system asks for reduced motion, the pointer appears on the target without gliding.
 
+## A link for a class
+
+A teacher or whoever hosts ModelCraft can hand out one address that opens it in the Beginner style and keeps it there.
+
+:::tip
+**Try it**
+
+1. Open {{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Menus, keys and mouse}} and press {{ui:Copy a class link}}.
+2. Paste the address into a new window. The Beginner buttons are there, and the status row reads {{ui:Class link: Beginner style}}.
+3. Open ModelCraft without the link: your own style is as you left it.
+:::
+
+In a window opened by the link:
+
+- The menu style stays {{ui:Beginner}}, the key choice is held with it, and your own keys cannot be edited. The standard screen layout is used, so no other layout covers the buttons.
+- No guided tour or offer of help starts by itself. Help topics still open.
+- Release notes and news are left out, and so are links to other sites and anything that would open a new browser tab. {{ui:Massing to BimCraft…}} saves its file instead.
+- Saving, opening, exporting, the workspaces and add-ons you already have work as usual.
+
+The limits, plainly: the link holds the style for that window only, and it stores nothing in the browser. It is not a lock. Anyone can open ModelCraft without the link, or remove `?class=beginner` from the address, and get the usual app.
+
 ## The other tabs
 
 {{ui:View}} has the camera: orbit, pan, zoom, zoom to everything, and the standard views. {{ui:More tools}} has every other ModelCraft tool, small. With this style the **right** mouse button orbits and the **middle** button pans; the wheel zooms.
@@ -84,3 +105,19 @@ Want ModelCraft to walk you through drawing your own first part instead? Use the
 :::
 
 Related: [Menus, keys and mouse](topic:menus-keys-and-mouse) · [Groups and components](topic:groups-components)
+
+## For whoever hosts a copy: `host.json`
+
+If you host your own copy of ModelCraft (the browser edition), a file named `host.json` beside its `index.html` can make the Beginner style the rule for every window, without handing out a link:
+
+`{ "modelcraft": { "class": "beginner" } }`
+
+The same file can name a **profile**, a settings file that people start with, and list **fixed** options that cannot be changed in that copy. Make the profile in {{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Menus, keys and mouse}} › {{ui:Export settings}}. `INSTALL.md` in the edition has the examples. A fixed option is shown in Settings, disabled, with the line {{ui:Set by the host of this copy}}. What a person had stored before comes back when the file is removed.
+
+This is a setting of the copy, **not a lock**. The desktop Studio does not read it.
+
+## Tools the host has hidden
+
+A `host.json` can also take single tools off the screen: `{ "modelcraft": { "hide": ["draw.circle", "export.stl"] } }`. Their buttons leave the toolbar, ribbon, toolbox and menus in every menu style and layout, and {{ui:Settings}} says {{ui:The host of this copy has hidden n tools}}; click the line for the list. A hidden tool's key and typed name still run it, unless `fixed` also holds `hide:` and the id (`"hide:draw.circle"`): then they are refused with {{ui:Set by the host of this copy}}. A key that does its job without the tool's button (for example one that deletes or hides what is selected) still works.
+
+The file can hold **setups**, one for each page or class: `"setups": { "short": { "hide": ["draw.circle"] } }`. Open the app with `?host=short` in its address to use it. A setup may give `class`, `profile`, `profileWins`, `fixed` and `hide`, and each replaces the file's own value. An address without `?host=`, or with a name the file does not list, uses the file's own values. `INSTALL.md` says how your own server can give each person a different file.

@@ -510,6 +510,112 @@ section('free place (MW.381): snaps, fractions, clamp, old key');
 }
 
 // ---------------------------------------------------------------------------
+section('a figure in place of the cube (MW.1337)');
+{
+  const { figureBuild, figurePolys, figureHit, FIGURE_MAX } = VC;
+  // a box as 12 triangles, outward winding
+  const box = (x0, y0, z0, x1, y1, z1, at = 0) => {
+    const v = [];
+    for (const z of [z0, z1]) for (const y of [y0, y1]) for (const x of [x0, x1]) v.push(x, y, z);
+    const q = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
+    return { positions: v, indices: q.flatMap(([a, b, c, d]) => [a, b, c, a, c, d].map((i) => i + at)) };
+  };
+  const join = (a, b) => ({ positions: [...a.positions, ...b.positions], indices: [...a.indices, ...b.indices] });
+  const L = join(box(0, 0, 0, 10, 4, 2), box(0, 0, 2, 2, 4, 8, 8));
+  const tree = figureBuild(L);
+  ok(tree, 'an L of two boxes is taken');
+  const iso = { dir: nrm([-1, 1.15, -0.85]), up: [0, 0, 1] };
+  const polys = figurePolys(tree, iso);
+  const d = basis(iso).d;
+  ok(polys.length > 0 && polys.every((P) => dot(P.n, d) < 0), 'back faces dropped');
+  // far to near: at any point the figure hit must be the nearest surface (checked against a ray through every triangle)
+  const rayFace = (mesh, view, x, y) => {
+    const B = basis(view), o = [0, 1, 2].map((k) => B.r[k] * x - B.u[k] * y - B.d[k] * 10);
+    let best = Infinity, n = null;
+    const lo = [0, 0, 0], hi = [10, 4, 8];
+    const P = (i) => [0, 1, 2].map((k) => ((mesh.positions[i * 3 + k] - (lo[k] + hi[k]) / 2) * 2) / 10);
+    const sub = (a, b) => a.map((v, k) => v - b[k]), cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    for (let t = 0; t < mesh.indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => P(mesh.indices[t + k]));
+      const e1 = sub(b, a), e2 = sub(c, a), h = cr(B.d, e2), det = dot(e1, h);
+      if (det < 1e-9) continue;
+      const s = sub(o, a), u = dot(s, h) / det, q = cr(s, e1), v = dot(B.d, q) / det;
+      if (u < 0 || v < 0 || u + v > 1) continue;
+      const dist = dot(e2, q) / det;
+      if (dist < best) { best = dist; n = nrm(cr(e1, e2)); }
+    }
+    return n;
+  };
+  let tried = 0, wrong = 0;
+  const axisKey = (n) => keyOf(n.map((c) => (Math.abs(c) > 0.7 ? Math.sign(c) : 0)));
+  for (const view of [iso, { dir: nrm([1, 0.3, -0.4]), up: [0, 0, 1] }, { dir: nrm([0.6, -0.5, 0.5]), up: [0, 0, 1] }, { dir: [0, 0, -1], up: [0, 1, 0] }]) {
+    for (let x = -1.187; x < 1.2; x += 0.093) for (let y = -1.171; y < 1.2; y += 0.089) {
+      const n = rayFace(L, view, x, y), got = figureHit(tree, view, x, y);
+      tried++; if ((n ? axisKey(n) : null) !== got) wrong++;
+    }
+  }
+  ok(wrong <= tried * 0.002, 'the side hit is the nearest surface from four views', `${wrong} of ${tried}`);
+  // a click near each axis, and on a 45 degree side, goes to the nearest standard view
+  const tri = (n) => {
+    const a = nrm(Math.abs(n[2]) < 0.9 ? [-n[1], n[0], 0] : [1, 0, -n[0] / n[2]]);
+    const b = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]];
+    return { positions: [...a.map((x) => -x - b[a.indexOf(x)] * 0), ...a, ...b], indices: [0, 1, 2] };
+  };
+  for (const [key, f] of Object.entries(FACES)) {
+    const n = nrm(f.n.map((c, i) => c + [0.3, -0.25, 0.2][i]));
+    const view = { dir: n.map((x) => -x), up: Math.abs(n[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1] };
+    const t = figureBuild(tri(n));
+    const c = figurePolys(t, view)[0].pts.reduce((s, p) => s.map((v, i) => v + p[i] / 3), [0, 0, 0]);
+    const q = project(view, c);
+    ok(figureHit(t, view, q[0], q[1]) === key, `a side tipped away from ${key} gives ${key}`, String(figureHit(t, view, q[0], q[1])));
+  }
+  const n45 = nrm([1, 0, 1]), v45 = { dir: n45.map((x) => -x), up: [0, 1, 0] };
+  const t45 = figureBuild(tri(n45));
+  const c45 = figurePolys(t45, v45)[0].pts.reduce((s, p) => s.map((v, i) => v + p[i] / 3), [0, 0, 0]);
+  ok(['right', 'top'].includes(figureHit(t45, v45, ...project(v45, c45).slice(0, 2))), 'a 45 degree side gives one of its two views');
+  // the cap and broken input
+  const many = (k) => ({ positions: box(0, 0, 0, 1, 1, 1).positions, indices: Array.from({ length: k }, () => [0, 2, 3]).flat() });
+  ok(figureBuild(many(FIGURE_MAX)) && figureBuild(many(FIGURE_MAX + 1)) === null, 'more than 600 triangles are refused');
+  ok(figureBuild({ positions: [], indices: [] }) === null && figureBuild({ positions: [0, 0, NaN, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] }) === null, 'empty and broken meshes are refused');
+
+  // mounted
+  const doc = makeDoc(), host = doc.createElement('div');
+  let view = iso; const calls = [];
+  const cube = VC.mountViewCube(host, { getView: () => view, setView: (v) => calls.push(v) });
+  const root = host.children[0], svg = root.find((e) => e.tag === 'svg');
+  const ser = (e) => e.tag + JSON.stringify(Object.entries(e.attrs).sort()) + (e._text || '') + '[' + e.children.map(ser).join(',') + ']';
+  const before = ser(svg);
+  ok(cube.setFigure(many(FIGURE_MAX + 1)) === false && ser(svg) === before, 'a refused figure changes nothing');
+  ok(cube.setFigure(null) === true && ser(svg) === before, 'null without a figure changes nothing');
+  ok(cube.setFigure(L) === true, 'setFigure takes the L');
+  const faces = () => root.findAll((e) => e.attrs.class === 'vc-face');
+  const shown = () => root.findAll((e) => e.tag === 'polygon' && e.attrs.display !== 'none');
+  ok(faces().every((f) => f.attrs.display === 'none') && shown().length === polys.length, 'the faces are hidden and the figure is drawn', String(shown().length));
+  ok(root.find((e) => e.attrs.class === 'vc-fig-rim').attrs.d.startsWith('M'), 'with one outline');
+  const made = root.findAll((e) => e.tag === 'polygon').length;
+  view = { dir: nrm([1, 0.3, -0.4]), up: [0, 0, 1] }; cube.update();
+  view = iso; cube.update();
+  ok(root.findAll((e) => e.tag === 'polygon').length <= made + 4, 'polygon elements are reused while turning');
+  view = { dir: [0, 0, -1], up: [0, 1, 0] }; cube.update();
+  const at = (x, y) => ({ clientX: x * 32 + 100, clientY: (y + layoutOffset(view)) * 32 + 100, button: 0, pointerId: 1, target: svg, preventDefault() {}, stopPropagation() {} });
+  // the foot of the L seen from above (the L spans x -1…1, y -0.4…0.4)
+  svg.fire('pointermove', at(0.5, 0));
+  ok(root.dataset.vcHot === 'top' && root.find((e) => e.tag === 'title' && e.textContent === 'Top'), 'hover over a side names its view', root.dataset.vcHot);
+  svg.fire('pointerdown', at(0.5, 0)); svg.fire('pointerup', at(0.5, 0));
+  ok(calls.length === 1 && near(calls[0].dir, [0, 0, -1]), 'click its top side → the Top view', JSON.stringify(calls[0]));
+  view = { dir: nrm([0.2, 1, -0.3]), up: [0, 0, 1] }; cube.update();
+  svg.fire('pointerdown', at(0, 0.62)); svg.fire('pointerup', at(0, 0.62));
+  ok(calls.length === 2 && near(calls[1].dir, [0, 1, 0]), 'click the side facing front → Front', JSON.stringify(calls[1]));
+  view = iso; cube.update();
+  ok(cube.setFigure(null) === true && faces().filter((f) => f.attrs.display !== 'none').length === 3 && !root.find((e) => e.tag === 'polygon'), 'null brings the cube back');
+  const strip = (t) => t.replace(/\["class","[^"]*"\]/g, '');
+  svg.fire('pointerleave', {});
+  cube.update();
+  ok(strip(ser(svg)) === strip(before), 'the restored cube is drawn as before');
+  cube.destroy();
+}
+
+// ---------------------------------------------------------------------------
 section('copies are byte-identical to ModelCraft\'s');
 {
   const FILES = ['viewcube.js', 'viewcube-camera.js', 'viewcube-three.js'];

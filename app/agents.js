@@ -10,20 +10,29 @@
  * 0.7 AS.5 (session assistants): facesOf(model, instance), pushPullFace, paintWith, makeGroupOf, paintOf (colour / palette name /
  * material id → a paint), the library MATERIALS (render/materials.js); live: faces_list, materials_list, push_pull, paint,
  * group_make, scene_add, scene_show. 0.7 AS.6 over `mesh`'s MD.2 / MD.3 (both done, mesh stopped): addMeshPrimitive, the modifier
- * stack (def.mods, cleaned by mesh/modifiers.js cleanMods); live: mesh_add, modifiers_list, modifier_add, modifier_set,
+ * stack (def.mods, cleaned by mesh/modifiers.js cleanMods); live: mesh_add, mesh_plane_cut (MW.1703), modifiers_list, modifier_add, modifier_set,
  * modifier_remove. 0.7 AS.6 over `render`'s Render dialog (session assistants-gaps): render_still, render_queue (render-tools.js,
  * shared with BimCraft) when the page hands `render`.
  * The page (modelcraft.js) calls installAgents({...}) once.
  */
-import { meshDef, solidInfo, pushPull, paintFaces, paintInstance, faceNormal, faceArea, isPaint, PALETTE, cleanScene } from './model.js';
+import { meshDef, solidInfo, tagCurve, pushPull, paintFaces, paintInstance, faceNormal, faceArea, isPaint, PALETTE, cleanScene } from './model.js';
+import { exactDef } from './curves/round.js';
+import { assignOf, buildUpByName } from './section-layers.js';   // 0.16 MW.1442
 import { MATERIALS, material, documentMaterials } from './render/materials.js';
+import { Mesh } from './mesh.js';
+import { cleanSoft, newShape, nextId, paramsFor, SOFT_OPS } from './soft/field.js';
+import { readFormula, starter, STARTERS } from './soft/formula.js';
 import { makePrimitive, PRIMITIVES } from './mesh/primitives.js';
 import { MODS, MOD_TYPES, cleanMods, newMod } from './mesh/modifiers.js';
 import { parseLength, formatLength } from './units.js';
+import { cutObjects } from './mesh-plane-cut-mc.js';   // MW.1703
+import './mesh/plane-cut-words.js';
+import { t } from './i18n.js';
 import { getHost, toolResult, stackRollback, peekUndo } from "./host.js";
 import { renderTools } from './render-tools.js';
 import { lookTools } from './look-tools.js';
 import { photoTools } from './photo-tools.js';
+import { shelfTools, shapeInfo } from './shapes-shelf-agent.js';   // 0.16 MW.1438: the Shapes shelf
 import { modelLinkTools } from './link-mc.js';   // 0.9 SU.810b: a live link from a program that saves .3dm files
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -58,12 +67,47 @@ export function cylinderPolys(r, h, sides = 24) {
 
 const translate = (p) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p[0], p[1], p[2], 1];
 
+/**
+ * A formula shape (soft/formula.js): a new soft object placed at `at` (meters), or added to the soft object `instance`, where
+ * `at` is the box's middle in that object's own axes. half: meters. → {instance, def, shape, params}. Call inside model.change.
+ */
+export function addFormulaShape(model, { instance = null, expr = null, ready = null, half, at, op = 'add', blend = null, scale = null, params = {}, name = 'Formula' }) {
+  let inst = null, def = null;
+  if (instance !== null) {
+    inst = model.root.insts.get(instance);
+    def = inst && model.def(inst.def);
+    if (!def?.soft) throw new Error('Object ' + instance + ' is not a soft object.');
+  }
+  const made = starter(ready || 'ball', half);
+  if (expr !== null) { made.expr = String(expr); made.scale = 1; }
+  const read = readFormula(made.expr);
+  if (!read.ok) throw new Error('The formula cannot be read: ' + read.error.code + ' at character ' + read.error.pos + (read.error.name ? ' (' + read.error.name + ')' : '') + '.');
+  made.params = paramsFor(read.names, made.params);
+  for (const [k, v] of Object.entries(params || {})) {
+    const x = made.params.find((q) => q.name === k);
+    if (!x) throw new Error('The formula has no parameter "' + k + '".');
+    if (!Number.isFinite(v)) throw new Error('"' + k + '" must be a number.');
+    x.value = v; x.min = Math.min(x.min, v); x.max = Math.max(x.max, v);
+  }
+  if (scale !== null) made.scale = scale;
+  const centre = def ? at : [0, 0, half];
+  const id = def ? nextId(def.soft) : 1;
+  const shape = { ...newShape('formula', centre, half, id), ...made, op: SOFT_OPS.includes(op) ? op : 'add', blend };
+  const soft = cleanSoft(def ? { ...def.soft, shapes: [...def.soft.shapes, shape] } : { blend: half * 0.1, fineness: 64, shapes: [shape] });
+  if (def) { def.soft = soft; return { instance, def: def.id, shape: id, params: shape.params }; }
+  const d = model.newMeshDef(new Mesh(), name);
+  d.soft = soft;
+  const iid = model.place(model.root, d.id, translate(at));
+  return { instance: iid, def: d.id, shape: id, params: shape.params };
+}
+
 /** A solid as a new group placed in the model at `at` (meters). → {instance, def, volume}. Call inside model.change. */
-export function addSolid(model, polys, name, at) {
+export function addSolid(model, polys, name, at, round = 0) {   // round: the two n-cornered caps are true circles
   const d = meshDef(model, polys, name, 'group');
+  if (round) for (const f of [...d.faces.values()]) if (f.loops[0].length === round) tagCurve(d, f.loops[0].map((v) => d.verts.get(v)), 'circle', true);
   const info = solidInfo(d);
   const iid = model.place(model.root, d.id, translate(at));
-  return { instance: iid, def: d.id, closed: info.closed, volume: info.volume };
+  return { instance: iid, def: d.id, closed: info.closed, volume: (info.closed && exactDef(d)?.volume) || info.volume };
 }
 
 export function moveInstance(model, iid, by) {
@@ -177,6 +221,13 @@ export function editMods(model, instance, fn) {
   return modifierRows(def);
 }
 
+/** 0.16 MW.1442: the build-up of layers a placement shows in a section cut, when it has one. */
+function buildUpInfo(model, d, inst, L) {
+  const a = assignOf(d, inst), b = a && buildUpByName(model, a.name);
+  if (!b) return {};
+  return { buildUp: { name: b.name, ...(a.flip ? { flipped: true } : {}), layers: b.layers.map((l) => ({ material: l.material ? l.material.slice(4) : null, thickness: l.thickness === 'rest' ? 'rest' : L(l.thickness) })) } };
+}
+
 export function describeModel(model) {
   const unit = model.units || 'm';
   const L = (m) => formatLength(m, unit);
@@ -191,7 +242,7 @@ export function describeModel(model) {
     instances: [...model.root.insts.entries()].slice(0, 1000).map(([id, inst]) => {
       const d = model.defs.get(inst.def);
       const si = d ? solidInfo(d) : null;
-      return { id, kind: d ? d.kind : null, name: inst.name || (d && d.name) || '', def: inst.def, at: [inst.m[12], inst.m[13], inst.m[14]].map(r6), faces: si ? si.faces : 0, solid: !!(si && si.closed), volumeM3: si && si.volume !== null ? r6(si.volume) : null };
+      return { id, kind: d ? d.kind : null, name: inst.name || (d && d.name) || '', def: inst.def, at: [inst.m[12], inst.m[13], inst.m[14]].map(r6), faces: si ? si.faces : 0, solid: !!(si && si.closed), volumeM3: si && si.volume !== null ? r6(si.volume) : null, ...(d?.shape ? { shelf: shapeInfo(model, id, unit) || undefined } : {}), ...buildUpInfo(model, d, inst, L) };
     }),
     components: [...model.defs.values()].filter((d) => d.kind === 'component').map((d) => ({ def: d.id, name: d.name, copies: counts.get(d.id) || 0 })),
     scenes: (model.scenes || []).map((s) => s.name),
@@ -218,7 +269,7 @@ export function installAgents(app) {
   C.configure({ title: 'ModelCraft', rollback: stackRollback(() => model), info: () => ({ units: unit(), groups: model.root.insts.size }) });
   C.tool({ name: 'app_info', group: 'read', title: 'About this window', description: 'ModelCraft\'s window: the model\'s display unit, how many groups and components it has, unsaved changes, and the permissions the person allowed.',
     run: async () => ({ app: 'modelcraft', title: 'ModelCraft', allowed: C.groups, units: unit(), instances: model.root.insts.size, unsaved: !!model.dirty }) });
-  C.tool({ name: 'model_describe', group: 'read', untrusted: true, title: 'Describe the model', description: 'The model: display unit, extents (meters, Z up) and size, loose faces and edges, every group and component placed (id, name, where, whether it is a closed solid, volume in m³), components and scenes.',
+  C.tool({ name: 'model_describe', group: 'read', untrusted: true, title: 'Describe the model', description: 'The model: display unit, extents (meters, Z up) and size, loose faces and edges, every group and component placed (id, name, where, whether it is a closed solid, volume in m³), components and scenes. A shape from the Shapes shelf also says which it is and its field values (shelf).',
     run: async () => describeModel(model) });
   C.tool({ name: 'view_screenshot', group: 'read', title: 'Picture of the view', description: 'A PNG of the 3D view as shown (up to 1600 px on the long side).',
     inputSchema: obj({ maxSize: { description: 'Longest side of the picture in pixels (200 to 1600; default 1200).', type: 'integer', minimum: 200, maximum: 1600, default: 1200 } }),
@@ -262,7 +313,7 @@ export function installAgents(app) {
       const r = lengthOf(a.radius, unit()), h = lengthOf(a.height, unit());
       if (!(r > 0 && h > 0)) throw new Error('A cylinder needs a radius and height above zero.');
       const at = a.center ? P(a.center) : [0, 0, 0];
-      const res = edit('cylinder', (m) => addSolid(m, cylinderPolys(r, h, a.sides), a.name || 'Cylinder', at));
+      const res = edit('cylinder', (m) => addSolid(m, cylinderPolys(r, h, a.sides), a.name || 'Cylinder', at, a.sides === undefined ? 24 : 0));   // a side count asked for is a prism
       return { ...res, undo: PREFIX + 'cylinder' };
     } });
   C.tool({ name: 'instance_move', group: 'edit', rollbackPreview: true, title: 'Move a group', description: 'Move a group or component (id from model_describe) by [dx, dy] or [dx, dy, dz]. One undo step.',
@@ -271,6 +322,7 @@ export function installAgents(app) {
   C.tool({ name: 'instances_erase', group: 'edit', rollbackPreview: true, title: 'Erase groups', description: 'Erase groups or components placed in the model (ids from model_describe). One undo step.',
     inputSchema: obj({ ids: { description: 'Ids of the groups or components to erase, from model_describe.', type: 'array', items: { type: 'integer', minimum: 1 }, minItems: 1, maxItems: 1000 } }, ['ids']),
     run: async (a) => { edit('erase', (m) => eraseInstances(m, a.ids)); return { erased: a.ids.length, undo: PREFIX + 'erase' }; } });
+  for (const d of shelfTools({ model, edit, PREFIX })) C.tool(d);   // 0.16 MW.1438: shapes_list, shape_add, shape_resize
   // ---- 0.7 AS.5
   const INST = { type: 'integer', minimum: 1, description: 'A group or component id (model_describe); leave it out for the loose geometry.' };
   C.tool({ name: 'faces_list', group: 'read', title: 'List faces', description: 'Faces of the loose geometry or of a group or component (in its own axes): id, outward normal, area (m²), center (meters), paint. Push/pull and paint take these ids.',
@@ -301,6 +353,34 @@ export function installAgents(app) {
       const at = a.at ? P(a.at) : [0, 0, 0];
       const r = edit('add ' + a.primitive, (m) => addMeshPrimitive(m, a.primitive, o, a.name || a.primitive, at));
       return { ...r, undo: PREFIX + 'add ' + a.primitive };
+    } });
+  C.tool({ name: 'mesh_plane_cut', group: 'edit', rollbackPreview: true, title: 'Plane cut', description: 'Cut a mesh object through with a plane (MW.1703). The plane: `point` [x, y, z] and `normal` [x, y, z], or `axis` (x, y or z) and `distance` along it; side a is where the normal (or the axis) points. keep: a, b or both (two objects, the second named with " (2)"). cap closes the cut (default: when the mesh is closed). One undo step. → the ids, their face counts and how many openings could not be closed.',
+    inputSchema: obj({ instance: { type: 'integer', minimum: 1, description: 'The mesh object\'s id, from model_describe.' }, point: { ...pt, description: 'A point on the plane, display unit.' }, normal: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3, description: 'The plane\'s normal (world axes, Z up).' }, axis: { type: 'string', enum: ['x', 'y', 'z'] }, distance: { ...len, description: 'Where the plane crosses `axis`, display unit (may be negative).' }, keep: { type: 'string', enum: ['a', 'b', 'both'], default: 'a' }, cap: { type: 'boolean' } }, ['instance']),
+    run: async (a) => {
+      let p, n;
+      if (a.axis) {
+        const i = 'xyz'.indexOf(a.axis);
+        p = [0, 0, 0]; n = [0, 0, 0]; n[i] = 1;
+        p[i] = a.distance === undefined ? 0 : lengthOf(a.distance, unit());
+      } else {
+        if (!a.point || !a.normal || !(Math.hypot(...a.normal) > 0)) throw new Error('Give `point` and `normal`, or `axis` and `distance`.');
+        p = [0, 1, 2].map((k) => (a.point[k] === undefined ? 0 : lengthOf(a.point[k], unit()))); n = a.normal;
+      }
+      const r = cutObjects(model, { iids: [a.instance], plane: { p, n }, keep: a.keep || 'a', cap: a.cap ?? null, label: PREFIX + 'plane cut' });
+      if (r.status === 'refused') throw new Error(t(r.error));
+      if (r.status !== 'ok') throw new Error(t('app.mesh.planecut.' + r.status));
+      app.changed();
+      const x = r.results[0];
+      return { ids: r.ids, faces: x.second === null ? [x.faces] : [x.faces, x.secondFaces], open: x.open, undo: PREFIX + 'plane cut' };
+    } });
+  C.tool({ name: 'soft_formula_add', group: 'edit', rollbackPreview: true, title: 'Add a formula shape', description: 'A soft shape typed as a formula of x, y, z (solid where the value is below 0), cut off at a box. Numbers, named parameters, + - * / ^, brackets, sin cos tan abs min max sqrt exp log floor mod pow clamp mix smoothstep length(x,y,z) noise(x,y,z), pi. Give `formula`, or `ready`: ' + STARTERS.join(', ') + '. Without `instance` a new soft object is made standing on `at`; with it the shape joins that soft object (add, carve or keep) and `at` is the box middle in the object\'s own axes. x, y, z are measured from the box middle, in meters. One undo step.',
+    inputSchema: obj({ instance: { type: 'integer', minimum: 1, description: 'A soft object\'s id (model_describe); leave out for a new one.' }, formula: { type: 'string', maxLength: 1000, description: 'The formula, for example length(x,y,z) - r' }, ready: { type: 'string', enum: STARTERS, description: 'A ready formula (used when formula is left out).' }, size: { ...len, description: 'Side of the box, in the display unit.' }, at: { ...pt, description: 'Where [x, y] or [x, y, z] in the display unit.' }, op: { type: 'string', enum: SOFT_OPS, description: 'add (default), carve or keep, when joining a soft object.' }, blend: { ...len, description: 'Blend radius for this shape; leave out for the object\'s.' }, scale: { type: 'number', description: 'The value is multiplied by this so it acts like a distance.' }, params: { type: 'object', description: 'Values for the formula\'s parameters, in meters where they are lengths.', additionalProperties: { type: 'number' } }, name: { type: 'string', maxLength: 80, description: 'Name of a new object.' } }, ['size']),
+    run: async (a) => {
+      const u = model.units, half = lengthOf(a.size, u) / 2;
+      if (!(half > 0)) throw new Error('The size must be above 0.');
+      const p = a.at || [0, 0, 0], at = [0, 1, 2].map((k) => (p[k] === undefined ? 0 : lengthOf(p[k], u)));
+      const made = edit('add formula shape', (m) => addFormulaShape(m, { instance: a.instance ?? null, expr: a.formula ?? null, ready: a.ready || null, half, at, op: a.op, blend: a.blend === undefined ? null : lengthOf(a.blend, u), scale: a.scale ?? null, params: a.params, name: a.name || 'Formula' }));
+      return { ...made, undo: PREFIX + 'add formula shape' };
     } });
   C.tool({ name: 'modifiers_list', group: 'read', untrusted: true, title: 'List modifiers', description: 'A mesh object\'s modifier stack in order (index from 1, type, on, shown in the view and in renders, settings), and the modifier types there are with their default settings.',
     inputSchema: obj({ instance: { description: 'The mesh object\'s id, from model_describe.', type: 'integer', minimum: 1 } }, ['instance']),
@@ -350,13 +430,14 @@ export function installAgents(app) {
       return { undone };
     } });
   for (const d of modelLinkTools(app)) C.tool(d);
-  if (app.file) C.tool({ name: 'usd_export', group: 'export', title: 'Export USD', description: 'The model as OpenUSD (groups and components as prims, materials, scenes as cameras), .usda (default), .usdc or .usdz, as File › Save as USD writes it. With a path (Studio) it is written there, else it downloads.',
-    inputSchema: obj({ format: { description: 'usda (text, default), usdc (binary) or usdz (packed with its textures).', type: 'string', enum: ['usda', 'usdc', 'usdz'] }, path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: a file inside the folders the person allowed (Settings › Assistants › Folders); without it the file downloads.' }, overwrite: { description: 'true replaces an existing file at the path (default false: an existing file is never overwritten).', type: 'boolean', default: false } }),
+  if (app.file) C.tool({ name: 'usd_export', group: 'export', title: 'Export USD', description: 'The model as OpenUSD (groups and components as prims, materials, scenes as cameras), .usda (default), .usdc or .usdz, as File › Save as USD writes it; up: y or z is the file\'s up axis, default y for .usdz (viewers on phones) and z for .usda and .usdc, unless the choice made in Save as says one of them. With a path (Studio) it is written there, else it downloads.',
+    inputSchema: obj({ format: { description: 'usda (text, default), usdc (binary) or usdz (packed with its textures).', type: 'string', enum: ['usda', 'usdc', 'usdz'] }, up: { description: 'The file\'s up axis. Default: y for .usdz, z for .usda and .usdc, or what was chosen in Save as.', type: 'string', enum: ['y', 'z'] }, path: { type: 'string', minLength: 1, maxLength: 4096, description: 'Studio: a file inside the folders the person allowed (Settings › Assistants › Folders); without it the file downloads.' }, overwrite: { description: 'true replaces an existing file at the path (default false: an existing file is never overwritten).', type: 'boolean', default: false } }),
     run: async (a) => {
       const fmt = a.format || (a.path && /\.(usd[acz])$/i.exec(a.path)?.[1].toLowerCase()) || 'usda';
       if (a.path && !new RegExp('\\.' + fmt + '$', 'i').test(a.path)) throw new Error('A .' + fmt + ' file ends in .' + fmt + '.');
       const { saveUsd } = await import('./usd-modelcraft.js');
-      const r = saveUsd(app.file(), model, { format: fmt, name: app.base() + '.modelcraft' });
+      const { usdUpFor } = await import('./usd-up-mc.js');
+      const r = saveUsd(app.file(), model, { format: fmt, name: app.base() + '.modelcraft', up: a.up || usdUpFor(fmt) });
       const bytes = typeof r.data === 'string' ? new TextEncoder().encode(r.data) : r.data;
       if (a.path) { if (!C.files.available) throw new Error('File paths work only in CadCraft Studio (the desktop app).'); return { format: fmt, bytes: bytes.length, report: r.report, path: await C.files.write(a.path, bytes, { overwrite: a.overwrite }) }; }
       H.download(new Blob([bytes]), app.base() + '.' + fmt, fmt === 'usda' ? 'model/vnd.usda' : fmt === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream');

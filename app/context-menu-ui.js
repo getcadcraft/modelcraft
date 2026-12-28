@@ -15,9 +15,11 @@ import { formatLength, parseLength } from './units.js';
 import { textCurve } from './ws-curve.js';
 import { GROUP_TYPES, setModifiers, modifierDef } from './group-mods.js';
 import { worldOf, makeLattice } from './mesh/mod-eval.js';
+import { materialReliefPaint, addMaterialRelief } from './mesh/mod-panel.js';   // MW.1787
 import { busy, painted } from './app-busy.js';
 import { addSoftObject } from './soft/soft-mc.js';
 import { mountRecipes } from './recipe-ui.js';   // 0.16 MW.1095
+import { roofWords } from './mesh/rooftile-words.js';
 
 export function mountContextMenu(mnt) {
   const { ST, ui, model, cam, modEval, host, view, tools, print, hideHint, afterHistory, ctxDef, scheduleInfo, focusView, root } = mnt;
@@ -39,10 +41,15 @@ export function mountContextMenu(mnt) {
     }
     if (one && one.t === 'i') it('edit', 'bi-box-arrow-in-down-right', mnt.t('app.ctx.edit'), () => host.openContext([...host.path, one.id]));
     if (has('i')) it('explode', 'bi-grid-3x3-gap', mnt.t('input.cmd.organize.explode'), () => mnt.act('explode'));
+    if (one && one.t === 'i' && model.def(mnt.ctxDef().insts.get(one.id)?.def)?.made?.kind === 'pictureframe') it('edit-frame', 'bi-aspect-ratio', mnt.t('frame.edit'), () => mnt.act('edit-frame'));
     if (sel.length && sel.every((x) => x.t === 'i')) {   // 0.15: mesh objects and ready-made hole shapes
       const ids = sel.map((x) => x.id);
       if (host.meshParts.takes(ids)) it('separate', 'bi-box-arrow-up-right', mnt.t('input.cmd.organize.separate'), () => mnt.act('mesh-separate'));
       if (ids.length > 1 && host.meshParts.takes(ids, true)) it('combine', 'bi-union', mnt.t('input.cmd.organize.combine'), () => mnt.act('mesh-combine'));
+    }
+    if (one && one.t === 'i') {   // MW.1787: Relief from the material, on a mesh painted with a material that has a height picture
+      const inst = mnt.ctxDef().insts.get(one.id), d = inst && model.def(inst.def), paint = d?.mesh ? materialReliefPaint(model, d, inst.color || '') : '';
+      if (paint) it('relief-material', 'bi-grid-3x3', mnt.t('app.mod.relief.from_material'), () => modCtx(d.id).change(mnt.t('app.mod.undo.add'), (dd) => { const next = structuredClone(dd.mods); addMaterialRelief(next, model, dd, paint); dd.mods = next; }));
     }
     if (has('e', 'f')) { it('group', 'bi-collection', mnt.t('input.cmd.organize.group'), () => mnt.act('group')); it('component', 'bi-boxes', mnt.t('input.cmd.organize.component'), () => mnt.act('component')); }
     if (has('e', 'f', 'i')) { const r = recipes.menu(); if (r) { r.sub.unshift({ k: 'recipe-up', icon: 'bi-chevron-left', label: mnt.t('app.recipe.menu.up'), sub: ctxItems }); out.push(r); } }   // 0.16 MW.1095: one sub-menu
@@ -182,12 +189,12 @@ export function mountContextMenu(mnt) {
     focusView();
   }));
   /** Put a mesh in the open group (in front of the view, on the ground there), one undo step. → its placement's path. */
-  function placeMesh(mesh, name, { curve = null, soft = null, label = null } = {}) {   // MD.6: a curve object carries `curve`
+  function placeMesh(mesh, name, { curve = null, soft = null, shape = null, label = null } = {}) {   // MD.6: a curve object carries `curve`
     const base = ST.wsHost.parentPath && model.context(ST.wsHost.parentPath) ? ST.wsHost.parentPath : host.path.filter(() => true);
     const ctx = model.context(base) || model.context([]);
     const at = cam.target ? [cam.target[0], cam.target[1], 0] : [0, 0, 0];
     const local = [ctx.inv[0] * at[0] + ctx.inv[4] * at[1] + ctx.inv[8] * at[2] + ctx.inv[12], ctx.inv[1] * at[0] + ctx.inv[5] * at[1] + ctx.inv[9] * at[2] + ctx.inv[13], ctx.inv[2] * at[0] + ctx.inv[6] * at[1] + ctx.inv[10] * at[2] + ctx.inv[14]];
-    const iid = model.change(label || mnt.t('app.mesh.undo.add'), (m) => { const d = m.newMeshDef(mesh, name); if (curve) d.curve = curve; if (soft) d.soft = soft; return m.place(m.context(base).def, d.id, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, local[0], local[1], local[2], 1]); });
+    const iid = model.change(label || mnt.t('app.mesh.undo.add'), (m) => { const d = m.newMeshDef(mesh, name); if (curve) d.curve = curve; if (soft) d.soft = soft; if (shape) d.shape = shape; return m.place(m.context(base).def, d.id, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, local[0], local[1], local[2], 1]); });
     return [...base, iid];
   }
   /**
@@ -291,6 +298,8 @@ export function mountContextMenu(mnt) {
     if (def.mods.length) void def.shown;   // MW.130: what the evaluation says (too coarse) is of the stack as it is now
     return {
       def, model, el, t: mnt.t, units: model.units, formatLength, parseLength, print, info: modEval.infoOf(def), busy: modEval.busy.has(id), picture: (pid) => modEval.picture(pid),
+      // MW.1787: the paint of the selected placement of this mesh
+      paint() { const insts = model.context(host.path)?.def.insts, s = host.sel.find((x) => x.t === 'i' && insts?.get(x.id)?.def === id); return (s && insts.get(s.id).color) || ''; },
       change(label, fn) { model.change(label, (m) => fn(m.def(id)), [id]); redraw(); },
       apply(i) {
         const d = model.def(id);
@@ -336,7 +345,7 @@ export function mountContextMenu(mnt) {
                 dd.mods = dd.mods.slice(i + 1); dd.curve = null; dd.soft = null; dd.grow = null;
               } catch (e) { me.cancel(); throw e; }
               me.end();
-              const parent = mm.context(host.path).def, nd = mm.newMeshDef(partMesh, mm.uniqueName(mnt.t('app.mod.relief.part_name', { body: inst.name || dd.name, pattern: mnt.t('app.mod.o.' + rp.pattern) })));
+              const parent = mm.context(host.path).def, nd = mm.newMeshDef(partMesh, mm.uniqueName(mnt.t('app.mod.relief.part_name', { body: inst.name || dd.name, pattern: roofWords(mnt.t)('app.mod.o.' + rp.pattern) })));
               for (let f = 0; f < nd.mesh.nf; f++) if (!nd.mesh.faceDead(f)) nd.mesh.fMat[f] = -1;   // the color is the placement's
               const M = inst.m.slice(); M[12] += gap;
               newIid = mm.place(parent, nd.id, M);

@@ -37,7 +37,7 @@ const CSS = `
 
 const HOLD_MS = 550, STILL_PX = 4;
 
-export function mountClarify({ root, t, gather, show, clear, pick, canUse = () => true, holdMs = HOLD_MS }) {
+export function mountClarify({ root, t, gather, show, clear, pick, canUse = () => true, holdMs = HOLD_MS, isView = (tg) => tg.tagName === 'CANVAS', footer = null }) {   // isView (0.16 MW.1579): what counts as the view under the pointer (a drawing sheet is an SVG)
   const doc = root.ownerDocument, win = doc.defaultView;
   if (!doc.getElementById('cl-style')) { const s = doc.createElement('style'); s.id = 'cl-style'; s.textContent = CSS; doc.head.append(s); }
   let box = null, items = [], cur = 0, last = null, timer = 0, downAt = null, held = false, swallow = false;
@@ -82,7 +82,7 @@ export function mountClarify({ root, t, gather, show, clear, pick, canUse = () =
       li.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); choose(i); });
       ul.append(li);
     });
-    const foot = doc.createElement('p'); foot.className = 'cl-foot'; foot.textContent = t('clarify.keys');
+    const foot = doc.createElement('p'); foot.className = 'cl-foot'; foot.textContent = footer || t('clarify.keys');   // footer: an app's own words where nothing turns see-through
     box.append(head, ul, foot);
     // a click on a row must not reach the view underneath
     for (const ev of ['pointerdown', 'pointerup', 'wheel']) box.addEventListener(ev, (e) => e.stopPropagation());
@@ -109,7 +109,7 @@ export function mountClarify({ root, t, gather, show, clear, pick, canUse = () =
   }
 
   // ---- the key: Shift+L at the last place the pointer was over the view
-  const inView = (e) => { const tg = e.target; return tg && tg !== root && root.contains(tg) && (tg.tagName === 'CANVAS'); };
+  const inView = (e) => { const tg = e.target; return tg && tg !== root && root.contains(tg) && isView(tg); };
   const onKey = (e) => {
     if (box || e.code !== 'KeyL' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
     const tg = e.target;

@@ -258,7 +258,7 @@ export function importPly(model, ply, name) {
  * holes). { triangles: true } hands out triangles only (STL). `each(corners, path)`: path = the instance ids from the model down to the
  * group or component the face is in ([] = loose in the model; 0.16 MW.1087).
  */
-export function worldFaces(model, each, { triangles = false } = {}) {
+export function worldFaces(model, each, { triangles = false, from = 0, to = Infinity, normals = true } = {}) {
   model.walk((d, wm, path, pc) => {
     const mirror = det(wm) < 0;
     const P = (p) => [wm[0] * p[0] + wm[4] * p[1] + wm[8] * p[2] + wm[12], wm[1] * p[0] + wm[5] * p[1] + wm[9] * p[2] + wm[13], wm[2] * p[0] + wm[6] * p[1] + wm[10] * p[2] + wm[14]];
@@ -266,13 +266,13 @@ export function worldFaces(model, each, { triangles = false } = {}) {
     const rgb = (paint) => { if (!paint) return null; const h = paintHex(paint); return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); };
     if (d.mesh) {
       const M = d.mesh;
-      const NC = M.cornerNormals();
+      const NC = normals ? M.cornerNormals() : null;
       const UV = M.attrArray('uv');
       const COL = M.attrArray('color');
       const corner = (h, base) => {
         const v = M.hV[h];
         const col = COL ? [0, 1, 2].map((k) => Math.round(linToSrgb(Math.min(1, Math.max(0, COL[h * 4 + k]))) * 255)) : base;
-        return { pos: P([M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]), nor: D([NC[h * 3], NC[h * 3 + 1], NC[h * 3 + 2]]), col, uv: UV ? [UV[h * 2], UV[h * 2 + 1]] : null };
+        return { pos: P([M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]), nor: NC ? D([NC[h * 3], NC[h * 3 + 1], NC[h * 3 + 2]]) : null, col, uv: UV ? [UV[h * 2], UV[h * 2 + 1]] : null };
       };
       if (triangles) {
         const { tri, face } = M.triangulate({ hidden: false });
@@ -283,7 +283,7 @@ export function worldFaces(model, each, { triangles = false } = {}) {
         }
       } else {
         const cs = [];
-        for (let f = 0; f < M.nf; f++) {
+        for (let f = from, end = Math.min(to, M.nf); f < end; f++) {   // from/to: a large mesh in slices (MW.1815)
           if (M.fFl[f] & 1) continue;
           cs.length = 0;
           M.faceCorners(f, cs);

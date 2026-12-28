@@ -47,6 +47,9 @@ import * as F from './fit.js';
 import * as T from './trim.js';
 import * as V from './vec.js';
 import * as B from './solid.js';
+import * as SB from './setback.js';   // MW.1330: set-back corners
+import { sheetOf, pieceUV, markOpen } from './sheet.js';   // MW.1643: several surfaces thickened as one sheet
+import { findSpan, basisFuns } from './basis.js';
 
 const { fail } = C;
 export const MAX_STATIONS = 257;
@@ -127,7 +130,7 @@ function edgeChains(sw, ia, ib) {
 
 /** A7.1's circular arc with a fixed number of pieces, so every section of a loft has the same knots and the same kind of control points
  *  (C.arc picks the count from the angle: one section at 89.9999° and the next at 90.0001° would not match). */
-function arcIn(center, xAxis, yAxis, r, th, pieces) {
+export function arcIn(center, xAxis, yAxis, r, th, pieces) {
   const X = V.norm(xAxis), Y = V.norm(yAxis), dth = th / pieces, w1 = Math.cos(dth / 2);
   const at = (a) => V.add(center, V.add(V.mul(X, r * Math.cos(a)), V.mul(Y, r * Math.sin(a))));
   const cvs = [at(0)], w = [1];
@@ -140,8 +143,9 @@ function arcIn(center, xAxis, yAxis, r, th, pieces) {
 
 // ------------------------------------------------------------------------------------------------ section shapes (MW.410)
 
-export const SECTIONS = ['circular', 'conic', 'curvature'];
+export const SECTIONS = ['circular', 'conic', 'curvature', 'tangent'];
 export const RHO_MIN = 0.05, RHO_MAX = 0.95;
+export const WEIGHT_MIN = 0.2, WEIGHT_MAX = 3, TANGENT_H_MAX = 0.98;
 
 /** Two lines p1 + s d1 and p2 + t d2 (unit directions): the parameters of their closest points and the point half-way between. */
 function lineMeet(p1, d1, p2, d2) {
@@ -183,6 +187,24 @@ export function curvatureSection(b, A, sA, Bs, sB) {
   const P1 = V.add(b.pA, V.mul(f.tA, al / 5)), P2 = V.add(V.sub(V.mul(P1, 2), b.pA), V.mul(b.nA, kA * al * al / 20));
   const P4 = V.add(b.pB, V.mul(f.tB, be / 5)), P3 = V.add(V.sub(V.mul(P4, 2), b.pB), V.mul(b.nB, kB * be * be / 20));
   return { deg: 5, knots: [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1], cvs: [b.pA, P1, P2, P3, P4, b.pB].map((p) => p.slice(0, 3)), w: null };
+}
+
+/**
+ * MW.1525: the tangent section: a cubic from pA to pB whose two inner control points lie the share h of the way to X (the meet of the
+ * two tangent lines), h = weight × hc held to TANGENT_H_MAX, hc the share that gives the circular arc at that angle: weight 1 is the
+ * round, more keeps to the faces longer before it turns. `sharp` (a turn above 100°, chosen once per fillet so every station is made
+ * the same way): one plain cubic cannot follow that far, so the inner points carry the weight that makes weight 1 the arc itself.
+ * → the curve with `maxWeight`, the largest weight this station takes; null when the tangent lines do not meet.
+ */
+export function tangentSection(b, weight = 1, sharp = null) {
+  const f = sectionFrame(b);
+  if (!f) return null;
+  const turn = V.angle(f.tA, V.mul(f.tB, -1)), c = Math.cos(turn / 2);
+  const isSharp = sharp == null ? turn > 100 * Math.PI / 180 + 1e-9 : sharp;
+  const hc = turn < 1e-6 ? 2 / 3 : isSharp ? 2 * c / (1 + 2 * c) : (4 / 3) * Math.tan(turn / 4) / Math.tan(turn / 2);
+  const h = Math.min(TANGENT_H_MAX, weight * hc), m = isSharp ? (1 + 2 * c) / 3 : 1;
+  const P1 = V.add(b.pA, V.mul(f.tA, h * f.s)), P2 = V.add(b.pB, V.mul(f.tB, h * f.t));
+  return { deg: 3, knots: [0, 0, 0, 0, 1, 1, 1, 1], cvs: [b.pA, P1, P2, b.pB].map((p) => p.slice(0, 3)), w: [1, m, m, 1], maxWeight: TANGENT_H_MAX / hc, sharp: isSharp };
 }
 
 // ------------------------------------------------------------------------------------------------ fillet
@@ -308,15 +330,16 @@ export function lawAt(lp, x) {
   return (2 * u3 - 3 * u2 + 1) * r[i] + (u3 - 2 * u2 + u) * h * slope[i] + (-2 * u3 + 3 * u2) * r[i + 1] + (u3 - u2) * h * slope[i + 1];
 }
 
-function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol = B.TOL, name = '', section: kind = 'circular', rho = 0.5, distance2 = null, points = null, law = 'smooth', width = null, joint = null, chain = null } = {}) {
+function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol = B.TOL, name = '', section: kind = 'circular', rho = 0.5, weight = 1, distance2 = null, points = null, law = 'smooth', width = null, joint = null, chain = null } = {}) {
   const r0 = radius, r1 = radius2 == null ? radius : radius2;
   if (!(Number.isFinite(r0) && r0 > 0 && Number.isFinite(r1) && r1 > 0)) fail('nurbs.err.fillet_size');
   // MW.410: the section's shape (default: the rolling ball's circular arc, the code path as it was) and two distances (no ball)
-  if (!SECTIONS.includes(kind)) fail('nurbs.err.fillet_section', { section: String(kind) });
+  if (!SECTIONS.includes(kind) && kind !== 'chamfer') fail('nurbs.err.fillet_section', { section: String(kind) });   // 'chamfer' (MW.1330): a flat bevel, both distances given
   const two = distance2 != null && distance2 !== 0;
   if (two && !(Number.isFinite(distance2) && distance2 > 0)) fail('nurbs.err.fillet_size');
   if (two && kind === 'circular') fail('nurbs.err.fillet_two_circular');
   if (kind === 'conic' && !(Number.isFinite(rho) && rho >= RHO_MIN && rho <= RHO_MAX)) fail('nurbs.err.fillet_rho', { rho: String(rho), min: RHO_MIN, max: RHO_MAX });
+  if (kind === 'tangent' && !(Number.isFinite(weight) && weight >= WEIGHT_MIN && weight <= WEIGHT_MAX)) fail('nurbs.err.fillet_weight', { weight: String(weight), min: WEIGHT_MIN, max: WEIGHT_MAX });
   // MW.413: a radius law (radii at points along the edge) or a constant chord width; each excludes the other and the second distance
   // MW.1137: with `chain` ({ pieces: [{ a, b }] face pairs in order along the run, closed, joints }) the round runs along several edges that
   // flow into each other as ONE tool; the law is over the whole run (its places are fractions of the run's length)
@@ -329,7 +352,7 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
   if (wantW && !(Number.isFinite(width) && width > 0)) fail('nurbs.err.fillet_size');
   if ((lawGiven || wantW) && (lawGiven && wantW || two)) fail('nurbs.err.fillet_law_excl');
   if ((lawGiven || wantW) && kind !== 'circular') fail('nurbs.err.fillet_law_section');
-  if (chain && (wantW || two || kind !== 'circular')) fail('nurbs.err.fillet_law_excl');
+  if (chain && (wantW || two || (kind !== 'circular' && kind !== 'tangent'))) fail('nurbs.err.fillet_law_excl');   // MW.1525: a tangent section runs on as the arc does
   const sol = B.solid(doc, solidId) || fail('nurbs.err.no_solid', { id: solidId });
   const faces = B.facesOf(doc, solidId);
   const pairs = chain ? chain.pieces : [{ a: faceA, b: faceB }];
@@ -469,10 +492,9 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
       if (!flat) { const fi = ends[0]; fail('nurbs.err.fillet_end', { name: fi === undefined ? nameA : faces[fi].name || faces[fi].id }); }
     }
   }
-  if (two) {   // two distances are measured along a flat face; on a curved one the touch distance is not the typed one: refused
-    const flat = (sf) => { const n = S.normal(sf, 0.5, 0.5), p0 = sf.cvs[0][0]; return sf.cvs.every((row) => row.every((q) => Math.abs(V.dot(V.sub(q, p0), n)) <= 1e-7 * size)); };
-    for (const [sf, nm] of [[A, nameA], [Bs, nameB]]) if (!flat(sf)) fail('nurbs.err.fillet_two_curved', { name: nm });
-  }
+  // MW.1660: two distances on a curved face are measured along the face, in the station's plane (walkAlong, below)
+  const flatFace = (sf) => { const n = S.normal(sf, ...[S.domainU(sf), S.domainV(sf)].map((d) => (d[0] + d[1]) / 2)), p0 = sf.cvs[0][0]; return sf.cvs.every((row) => row.every((q) => Math.abs(V.dot(V.sub(q, p0), n)) <= 1e-7 * size)); };
+  const curvedFaces = two && ![A, Bs].every(flatFace);
   // MW.1137: an edge that goes all the way round takes a law with no ends (the radius is where no point is set); a constant width and two
   // different end radii still do not (nurbs.err.fillet_closed_var)
   if (zeroErr) { if (closed) fail('nurbs.err.fillet_closed_zero', { t: zeroErr.vars.t }); throw zeroErr; }
@@ -512,6 +534,24 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
     if (Math.abs(c - width) <= 1e-9 * size) { lastW = r; return r; }
     fail('nurbs.err.fillet_width', { name: nm, width: Math.round(width * 1e4) / 1e4 });
   };
+  const slant = closed || chain ? [false, false] : [[0, 0], [pts.length - 1, L]].map(([k, s0]) => {
+    const e = at(s0);
+    return (pts[k].ends || []).some((fi) => { const sf = faces[fi].surface, n = S.normal(sf, ...[S.domainU(sf), S.domainV(sf)].map((d) => (d[0] + d[1]) / 2)); return Math.abs(V.dot(n, e.T)) < 0.999; });
+  });
+  // MW.1330: is a point inside the solid (a ray through the sewn mesh, an odd number of hits)
+  const inside = (p) => {
+    const d = V.norm([0.5773, 0.6114, 0.5415]);
+    let hits = 0;
+    for (let t = 0; t < sw.triangles; t++) {
+      const a = pos(sw.tris[t * 3]), e1 = V.sub(pos(sw.tris[t * 3 + 1]), a), e2 = V.sub(pos(sw.tris[t * 3 + 2]), a), h = V.cross(d, e2), det = V.dot(e1, h);
+      if (Math.abs(det) < 1e-14) continue;
+      const q = V.sub(p, a), u = V.dot(q, h) / det;
+      if (u < 0 || u > 1) continue;
+      const w = V.cross(q, e1), v = V.dot(d, w) / det;
+      if (v >= 0 && u + v <= 1 && V.dot(e2, w) / det > 0) hits++;
+    }
+    return hits % 2 === 1;
+  };
   const ballAt = (s, prev) => {
     const e = at(s);
     const { A, Bs, FA, FB, sA, sB, nameA, nameB } = parts[e.part];   // this station's own pair of faces (the first pair when there is one edge)
@@ -523,7 +563,9 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
     if (!b) fail('nurbs.err.fillet_radius', { name: nameA + ', ' + nameB, radius: Math.round(r * 1e4) / 1e4 });
     if (!b.okA) fail('nurbs.err.fillet_radius', { name: nameA, radius: Math.round(r * 1e4) / 1e4 });
     if (!b.okB) fail('nurbs.err.fillet_radius', { name: nameB, radius: Math.round(r * 1e4) / 1e4 });
-    if (!end) {   // inside the edge, the touch points must lie on the faces as trimmed
+    // MW.1330: near an end whose face is not square to the edge (a corner sharper than 90 degrees) a touch point runs off the trimmed
+    // face by nature: the Boolean cuts the round off there
+    if (!end && !(!closed && ((slant[0] && s < 4 * r) || (slant[1] && L - s < 4 * r)))) {   // inside the edge, the touch points must lie on the faces as trimmed
       if (!T.contains(A, FA.trim || null, b.uvA[0], b.uvA[1])) fail('nurbs.err.fillet_radius', { name: nameA, radius: Math.round(r * 1e4) / 1e4 });
       if (!T.contains(Bs, FB.trim || null, b.uvB[0], b.uvB[1])) fail('nurbs.err.fillet_radius', { name: nameB, radius: Math.round(r * 1e4) / 1e4 });
     }
@@ -535,6 +577,40 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
     }
     return { s, r, ...b, E: e.E, T: e.T, part: e.part };
   };
+  // MW.1660: the point at distance d from the edge point e.E along the face's cut by the station plane (square to e.T). Short steps
+  // along the tangent, each put back on the face and into the plane; the length is the chords plus each chord's share of its arc.
+  const walkAlong = (sf, sg, e, uv0, dir0, d, nm) => {
+    const ends = () => fail('nurbs.err.fillet_radius', { name: nm, radius: Math.round(d * 1e4) / 1e4 });
+    const STEPS = 40, h = d / STEPS;
+    const onFace = (p, uv) => {
+      let r = null, q = p;
+      for (let k = 0; k < 12; k++) {
+        r = S.closestPoint(sf, q, { uv0: uv }); uv = [r.u, r.v];
+        const off = V.dot(V.sub(r.point, e.E), e.T);
+        if (Math.abs(off) <= 1e-11 * size) break;
+        q = V.sub(r.point, V.mul(e.T, off));
+      }
+      return r;
+    };
+    let p = e.E, uv = uv0, dir = dir0, n = nOut(sf, sg, ...uv0), done = 0, mid = null;
+    for (let it = 0; it < 4 * STEPS; it++) {
+      const step = Math.min(h, d - done);
+      if (step <= 1e-8 * d) return { u: uv[0], v: uv[1], point: p, along: done, mid: mid || p };
+      const r = onFace(V.add(p, V.mul(dir, step)), uv);
+      const chord = V.dist(r.point, p);
+      if (step > h / 4 && chord < 0.6 * step) ends();   // the face stops before the distance
+      const n1 = nOut(sf, sg, r.u, r.v), turn = V.angle(n, n1);
+      done += chord * (1 + turn * turn / 24);
+      p = r.point; uv = [r.u, r.v]; n = n1;
+      if (!mid && done >= d / 2) mid = p;
+      let next = V.cross(e.T, n);
+      if (V.len(next) < 1e-9) ends();
+      next = V.norm(next);
+      dir = V.dot(next, dir) < 0 ? V.mul(next, -1) : next;
+    }
+    ends();
+    return null;
+  };
   // two distances: no ball. The touch point on each face is the point at the typed distance from the edge point, measured in the station
   // plane along the face's tangent (away from the other face) and put on the face; the tool's walls follow the face normals there.
   const stationTwo = (s, prev, e, d1) => {
@@ -545,19 +621,29 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
       if (V.dist(q.point, e.E) < 0.9 * d) fails(nm, d);   // the face ends before the distance
       return q;
     };
-    const qa = put(A, prev ? prev.uvA : e.uvA, away(e.nA, e.nB), d1, nameA), qb = put(Bs, prev ? prev.uvB : e.uvB, away(e.nB, e.nA), distance2, nameB);
+    const flatA = flatFace(A), flatB = flatFace(Bs);
+    const qa = flatA ? put(A, prev ? prev.uvA : e.uvA, away(e.nA, e.nB), d1, nameA) : walkAlong(A, sA, e, e.uvA, away(e.nA, e.nB), d1, nameA);
+    const qb = flatB ? put(Bs, prev ? prev.uvB : e.uvB, away(e.nB, e.nA), distance2, nameB) : walkAlong(Bs, sB, e, e.uvB, away(e.nB, e.nA), distance2, nameB);
     const uvA = [qa.u, qa.v], uvB = [qb.u, qb.v], nA = nOut(A, sA, ...uvA), nB = nOut(Bs, sB, ...uvB);
-    const mt = lineMeet(qa.point, V.mul(nA, sigma), qb.point, V.mul(nB, sigma));
+    const mt = lineMeet(qa.point, V.mul(nA, sigma), qb.point, V.mul(nB, sigma)) || (curvedFaces ? { X: V.lerp(qa.point, qb.point, 0.5) } : null);
     if (!mt) fail('nurbs.err.fillet_conic', { name: nameA + ', ' + nameB });
     const end = !closed && (s <= 1e-9 * L || s >= L * (1 - 1e-9));
     if (!end) {
       if (!T.contains(A, FA.trim || null, uvA[0], uvA[1])) fails(nameA, d1);
       if (!T.contains(Bs, FB.trim || null, uvB[0], uvB[1])) fails(nameB, distance2);
     }
-    return { s, r: Math.max(d1, distance2), c: mt.X, pA: qa.point, pB: qb.point, uvA, uvB, nA, nB, E: e.E, T: e.T, wA: V.mul(nA, -sigma), wB: V.mul(nB, -sigma), d1: V.dist(qa.point, e.E), d2: V.dist(qb.point, e.E) };
+    return { s, r: Math.max(d1, distance2), c: mt.X, pA: qa.point, pB: qb.point, uvA, uvB, nA, nB, E: e.E, T: e.T, wA: V.mul(nA, -sigma), wB: V.mul(nB, -sigma), d1: qa.along ?? V.dist(qa.point, e.E), d2: qb.along ?? V.dist(qb.point, e.E), mA: qa.mid || null, mB: qb.mid || null };
   };
-  let pieces = null;
+  let pieces = null, sharp = null, weightHeld = null;
   const section = (b) => {
+    if (kind === 'chamfer') return C.line(b.pA, b.pB);
+    if (kind === 'tangent') {   // MW.1525
+      const sec = tangentSection(b, weight, sharp);
+      if (!sec) fail('nurbs.err.fillet_tangent', { name: nameA + ', ' + nameB });
+      sharp = sec.sharp;
+      if (weight > sec.maxWeight + 1e-9) weightHeld = Math.min(weightHeld ?? Infinity, sec.maxWeight);
+      return { deg: sec.deg, knots: sec.knots, cvs: sec.cvs, w: sec.w };
+    }
     if (kind !== 'circular') {
       const sec = kind === 'conic' ? conicSection(b, rho) : curvatureSection(b, A, sA, Bs, sB);
       if (!sec) fail(kind === 'conic' ? 'nurbs.err.fillet_conic' : 'nurbs.err.fillet_curv', { name: nameA + ', ' + nameB });
@@ -590,7 +676,7 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
     return out;
   };
   const stationT = (sx) => (sx - s0) / Lr;
-  let balls = null, Fs = null, dev = Infinity, tParams = null, ext = 0, ext0 = 0, ext1 = 0;
+  let balls = null, Fs = null, dev = Infinity, tParams = null, ext = 0, ext0 = 0, ext1 = 0, into0 = 0, into1 = 0;
   const cache = new Map();
   const ballCached = (s, prev) => { const k = s.toFixed(12); if (!cache.has(k)) cache.set(k, ballAt(s, prev)); return cache.get(k); };
   for (;;) {
@@ -604,10 +690,18 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
     let secs = balls.map(section);
     // a concave edge's tool is ADDED: nothing of it may stick out past the ends (the end faces are checked square to the edge, below)
     ext = closed || !convex ? 0 : 2 * Math.max(...balls.map((b) => b.r + V.dist(b.E, b.c))) + 10 * tol;
+    // MW.1330: except where the run-on stays inside the material (an inside corner of three faces): there it changes nothing by
+    // itself, and two added rounds then cross each other cleanly instead of ending flush against each other
+    into0 = into1 = 0;
+    if (!closed && !convex && !chain) for (const [end, i, sg] of [[0, 0, -1], [1, n, 1]]) {
+      const b = balls[i], x = 1.5 * b.r, sec = secs[i];
+      const all = [0.1, 0.3, 0.5, 0.7, 0.9].every((u) => [0.5, 1].every((f) => inside(V.add(C.point(sec, C.domain(sec)[0] + (C.domain(sec)[1] - C.domain(sec)[0]) * u), V.mul(b.T, sg * x * f)))));
+      if (all) { if (end) into1 = x; else into0 = x; }
+    }
     // MW.1137: at a joint of a tangent chain the tool runs on only a hair (the next edge's tool takes over, with the same section there):
     // a long straight carry-on would cut past the neighbour's curving face
-    ext0 = joint && joint[0] ? Math.min(ext, JOINT_OVERLAP * Math.max(tol, 1e-3 * size)) : ext;
-    ext1 = joint && joint[1] ? Math.min(ext, JOINT_OVERLAP * Math.max(tol, 1e-3 * size)) : ext;
+    ext0 = joint && joint[0] ? Math.min(ext, JOINT_OVERLAP * Math.max(tol, 1e-3 * size)) : into0 || ext;
+    ext1 = joint && joint[1] ? Math.min(ext, JOINT_OVERLAP * Math.max(tol, 1e-3 * size)) : into1 || ext;
     let t = balls.map((b, i) => (closed && i === n ? 1 : (b.s - s0) / Lr));
     let d0 = null, d1 = null;
     if (!closed && (ext0 > 0 || ext1 > 0)) {
@@ -713,9 +807,24 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
     const e = V.norm(V.sub(b.E, b.c)), cb = Math.max(0.05, Math.min(V.dot(V.norm(V.sub(b.pA, b.c)), e), V.dot(V.norm(V.sub(b.pB, b.c)), e)));
     return Math.max(b.r * 0.5, 1.25 * V.dist(b.E, b.c) / cb - b.r);
   }));
+  // MW.1660: on curved faces each wall goes only as deep as it must for the tool to hold the edge point (a long wall would come out
+  // of the far side of a round boss or a thin plate)
+  const depthOf = (b, k) => {
+    const ab = V.sub(b.pB, b.pA), f = Math.min(1, Math.max(0, V.dot(V.sub(b.E, b.pA), ab) / V.dot(ab, ab))), out = V.sub(b.E, V.add(b.pA, V.mul(ab, f)));
+    const reach = V.len(out), c = Math.max(0.2, V.dot(k === 'A' ? b.wA : b.wB, V.norm(out)));
+    return 1.4 * reach / c + 0.1 * Math.min(b.d1, b.d2);
+  };
+  const deep = curvedFaces ? { A: Math.max(...balls.map((b) => depthOf(b, 'A'))), B: Math.max(...balls.map((b) => depthOf(b, 'B'))) } : null;
   const vs = (k) => (closed || !(ext0 > 0 || ext1 > 0) ? balls : [...(ext0 > 0 ? [balls[0]] : []), ...balls, ...(ext1 > 0 ? [balls[n]] : [])]).map((b, i, all) => {
     const p = k === 'A' ? b.pA : b.pB;
-    let q = V.add(p, V.mul(b.wA ? (k === 'A' ? b.wA : b.wB) : V.norm(V.sub(p, b.c)), m));
+    let dir = b.wA ? (k === 'A' ? b.wA : b.wB) : V.norm(V.sub(p, b.c));
+    // MW.1330: the walls of two tools on one face would lie in the same planes (bevels, and the run-on at an inside corner), which the
+    // mesh Boolean cannot join: each is leant a hair away from its edge (into air or into material: it changes nothing by itself)
+    if (kind === 'chamfer' || into0 || into1) {
+      const lean = 0.02 + 0.09 * Math.abs(V.dot(balls[0].T, [0.267, 0.535, 0.802]));
+      dir = V.norm(V.add(dir, V.mul(V.norm(V.sub(p, b.E)), lean)));
+    }
+    let q = V.add(p, V.mul(dir, deep ? deep[k] : m));
     if (!closed && ((i === 0 && ext0 > 0) || (i === all.length - 1 && ext1 > 0))) q = V.add(q, V.mul(b.T, i === 0 ? -ext0 : ext1));
     return q;
   });
@@ -740,13 +849,15 @@ function prepare(doc, solidId, faceA, faceB, { radius = 5, radius2 = null, tol =
   try { made = B.addFaces(doc, tool, '', tol); } catch (e) { if (e && e.code === 'nurbs.err.solid_open') fail('nurbs.err.fillet_radius', { name: nameA + ', ' + nameB, radius: Math.round(Math.max(r0, r1) * 1e4) / 1e4 }); throw e; }
   const toolFace = B.solid(made.doc, made.id).faces[0], Fsurf = made.doc.items.find((i) => i.id === toolFace).surface;
   const tangentTo = [], tanSeen = new Set();
-  for (const pt of parts) for (const [w, end] of [[pt.A, 0], [pt.Bs, 1]]) if (!tanSeen.has(w)) { tanSeen.add(w); tangentTo.push({ s: Fsurf, with: w, dir: 'u', end }); }
+  for (const pt of parts) for (const [w, end] of [[pt.A, 0], [pt.Bs, 1]]) if (kind !== 'chamfer' && !tanSeen.has(w)) { tanSeen.add(w); tangentTo.push({ s: Fsurf, with: w, dir: 'u', end }); }
   // the tool may only change the corner along the edge: the volume taken or added is at most the triangles pA–E–pB swept along it
   let bound = 0;
-  const triA = (b) => V.len(V.cross(V.sub(b.pA, b.E), V.sub(b.pB, b.E))) / 2;
+  const tri = (p, q, E) => V.len(V.cross(V.sub(p, E), V.sub(q, E))) / 2;
+  // MW.1660: on curved faces the corner's two sides are bent: the slivers between each side and its straight line are added
+  const triA = (b) => tri(b.pA, b.pB, b.E) + (curvedFaces && b.mA ? tri(b.pA, b.mA, b.E) : 0) + (curvedFaces && b.mB ? tri(b.pB, b.mB, b.E) : 0);
   for (let i = 0; i < n; i++) bound += (triA(balls[i]) + triA(balls[i + 1])) / 2 * V.dist(balls[i].E, balls[i + 1].E);
   return {
-    doc: made.doc, toolId: made.id, convex, tangentTo, sw, sol, Fsurf, tol, bound, L, n, dev, tangent, curv, kind, rho: kind === 'conic' ? rho : null, distance2: two ? distance2 : null, closed, r0, r1, rMax, lawInfo, lawed: !!(lawPts || wantW), nameA, nameB, A, Bs,
+    doc: made.doc, slanted: slant.some(Boolean), toolId: made.id, convex, tangentTo, sw, sol, Fsurf, tol, bound, L, n, dev, tangent, curv, kind, rho: kind === 'conic' ? rho : null, weight: kind === 'tangent' ? weight : null, weightHeld, distance2: two ? distance2 : null, closed, r0, r1, rMax, lawInfo, lawed: !!(lawPts || wantW), nameA, nameB, A, Bs,
     chainInfo, T0: balls[0].T, T1: balls[n].T, ends: [balls[0], balls[n]].map((b) => ({ r: b.r, pA: b.pA, pB: b.pB })), faceIds: [faceA, faceB],
     E0: uniform ? balls[0].E : pts[0].p, E1: uniform ? balls[n].E : parts[parts.length - 1].pts[parts[parts.length - 1].pts.length - 1].p, edge: { a: faceA, b: faceB },
   };
@@ -918,9 +1029,41 @@ export function chainMarks(doc, solidId, edges, ts, { tol = B.TOL } = {}) {
   } catch { return null; }
 }
 
-export function filletEdges(M, doc, solidId, edges, { radius = 5, radius2 = null, tol = B.TOL, name = '', corners = true, section = 'circular', rho = 0.5, distance2 = null, points = null, law = 'smooth', width = null, chain = false, joints = null } = {}) {
+export function filletEdges(M, doc, solidId, edges, options = {}) {
+  // MW.1330: where the mesh Boolean cannot cut today's sphere corner (the faces it leaves cross themselves at some sizes), the same
+  // sphere is put in by trimming the mitred result, as the set-back corners are
+  try { return filletAll(M, doc, solidId, edges, options); } catch (e) {
+    if (!e || !['nurbs.err.bool_trim', 'nurbs.err.solid_open'].includes(e.code) || options.corners === false || options.chain || options.chamfer) throw e;
+    try { return filletAll(M, doc, solidId, edges, { ...options, sphereByTrim: true }); } catch (e2) { if (e2 && e2.code === 'nurbs.err.setback_none') throw e; throw e2; }
+  }
+}
+function filletAll(M, doc, solidId, edges, { sphereByTrim = false, radius = 5, radius2 = null, tol = B.TOL, name = '', corners = true, section = 'circular', rho = 0.5, weight = 1, distance2 = null, points = null, law = 'smooth', width = null, chain = false, joints = null, chamfer = false, setbacks = null } = {}) {
   if (!Array.isArray(edges) || !edges.length) fail('nurbs.err.fillet_none');
   if (edges.length > 64) fail('nurbs.err.fillet_none');
+  // MW.1330: a flat bevel of `radius` mm on both faces instead of a round
+  if (chamfer) {
+    if (!(Number.isFinite(radius) && radius > 0)) fail('nurbs.err.fillet_size');
+    section = 'chamfer'; distance2 = radius; radius2 = null; points = null; width = null; chain = false; joints = null;
+  }
+  const wanted = Array.isArray(setbacks) ? setbacks.filter((x) => x && Array.isArray(x.faces)) : [];
+  let jobs = [];
+  if (wanted.length) {
+    if (chain || width != null || points != null || (!chamfer && (distance2 || section !== 'circular')) || edges.some((e) => e.points || e.width)) fail('nurbs.err.setback_mode');
+    jobs = setbackJobs(doc, solidId, edges, wanted, { radius, radius2, chamfer, tol });
+  }
+  // an inside corner of three rounds is built directly (the mesh Boolean cannot add all three): its edges skip the Boolean. Without a
+  // set-back asked for, the retry (sphereByTrim) does the same for a square inside corner of one radius
+  if (sphereByTrim && !chamfer) {
+    const info = setbackCorners(doc, solidId, edges, { radius, radius2, tol });
+    for (const corner of info.corners) if (!corner.why && !corner.convex && corner.sphereable && !jobs.some((j) => j.corner.key === corner.key)) jobs.push({ corner, s: corner.edges.map((e) => e.r), sphere: true });
+  }
+  for (const j of jobs) j.build = !j.corner.convex && !chamfer;
+  const builtEdges = [];
+  for (const j of jobs) if (j.build) for (const e of j.corner.edges) if (!builtEdges.some((x) => SB.pairKey(x.a, x.b) === SB.pairKey(e.a, e.b))) builtEdges.push(e);
+  const asGiven = edges;
+  if (builtEdges.length) {
+    edges = edges.filter((e) => !builtEdges.some((x) => SB.pairKey(x.a, x.b) === SB.pairKey(e.a, e.b)));
+  }
   // MW.1137: one setting along a run of edges (see chainPlan): the edges are put in order and the round is ONE tool along the whole run
   let plan = null;
   if (chain) {
@@ -946,19 +1089,33 @@ export function filletEdges(M, doc, solidId, edges, { radius = 5, radius2 = null
   let d = doc;
   const prs = [];
   for (const e of edges) {
-    const pr = prepare(d, solidId, e.a, e.b, { radius: e.radius ?? radius, radius2: e.radius2 ?? radius2, tol, name, section: e.section ?? section, rho: e.rho ?? rho, distance2: e.distance2 ?? distance2, points: e.points ?? points, law: e.law ?? law, width: e.width ?? width, joint: e.joint ?? null, chain: e.chain ?? null });
+    const pr = prepare(d, solidId, e.a, e.b, { radius: e.radius ?? radius, radius2: e.radius2 ?? radius2, tol, name, section: e.section ?? section, rho: e.rho ?? rho, weight: e.weight ?? weight, distance2: e.distance2 ?? distance2, points: e.points ?? points, law: e.law ?? law, width: e.width ?? width, joint: e.joint ?? null, chain: e.chain ?? null });
     d = pr.doc; prs.push(pr);
   }
   // corners: where two or three filleted edges meet
   // the spherical corner is a circular-section patch: any other section meets its neighbour as a mitre (the Boolean cuts each tool in turn)
   // (a joint of a tangent run is no corner: no sphere, no mitre, no refusal for a radius law there)
   const cs = (corners && prs.every((pr) => pr.kind === 'circular' && !pr.distance2 && !pr.lawed) ? cornersOf(prs, tol) : cornersOf(prs, tol).map((c) => ({ ...c, kind: 'mitre' })));
-  if (prs.some((pr) => pr.distance2) && cs.length) fail('nurbs.err.fillet_two_corner', { name: prs[0].sol.name || prs[0].sol.id });   // not built: two distances where rounded edges meet
+  // MW.1660: two distances where rounded edges meet are mitred (a crease), like every other section that is not an equal circle
   // MW.413: a radius law or a constant width on an edge whose end is a rounded corner: not built
   for (const c of cs) for (const i of c.edges) if (prs[i].lawed) fail('nurbs.err.fillet_law_corner', { name: prs[i].nameA + ', ' + prs[i].nameB });
-  let cur = solidId, before = prs[0].sw.volume, last = null;
+  // MW.1330: a set-back corner is cut and filled after the edges; no sphere is made there
+  for (const job of jobs) for (const c of cs) if (V.dist(c.P, job.corner.point) <= 1e-6 * job.corner.size) c.kind = 'setback';
+  const start = prs.length ? null : B.sew(B.facesOf(doc, solidId), { tol });
+  let cur = solidId, before = prs.length ? prs[0].sw.volume : start.volume, last = prs.length ? null : { report: { op: 'union', closed: true, closedAgain: true, deviation: 0, residual: 0, tol, volume: start.volume, area: start.area } };
   const fills = [];
   const spheres = [];
+  if (sphereByTrim) {
+    const round = cs.filter((c) => c.kind === 'sphere');
+    if (!round.length && !builtEdges.length) fail('nurbs.err.setback_none');
+    const info = setbackCorners(doc, solidId, asGiven, { radius, radius2, tol });
+    for (const c of round) {
+      const corner = info.corners.find((x) => !x.why && V.dist(x.point, c.P) <= 1e-6 * x.size);
+      if (!corner) fail('nurbs.err.setback_none');
+      jobs.push({ corner, s: corner.edges.map((e) => e.r), sphere: true });
+      c.kind = 'sphere_trim';
+    }
+  }
   for (const c of cs) if (c.kind === 'sphere') { const t = cornerTool(M, d, c, tol); d = t.doc; spheres.push({ c, id: t.id }); }
   for (const pr of prs) {
     const res = B.boolean(M, d, cur, pr.toolId, pr.convex ? 'subtract' : 'union', { tol, name: name || pr.sol.name || '', tangent: pr.tangentTo, topology: false });
@@ -966,6 +1123,9 @@ export function filletEdges(M, doc, solidId, edges, { radius = 5, radius2 = null
     fills.push(f.report.fillet);
     d = res.doc; cur = res.id; before = res.report.volume; last = f;
   }
+  // MW.1330: a round into a corner sharper than 90 degrees is kept only when the result closes; else it is refused as it was before
+  const sharpOne = prs.find((pr) => pr.slanted);
+  if (sharpOne && !jobs.length && !cs.some((c) => c.kind === 'sphere') && B.sew(B.facesOf(d, cur), { tol }).closed === false) fail('nurbs.err.fillet_radius', { name: sharpOne.nameA + ', ' + sharpOne.nameB, radius: Math.round(sharpOne.r0 * 1e4) / 1e4 });
   // the spherical corners: the cell at the vertex minus the ball, cut after the edges (it holds every part of them that lies in the cell)
   const cornerReports = cs.map((c) => ({ kind: c.kind, edges: c.edges.length, point: c.P, radius: c.r }));
   for (const { c, id } of spheres) {
@@ -974,6 +1134,27 @@ export function filletEdges(M, doc, solidId, edges, { radius = 5, radius2 = null
     if (taken > cell * (1 + 1e-6) + 4 * tol * c.r * c.r) fail('nurbs.err.fillet_hits', { name: prs[0].sol.name || prs[0].sol.id, mm3: Math.round(taken - cell) });
     const rp = cornerReports.find((x) => x.point === c.P); if (rp) { rp.taken = taken; rp.face = B.solid(res.doc, res.id).faces.filter((f) => res.doc.items.find((i) => i.id === f).surface === c.sphereSurface); }
     d = res.doc; cur = res.id; before = res.report.volume; last = { ...last, report: { ...last.report, ...res.report, fillet: last.report.fillet } };
+  }
+  // MW.1330: the set-back corners: rounds cut at their planes, faces trimmed along the face curves, the openings filled
+  if (jobs.length) {
+    const orig = B.facesOf(doc, solidId);
+    const made = SB.apply(d, cur, jobs.map((j) => ({
+      corner: j.corner, s: j.s, sphere: !!j.sphere, build: j.build,
+      faceSurfaces: j.corner.faceIds.map((id) => orig.find((f) => f.id === id).surface),
+      rounds: j.build ? [] : j.corner.edges.map((e) => prs[edges.findIndex((x) => SB.pairKey(x.a, x.b) === SB.pairKey(e.a, e.b))].Fsurf),
+    })), { tol });
+    d = made.doc;
+    const left = new Set(B.solid(d, cur).faces);
+    for (const f of fills) f.face = f.face.filter((id) => left.has(id));
+    made.corners.forEach((m, i) => {
+      let at = cornerReports.find((x) => V.dist(x.point, m.point) <= 1e-6 * jobs[i].corner.size);
+      if (!at) cornerReports.push(at = { kind: 'sphere', edges: 3, point: m.point, radius: jobs[i].corner.edges[0].r });
+      // the built rounds of an inside corner report as the others do
+      (m.rounds || []).forEach((id) => fills.push({ radius: jobs[i].corner.edges[0].r, radius2: jobs[i].corner.edges[0].r, convex: false, length: jobs[i].corner.edges[0].L, deviation: 0, tangent: 0, face: [id], faces: [], closedEdge: false, stations: 0, section: 'circular' }));
+      if (jobs[i].sphere) { Object.assign(at || {}, { kind: 'sphere', face: m.faces }); return; }
+      Object.assign(at || {}, { kind: 'setback', setbacks: m.s, gap: m.gap, angle: m.angle, flat: m.flat, patches: m.count, face: m.faces, folded: m.folded });
+    });
+    last = { ...last, report: { ...last.report, volume: made.volume, area: made.area, faces: B.solid(d, cur).faces.length } };
   }
   // 0.12 KRN.1 phase 2: the steps in between stay as they were (no topology: every cut takes the mesh path it was tuned on); the
   // finished solid's topology is found once, from its faces
@@ -991,6 +1172,41 @@ export function filletEdges(M, doc, solidId, edges, { radius = 5, radius2 = null
     };
   }
   return painted(doc, solidId, out);
+}
+
+/** MW.1330: the set-back corners asked for, checked on the solid as it is (every refusal comes before any cut). */
+function setbackJobs(doc, solidId, edges, wanted, { radius, radius2, chamfer, tol }) {
+  const info = setbackCorners(doc, solidId, edges, { radius, radius2, chamfer, tol });
+  const name = (id) => { const f = info.faces.find((x) => x.id === id); return f ? f.name || f.id : id; };
+  const byKey = new Map(wanted.map((w) => [[...w.faces].sort().join('|'), w]));
+  const asked = info.corners.filter((c) => byKey.has(c.key));
+  if (asked.length !== byKey.size) fail('nurbs.err.setback_none');
+  // the set-back asked for at an edge's other end takes its room
+  const farSet = (e) => {
+    const other = asked.find((c) => c.key === e.farCorner);
+    if (!other || other.why) return null;
+    const w = byKey.get(other.key), x = w.each && w.each[SB.pairKey(e.a, e.b)];
+    const o = other.edges.find((q) => SB.pairKey(q.a, q.b) === SB.pairKey(e.a, e.b));
+    if (!o) return null;
+    const v = x !== undefined && x !== null && x !== '' ? Number(x) : w.distance !== undefined && w.distance !== null && w.distance !== '' ? Number(w.distance) : o.def;
+    return Number.isFinite(v) ? Math.max(v, o.mitre) : null;
+  };
+  const jobs = [];
+  for (const c of asked) {
+    const p = SB.plan(c, byKey.get(c.key), name, farSet);
+    if (!p.sphere) jobs.push({ corner: c, s: p.s });
+  }
+  return jobs;
+}
+
+/** MW.1330: the corners of the picked edges (for the panel and for filletEdges): see setback.js analyse. */
+export function setbackCorners(doc, solidId, edges, { radius = 5, radius2 = null, chamfer = false, tol = B.TOL } = {}) {
+  const list = edges.map((e) => {
+    const r = Number(e.radius ?? radius), r1 = Number(e.radius2 ?? radius2 ?? r);
+    if (!(r > 0) || Math.abs((r1 > 0 ? r1 : r) - r) > 1e-9 * r) fail('nurbs.err.setback_mode');
+    return { a: e.a, b: e.b, r };
+  });
+  return SB.analyse(doc, solidId, list, { chamfer, tol, chainsOf: edgeChains });
 }
 
 /**
@@ -1057,7 +1273,7 @@ function finish(pr, res, before, solidId) {
   const filletFaces = B.solid(res.doc, res.id).faces.filter((f) => res.doc.items.find((i) => i.id === f).surface === pr.Fsurf);
   return {
     doc: res.doc, id: res.id,
-    report: { ...res.report, fillet: { radius: r0, radius2: r1, convex: pr.convex, length: L, closedEdge: pr.closed, stations: pr.n + 1, deviation: pr.dev, changed, bound, tangent: pr.tangent, section: pr.kind, rho: pr.rho, distance2: pr.distance2, curvature: pr.curv, ...(pr.lawInfo ? { law: pr.lawInfo } : {}), ...(pr.chainInfo ? { chain: pr.chainInfo } : {}), faces: [pr.nameA, pr.nameB], face: filletFaces } },
+    report: { ...res.report, fillet: { radius: r0, radius2: r1, convex: pr.convex, length: L, closedEdge: pr.closed, stations: pr.n + 1, deviation: pr.dev, changed, bound, tangent: pr.tangent, section: pr.kind, rho: pr.rho, weight: pr.weight, weightHeld: pr.weightHeld, distance2: pr.distance2, curvature: pr.curv, ...(pr.lawInfo ? { law: pr.lawInfo } : {}), ...(pr.chainInfo ? { chain: pr.chainInfo } : {}), faces: [pr.nameA, pr.nameB], face: filletFaces } },
   };
 }
 
@@ -1185,5 +1401,198 @@ export function thicken(doc, surfaceId, { thickness = 2, side = 1, second = 0, s
   return {
     doc: out, id: made.id,
     report: { thickness, side: sg, second: symmetric ? 0 : second, symmetric: !!symmetric, sides: two ? moves.map(Math.abs) : null, fit: Math.max(...sides.map((w) => w.fit)), offset: Math.max(...sides.map((w) => w.offDev)), minRadius: Number.isFinite(minRadius) ? minRadius : null, volume: made.report.volume, area: made.report.area, closed: made.report.closed, faces: list.length, tol },
+  };
+}
+
+// ------------------------------------------------------------------------------------------------ MW.1643 thicken a sheet of surfaces
+
+export const SHEET_CREASE = 0.5;   // degrees: a join with a larger angle between the normals is a crease and is refused
+const SHEET_JOIN = 0.05;           // mm: edges this close meet
+const SHEET_FIT = 0.003;           // mm: each offset is fitted this close, so that neighbours' offsets come together
+const r4 = (x) => Math.round(x * 1e4) / 1e4, at2 = (p) => p.map((x) => Math.round(x * 100) / 100).join(', ');
+
+/** Move one patch edge of offset surface O onto the neighbour's offset surface Q (where the two edges should be one): the edge's row of
+ *  control points is corrected by least squares, after refining it along the edge if the correction does not reach. Only that edge
+ *  curve (and the strip next to it) changes. */
+function snapEdge(O, edge, Q) {
+  const along = edge[0] === 'u' ? 'v' : 'u';   // the edge 'u0' runs in v
+  let s = O, left = Infinity;
+  for (let round = 0; round < 4; round++) {
+    const deg = along === 'v' ? s.degV : s.degU, U = along === 'v' ? s.knotsV : s.knotsU;
+    const i0 = edge[1] === '0' ? 0 : (along === 'v' ? s.cvs.length : s.cvs[0].length) - 1;
+    const row = along === 'v' ? s.cvs[i0].map((p) => p.slice()) : s.cvs.map((r) => r[i0].slice());
+    const n = row.length, [a, b] = [U[deg], U[n]], M = Math.max(65, n * 6);
+    const curve = { deg, knots: U, cvs: row, w: null };
+    const A = Array.from({ length: n }, () => new Array(n).fill(0)), rhs = Array.from({ length: n }, () => [0, 0, 0]);
+    const samples = [];
+    let uv = null, worst = 0;
+    for (let k = 0; k < M; k++) {
+      const t = a + (b - a) * k / (M - 1), p = C.point(curve, t), r = S.closestPoint(Q, p, uv ? { uv0: uv } : {});
+      uv = [r.u, r.v];
+      const res = V.sub(r.point, p), span = findSpan(n - 1, deg, t, U), N = basisFuns(span, t, deg, U), wt = k === 0 || k === M - 1 ? 50 : 1;
+      worst = Math.max(worst, r.d); samples.push({ p, to: r.point });
+      for (let i = 0; i <= deg; i++) {
+        for (let j = 0; j <= deg; j++) A[span - deg + i][span - deg + j] += wt * N[i] * N[j];
+        for (let c = 0; c < 3; c++) rhs[span - deg + i][c] += wt * N[i] * res[c];
+      }
+    }
+    if (worst < 1e-7) return s;
+    for (let i = 0; i < n; i++) A[i][i] += 1e-9;
+    for (let i = 0; i < n; i++) for (let k = i + 1; k < n; k++) {   // elimination; the matrix is banded, symmetric and positive
+      const f = A[k][i] / A[i][i];
+      if (!f) continue;
+      for (let j = i; j < n; j++) A[k][j] -= f * A[i][j];
+      for (let c = 0; c < 3; c++) rhs[k][c] -= f * rhs[i][c];
+    }
+    for (let i = n - 1; i >= 0; i--) for (let c = 0; c < 3; c++) { let x = rhs[i][c]; for (let j = i + 1; j < n; j++) x -= A[i][j] * rhs[j][c]; rhs[i][c] = x / A[i][i]; }
+    const moved = row.map((p, i) => V.add(p, rhs[i]));
+    s = along === 'v' ? { ...s, cvs: s.cvs.map((r, i) => (i === i0 ? moved : r)) } : { ...s, cvs: s.cvs.map((r, i) => r.map((p, j) => (j === i0 ? moved[i] : p))) };
+    left = 0;
+    const after = { deg, knots: U, cvs: moved, w: null };
+    for (let k = 0; k < M; k += 2) left = Math.max(left, S.closestPoint(Q, C.point(after, a + (b - a) * k / (M - 1))).d);
+    if (left < 2e-4) return s;
+    s = refineSurface(s, along);
+  }
+  return s;
+}
+
+/** Every span of a surface halved along one direction (the shape is unchanged). */
+function refineSurface(s, dir) {
+  const U = dir === 'v' ? s.knotsV : s.knotsU, deg = dir === 'v' ? s.degV : s.degU;
+  const ks = [...new Set(U)], X = [];
+  for (let i = 0; i + 1 < ks.length; i++) X.push((ks[i] + ks[i + 1]) / 2);
+  const rows = dir === 'v' ? s.cvs : s.cvs[0].map((_, j) => s.cvs.map((r) => r[j]));
+  const out = rows.map((cvs) => C.refine({ deg, knots: U, cvs, w: null }, X));
+  return dir === 'v' ? { ...s, knotsV: out[0].knots, cvs: out.map((c) => c.cvs) }
+    : { ...s, knotsU: out[0].knots, cvs: out[0].cvs.map((_, i) => out.map((c) => c.cvs[i])) };
+}
+
+/**
+ * MW.1643: a sheet of several surfaces that meet edge to edge and smoothly, thickened into ONE solid. Options as thicken; side and
+ * the two sides are counted from the FIRST surface's normal. The surfaces are replaced by the solid.
+ *   → { doc, id, report: thicken's report + { sheet (surfaces), angle (deg, the largest across a join), least, most (mm, the
+ *       thickness measured on the result) } }
+ *   NurbsError nurbs.err.sheet_* · thicken_crease { a, b, angle, limit } · thicken_fold · thicken_self · thicken_open
+ */
+export function thickenSheet(doc, ids, { thickness = 2, side = 1, second = 0, symmetric = false, tol = B.TOL, fitTol = null, name = '' } = {}) {
+  const picked = [...new Set(ids)].map((id) => {
+    const it = doc.items.find((i) => i.id === id);
+    if (!it || it.kind !== 'surface') fail('nurbs.err.no_item', { id });
+    const b = B.solidOf(doc, id);
+    if (b) fail('nurbs.err.solid_taken', { id, solid: b.name || b.id });
+    return it;
+  });
+  const items = markOpen(picked, B.shells(doc), { all: doc.items });   // MW.1724: an opened edge is a border, never a join
+  if (!(Number.isFinite(thickness) && thickness > 0)) fail('nurbs.err.thicken_size');
+  if (!symmetric && !(Number.isFinite(second) && second >= 0)) fail('nurbs.err.thicken_second');
+  const sg = side < 0 ? -1 : 1, nm = (i) => items[i].name || items[i].id;
+  // MW.1723: a crease is said first: a creased set (a stitched box) has no one side to work out at all
+  for (const e of sheetOf(items, { tol: Math.min(tol, SHEET_JOIN), orient: false }).shared) if (e.angle > SHEET_CREASE) fail('nurbs.err.thicken_crease', { a: nm(e.a), b: nm(e.b), angle: Math.round(e.angle * 100) / 100, limit: SHEET_CREASE });
+  const sheet = sheetOf(items, { tol: Math.min(tol, SHEET_JOIN) });
+  for (const e of sheet.shared) if (e.angle > SHEET_CREASE) fail('nurbs.err.thicken_crease', { a: nm(e.a), b: nm(e.b), angle: Math.round(e.angle * 100) / 100, limit: SHEET_CREASE });
+  const moves = symmetric ? [thickness / 2, -thickness / 2] : second > 0 ? [sg * thickness, -sg * second] : [sg * thickness];
+  const name0 = items.map((_, i) => nm(i)).join(' + ');
+  // the side of the SHEET (first face's normal) that point q lies on, seen from face j at (u, v)
+  const sideOf = (q, j, r) => (V.dot(V.sub(q, r.point), S.normal(items[j].surface, r.u, r.v)) * sheet.flip[j] < 0 ? -1 : 1);
+  const faces = items.map((it, i) => {
+    const s = it.surface, trim = it.trim || null, [ua, ub] = S.domainU(s), [va, vb] = S.domainV(s);
+    const inside = (u, v) => T.contains(s, trim, u, v);
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let a = 0; a <= 24; a++) for (let b = 0; b <= 24; b++) {
+      const p = S.point(s, ua + (ub - ua) * a / 24, va + (vb - va) * b / 24);
+      for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
+    }
+    return { s, trim, ua, ub, va, vb, inside, lo, hi, name: nm(i) };
+  });
+  // 1. folds, then the offsets (each with its face's sign), and their edges made one where faces meet
+  let minRadius = Infinity;
+  const sides = moves.map((d) => faces.map((f, i) => {
+    const own = d * sheet.flip[i];
+    for (let a = 0; a <= 32; a++) for (let b = 0; b <= 32; b++) {
+      const u = f.ua + (f.ub - f.ua) * a / 32, v = f.va + (f.vb - f.va) * b / 32;
+      if (!f.inside(u, v)) continue;
+      const k = S.curvature(f.s, u, v), kk = own > 0 ? k.k1 : -k.k2;
+      if (kk > 1e-12) {
+        minRadius = Math.min(minRadius, 1 / kk);
+        if (1 / kk <= Math.abs(own) * (1 + 1e-9)) fail('nurbs.err.thicken_fold', { name: f.name, radius: r4(1 / kk), thickness: Math.abs(d), at: at2(S.point(f.s, u, v)) });
+      }
+    }
+    const off = K.offset(f.s, own, { tol: fitTol ?? Math.min(tol / 5, SHEET_FIT) });
+    const [oa, ob] = S.domainU(off.surface), [oc, od] = S.domainV(off.surface);
+    const toO = (u, v) => [oa + (ob - oa) * (u - f.ua) / (f.ub - f.ua), oc + (od - oc) * (v - f.va) / (f.vb - f.va)];
+    return { O: off.surface, toO, fit: off.report.deviation, d };
+  }));
+  for (const list of sides) {
+    const done = new Set();
+    for (const e of sheet.shared) {
+      if (!e.whole || !e.piece.edge || done.has(e.b + '/' + e.a)) continue;
+      list[e.a].O = snapEdge(list[e.a].O, e.piece.edge, list[e.b].O);
+      done.add(e.a + '/' + e.b);
+    }
+  }
+  // 2. nothing of the sheet closer to an offset than its own distance (a neighbour, or the face itself folded round)
+  let offDev = 0;
+  const measured = moves.map(() => ({ lo: Infinity, hi: 0 }));
+  sides.forEach((list, m) => {
+    const d = Math.abs(moves[m]);
+    list.forEach((w, i) => {
+      const f = faces[i], N = 17;
+      for (let a = 0; a < N; a++) for (let b = 0; b < N; b++) {
+        const u = f.ua + (f.ub - f.ua) * (a + 0.37) / N, v = f.va + (f.vb - f.va) * (b + 0.61) / N;
+        if (!f.inside(u, v)) continue;
+        const q = S.point(w.O, ...w.toO(u, v)), own = S.closestPoint(f.s, q, { uv0: [u, v] });
+        offDev = Math.max(offDev, Math.abs(own.d - d));
+        measured[m].lo = Math.min(measured[m].lo, own.d); measured[m].hi = Math.max(measured[m].hi, own.d);
+        faces.forEach((g, j) => {
+          const reach = Math.max(...moves.map(Math.abs));
+          if (q.some((x, k) => x < g.lo[k] - reach || x > g.hi[k] + reach)) return;
+          const r = S.closestPoint(g.s, q);
+          if (!g.inside(r.u, r.v)) return;
+          const there = moves.find((x) => Math.sign(x) === sideOf(q, j, r));
+          const limit = Math.max(d, moves.length > 1 && there !== undefined ? Math.abs(there) : 0);
+          if (r.d < limit * (1 - 1e-3) - tol) fail('nurbs.err.thicken_self', { name: i === j ? f.name : f.name + ' + ' + g.name, gap: r4(r.d), thickness: d, at: at2(r.point) });
+        });
+      }
+    });
+  });
+  // 3. the faces: the sheet (or its offset) on each side, and ruled walls along the free boundary only
+  const two = sides.length > 1;
+  const moved = (w, i) => {
+    const t = faces[i].trim;
+    return { surface: w.O, trim: t ? { outer: t.outer ? t.outer.map((p) => w.toO(...p)) : null, holes: t.holes.map((L) => L.map((p) => w.toO(...p))) } : null, name: faces[i].name };
+  };
+  const list = [];
+  faces.forEach((f, i) => { list.push(two ? moved(sides[1][i], i) : { surface: f.s, trim: f.trim, name: f.name }, moved(sides[0][i], i)); });
+  for (const run of sheet.runs) {
+    const i = run.face, f = faces[i], Z = sides[0][i], A = two ? sides[1][i] : null;
+    if (run.piece.edge) {   // exact: the patch edges themselves, cut to the free stretch
+      const e = run.piece.edge, p = S.edgeParams(f.s, e), span = p.b - p.a;
+      const cut = (surf) => {
+        const c = S.edgeCurve(surf, e), [ca, cb] = C.domain(c), t = (x) => ca + (cb - ca) * (x - p.a) / span;
+        return C.segment(c, run.whole ? ca : t(run.t0), run.whole ? cb : t(run.t1));
+      };
+      list.push({ surface: K.ruled(cut(two ? A.O : f.s), cut(Z.O)).surface });
+    } else {
+      const uv = [];
+      if (run.whole) {
+        const on = T.onSurface(f.s, run.piece.pts, { tol: Math.min(1e-3, tol / 20) });
+        uv.push(...on.map((q) => q.uv), on[0].uv);
+      } else {
+        const n = Math.max(8, Math.min(1024, Math.ceil((run.t1 - run.t0) * 8)));
+        for (let k = 0; k <= n; k++) uv.push(pieceUV(items[i], run.piece, run.t0 + (run.t1 - run.t0) * k / n));
+      }
+      const lineOf = (w) => indexLine(uv.map((q) => (w ? S.point(w.O, ...w.toO(...q)) : S.point(f.s, ...q))));
+      const a = lineOf(A), z = lineOf(Z);
+      list.push({ surface: K.ruled(a, z).surface });
+    }
+  }
+  let made;
+  try { made = B.addFaces(doc, list, name || name0, tol, { topology: true }); } catch (e) { if (e && e.code === 'nurbs.err.solid_open') fail('nurbs.err.thicken_open', { name: name0 }); throw e; }
+  const drop = new Set(items.map((i) => i.id));
+  const out = { ...made.doc, items: made.doc.items.filter((i) => !drop.has(i.id)), links: made.doc.links.filter((l) => !drop.has(l.a) && !drop.has(l.b)) };
+  const sum = (key) => measured.reduce((a, m) => a + m[key], 0);
+  return {
+    doc: out, id: made.id,
+    report: { thickness, side: sg, second: symmetric ? 0 : second, symmetric: !!symmetric, sides: two ? moves.map(Math.abs) : null, sheet: items.length, angle: sheet.angle, least: sum('lo'), most: sum('hi'), fit: Math.max(...sides.flat().map((w) => w.fit)), offset: offDev, minRadius: Number.isFinite(minRadius) ? minRadius : null, volume: made.report.volume, area: made.report.area, closed: made.report.closed, faces: list.length, tol },
   };
 }

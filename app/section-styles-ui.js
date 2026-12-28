@@ -49,10 +49,13 @@ export function sectionStylesBox(ctx) {
     const setOl = () => go('app.undo.secstyle_edit', (m) => editStyle(m, s.id, { outline: olOn.checked ? ol.value : null, weight: Number(wt.value) }));
     olOn.addEventListener('change', setOl); ol.addEventListener('change', setOl); wt.addEventListener('change', setOl);
     const btn = (key, attr, fn) => el('button', { type: 'button', className: 'mc-linkbtn', dataset: { [attr]: String(s.id) }, onclick: fn }, mnt.t(key));
+    const layers = el('input', { type: 'checkbox', checked: s.layers !== false, dataset: { ssLayers: String(s.id) } });   // 0.16 MW.1442
+    layers.addEventListener('change', () => go('app.undo.secstyle_edit', (m) => editStyle(m, s.id, { layers: layers.checked })));
     box.append(el('div', { className: 'mc-secstyle-row' },
       el('div', { className: 'mc-inline' }, name),
       el('div', { className: 'mc-inline' }, el('label', { className: 'mc-check' }, fillOn, ' ' + mnt.t('app.secstyle.fill')), ' ', fill),
       el('div', { className: 'mc-inline' }, el('label', { className: 'mc-check' }, olOn, ' ' + mnt.t('app.secstyle.outline')), ' ', ol, ' ', mnt.t('app.secstyle.weight'), ' ', wt),
+      el('div', { className: 'mc-inline' }, el('label', { className: 'mc-check' }, layers, ' ' + mnt.t('app.secstyle.layers'))),
       el('div', { className: 'mc-inline' },
         btn('app.secstyle.give', 'ssGive', () => {
           const ids = selIids();

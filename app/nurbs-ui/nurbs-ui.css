@@ -25,6 +25,8 @@
 .nui-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .nui-meta { grid-column: 1; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .nui-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; gap: .25rem; align-items: center; justify-content: flex-end; }
+.nui-crown { grid-column: 1 / -1; display: flex; gap: .5rem; align-items: center; }   /* MW.1258 */
+.nui-crown .nui-input { width: 6rem; }
 .nui-icon { font: inherit; color: var(--action); background: none; border: 0; padding: .1rem .2rem; cursor: pointer; }
 .nui-icon:hover { color: var(--ink); }
 .nui-edges { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .8125rem; }
@@ -46,6 +48,23 @@
 .nui-net-num { fill: #404040; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .nui-net-hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
 .nui-net-hit:hover, .nui-net-hit:focus-visible { stroke: rgba(230, 126, 34, .65); outline: none; }
+/* MW.1330: set-back corner rows of Fillet / Chamfer several edges */
+.nui-corners { display: flex; flex-direction: column; gap: .4rem; }
+.nui-corners > .nui-field { display: grid; grid-template-columns: fit-content(55%) minmax(0, 1fr); gap: .3rem .5rem; align-items: center; }
+.nui-corners .nui-note, .nui-corner-edges { grid-column: 1 / -1; margin: 0; }
+.nui-corner-edges .nui-field { display: grid; grid-template-columns: fit-content(55%) minmax(0, 1fr); gap: .3rem .5rem; align-items: center; margin-top: .3rem; }
+/* MW.1538: Fill hole's height: a slider beside the number */
+.nui-fill-height { display: flex; gap: 6px; align-items: center; }
+.nui-fill-height input[type="range"] { flex: 1; min-width: 60px; }
+.nui-fill-height .nui-input { width: 70px; flex: none; }
+
+/* MW.1694: the box dragged over control points (drawn like the app's own box selection: a thin line over a faint tint) */
+.nui-boxsel { position: fixed; z-index: 30; box-sizing: border-box; border: 1px solid var(--ink); pointer-events: none; }
+.nui-boxsel::before { content: ''; position: absolute; inset: 0; background: var(--action); opacity: .08; }
+
+/* MW.1723: a sheet row: its name picks it out in the view */
+button.nui-name { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
+button.nui-name.is-on { text-decoration: underline; }
 /* MW.1742: the list grouped by layer */
 .nui-layer .nui-name { font-weight: 700; }
 .nui-inlayer { padding-left: .75rem; }

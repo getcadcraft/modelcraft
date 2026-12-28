@@ -75,6 +75,14 @@ Locks work in {{ui:Line}}, {{ui:Move}}, {{ui:Scale}} and {{ui:Tape}}. Before the
 
 {{ui:Rectangle}}, {{ui:Circle}} and {{ui:Polygon}} use the arrow keys for the **plane** the shape lies on, before and after the first click. See [Choose the plane with an arrow key](topic:draw-faces#choose-the-plane-with-an-arrow-key).
 
+## Height catches while lifting
+
+With {{ui:Move}} held to the blue axis by {{key:Up}}, and no corner or midpoint under the pointer, the bottom, middle or top of what you lift catches the bottom, middle or top of objects near it. Hold {{key:Shift}} to let go of the catches. {{ui:Views}} › {{ui:Height pane}} also shows the caught height as a see-through pane. See [Move and copy](topic:move-copy#lift-to-the-height-of-another-object).
+
+## Sides and centers while moving
+
+In the lab only for now. With {{ui:Move}}, when no point, edge or guide is under the pointer, the sides and center of what you move catch those of other objects, and a thin line shows where they line up. Hold {{key:Alt}} to let go. See [Move and copy](topic:move-copy#sides-and-centers-catch-while-you-drag).
+
 ## Inside a group
 
 While you edit inside a group or component, the axes are the group's own axes (they move with it, and turn with it if it was rotated). Snaps still find points and edges outside the group, so you can line things up with the rest of the model.

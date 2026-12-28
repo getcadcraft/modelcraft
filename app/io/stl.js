@@ -18,6 +18,8 @@ import { Mesh } from '../mesh.js';
 import { markSharp } from './obj.js';
 import { worldFaces, paintFromLinear, srgbToLin } from './ply.js';
 import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
+import { unitFor, perMeter, UNIT_WORD } from './mesh-unit.js';   // 0.16 MW.1714
+import { stlUnitNote } from './meshfmt/unit-note.js';
 import { t } from '../i18n.js';
 import { decodeParts, partsOf, isParts } from '../textin.js';   // 0.10 PERF.20: ASCII STL is read a part at a time
 
@@ -65,7 +67,7 @@ function readBinary(b, dv, n) {
     else colors.fill(-1, i * 3, i * 3 + 3);
   }
   const name = head.replace(/\0.*$/s, '').replace(/^solid\s*/i, '').replace(/COLOR=.{4}/s, '').replace(/MATERIAL=.{12}/s, '').trim().slice(0, 80);
-  return { ascii: false, name, triangles: n, positions, colors: any ? colors : null, convention: any ? (magics ? 'magics' : 'viscam') : null };
+  return { ascii: false, unit: stlUnitNote(head), name, triangles: n, positions, colors: any ? colors : null, convention: any ? (magics ? 'magics' : 'viscam') : null };
 }
 
 function readAscii(b, opts = {}) {
@@ -149,13 +151,14 @@ export function importStl(model, stl, name, { unit = 'mm' } = {}) {
   return { def: top, report };
 }
 
-export function exportStl(model, { color = true, up = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' stands the file on the Y axis
+export function exportStl(model, { color = true, up = 'auto', unit = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' stands the file on the Y axis; unit (MW.1714)
+  const u = unitFor('stl', unit), k = perMeter(u);
   const tris = [];
   let painted = false;
   const yUp = toY('stl', up);
   worldFaces(model, (cs) => { tris.push(yUp ? cs.map((c) => ({ ...c, pos: zy(c.pos) })) : cs); }, { triangles: true });
   const out = new Uint8Array(84 + tris.length * 50);
-  const head = yUp ? 'ModelCraft STL, millimeters, Y up' : 'ModelCraft STL, millimeters';   // i18n-ignore: the STL header
+  const head = (u === 'mm' ? 'ModelCraft STL, millimeters' : 'ModelCraft STL, unit=' + u + ', ' + UNIT_WORD[u]) + (yUp ? ', Y up' : '');   // i18n-ignore: the STL header
   for (let i = 0; i < head.length; i++) out[i] = head.charCodeAt(i);
   const dv = new DataView(out.buffer);
   dv.setUint32(80, tris.length, true);
@@ -167,7 +170,7 @@ export function exportStl(model, { color = true, up = 'auto' } = {}) {   // up (
     let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
     const l = Math.hypot(...n) || 1;
     n = n.map((x) => x / l);
-    for (const v of [n, a.map((x) => x * 1000), b.map((x) => x * 1000), c.map((x) => x * 1000)]) { dv.setFloat32(o, v[0], true); dv.setFloat32(o + 4, v[1], true); dv.setFloat32(o + 8, v[2], true); o += 12; }
+    for (const v of [n, a.map((x) => x * k), b.map((x) => x * k), c.map((x) => x * k)]) { dv.setFloat32(o, v[0], true); dv.setFloat32(o + 4, v[1], true); dv.setFloat32(o + 8, v[2], true); o += 12; }
     const col = tr[0].col;
     if (color && col) {
       painted = true;
@@ -175,6 +178,6 @@ export function exportStl(model, { color = true, up = 'auto' } = {}) {   // up (
     }
     o += 2;
   }
-  return { bytes: out, report: { triangles: tris.length, colours: painted } };
+  return { bytes: out, report: { triangles: tris.length, colours: painted, unit: u } };
 }
 

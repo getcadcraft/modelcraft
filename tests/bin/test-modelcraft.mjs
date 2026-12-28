@@ -735,6 +735,9 @@ section('arcs and circles (0.4 M3)');
   ok(curveInfo(m3.root, circ[0]).flat === false && /pushed or pulled/.test(err || ''), 'after push/pull its radius can no longer change (says why; nothing changes)');
   // the file keeps the curves; a copy is a curve of its own
   const m4 = new Model(); m4.load(JSON.parse(JSON.stringify(m3.toJSON())));
+  { const C = await import(new URL('../public_html/assets/apps/modelcraft/dev/checksum/checksum.js', import.meta.url).href), s = C.stampJson(JSON.stringify(m3.toJSON(), null, 1));   // MW.1726
+    const again = new Model(); again.load(JSON.parse(s));
+    ok(C.check(s).state === 'match' && C.check(s.replace('"version"', '"versio "')).state === 'changed' && !('checksum' in again.toJSON()), 'a saved model verifies; a changed one does not; the key is dropped on load'); }
   ok(curveInfo(m4.root, ids[0])?.segs === 12 && curveInfo(m4.root, circ[0])?.segs === 24, 'saved and reopened: the arc and the circle are still curves');
   const before = new Set([...m3.root.edges.values()].map((e) => e.curve).filter(Boolean));
   m3.change('copy', (m) => M.copySel(m.root, curveEdges(m.root, ids[0]).map((id) => ({ t: 'e', id }))));
@@ -3082,6 +3085,8 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/scatter-copies.mjs'))
 await (await import(path.join(ROOT, 'tools/modelcraft-test/support-rib.mjs'))).run({ ok, close, section, APP });
 // 0.13 MW.112: Build from blocks — tools/modelcraft-test/block-build.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/block-build.mjs'))).run({ ok, close, section, APP });
+// 0.16 MW.1265: the studded brick — tools/modelcraft-test/shapes-shelf-stud.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/shapes-shelf-stud.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.151: Channel — tools/modelcraft-test/channel-route.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/channel-route.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.149: Game engine set (levels of detail, collision shapes) — tools/modelcraft-test/mesh-reduce.mjs
@@ -3102,6 +3107,8 @@ await (await import(path.join(ROOT, 'tools/modelcraft-test/object-sets.mjs'))).r
 await (await import(path.join(ROOT, 'tools/modelcraft-test/section-styles.mjs'))).run({ ok, close, section, APP });
 // 0.15 MW.417: section hatch by material — tools/modelcraft-test/section-hatch.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/section-hatch.mjs'))).run({ ok, close, section, APP });
+// 0.16 MW.1442: layers inside a solid — tools/modelcraft-test/section-layers.mjs
+await (await import(path.join(ROOT, 'tools/modelcraft-test/section-layers.mjs'))).run({ ok, close, section, APP });
 // 0.14 MW.317: section box — tools/modelcraft-test/section-box.mjs
 await (await import(path.join(ROOT, 'tools/modelcraft-test/section-box.mjs'))).run({ ok, close, section, APP });
 // 0.8 GH.2 (session model-08): modifier stack on groups and components — tools/modelcraft-test/gh2.mjs
@@ -3321,6 +3328,16 @@ section('push/pull flush keeps the outline (0.6 DR.4, the owner\'s choice)');
 {
   const { run } = await import(path.join(ROOT, 'tools/modelcraft-test/mesh.mjs'));
   await run({ ok, close, section, APP });
+}
+// MW.1703: Plane cut on meshes — tools/modelcraft-test/plane-cut.mjs
+{
+  const { run } = await import(path.join(ROOT, 'tools/modelcraft-test/plane-cut.mjs'));
+  await run({ ok, section, APP });
+}
+// MW.1533: Round corner on solids — tools/modelcraft-test/round-corner.mjs
+{
+  const r = (await import('node:child_process')).spawnSync(process.execPath, [path.join(ROOT, 'tools/modelcraft-test/round-corner.mjs')], { encoding: 'utf8', env: { ...process.env, MC_APP: APP } });
+  ok(r.status === 0, (r.stdout || r.stderr).trim().split('\n').slice(-6).join(' | '));
 }
 // MW.287: more sculpt brushes, mirror on any axis, reduce
 {

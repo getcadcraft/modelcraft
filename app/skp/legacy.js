@@ -33,7 +33,7 @@
  * depth-capped (no unbounded recursion), and any internal failure is turned into SkpError('damaged').
  */
 
-import { SkpError, Reader, LIMITS, okNum } from './util.js';
+import { SkpError, Reader, LIMITS, okNum, linearDim } from './util.js';
 import { msg } from './messages.js';
 
 // ── small helpers ─────────────────────────────────────────────────────────────────────────────────────
@@ -565,10 +565,20 @@ function entityRef(r) {
   return tag;
 }
 
+/** What a dimension end or a text's leader tip is connected to (worked out from sample files, README § Dimensions
+ * and texts): u32 kind (1 a free point, 2 a vertex, 4 an edge, 7 a face), u32 4, three doubles. For a free point the
+ * doubles are the point; for an edge the first is the place along it (0 = its first vertex); for a face they are
+ * a place on it in a form we have not worked out. */
+function connection(r) {
+  const kind = r.u32(), four = r.u32();
+  return { kind, ok: four === 4, p: f64s(r, 3) };
+}
+
 /** A dimension connection's instance paths: [ref][u32 n1][n1 refs][u32 n2][n2 refs]. A path entry is usually
  * a reference, but MFC writes an object in full the first time anything points at it (a whole group, even). */
 function connectionPaths(ar, r) {
-  entityRef(r);
+  const second = entityRef(r);
+  const lists = [[], []];
   for (let k = 0; k < 2; k++) {
     const n = r.u32();
     if (n > 1000) throw new Misparse('ccskp.legacy.dim_path', { at: r.pos });
@@ -576,9 +586,10 @@ function connectionPaths(ar, r) {
       const t = peek16(r);
       let isNew = t === 0xffff || (t !== 0x7fff && (t & 0x8000) !== 0);
       if (t === 0x7fff) isNew = (u32at(r.b, r.pos + 2) & 0x80000000) !== 0;
-      if (isNew) ar.obj(r); else entityRef(r);
+      if (isNew) lists[k].push(ar.obj(r)[0]); else lists[k].push(entityRef(r));
     }
   }
+  return { second, lists };
 }
 
 function readRelationship(ar, r) { preamble(ar, r); entityRef(r); entityRef(r); return { k: 'rel' }; }
@@ -632,21 +643,26 @@ function readSkFont(ar, r) {
 
 function readDimLinear(ar, r) {
   preamble(ar, r);
-  drawbase(ar, r);
-  str(r);
+  const db = drawbase(ar, r);
+  const text = str(r);
   ar.obj(r, 'CSkFont');
-  r.skip(37);
-  entityRef(r); connectionPaths(ar, r);
-  r.skip(32);
-  entityRef(r); connectionPaths(ar, r);
-  r.skip(72);
+  r.skip(1); r.skip(4);                       // 37 bytes: u8, u32, then the first connection
+  const ca = connection(r);
+  const ea = entityRef(r);
+  const pa = connectionPaths(ar, r);
+  const cb = connection(r);                   // 32 bytes: the second connection
+  const eb = entityRef(r);
+  const pb = connectionPaths(ar, r);
+  // 72 bytes: the dimension's plane (normal, x axis), how it measures, its offset, a double, u32
+  const n = f64s(r, 3), x = f64s(r, 3), mode = r.u32(), offset = r.f64();
+  r.skip(12);
   ar.skipped.dims++;
-  return { k: 'dim' };
+  return { k: 'dim', db, text, a: { ...ca, ref: ea, paths: pa }, b: { ...cb, ref: eb, paths: pb }, n, x, mode, offset };
 }
 
 function readText(ar, r) {
   preamble(ar, r);
-  drawbase(ar, r);
+  const db = drawbase(ar, r);
   ar.obj(r, 'CSkFont');
   // variable middle, closed by `01 00 00 00 ?? 00 03 00 00 00 01` right before the text record
   let p = r.pos, at;
@@ -657,13 +673,32 @@ function readText(ar, r) {
     if (k >= r.pos && u32at(r.b, k) === 1 && r.b[k + 5] === 0 && u32at(r.b, k + 6) === 3 && r.b[k + 10] === 1) break;
     p = at + 3;
   }
+  const anchor = textAnchor(r, at);
   r.pos = at;
-  str(r);
+  const text = str(r);
   r.skip(5);
   // optional leader attachments in the escaped 6-byte form only (a 2-byte one is indistinguishable from the next tag)
   while (u16at(r.b, r.pos) === 0x7fff && r.pos + 6 <= r.end && !(u32at(r.b, r.pos + 2) & 0x80000000)) r.pos += 6;
   ar.skipped.text++;
-  return { k: 'text' };
+  return { k: 'text', db, text, anchor };
+}
+
+/** The middle of a text record: four u32 of zero, a connection (the leader's tip), [ref][u32 n1][u32 n2], two bytes,
+ * the leader vector (tip → words), the view direction, then the closing 15 bytes. Null when it does not fit exactly
+ * (a text on a path through groups, or a layout we have not seen): the words are then counted as not read.
+ * Never moves the reader: it looks at bytes [r.pos, end). */
+function textAnchor(r, end) {
+  const s = new Reader(r.b, r.pos, end);
+  if (end - r.pos !== 123 && end - r.pos !== 127) return null;   // a 6-byte reference is 4 longer
+  for (let i = 0; i < 4; i++) if (s.u32() !== 0) return null;
+  const c = connection(s);
+  const t = s.u16();
+  const ref = t === 0 ? null : t === 0x7fff ? s.u32() : t;
+  if (s.u32() !== 0 || s.u32() !== 0) return null;
+  s.skip(2);
+  const lead = f64s(s, 3), view = f64s(s, 3);
+  if (s.left() !== 15 || !c.ok || !lead.every(okNum) || !view.every(okNum)) return null;
+  return { ...c, ref, lead };
 }
 
 function readEntityList(ar, r, count, owner) {
@@ -935,17 +970,18 @@ function walkModel(b, lay, start, matCount, base, onDefinition) {
 
 /** Definitions' entity objects are no longer needed once the definition is built: swap them for one shared
  * placeholder per class so later back-refs still type-check while the objects can be collected. */
-const RELEASED = new Set(['CVertex', 'CEdge', 'CEdgeUse', 'CLoop', 'CFace']);
+const RELEASED = new Set(['CEdgeUse', 'CLoop']);
 
 /** Build one entity list into raw geometry (store-map indexes for materials/layers/definitions, resolved later). */
 function buildEntities(ar, ents, stats) {
   const point = (s) => ar.slots.get(s)?.[2]?.p || null;
-  const faces = [], insts = [], edges = new Map(), used = new Set();
+  const faces = [], insts = [], edges = new Map(), used = new Set(), annos = [];
   const addEdge = (s, e) => { if (!edges.has(s)) edges.set(s, e); };
   for (const [s, , v] of ents) {
     if (!v) continue;
     if (v.k === 'edge') addEdge(s, v);
     else if (v.k === 'inst') insts.push(v);
+    else if (v.k === 'dim' || v.k === 'text') annos.push(v);
     else if (v.k === 'face') {
       const loops = [];
       for (const lp of v.loops) {
@@ -964,7 +1000,10 @@ function buildEntities(ar, ents, stats) {
         if (pts.length >= 3) loops.push(pts);
       }
       if (!loops.length) { stats.badFaces++; continue; }
-      faces.push({ loops, plane: v.plane, front: v.db.mat || null, back: v.back || null, layer: v.db.layer, hidden: v.db.hidden, ftc: v.ftc });
+      const face = { loops, plane: v.plane, front: v.db.mat || null, back: v.back || null, layer: v.db.layer, hidden: v.db.hidden, ftc: v.ftc };
+      v.built = face;   // a text may be attached to this face
+      faces.push(face);
+      v.loops = null;   // the built face keeps what is needed
     }
   }
   const loose = [], soft = [];
@@ -974,7 +1013,7 @@ function buildEntities(ar, ents, stats) {
     if (!used.has(s)) loose.push({ a, b, layer: e.db.layer, soft: e.db.soft, smooth: e.db.smooth, hidden: e.db.hidden });
     else if (e.db.soft || e.db.smooth) soft.push([a, b]);
   }
-  return { faces, edges: loose, soft, insts };
+  return { faces, edges: loose, soft, insts, annos };
 }
 
 /** SketchUp's 13 doubles → column-major 4×4. The first nine are the 3×3 part ROW by row (x' = m0·x + m1·y +
@@ -1029,6 +1068,120 @@ function newell(pts) {
 }
 
 const WEB_IMAGES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/bmp']);
+
+// ── dimensions and texts (MW.1539) ──────────────────────────────────────────────────────────────────
+
+const move = (m, p) => [0, 1, 2].map((i) => m[i] * p[0] + m[i + 4] * p[1] + m[i + 8] * p[2] + m[i + 12]);
+
+/** Turns the walked annotation records into the spec's annotations, in the coordinates of the definition that
+ * holds them. A record that does not fit what was worked out is left out (and so counted as not read). */
+function annotationReader(ar, built) {
+  const entity = (ref, kind) => {
+    const i = ref === null ? null : ar.translate(ref);
+    const e = i === null ? null : ar.slots.get(i);
+    return e && e[0] === 'obj' && e[2]?.k === kind ? e[2] : null;
+  };
+  const points = new Map();   // definition → the vertex positions (the arrays themselves) its geometry uses
+  const has = (g, p) => {
+    let set = points.get(g);
+    if (!set) {
+      set = new Set();
+      for (const f of g.faces) for (const l of f.loops) for (const q of l) set.add(q);
+      for (const e of g.edges) { set.add(e.a); set.add(e.b); }
+      points.set(g, set);
+    }
+    return set.has(p);
+  };
+  /** The groups and components an end is reached through, from the holder g: {g, map} or null. */
+  const through = (g, paths) => {
+    if (paths.second !== null) return null;
+    const [one, two] = paths.lists;
+    if (one.length && two.length) return null;
+    let map = (p) => p;
+    for (const slot of one.length ? one : two) {
+      const i = slot === null ? null : ar.translate(slot);
+      const it = i === null ? null : ar.slots.get(i)?.[2];
+      const m = it && it.k === 'inst' && g.insts.includes(it) ? matrixOf(it.xf) : null;
+      const next = m && built.get(it.def);
+      if (!next) return null;
+      const outer = map;
+      map = (p) => outer(move(m, p));
+      g = next;
+    }
+    return { g, map };
+  };
+  const end = (g, c) => {
+    if (!c.ok || !c.p.every(okNum)) return null;
+    if (c.kind === 1) return c.ref === null && c.paths.second === null ? { p: c.p.slice(), ref: null } : null;
+    const at = through(g, c.paths);
+    if (!at) return null;
+    let p = null, type = null;
+    if (c.kind === 2) { p = entity(c.ref, 'vertex')?.p; type = 'vertex'; }
+    else if (c.kind === 4 && c.p.every((v) => v === 0)) { p = entity(entity(c.ref, 'edge')?.v1, 'vertex')?.p; type = 'edge'; }
+    if (!p || !has(at.g, p)) return null;
+    const q = at.map(p);
+    return { p: q, ref: { type, point: q.slice() } };
+  };
+  const dim = (g, v) => {
+    const a = end(g, v.a), b = end(g, v.b);
+    const out = a && b ? linearDim(a.p, b.p, v.n, v.x, v.mode, v.offset, v.text) : null;
+    if (out) { out.aRef = a.ref; out.bRef = b.ref; }
+    return out;
+  };
+  const text = (g, v) => {
+    const c = v.anchor;
+    if (!c || !c.ok || !c.p.every(okNum)) return null;
+    let tip = null, face = false;
+    if (c.kind === 1 && c.ref === null) tip = c.p.slice();
+    else if (c.kind === 2) { const p = entity(c.ref, 'vertex')?.p; if (p && has(g, p)) tip = p.slice(); }
+    else if (c.kind === 4 && c.p.every((q) => q === 0)) { const p = entity(entity(c.ref, 'edge')?.v1, 'vertex')?.p; if (p && has(g, p)) tip = p.slice(); }
+    else if (c.kind === 7) {
+      const f = entity(c.ref, 'face')?.built;
+      if (f && g.faces.includes(f)) { tip = insidePoint(f.loops); face = true; }
+    }
+    if (!tip) return null;
+    const bare = Math.hypot(...c.lead) < 1e-9;
+    const out = { kind: 'text', text: v.text, at: bare ? tip : [tip[0] + c.lead[0], tip[1] + c.lead[1], tip[2] + c.lead[2]], tip: bare ? null : tip };
+    if (face) out.onFace = true;
+    return out;
+  };
+  return (g) => {
+    const out = [];
+    for (const v of g.annos) {
+      const a = v.k === 'dim' ? dim(g, v) : text(g, v);
+      if (!a) continue;
+      a.layer = v.db.layer;
+      a.hidden = !!v.db.hidden;
+      out.push(a);
+    }
+    return out;
+  };
+}
+
+/** A point inside a flat polygon with holes, level with the outer loop's middle. */
+function insidePoint(loops) {
+  const n = newell(loops[0]).map(Math.abs);
+  const drop = n.indexOf(Math.max(...n)), [u, w] = [0, 1, 2].filter((i) => i !== drop);
+  const outer = loops[0];
+  const lo = Math.min(...outer.map((p) => p[w])), hi = Math.max(...outer.map((p) => p[w]));
+  const level = lo + (hi - lo) * 0.5000123;
+  const hits = [];
+  for (const l of loops) {
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i], b = l[(i + 1) % l.length];
+      if ((a[w] > level) === (b[w] > level)) continue;
+      const t = (level - a[w]) / (b[w] - a[w]);
+      hits.push([0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t));
+    }
+  }
+  hits.sort((a, b) => a[u] - b[u]);
+  let best = null, wide = 0;
+  for (let i = 0; i + 1 < hits.length; i += 2) {
+    const span = hits[i + 1][u] - hits[i][u];
+    if (span > wide) { wide = span; best = [0, 1, 2].map((k) => (hits[i][k] + hits[i + 1][k]) / 2); }
+  }
+  return best;
+}
 
 // ── entry point ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -1133,8 +1286,14 @@ function read(b, header, step) {
     if (i === undefined) { counts.unknownMat++; return null; }
     return i;
   };
+  const annotate = annotationReader(ar, built);
+  const readAnnos = { dims: 0, texts: 0 };
   const toDef = (g, name, kind, guid) => ({
     name, kind, guid,
+    annotations: annotate(g).map((a) => {
+      readAnnos[a.kind === 'dim' ? 'dims' : 'texts']++;
+      return { ...a, layer: L(a.layer) };
+    }),
     faces: g.faces.map((f) => {
       // keep SketchUp's front side: outer loop counter-clockwise seen along the stored plane normal
       const n = f.plane.slice(0, 3);
@@ -1171,8 +1330,9 @@ function read(b, header, step) {
   // notes: one line per kind of thing skipped
   const notes = [];
   const sk = ar.skipped;
-  if (sk.text) notes.push(msg('ccskp.note.text_labels', { n: sk.text }));
-  if (sk.dims) notes.push(msg('ccskp.note.dimensions', { n: sk.dims }));
+  const textsNot = Math.max(0, sk.text - readAnnos.texts), dimsNot = Math.max(0, sk.dims - readAnnos.dims);
+  if (textsNot) notes.push(msg('ccskp.note.text_labels', { n: textsNot }));
+  if (dimsNot) notes.push(msg('ccskp.note.dimensions', { n: dimsNot }));
   if (sk.sections) notes.push(msg('ccskp.note.section_planes', { n: sk.sections }));
   if (sk.guides) notes.push(msg('ccskp.note.guides', { n: sk.guides }));
   if (stats.badFaces) notes.push(msg('ccskp.note.face_corners', { n: stats.badFaces }));
@@ -1200,6 +1360,7 @@ function read(b, header, step) {
     root: 0,
     thumbnail,
     units: { length: readUnits(b) },
+    unread: { dims: dimsNot, texts: textsNot },
     notes,
     counts: { defs: defs.length, faces: nFaces, edges: nEdges, insts: nInsts, materials: materials.length, layers: layers.length },
   };

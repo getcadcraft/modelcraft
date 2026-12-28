@@ -14,6 +14,8 @@ USD is a scene format many 3D, rendering and archviz programs share. ModelCraft 
 2. Pick the format: {{ui:Text (.usda)}} (readable, good for version control), {{ui:Binary (.usdc)}} (smallest and fastest) or {{ui:Package (.usdz)}} (one file with the textures inside).
 3. The file downloads (in the desktop app you choose where it goes).
 
+The same window has **Up axis of the USD file**. As it comes, a `.usdz` is saved with Y up, which viewers on phones expect, and `.usda` and `.usdc` with Z up. Choose Y up or Z up to use it for all three; the choice is remembered in this browser. It turns the file, not your model, and a file ModelCraft saved opens again the same either way.
+
 The same choices are in {{ui:Export}} › {{ui:USD (.usda, .usdc, .usdz)…}}.
 
 ## Nothing is lost

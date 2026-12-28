@@ -325,6 +325,70 @@ function literalValue(p, v) { return (p.type === 'point' || p.type === 'vector')
 
 /** A node whose last run took longer than this is worth sending to a worker (milliseconds). */
 export const HEAVY_MS = 30;
+
+/* MW.1421: what a node that has not run yet is likely to take, so a first solve can use the workers too. Rough on purpose: it only has to
+ * put a node on the right side of HEAVY_MS. `base` milliseconds plus `perK` for each thousand triangles of the solids or surface coming in;
+ * a node with nothing here costs EACH_MS for each item of its lists. */
+export const COSTS = Object.freeze({
+  solid_union: { base: 10, perK: 15 }, solid_subtract: { base: 10, perK: 15 }, solid_intersect: { base: 10, perK: 15 }, solid_fillet: { base: 40, perK: 20 },
+  solid_volume: { base: 1, perK: 3 }, solid_mesh: { base: 1, perK: 8 }, to_mesh: { base: 2, perK: 4 },
+  solid_box: { base: 5 }, solid_cylinder: { base: 8 }, solid_sphere: { base: 0, perRadius: 1 }, offset_surface: { base: 20 }, loft: { base: 5 }, sweep: { base: 5 },
+});
+const EACH_MS = 0.002, MOST_TRIANGLES = 65000;
+
+/** About how many triangles a surface or a solid (a patch set) becomes at `tol`: two for a flat face, else by its size over the tolerance. */
+function triangles(v, tol) {
+  if (!v || typeof v !== 'object') return 0;
+  if (Array.isArray(v)) return v.reduce((s, x) => s + triangles(x, tol), 0);
+  if (v.items && v.solids) return v.items.reduce((s, it) => s + triangles(it.surface, tol) + (it.trim ? 12 : 0), 0);
+  if (!v.cvs) return v.indices ? v.indices.length / 3 : 0;
+  if (v.degU === 1 && v.degV === 1) return 2;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  const walk = (p) => {
+    if (typeof p[0] === 'number') { for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; } } else for (const q of p) walk(q);
+  };
+  walk(v.cvs);
+  const extent = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  return extent > 0 ? Math.min(MOST_TRIANGLES, Math.max(100, 3 * extent / Math.max(1e-4, tol))) : 0;
+}
+
+/** The estimate for one unit's job (a node, or a whole Repeat zone: its passes times its nodes). */
+export function estimateMs(job) {
+  if (job.zone) {
+    const start = job.nodes.find((n) => n.id === job.zone.start), w = job.into.get(job.zone.start)?.count?.[0];
+    const count = w ? job.values[w.from.node]?.[w.from.port] : start?.params.count ?? 5;
+    let pass = 0;
+    for (const n of job.nodes) if (n.id !== job.zone.start && n.id !== job.zone.end) pass += nodeMs(n, job.into.get(n.id), job.values);
+    return pass * Math.min(CAPS.passes, Math.max(0, +count || 0));
+  }
+  return nodeMs(job.node, job.into, job.values);
+}
+
+function nodeMs(node, into, values) {
+  const def = BY_ID[node.type], got = {};
+  let items = 1, listed = 0;
+  for (const p of def.ins) {
+    const ws = into?.[p.name] || [];
+    let v = ws.length ? ws.map((w) => values[w.from.node]?.[w.from.port]) : [node.params[p.name] ?? (p.def instanceof Float64Array ? undefined : p.def)];
+    v = p.multi ? v.flat() : v[0];
+    got[p.name] = v;
+    if (Array.isArray(v) && (ws.length || p.list)) { if (p.list) listed += v.length; else items = Math.max(items, v.length); }
+  }
+  // a count the node makes a list from (series, random numbers, divide curve, arrays) is the size of its work as well
+  const made = def.ins.some((p) => p.name === 'count') && typeof got.count === 'number' ? Math.min(CAPS.list, Math.max(0, got.count)) : 0;
+  const c = COSTS[node.type];
+  if (!c) return EACH_MS * (items + listed + made);
+  const one = (v) => (Array.isArray(v) ? v[0] : v);
+  let ms = c.base;
+  if (c.perRadius) ms += c.perRadius * (+one(got.radius) || 0);
+  if (c.perK) {
+    const tol = +one(got.tolerance) > 0 ? +one(got.tolerance) : 0.01;
+    let t = 0;
+    for (const p of def.ins) if (p.type === 'solid' || p.type === 'surface') t += triangles(one(got[p.name]), tol);
+    ms += c.perK * t / 1000;
+  }
+  return ms * items;
+}
 const now = () => globalThis.performance.now();
 /** Run a generator to its end at once. */
 function drain(it) { let s; while (!(s = it.next()).done); return s.value; }
@@ -526,7 +590,7 @@ export class Evaluator {
         if (![...u.deps].every((d) => done.has(d))) { if (!pool) break; continue; }
         const p = u.planned || (u.planned = this.plan(ctx, u));
         if (!p.job) { skip(u); moved = true; continue; }
-        if (pool && !u.stay && this.times.get(u.key) > HEAVY_MS) {
+        if (pool && !u.stay && (this.times.get(u.key) ?? estimateMs(p.job)) > HEAVY_MS) {   // never run yet: by estimate (MW.1421)
           if (!pool.takes(p.job)) { u.stay = true; if (this.lastSolve) this.lastSolve.kept++; }
           else {
             if (flying < pool.size) {

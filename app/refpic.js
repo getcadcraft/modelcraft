@@ -7,7 +7,7 @@
  * A picture is  { id, name, data (a data: URL of a png, jpeg or webp), iw, ih (its pixels), plane { o, x, y, n } (an orthonormal frame
  * in the model's units: o a point of the plane, x and y in it, n square to it), cx, cy (the picture's centre in the plane's x, y),
  * width (the picture's width in model units: its height follows from the pixels), angle (degrees, counter-clockwise seen from n),
- * flipH, flipV, opacity (0.05 to 1), locked, hidden }.
+ * flipH, flipV, opacity (0.05 to 1), locked, hidden, brightness?, contrast? (whole numbers -100 to 100, kept only when not 0) }.
  *
  *   planeFrame(origin, normal, xHint?)      -> { o, x, y, n } orthonormal and right-handed (x cross y = n). Without a hint: a floor or ceiling gets x = the red
  *                                            axis; any other plane gets y as near up as it allows and x to the right of someone facing it (on the n side)
@@ -17,6 +17,9 @@
  *   corners(p)                               the four corners in space: top-left, top-right, bottom-right, bottom-left of the unflipped picture
  *   moveBy(p, from, to)                      the picture moves by the plane part of (to - from)
  *   turnBy(p, deg) / flip(p, 'h' | 'v') / setOpacity(p, x) / setWidth(p, w)   (setWidth scales about the picture's centre)
+ *   setBrightness(p, x) / setContrast(p, x) / resetTone(p)   how the picture is SHOWN; `data` is never changed
+ *   adjust(p) -> null when both are 0, else { gain, shift }: a shown level = gain * level + shift (0..255), alpha untouched
+ *   adjustKey(p) -> '' when neutral, else a text that changes with the two numbers   adjustPixels(rgba, p)   in place, RGBA bytes
  *   scaleBy2(p, A, B, real)                  the picture scaled about A so that the distance A to B (both points of space, on the picture) becomes `real`
  *   homography(from4, to4)                   -> 3x3 (row-major, 9 numbers) taking the four points `from` to the four points `to`
  *   rectify(img, corners4, realW, realH, { maxPx })   a photo taken at a slant straightened: img { w, h, data RGBA }, corners4 = the four
@@ -91,6 +94,33 @@ export function moveBy(p, from, to) {
 export const turnBy = (p, deg) => { if (!fin(deg)) throw err('refpic.err.number'); const a = (((p.angle + deg) % 360) + 360) % 360; return { ...p, angle: a > 180 ? a - 360 : a }; };
 export const flip = (p, axis) => (axis === 'v' ? { ...p, flipV: !p.flipV } : { ...p, flipH: !p.flipH });
 export const setOpacity = (p, x) => ({ ...p, opacity: Math.max(0.05, Math.min(1, fin(x) ? x : p.opacity)) });
+// How a picture is shown (the view only). The numbers give the same pixels as the brightness and contrast of a CADCraft drawing
+// picture at 50 + x / 2: contrast about mid gray (-100 flat gray, 100 four times the steps), then brightness as a shift of up to
+// +-128 levels. A CSS canvas filter cannot shift levels, so every drawer works on the pixels (once per change, never into `data`).
+const tone = (x) => (Number.isFinite(x) ? Math.max(-100, Math.min(100, Math.round(x))) || 0 : 0);
+function withTone(p, key, x) {
+  const out = { ...p }, v = tone(x);
+  if (v) out[key] = v; else delete out[key];
+  return out;
+}
+export const setBrightness = (p, x) => (Number.isFinite(x) ? withTone(p, 'brightness', x) : p);
+export const setContrast = (p, x) => (Number.isFinite(x) ? withTone(p, 'contrast', x) : p);
+export const resetTone = (p) => withTone(withTone(p, 'brightness', 0), 'contrast', 0);
+export function adjust(p) {
+  const b = tone(p?.brightness), c = tone(p?.contrast);
+  if (!b && !c) return null;
+  const gain = c <= 0 ? 1 + c / 100 : 1 + (c / 100) * 3;
+  return { gain, shift: 128 - 128 * gain + (b / 100) * 128 };
+}
+export const adjustKey = (p) => (adjust(p) ? tone(p.brightness) + '/' + tone(p.contrast) : '');
+export function adjustPixels(data, p) {
+  const a = adjust(p);
+  if (!a) return data;
+  const lut = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) lut[v] = Math.round(Math.max(0, Math.min(255, a.gain * v + a.shift)));
+  for (let i = 0; i < data.length; i += 4) { data[i] = lut[data[i]]; data[i + 1] = lut[data[i + 1]]; data[i + 2] = lut[data[i + 2]]; }
+  return data;
+}
 export function setWidth(p, w) { if (!(w > 0) || !fin(w)) throw err('refpic.err.number'); return { ...p, width: w }; }
 
 export function scaleBy2(p, A, B, real) {
@@ -178,7 +208,7 @@ export function cleanPics(raw) {
     try { plane = planeFrame(pl.o, pl.n, pl.x); } catch { why('plane'); continue; }
     if (!fin(r.cx, r.cy, r.width, r.angle) || !(r.width > 0) || r.width > 1e7) { why('numbers'); continue; }
     total += r.data.length;
-    pics.push({ id, name: typeof r.name === 'string' ? r.name.slice(0, 80) : '', data: r.data, iw: r.iw, ih: r.ih, plane, cx: r.cx, cy: r.cy, width: r.width, angle: r.angle, flipH: r.flipH === true, flipV: r.flipV === true, opacity: Math.max(0.05, Math.min(1, fin(r.opacity) ? r.opacity : 0.6)), locked: r.locked === true, hidden: r.hidden === true });
+    pics.push({ id, name: typeof r.name === 'string' ? r.name.slice(0, 80) : '', data: r.data, iw: r.iw, ih: r.ih, plane, cx: r.cx, cy: r.cy, width: r.width, angle: r.angle, flipH: r.flipH === true, flipV: r.flipV === true, opacity: Math.max(0.05, Math.min(1, fin(r.opacity) ? r.opacity : 0.6)), locked: r.locked === true, hidden: r.hidden === true, ...(tone(r.brightness) ? { brightness: tone(r.brightness) } : {}), ...(tone(r.contrast) ? { contrast: tone(r.contrast) } : {}) });
   }
   return { pics, dropped };
 }

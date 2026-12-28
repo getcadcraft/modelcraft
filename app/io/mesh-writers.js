@@ -10,6 +10,7 @@
  *   exportAmf(model, { name }) → { text, report: { objects, triangles } }        millimeters
  * An object or a model without a surface gives { text: null, report } (the caller says so); a model past the readers' limits throws a worded error.
  */
+import { unitFor, UNIT_AMF } from './mesh-unit.js';   // 0.16 MW.1714
 import { worldFaces } from './ply.js';
 import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
 import { vrmlText } from './meshfmt/write-vrml.js';
@@ -52,15 +53,17 @@ export function meshObjects(model, { yUp = false } = {}) {   // yUp: the points 
 
 const facts = (objs) => ({ objects: objs.length, triangles: objs.reduce((s, o) => s + o.indices.length / 3, 0) });
 
-export function exportVrml(model, { name = 'Model', up = 'auto' } = {}) {   // up (0.16 MW.1142): 'z' leaves the numbers Z up with no Transform; auto and 'y' stand it on Y
+export function exportVrml(model, { name = 'Model', up = 'auto', unit = 'auto' } = {}) {   // unit (0.16 MW.1714): auto = meters
+  const u = unitFor('wrl', unit);   // up (0.16 MW.1142): 'z' leaves the numbers Z up with no Transform; auto and 'y' stand it on Y
   const objs = meshObjects(model);
   if (!objs.length) return { text: null, report: facts(objs) };
-  return { text: up === 'z' ? vrmlText(objs, { from: 'm', unit: 'm', up: 'y', name: name + ' (Z up)' }) : vrmlText(objs, { from: 'm', unit: 'm', up: 'z', name }), report: facts(objs) };
+  return { text: up === 'z' ? vrmlText(objs, { from: 'm', unit: u, up: 'y', name: name + ' (Z up)' }) : vrmlText(objs, { from: 'm', unit: u, up: 'z', name }), report: facts(objs) };
 }
-export function exportAmf(model, { name = 'Model', up = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' turns the numbers to Y up
+export function exportAmf(model, { name = 'Model', up = 'auto', unit = 'auto' } = {}) {   // unit (0.16 MW.1714): auto = millimeters
+  const u = unitFor('amf', unit);   // up (0.16 MW.1142): 'y' turns the numbers to Y up
   const yUp = toY('amf', up), objs = meshObjects(model, { yUp });
   if (!objs.length) return { text: null, report: facts(objs) };
-  return { text: amfText(objs, { from: 'm', unit: 'millimeter', name: yUp ? name + ' (Y up)' : name }), report: facts(objs) };
+  return { text: amfText(objs, { from: 'm', unit: UNIT_AMF[u], name: yUp ? name + ' (Y up)' : name }), report: facts(objs) };
 }
 
 /**

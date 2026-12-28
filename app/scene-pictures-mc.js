@@ -61,6 +61,7 @@ export function mountScenePictures({ ST, root, model, view, ui, tools, t, print,
     const w = PIC_WIDTH, h = Math.min(PIC_WIDTH, Math.max(PIC_WIDTH / 2, Math.round(PIC_WIDTH * view.h / view.w)));
     const style = view.style, ui0 = view.ui, big = document.createElement('canvas');
     let back = () => {};
+    view.paintPv?.drop();   // 0.16: no color preview in a scene's picture
     try {
       back = holdVis(s.vis);
       view.style = JSON.parse(JSON.stringify(s.style));

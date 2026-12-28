@@ -28,6 +28,7 @@
  *
  * Errors are codes; the panel words them through the lang files.
  */
+import { STUD_IDS } from './shapes-shelf-stud.js';
 import { SHAPES, makeShape, defaultSizes, clampSizes, shapeSizes } from './shapes-shelf.js';
 
 export const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
@@ -257,3 +258,17 @@ export function saveHiddenTabs(storage, list, all) {
     return true;
   } catch { return false; }
 }
+
+/* ---------- 0.16 MW.1691: the fit new studded bricks start with, kept in this browser ---------- */
+
+export const STUD_FIT_KEY = 'cc-mc-stud-fit';
+/** The sizes a new shape starts with: the usual ones, a studded brick with the kept fit. */
+export function startSizes(id, storage) {
+  const sizes = defaultSizes(id);
+  if (!STUD_IDS.includes(id)) return sizes;
+  let v = NaN;
+  try { v = parseFloat(storage?.getItem(STUD_FIT_KEY)); } catch { /* the store cannot be read: the usual fit */ }
+  return Number.isFinite(v) ? clampSizes(id, { ...sizes, fit: v }) : sizes;
+}
+export function keepStudFit(storage, fit) { try { storage.setItem(STUD_FIT_KEY, String(fit)); return true; } catch { return false; } }
+export function forgetStudFit(storage) { try { storage.removeItem(STUD_FIT_KEY); } catch { /* nothing was kept */ } }

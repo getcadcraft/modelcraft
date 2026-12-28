@@ -51,6 +51,7 @@ $__tools = [
         ['act', 'vase', 'cup', Lang::t('vase.open'), Lang::t('vase.open.title')],   // 0.13 MW.101
         ['act', 'picture-frame', 'aspect-ratio', Lang::t('frame.open'), Lang::t('frame.open.title')],   // 0.14 MW.463
         ['act', 'grid-bin', 'grid', Lang::t('gridbin.open'), Lang::t('gridbin.open.title')],   // 0.13 MW.102
+        ['act', 'tool-tray', 'grid', Lang::t('tooltray.menu'), Lang::t('tooltray.menu.title')],   // 0.16 MW.1532
         ['act', 'inflate', 'balloon', Lang::t('ui.tool.inflate'), Lang::t('ui.tool.inflate.title')],   // 0.13 MW.84
     ],
     'Modify' => [   // i18n-ignore: group key
@@ -145,6 +146,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
               <summary class="mc-tool" title="<?= Lang::e('ui.export.title') ?>"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span><?= Lang::e('ui.export') ?></span></summary>
               <div class="mc-menu-list" role="menu">
                 <button type="button" role="menuitem" data-export="glb"><?= Lang::e('ui.export.glb') ?></button>
+                <button type="button" role="menuitem" data-export="gltf"><?= htmlspecialchars(Lang::has('mw1714.menu.gltf') ? Lang::t('mw1714.menu.gltf') : 'glTF text, one self-contained file (.gltf)', ENT_QUOTES) ?></button><?php /* 0.16 MW.1714; the English here stands until the keys are in lang/en.json */ ?>
                 <button type="button" role="menuitem" data-export="dae"><?= Lang::e('ui.export.dae') ?></button>
                 <button type="button" role="menuitem" data-export="obj"><?= Lang::e('ui.export.obj') ?></button>
                 <button type="button" role="menuitem" data-export="stl"><?= Lang::e('ui.export.stl') ?></button>
@@ -160,6 +162,9 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-export="ifc"><?= Lang::e('ui.export.ifc') ?></button>
                 <label class="mc-check" title="<?= Lang::e('ui.export.lights.tip') ?>"><input type="checkbox" data-export-lights checked> <?= Lang::e('ui.export.lights') ?></label><?php /* 0.14 MW.394 */ ?>
                 <label class="mc-check" title="<?= Lang::e('ui.export.up.tip') ?>"><?= Lang::e('ui.export.up') ?> <select data-export-up><option value="auto"><?= Lang::e('ui.export.up.auto') ?></option><option value="y"><?= Lang::e('ui.export.up.y') ?></option><option value="z"><?= Lang::e('ui.export.up.z') ?></option></select></label><?php /* 0.16 MW.1142 */ ?>
+                <label class="mc-check" title="<?= htmlspecialchars(Lang::has('mw1714.unit.tip') ? Lang::t('mw1714.unit.tip') : 'The unit of the numbers in STL, OBJ, VRML and AMF files. The file only names it in a header or comment, which other programs ignore (AMF and VRML name a unit they can read).', ENT_QUOTES) ?>"><?= htmlspecialchars(Lang::has('mw1714.unit.label') ? Lang::t('mw1714.unit.label') : 'Unit', ENT_QUOTES) ?> <select data-export-unit><option value="auto"><?= htmlspecialchars(Lang::has('mw1714.unit.auto') ? Lang::t('mw1714.unit.auto') : 'As each format expects', ENT_QUOTES) ?></option><option value="mm"><?= htmlspecialchars(Lang::has('mw1714.unit.mm') ? Lang::t('mw1714.unit.mm') : 'Millimeters', ENT_QUOTES) ?></option><option value="m"><?= htmlspecialchars(Lang::has('mw1714.unit.m') ? Lang::t('mw1714.unit.m') : 'Meters', ENT_QUOTES) ?></option><option value="in"><?= htmlspecialchars(Lang::has('mw1714.unit.in') ? Lang::t('mw1714.unit.in') : 'Inches', ENT_QUOTES) ?></option></select></label>
+                <label class="mc-check" title="<?= htmlspecialchars(Lang::has('mw1714.gltf.tip') ? Lang::t('mw1714.gltf.tip') : 'For GLB and glTF text. The glTF unit is the meter: other programs will read millimeter numbers as meters.', ENT_QUOTES) ?>"><?= htmlspecialchars(Lang::has('mw1714.gltf.label') ? Lang::t('mw1714.gltf.label') : 'glTF unit', ENT_QUOTES) ?> <select data-export-gltf-unit><option value="m"><?= htmlspecialchars(Lang::has('mw1714.gltf.m') ? Lang::t('mw1714.gltf.m') : 'Meters (standard)', ENT_QUOTES) ?></option><option value="mm"><?= htmlspecialchars(Lang::has('mw1714.gltf.mm') ? Lang::t('mw1714.gltf.mm') : 'Millimeters', ENT_QUOTES) ?></option></select></label>
+                <div class="mc-check" data-gltf-note><small><?= htmlspecialchars(Lang::has('mw1714.gltf.note') ? Lang::t('mw1714.gltf.note') : 'Other programs read glTF numbers as meters.', ENT_QUOTES) ?></small></div>
                 <button type="button" role="menuitem" data-export="ifc43"><?= Lang::e('ui.export.ifc43') ?></button>
                 <?php foreach (['step' => 'step', 'iges' => 'iges', 'fcstd' => 'fcstd', 'sldprt' => 'sldprt', 'f3d' => 'f3d', '3dm' => 'rhino', 'usd-exact' => 'usd'] as $__cmd => $__kind): /* 0.14 CVT.1: new CAD files from this model */ ?>
                 <button type="button" role="menuitem" data-export="<?= $__cmd ?>" title="<?= Lang::e($__kind === 'rhino' ? 'app.export.3dm_title' : 'convert.write.menu_title.' . $__kind) /* MW.948: our own .3dm writer */ ?>"><?= Lang::e('convert.write.menu.' . $__kind) ?></button>
@@ -209,6 +214,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
               <div class="mc-menu-list" role="menu">
                 <button type="button" role="menuitem" data-act="solid-union"><?= Lang::e('ui.solids.union') ?></button>
                 <button type="button" role="menuitem" data-act="solid-subtract"><?= Lang::e('ui.solids.subtract') ?></button>
+                <button type="button" role="menuitem" data-act="round-corner"><?= Lang::e('m3d.rc.open') ?></button>
                 <button type="button" role="menuitem" data-act="punch"><?= Lang::e('pu.open') ?></button>
                 <button type="button" role="menuitem" data-act="channel"><?= Lang::e('chn.open') ?></button>
                 <button type="button" role="menuitem" data-act="solid-intersect"><?= Lang::e('ui.solids.intersect') ?></button>
@@ -303,6 +309,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <?php foreach ($__views as $__k): ?>
                   <button type="button" role="menuitem" data-view="<?= e($__k) ?>"><?= Lang::e('ui.views.' . $__k) ?></button>
                 <?php endforeach; ?>
+                <button type="button" role="menuitem" data-act="level-view"><?= Lang::e('mw1782.level') ?></button>
                 <hr>
                 <button type="button" role="menuitem" data-match-photo title="<?= Lang::e('ui.views.match.title') ?>"><?= Lang::e('ui.views.match') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-persp><?= Lang::e('ui.views.persp') ?></button>
@@ -318,6 +325,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitem" data-float-view title="<?= Lang::e('ui.float.menu.title') ?>"><?= Lang::e('ui.float.menu') ?></button>
                 <div class="mc-float-list" data-float-list hidden></div>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-present><?= Lang::e('ui.views.present') ?> <kbd>Shift+P</kbd></button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-preview><?= Lang::e('ui.views.preview') ?> <kbd>Shift+W</kbd></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-timeline-toggle><?= Lang::e('ui.views.timeline') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-scene-tabs><?= Lang::e('ui.views.scene_tabs') ?></button>
                 <button type="button" role="menuitem" data-xr-enter aria-disabled="true"><?= Lang::e('ui.views.vr') ?></button>
@@ -330,6 +338,8 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-show-hidden><?= Lang::e('ui.views.hidden') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-soft-dashed><?= Lang::e('ui.views.soft_dashed') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-pinned-sizes><?= Lang::e('ui.views.pinned_sizes') ?></button>
+                <button type="button" role="menuitemcheckbox" aria-checked="true" data-pivot-marks><?= Lang::e('ui.views.pivot_marks') ?></button>
+                <button type="button" role="menuitemcheckbox" aria-checked="false" data-height-pane><?= Lang::e('ui.views.height_pane') ?></button>
                 <?php /* 0.13 ORS4.33: floor grid, axes, turntable (view-floor-mc.js) */ ?>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-floor-grid><?= Lang::e('ui.views.floor_grid') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-render-frame><?= Lang::e('ui.views.render_frame') ?></button>
@@ -337,7 +347,9 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-speed-meter title="<?= Lang::e('ui.views.speed_meter.title') ?>"><?= Lang::e('ui.views.speed_meter') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-hide-axes><?= Lang::e('ui.views.axes') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="false" data-spin><?= Lang::e('ui.views.spin') ?></button>
+                <button type="button" role="menuitem" data-split-views><?= Lang::e('ui.views.split') ?></button>
                 <button type="button" role="menuitem" data-refpic-menu><?= Lang::e('refpic.menu') ?></button>
+                <button type="button" role="menuitem" data-act="trace-frames"><?= Lang::e('tr.menu') ?></button>
                 <hr>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-sec-planes><?= Lang::e('ui.views.sec_planes') ?></button>
                 <button type="button" role="menuitemcheckbox" aria-checked="true" data-sec-cuts><?= Lang::e('ui.views.sec_cuts') ?></button>
@@ -348,13 +360,13 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
       </div>
     <?php endforeach; ?>
     <input type="file" class="visually-hidden" accept=".modelcraft,.json,.usd,.usda,.usdc,.usdz,.ifc,.ifczip" tabindex="-1" aria-hidden="true" data-file-open>
-    <input type="file" class="visually-hidden" accept=".ifc,.ifczip,.skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm,.sc,.solidcraft,.igs,.iges,.fcstd,.sldprt,.f3d,.f3z,.ipt,.iam,.catpart,.prt,.ics,.sat,.sab,.smt,.smb,.ad_prt,.par,.psm,.asm,.pvz,.eprt,.easm,.stpz,.3dxml,.x_t,.x_b,.xmt_txt,.xmt_bin,.3ds,.wrl,.x3d,.off,.amf,.vtk,.vtu,.vtp,.splat,.spz,.wrz,.blend,.scad,.csg,.zip,.u3d,.pdf,.unitypackage,.ksplat,.b3d,.rlf,.prisma,.nas,.bdf,.dat,.las,.laz,.e57,.xyz,.pts,.pcd,.ptx" tabindex="-1" aria-hidden="true" multiple data-file-import>
+    <input type="file" class="visually-hidden" accept=".ifc,.ifczip,.skp,.dae,.obj,.glb,.gltf,.dwg,.dxf,.ccbundle,.ply,.stl,.abc,.fbx,.usd,.usda,.usdc,.usdz,.step,.stp,.3dm,.sc,.solidcraft,.igs,.iges,.fcstd,.sldprt,.f3d,.f3z,.ipt,.iam,.catpart,.prt,.ics,.sat,.sab,.smt,.smb,.ad_prt,.par,.psm,.asm,.pvz,.eprt,.easm,.stpz,.3dxml,.x_t,.x_b,.xmt_txt,.xmt_bin,.3ds,.wrl,.x3d,.off,.amf,.vtk,.vtu,.vtp,.splat,.spz,.wrz,.blend,.scad,.csg,.zip,.u3d,.pdf,.unitypackage,.ksplat,.b3d,.rlf,.prisma,.nas,.bdf,.dat,.las,.laz,.e57,.xyz,.pts,.pcd,.ptx,.--help" tabindex="-1" aria-hidden="true" multiple data-file-import>
     <?php /* 0.7 LC.21 (session print-07): the Beginner menu style's own commands (input-modelcraft.js, beginner-mc.js) — clicked by that style only */ ?>
     <?php foreach (['box', 'cylinder', 'sphere', 'cone', 'roof', 'hole-box', 'hole-cylinder', 'hole', 'solid', 'group', 'align-left', 'align-centerx', 'align-right', 'align-front', 'align-centery', 'align-back', 'align-bottom', 'align-centerz', 'align-top', 'distribute-x', 'distribute-y', 'distribute-z', 'drop', 'alignto', 'mirrorto', 'stack-center', 'stack-keep', 'beside-left', 'beside-right', 'beside-front', 'beside-back'] as $__b): ?>
       <button type="button" hidden data-input-only data-beginner="<?= e($__b) ?>"><?= Lang::e('input.cmd.beginner.' . $__b) ?></button>
     <?php endforeach; ?>
     <?php /* 0.7.1 MC-KEYS-META: what Esc and the arrow keys do, as commands a style can give other keys (clicked by the input engine only) */ ?>
-    <?php foreach (['cancel' => 'edit.cancel', 'lock-red' => 'aids.lock-red', 'lock-green' => 'aids.lock-green', 'lock-blue' => 'aids.lock-blue', 'lock-edge' => 'aids.lock-edge', 'nudge-left' => 'camera.nudge-left', 'nudge-right' => 'camera.nudge-right', 'nudge-up' => 'camera.nudge-up', 'nudge-down' => 'camera.nudge-down', 'orbit-left' => 'camera.orbit-left', 'orbit-right' => 'camera.orbit-right', 'orbit-up' => 'camera.orbit-up', 'orbit-down' => 'camera.orbit-down'] as $__a => $__c): ?>
+    <?php foreach (['cancel' => 'edit.cancel', 'lock-red' => 'aids.lock-red', 'lock-green' => 'aids.lock-green', 'lock-blue' => 'aids.lock-blue', 'lock-edge' => 'aids.lock-edge', 'nudge-left' => 'camera.nudge-left', 'nudge-right' => 'camera.nudge-right', 'nudge-up' => 'camera.nudge-up', 'nudge-down' => 'camera.nudge-down', 'orbit-left' => 'camera.orbit-left', 'orbit-right' => 'camera.orbit-right', 'orbit-up' => 'camera.orbit-up', 'orbit-down' => 'camera.orbit-down', 'turn-left' => 'camera.turn-left', 'turn-right' => 'camera.turn-right', 'turn-up' => 'camera.turn-up', 'turn-down' => 'camera.turn-down'] as $__a => $__c): ?>
       <button type="button" hidden data-input-only data-act="<?= e($__a) ?>"><?= Lang::e('input.cmd.' . $__c) ?></button>
     <?php endforeach; ?>
   </div>
@@ -411,6 +423,7 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
     <section class="mc-guide tour-toast" data-guide hidden aria-labelledby="mc-guide-h" aria-live="polite"></section>
     <?php /* FX.1194: an always-visible switch for the floor grid (the View menu entry stays); the choice is kept on this computer, never in the file */ ?>
     <button type="button" class="mc-gridbtn" data-grid-btn aria-pressed="false" aria-label="<?= Lang::e('ui.views.grid_btn') ?>" title="<?= Lang::e('ui.views.grid_btn.title') ?>"><i class="bi bi-grid-3x3" aria-hidden="true"></i></button>
+    <button type="button" class="mc-preview-exit btn-line btn-sm-cc" data-preview-exit><i class="bi bi-fullscreen-exit" aria-hidden="true"></i> <?= Lang::e('ui.preview.exit') ?></button>
     <div class="mc-drop" data-drop hidden><span><i class="bi bi-box-arrow-in-down-right" aria-hidden="true"></i> <?= Lang::e('ui.drop') ?></span></div>
     <div class="mc-scenebar" data-scenebar hidden></div>
     <div class="mc-touchbar" data-touchbar role="toolbar" aria-label="<?= Lang::e('ui.touch.aria') ?>" hidden>
@@ -472,10 +485,16 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
         <label for="mc-mode"><?= Lang::e('ui.style.faces') ?></label>
         <select id="mc-mode" class="mc-select" data-style-mode>
           <option value="shaded"><?= Lang::e('ui.style.mode.shaded') ?></option>
+          <option value="realistic"><?= Lang::e('ui.style.mode.realistic') ?></option>
           <option value="hidden"><?= Lang::e('ui.style.mode.hidden') ?></option>
           <option value="wire"><?= Lang::e('ui.style.mode.wire') ?></option>
           <option value="xray"><?= Lang::e('ui.style.mode.xray') ?></option>
         </select>
+        <label for="mc-quality"><?= Lang::e('ui.style.quality') ?></label>
+        <div class="mc-row">
+          <input type="range" id="mc-quality" min="0" max="3" step="1" value="0" data-style-quality disabled title="<?= Lang::e('ui.style.quality.title') ?>">
+          <output for="mc-quality" data-style-quality-out><?= Lang::e('ui.style.quality.low') ?></output>
+        </div>
         <span class="k"><?= Lang::e('ui.style.edges') ?></span>
         <label class="mc-check"><input type="checkbox" data-style-edges checked> <?= Lang::e('ui.style.edges.show') ?></label>
         <span class="k"><?= Lang::e('ui.style.shadows') ?></span>
@@ -572,9 +591,11 @@ $__views = ['iso', 'top', 'front', 'right', 'back', 'left', 'bottom'];   // labe
     <span class="mc-msg" data-msg aria-live="polite"></span>
     <form class="mc-vcb" data-vcb-form autocomplete="off">
       <label for="mc-vcb" class="mc-vcb-label" data-vcb-label><?= Lang::e('ui.vcb') ?></label>
-      <input type="text" id="mc-vcb" class="mc-vcb-input" data-vcb spellcheck="false" autocapitalize="off" inputmode="text">
+      <input type="text" id="mc-vcb" class="mc-vcb-input" data-vcb spellcheck="false" autocapitalize="off" inputmode="text" data-numpad data-numpad-abc="event" data-numpad-keys="x , &#39; &quot;" data-numpad-units="mm cm m">
       <button type="button" class="mc-toggle mc-vcb-kbd btn-line btn-xs-cc" data-vcb-kbd aria-pressed="false" title="<?= Lang::e('ui.vcb.kbd.title') ?>" hidden><?= Lang::e('ui.vcb.kbd') ?></button>
     </form>
+    <label class="visually-hidden" for="mc-engine"><?= Lang::e('engine.pick') ?></label>
+    <select id="mc-engine" class="mc-select mc-units" data-mc-engine title="<?= Lang::e('engine.pick') ?>" hidden></select>
     <label class="visually-hidden" for="mc-keys"><?= Lang::e('ui.keys') ?></label>
     <select id="mc-keys" class="mc-select mc-units" data-mc-keys title="<?= Lang::e('ui.keys.title') ?>">
       <option value="sketchup"><?= Lang::e('ui.keys.sketchup') ?></option>

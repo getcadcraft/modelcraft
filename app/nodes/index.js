@@ -6,7 +6,7 @@
  */
 export * from './types.js';
 export { LIBRARY, BY_ID, CATEGORIES, applyMatrix } from './library.js';
-export { Graph, Evaluator, FORMAT, VERSION, CAPS, HEAVY_MS } from './graph.js';
+export { Graph, Evaluator, FORMAT, VERSION, CAPS, HEAVY_MS, COSTS, estimateMs } from './graph.js';
 export { Pool, plain } from './pool.js';   // MW.886: workers for long solves
 export * as script from './script.js';
 export { toProblems } from './problems.js';

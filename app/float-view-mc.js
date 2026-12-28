@@ -288,7 +288,7 @@ function domWindow(slot, api) {
       f.cam.setSize(size.w || 1, size.h || 1);
       if (drag.base === 'zoom') f.cam.zoomAt(Math.exp(dy * 0.01), drag.x0, drag.y0);
       else if ((drag.base === 'pan') !== e.shiftKey) f.cam.pan(dx, dy, drag.pivot);
-      else f.cam.orbit(dx, dy, drag.pivot);
+      else f.cam.orbit(dx, dy, drag.pivot, cam.orbitStyle);
       api.redraw(f);
     });
     const end = (e) => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; drag = null; };
@@ -305,7 +305,7 @@ function domWindow(slot, api) {
       if (!e.ctrlKey && (how === 'trackpad' || e.timeStamp < padUntil)) {
         const k = e.deltaMode === 1 ? 16 : 1;
         if (e.shiftKey) f.cam.pan(-e.deltaX * k, -e.deltaY * k);
-        else f.cam.orbit(-e.deltaX * k * 0.6, -e.deltaY * k * 0.6);
+        else f.cam.orbit(-e.deltaX * k * 0.6, -e.deltaY * k * 0.6, null, cam.orbitStyle);
       } else {
         f.cam.zoomAt(Math.exp((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * (e.ctrlKey ? 0.01 : 0.0015 * api.wheel())), p.x, p.y, under(f, p));
       }

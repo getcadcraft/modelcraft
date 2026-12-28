@@ -68,12 +68,15 @@ Guides are saved in the `.modelcraft` file. They are not exported to other forma
 
 ## Reference pictures
 
+To draw over an animated GIF frame by frame, use [Trace a moving picture](topic:trace-a-moving-picture).
+
 
 To set the 3D camera to a photograph instead (so the model's axes lie on the photo), use [Match photo](topic:match-photo).
 {{ui:Views}} › {{ui:Reference pictures...}} opens a section in the side panel for pictures you want to draw over: a photo, a scanned plan, a sketch. Choose the plane first ({{ui:Ground}}, {{ui:Front wall}}, {{ui:Right wall}}, or {{ui:Selected face}} after you select a face), then {{ui:Add a picture...}} (PNG, JPEG or WebP; a big picture is cut to 2048 pixels on its long side).
 
 - **Kept in the file, not in the model.** The picture is saved with the model, but it is never a solid or a face, never snapped to or picked, and never in an export or a render. A picture of the view (a screenshot you save) shows what is on screen, pictures included, so hide them first if you do not want them there.
 - **See-through, hide, lock.** The slider sets how see-through it is; {{ui:Hide}} stops drawing it; {{ui:Lock}} stops {{ui:Move}}, {{ui:Scale}}, typed changes and flips until you unlock it.
+- **Brightness and contrast (0.16, in the lab).** Two sliders under {{ui:See-through}}, from -100 to 100, lighten a dark photo or make a washed-out one easier to draw over; {{ui:Reset}} puts both back to 0. Only what you see changes: the picture kept in the file is not altered. The two numbers are saved with the model, {{ui:Undo picture change}} takes back one change of a slider, and a locked picture's sliders are off.
 - **Width, turn, flip.** Type its width (in the model's unit) or an angle, or use {{ui:Turn 90}}, {{ui:Flip left-right}} and {{ui:Flip up-down}}. {{ui:Put on:}} moves it to another plane.
 - **Move.** Click a point of the picture, then click where it should go.
 - **Scale.** Click two points of the picture whose real distance you know, then type that distance (for example `12 m`). The picture grows or shrinks about the first point, so that the two points are exactly that far apart.
