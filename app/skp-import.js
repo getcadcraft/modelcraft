@@ -4,8 +4,15 @@
  * Kept out of io.js on purpose: io.js is part of the m3d kernel other apps copy; SketchUp files are ModelCraft's alone.
  * No DOM, no three.js: Node tests run it as is.
  *
- *   importSKP(model, skp, name) → {def, report}   a new group that is NOT placed yet (the caller places it inside
- *                                                  model.change(), like io.js's importers)
+ *   importSKP(model, skp, name) → {def, report, annotate}
+ *                                                  a new group that is NOT placed yet (the caller places it inside
+ *                                                  model.change(), like io.js's importers), then annotate(path) with
+ *                                                  the instance path of that placement
+ *
+ * Dimensions and texts (MW.1539): ModelCraft keeps them in one list for the whole model, so each one comes in once for
+ * every placed copy of the group or component that holds it. An end that lies on an imported corner is attached to it
+ * (it follows push/pull and moves); any other stays at its place. A text becomes a leader text; without a leader, one
+ * with no end mark at its place. Hidden ones are left out and counted.
  *
  * SketchUp is Z up, in inches: points × 0.0254 → meters, placements keep their turn and scale, their move × 0.0254.
  * Components stay components (one definition, many placements), groups stay groups. A material painted on a placement
@@ -19,7 +26,8 @@
  * placements come in hidden (Unhide all shows them) — the import shows what SketchUp showed and loses nothing.
  */
 
-import { meshDef, Model, imagePaintFit, toBase64 } from './model.js';
+import { meshDef, Model, imagePaintFit, toBase64, cleanText } from './model.js';
+import { apply, applyDir } from './vec.js';
 import { t } from './i18n.js';
 
 const IN = 0.0254;
@@ -32,7 +40,8 @@ const clean = (s, dflt) => (String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' 
 export function importSKP(model, skp, name = 'SketchUp import') {
   if (!skp || skp.format !== 'skp' || !Array.isArray(skp.defs) || !skp.defs[skp.root]) throw new Error(t('app.import.skp.bad'));
   const materials = Array.isArray(skp.materials) ? skp.materials : [], layers = Array.isArray(skp.layers) ? skp.layers : [];
-  const report = { version: skp.version, faces: 0, edges: 0, components: 0, groups: 0, textured: 0, hidden: 0, tags: 0, untagged: 0, skipped: {}, notes: skp.notes || [] };
+  const report = { version: skp.version, faces: 0, edges: 0, components: 0, groups: 0, textured: 0, hidden: 0, tags: 0, untagged: 0, skipped: {}, notes: skp.notes || [],
+    dims: 0, texts: 0, annoHidden: 0, typed: 0, oneWay: 0, onFace: 0, annoLeft: 0, unread: skp.unread || {} };
   const skip = (k, n = 1) => { report.skipped[k] = (report.skipped[k] || 0) + n; };
 
   const colorOf = materials.map((m) => (m && Array.isArray(m.color) ? hex(m.color) : null));
@@ -69,6 +78,7 @@ export function importSKP(model, skp, name = 'SketchUp import') {
   };
 
   const built = new Map(), building = new Set(), made = [];
+  const annos = new Map();   // ModelCraft definition id → the SketchUp annotations it holds
   const build = (i, depth) => {
     const d = skp.defs[i];
     if (!d) return null;
@@ -107,6 +117,8 @@ export function importSKP(model, skp, name = 'SketchUp import') {
     }
     building.delete(i);
     let id = null;
+    const notes = d.annotations || [];
+    if (notes.length && !(shown.length || hiddenPolys.length || segs.length || places.length)) skip(t('app.import.skp.skip.empty_dims'), notes.length);
     if (shown.length || hiddenPolys.length || segs.length || places.length) {
       const kind = d.kind === 'component' ? 'component' : 'group';
       // faces go in the order given, so the hidden ones are the faces after those the shown polygons make
@@ -134,6 +146,9 @@ export function importSKP(model, skp, name = 'SketchUp import') {
       }
       made.push(def);
       id = def.id;
+      const kept = notes.filter((a) => !(a.hidden || off(a.layer)));
+      report.annoHidden += notes.length - kept.length;
+      if (kept.length) annos.set(id, kept);
     }
     built.set(i, id);
     return id;
@@ -151,5 +166,91 @@ export function importSKP(model, skp, name = 'SketchUp import') {
     if (d.kind === 'component') report.components++;
     else report.groups++;
   }
-  return { def: top, report };
+  return { def: top, report, annotate: (path) => placeAnnotations(model, path, annos, report) };
+}
+
+const MAX_ANNOTATIONS = 5000;   // a component placed thousands of times must not make millions of dimensions
+const CELL = 2e-4;              // m: a corner within 0.1 mm of a dimension end takes it
+
+/** Adds the model's dimensions and leader texts for every placed copy below the instance path of the import. */
+function placeAnnotations(model, path, annos, report) {
+  const ctx = model.context(path);
+  if (!ctx || !annos.size) return;
+  // only walk into definitions that hold, or lead to, annotations
+  const leads = new Map();
+  const has = (def, depth) => {
+    if (leads.has(def.id)) return leads.get(def.id);
+    leads.set(def.id, false);
+    let yes = annos.has(def.id);
+    if (depth < 32) for (const i of def.insts.values()) { const d = model.defs.get(i.def); if (d && has(d, depth + 1)) yes = true; }
+    leads.set(def.id, yes);
+    return yes;
+  };
+  const found = [];   // {a, m, holder path}
+  const collect = (def, m, p) => {
+    if (!has(def, 0)) return false;
+    for (const a of annos.get(def.id) || []) {
+      if (found.length >= MAX_ANNOTATIONS) { report.annoLeft++; continue; }
+      found.push({ a, m, path: p });
+    }
+    return true;
+  };
+  model.walk(collect, ctx.def, ctx.m, path);
+  if (!found.length) return;
+
+  // every point an end might take, hashed; then one walk over the import's corners
+  const wanted = new Map();
+  const cells = (p, fn) => {
+    const lo = p.map((x) => Math.floor((x - CELL / 2) / CELL)), hi = p.map((x) => Math.floor((x + CELL / 2) / CELL));
+    for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) fn(i + ',' + j + ',' + k);
+  };
+  const want = (p, holder) => {
+    const w = { p, holder, best: null, score: Infinity };
+    cells(p, (key) => { if (!wanted.has(key)) wanted.set(key, []); wanted.get(key).push(w); });
+    return w;
+  };
+  const jobs = found.map(({ a, m, path: holder }) => {
+    const at = (q) => apply(m, toM(q));
+    if (a.kind === 'text') return { a, m, tip: a.tip ? want(at(a.tip), holder) : null, at: at(a.at) };
+    const A = at(a.a), B = at(a.b);
+    let free = null;
+    if (a.along) {   // measures one direction: the second end stands level with the first
+      const u = applyDir(m, a.along), l = Math.hypot(...u) || 1, n = u.map((x) => x / l);
+      const d = (B[0] - A[0]) * n[0] + (B[1] - A[1]) * n[1] + (B[2] - A[2]) * n[2];
+      free = A.map((x, i) => x + n[i] * d);
+    }
+    return { a, m, A: want(A, holder), B: free ? { p: free, best: null } : want(B, holder), off: applyDir(m, toM(a.off)) };
+  });
+  model.walk((def, m, p) => {
+    for (const [v, q] of def.verts) {
+      const w = apply(m, q);
+      const list = wanted.get(Math.floor(w[0] / CELL) + ',' + Math.floor(w[1] / CELL) + ',' + Math.floor(w[2] / CELL));
+      if (!list) continue;
+      for (const e of list) {
+        const dist = Math.hypot(w[0] - e.p[0], w[1] - e.p[1], w[2] - e.p[2]);
+        if (dist > 1e-4) continue;
+        // the group that holds the annotation first, then what is inside it, then anything else
+        const own = e.holder.every((x, i) => p[i] === x);
+        const score = (own ? p.length - e.holder.length : 100 + p.length) * 1000 + dist;
+        if (score < e.score) { e.score = score; e.best = { path: p.slice(), v }; }
+      }
+    }
+  }, ctx.def, ctx.m, path);
+
+  const end = (w) => ({ p: w.p.slice(), ...(w.best || {}) });
+  for (const j of jobs) {
+    if (j.a.kind === 'text') {
+      const words = cleanText(j.a.text, 200);
+      if (!words) { report.annoLeft++; continue; }
+      const tip = j.tip ? end(j.tip) : { p: j.at.slice() };
+      model.dims.set(model.newGuideId(), { kind: 'lead', a: tip, off: j.tip ? j.at.map((x, i) => x - tip.p[i]) : [0, 0, 0], text: words, end: j.tip ? 'arrow' : 'none' });
+      report.texts++;
+      if (j.a.onFace) report.onFace++;
+    } else {
+      model.dims.set(model.newGuideId(), { a: end(j.A), b: end(j.B), off: j.off.slice(), move: 'b' });
+      report.dims++;
+      if (j.a.text && j.a.text !== '<>') report.typed++;
+      if (j.a.along) report.oneWay++;
+    }
+  }
 }

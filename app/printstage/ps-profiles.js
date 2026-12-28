@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+import { cleanMore } from './ps-sets.js';
 /**
  * ps-profiles.js — what a print is made with (roadmap PS.1): printers, materials and qualities as data, and cleanJob(), which keeps
  * every number inside what a machine can safely be asked for. Imports nothing, no DOM.
@@ -46,7 +47,7 @@ export const PRINTERS = {
 export const defaultStart = (printer) => (has(PRINTERS, printer) && PRINTERS[printer].start) || START;
 export const defaultEnd = (printer) => (has(PRINTERS, printer) && PRINTERS[printer].end) || END;
 export const defaultPause = (printer) => (has(PRINTERS, printer) && PRINTERS[printer].pause) || 'M601';
-export const MAX_PAUSES = 20, MAX_REGIONS = 8;
+export const MAX_PAUSES = 20, MAX_REGIONS = 32;
 export const MATERIALS = {
   pla: { nozzle_temp: 205, bed_temp: 60, fan: 100, density: 1.24, retract: 0.8 },
   petg: { nozzle_temp: 235, bed_temp: 80, fan: 40, density: 1.27, retract: 1 },
@@ -120,6 +121,7 @@ export function cleanJob(j) {
     firstSpeed: opt(o.firstSpeed, 5, 100), outerSpeed: opt(o.outerSpeed, 5, 300), infillSpeed: opt(o.infillSpeed, 5, 300), travel: opt(o.travel, 20, 500),
     retractSpeed: opt(o.retractSpeed, 5, 120), zhop: num(given(o.zhop) ? o.zhop : 0, 0, 2, 0), lineWidth: opt(o.lineWidth, 0.6 * nozzle, 2 * nozzle), infillAngle: num(given(o.infillAngle) ? o.infillAngle : 45, 0, 180, 45),
     vase: o.vase === true, pauses: cleanPauses(o.pauses), pauseGcode: lines(o.pauseGcode, defaultPause(printer)), regions: cleanRegions(o.regions),
+    ...(cleanMore(o.more).length ? { more: cleanMore(o.more) } : {}),   // MW.1359: the person's own lines
   };
 }
 

@@ -228,16 +228,19 @@ export function to3dm(doc) {
     try { flipped = SO.sew(SO.facesOf(doc, b.id), { tol: SO.TOL, brep: SO.topologyOf(doc, b.id) }).flipped; } catch { /* the faces keep their own side */ }
     for (const id of b.faces) inSolid.add(id);
     const eps = Math.max(epsOf(faces), 1e-4);
-    objects.push({ type: 'brep', name: b.name || b.id, brep: brepOf(faces.map((it, i) => ({ surface: it.surface, trim: it.trim, rev: flipped[i] })), eps, report), ...lookOf(doc, faces) });
+    const said = faces.find((it) => it.userText)?.userText;   // MW.1340
+    objects.push({ type: 'brep', name: b.name || b.id, brep: brepOf(faces.map((it, i) => ({ surface: it.surface, trim: it.trim, rev: flipped[i] })), eps, report), ...lookOf(doc, faces), ...(said ? { userText: said } : {}) });
     report.solids++; report.breps++;
   }
   for (const it of doc.items) {
     if (inSolid.has(it.id)) continue;
+    const before = objects.length;
     if (it.kind === 'curve') { objects.push({ type: 'curve', name: it.name || it.id, curve: curveOut(it.curve), ...lookOf(doc, [it]) }); report.curves++; }
     else if (it.kind === 'surface') {
       if (!it.trim) { objects.push({ type: 'surface', name: it.name || it.id, surface: surfOut(it.surface), ...lookOf(doc, [it]) }); report.surfaces++; }
       else { objects.push({ type: 'brep', name: it.name || it.id, brep: brepOf([it], epsOf([it]), report), ...lookOf(doc, [it]) }); report.breps++; }
     }
+    if (it.userText && objects.length > before) objects[before].userText = it.userText;   // MW.1340
   }
-  return { objects, layers: layersOf(doc, objects), report };
+  return { objects, layers: layersOf(doc, objects), report, userText: doc.userText || [] };
 }

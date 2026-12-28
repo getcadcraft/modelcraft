@@ -64,7 +64,7 @@ The middle of the screen. The red, green and blue lines are the axes: red and gr
 
 ## The right panels
 
-**{{ui:Entity info}}** describes what is selected. Its heading changes to say what that is:
+**{{ui:Entity info}}** describes what is selected. A closed group or component also has a **Build-up** box for the [layers inside the solid](topic:sections#layers-inside-a-solid-build-ups). Its heading changes to say what that is:
 
 | Heading | Shows | Buttons |
 |---|---|---|

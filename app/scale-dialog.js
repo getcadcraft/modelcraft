@@ -7,6 +7,7 @@
  */
 import { el } from './ui-util.js';
 import { parseFactor, parseFactors, shrinkFactor, selectionBox, anchorPoint, scaleSelection } from './scale-nu.js';
+import { wholeSay } from './shapes-shelf-resize.js';
 
 const KEEP = 'modelcraft.shrink';
 const readKeep = () => { try { const v = JSON.parse(globalThis.localStorage?.getItem(KEEP) || 'null'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
@@ -76,10 +77,12 @@ export function openScaleDialog(ctx) {
   dlg.addEventListener('close', () => {
     dlg.remove();
     let n = 0;
+    const bricks = [];   // 0.16 MW.1265: studded bricks, made again rather than stretched
     if (go) {
-      try { n = scaleSelection(model, path, sel, go, anchorPoint(box, anchor.value), ctx.label); } catch (e) { ctx.say?.(e.message); go = null; }
+      try { n = scaleSelection(model, path, sel, go, anchorPoint(box, anchor.value), ctx.label, bricks); } catch (e) { ctx.say?.(e.message); go = null; }
     }
     ctx.done(go ? { n, factors: go } : null);
+    if (go && bricks.length) ctx.say?.(wholeSay(bricks, t));
   });
   refresh();
   root.append(dlg);

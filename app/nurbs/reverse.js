@@ -1167,3 +1167,141 @@ export function intoDoc(D, doc, result) {
   }
   return { doc: d, ids };
 }
+
+// ------------------------------------------------------------------------------------------------ points with no triangles (ORS4.41)
+
+/** Each point's normal from its nearest neighbours (flat flat[] of xyz): the thinnest direction of the little cloud around it. */
+function pointNormals(P, sample, cell) {
+  const grid = new Map(), key = (x, y, z) => x + ',' + y + ',' + z;
+  P.forEach((p, i) => { const k = key(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell)); (grid.get(k) || grid.set(k, []).get(k)).push(i); });
+  const out = [];
+  for (const i of sample) {
+    const p = P[i], c = p.map((v) => Math.floor(v / cell)), near = [];
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) for (const j of grid.get(key(c[0] + x, c[1] + y, c[2] + z)) || []) near.push([V.dist(P[j], p), j]);
+    if (near.length < 6) continue;
+    near.sort((a, b) => a[0] - b[0]);
+    out.push(planeFrom(near.slice(0, 24).map(([, j]) => P[j])).n);
+  }
+  return out;
+}
+
+function sphereFromPoints(pts) {
+  // x² + y² + z² = 2 a x + 2 b y + 2 c z + d, about the first point so the numbers stay small
+  const o = pts[0], A = Array.from({ length: 4 }, () => [0, 0, 0, 0]), b = [0, 0, 0, 0];
+  for (const p of pts) { const q = V.sub(p, o), r = [2 * q[0], 2 * q[1], 2 * q[2], 1], s = V.dot(q, q); for (let i = 0; i < 4; i++) { b[i] += r[i] * s; for (let j = 0; j < 4; j++) A[i][j] += r[i] * r[j]; } }
+  const s = V.solve(A, b.map((x) => [x]));
+  if (!s) return null;
+  const c = [s[0][0], s[1][0], s[2][0]], r2 = s[3][0] + V.dot(c, c);
+  return r2 > 0 ? { kind: 'sphere', c: V.add(o, c), r: Math.sqrt(r2) } : null;
+}
+
+const POINT_DIST = {
+  plane: (m, p) => Math.abs(V.dot(V.sub(p, m.o), m.n)),
+  cylinder: cylDist,
+  sphere: sphDist,
+};
+
+/** The smallest arc (from, sweep) that holds every angle: the widest empty stretch is left out. */
+function arcOf(angles) {
+  const a = angles.slice().sort((x, y) => x - y);
+  let gap = a[0] + 2 * Math.PI - a[a.length - 1], from = a[0];
+  for (let i = 1; i < a.length; i++) if (a[i] - a[i - 1] > gap) { gap = a[i] - a[i - 1]; from = a[i]; }
+  return gap < 0.35 ? { from: 0, sweep: 2 * Math.PI } : { from, sweep: 2 * Math.PI - gap };
+}
+
+function pointSurface(m, pts) {
+  if (m.kind === 'plane') {
+    const uv = pts.map((p) => { const d = V.sub(p, m.o); return [V.dot(d, m.e1), V.dot(d, m.e2)]; });
+    // the smallest rectangle over a turn of the in-plane axes (the principal axes of a near-square patch point anywhere)
+    let best = null;
+    for (let k = 0; k < 90; k++) {
+      const a = k * RAD, c = Math.cos(a), s = Math.sin(a);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const [u, v] of uv) { const x = c * u + s * v, y = -s * u + c * v; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const area = (x1 - x0) * (y1 - y0);
+      if (!best || area < best.area - 1e-9) best = { area, c, s, x0, x1, y0, y1 };
+    }
+    const { c, s, x0, x1, y0, y1 } = best;
+    const at = (x, y) => V.add(m.o, V.add(V.mul(m.e1, c * x - s * y), V.mul(m.e2, s * x + c * y)));
+    return { surface: K.planarPatch([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]), size: [x1 - x0, y1 - y0] };
+  }
+  if (m.kind === 'cylinder') {
+    const { e1, e2 } = cylFrame(m.a);
+    let z0 = Infinity, z1 = -Infinity; const angles = [];
+    for (const p of pts) { const d = V.sub(p, m.c), z = V.dot(d, m.a); if (z < z0) z0 = z; if (z > z1) z1 = z; angles.push(Math.atan2(V.dot(d, e2), V.dot(d, e1))); }
+    const { from, sweep } = arcOf(angles);
+    const out = V.add(V.mul(e1, Math.cos(from)), V.mul(e2, Math.sin(from)));
+    const p0 = V.add(m.c, V.add(V.mul(m.a, z0), V.mul(out, m.r))), p1 = V.add(m.c, V.add(V.mul(m.a, z1), V.mul(out, m.r)));
+    const line = { deg: 1, knots: [0, 0, 1, 1], cvs: [p0, p1], w: null };
+    return { surface: K.revolve(line, m.c, m.a, sweep).surface, size: [z1 - z0, sweep / RAD] };
+  }
+  // a sphere: the cap around the middle of the points
+  const mid = [0, 0, 0]; for (const p of pts) { const d = V.norm(V.sub(p, m.c)); mid[0] += d[0]; mid[1] += d[1]; mid[2] += d[2]; }
+  const axis = V.len(mid) > 1e-6 * pts.length ? V.norm(mid) : [0, 0, 1];
+  let polar = 0; for (const p of pts) polar = Math.max(polar, Math.acos(Math.max(-1, Math.min(1, V.dot(V.norm(V.sub(p, m.c)), axis)))));
+  polar = Math.min(Math.PI, Math.max(polar, 5 * RAD));
+  const side = V.perp(axis), profile = C.arc(m.c, axis, side, m.r, 0, polar);
+  return { surface: K.revolve(profile, m.c, axis, 2 * Math.PI).surface, size: [polar / RAD] };
+}
+
+/**
+ * fitPoints(points, kind, { tol }) → one face fitted to measured points that have no triangles (a point cloud): kind 'plane' | 'cylinder' | 'sphere'.
+ * points = flat xyz. Points far from the fit (other faces in the same region) are left out, in rounds; the figures say how many stayed.
+ * → { kind, surface, name, model, stats: { n, used, rms, max, within, tol }, size } or throws nurbs.err.scan_flat (too few points, or no such shape)
+ */
+export function fitPoints(points, kind, { tol = 0.2 } = {}) {
+  if (!POINT_DIST[kind]) fail('nurbs.err.scan_flat');
+  const all = [];
+  for (let i = 0; i + 2 < points.length; i += 3) if (Number.isFinite(points[i] + points[i + 1] + points[i + 2])) all.push([points[i], points[i + 1], points[i + 2]]);
+  if (all.length < 12) fail('nurbs.err.scan_flat');
+  const rand = rng(7), thin = (list, k) => { if (list.length <= k) return list; const out = []; for (let i = 0; i < k; i++) out.push(list[Math.floor((i * list.length) / k)]); return out; };
+  const work = thin(all, 4000), dist = POINT_DIST[kind];
+  let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const p of work) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
+  const size = Math.max(1e-9, V.dist(lo, hi));
+  // the axis of a cylinder comes from the normals: they all lie across it
+  let normals = null;
+  if (kind === 'cylinder') {
+    const sample = []; for (let i = 0; i < Math.min(600, work.length); i++) sample.push(Math.floor(rand() * work.length));
+    normals = pointNormals(work, sample, size / 20);
+    if (normals.length < 12) fail('nurbs.err.scan_flat');
+  }
+  const solve = (pts, prev) => {
+    if (pts.length < 8) return null;
+    if (kind === 'plane') return planeFrom(pts);
+    if (kind === 'sphere') return sphereFromPoints(pts);
+    let a = prev?.a;
+    if (!a) { const cov = zero3(); for (const n of normals) outer3(cov, n); a = eigen3(cov).vectors[0]; }
+    const ci = circleFit(pts, a, pts[0]);
+    return ci ? cylPolish(pts, { kind: 'cylinder', a, c: ci.c, r: ci.r }) : null;
+  };
+  // trial fits from a few points each, the one most points agree with: a neighbouring face in the region does not drag the answer
+  let best = null, bestN = -1;
+  const need = kind === 'plane' ? 8 : 12, probe = thin(work, 1200);
+  for (let t = 0; t < 60; t++) {
+    const at = work[Math.floor(rand() * work.length)];
+    const nearby = probe.map((p) => [V.dist(p, at), p]).sort((x, y) => x[0] - y[0]).slice(0, Math.max(need, Math.round(probe.length * (kind === 'plane' ? 0.05 : 0.2)))).map((x) => x[1]);
+    const m = solve(nearby);
+    if (!m || (m.r !== undefined && !(m.r > 2 * tol && m.r < 10 * size))) continue;
+    let n = 0; for (const p of probe) if (dist(m, p) <= tol) n++;
+    if (n > bestN) { bestN = n; best = m; }
+  }
+  if (!best) fail('nurbs.err.scan_flat');
+  let m = best, used = null;
+  for (let it = 0; it < 6; it++) {
+    const res = work.map((p) => dist(m, p)).sort((x, y) => x - y);
+    const cut = Math.max(tol, 2.5 * 1.4826 * res[Math.floor(res.length / 4)]);
+    used = work.filter((p) => dist(m, p) <= cut);
+    const next = solve(used, m);
+    if (!next) break;
+    m = next;
+  }
+  used = work.filter((p) => dist(m, p) <= tol * 1.5);
+  if (used.length < Math.max(12, 0.2 * work.length) || (m.r !== undefined && !(m.r < 10 * size))) fail('nurbs.err.scan_flat');
+  const final = solve(used, m) || m;
+  let s2 = 0, max = 0, within = 0;
+  for (const p of used) { const d = dist(final, p); s2 += d * d; if (d > max) max = d; if (d <= tol) within++; }
+  const face = pointSurface(final, used);
+  return { kind, surface: face.surface, size: face.size, model: final, name: 'Cloud ' + kind,
+    stats: { n: all.length, used: used.length / work.length, rms: Math.sqrt(s2 / used.length), max, within: within / used.length, tol } };
+}

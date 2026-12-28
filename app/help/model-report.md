@@ -28,6 +28,7 @@ Pick one in {{ui:Group by}}.
 
 - **Area** is the area of the faces, each face once. A scaled group or component counts at its scaled size, even when it is stretched more in one direction than another.
 - **Volume** belongs to a group, component or mesh whose faces form a closed shell. A shape that is not closed has no volume: it shows a dash and is counted in {{ui:Open}}, and the note under the table gives the number.
+- **Round shapes.** A cylinder, a tube or a round hole that is still whole is measured from its true circles, not from the flat sides it is drawn with, and {{ui:Entity info}} says {{ui:Volume (true curves)}}. This covers the Mesh workspace's Cylinder, the Shapes shelf's Cylinder and Tube, and a drawn circle pushed or pulled. Their areas are worked out from the same circles (in the report by material or tag, when the shape has one paint); other areas are those of the flat faces.
 - Faces that are not in any group are counted in the area; the note says how many.
 - The figures use the units of the model: square feet and cubic feet in a feet or inches model, square and cubic meters in a metric one.
 - The {{ui:Total}} line at the foot is the whole of what is counted.

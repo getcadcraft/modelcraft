@@ -28,6 +28,8 @@ export function drawingPdf(dw, { caption = '' } = {}) {
     for (const p of g.paths) fill(p);
     if (g.hatch.length) { out.push(rgb(g.hatchColor) + ' RG ' + f(0.13 * PT) + ' w'); stroke(g.hatch); }
   }
+  // 0.16 MW.1442: where one layer meets the next, half the cut's weight
+  for (const g of dw.fills) if (g.between) { out.push(rgb(g.betweenColor) + ' RG ' + f((dw.pens.cut.w / 2) * PT) + ' w'); stroke(g.between); }
   for (const kind of ['crease', 'outline', 'cut', 'hidden']) {
     const pen = dw.pens[kind], dash = dashOf(pen), groups = dw.lines[kind].filter((g) => g.segs.length);
     if (!groups.length) continue;

@@ -22,6 +22,8 @@ The {{ui:Colors}} section on the right shows a row of solid colors, {{ui:Default
 
 To paint several things at once, select them first and then click a color, or click any of them with {{ui:Paint}}. It is one undo step.
 
+To see a color on the selection before you choose it, rest the mouse or pen on its swatch, or {{key:Tab}} to it: the selected faces and objects show it, and the selection is drawn as an outline. Move away or press {{key:Esc}} and they look as before. Nothing in the model changes until you click. Materials show the same way; there is no preview on a touch screen, in the hidden line and wireframe styles, or with more than 20,000 faces selected.
+
 | Hold | And click a face | What gets painted |
 |---|---|---|
 | — | | That face |
@@ -42,7 +44,7 @@ The {{ui:Materials}} section, under {{ui:Colors}}, lists the material library by
 
 The textures are drawn by ModelCraft itself, so they work offline and are free to use for anything (CC0).
 
-To change the picture behind one of the file's materials in your own picture program, use [Edit outside](topic:shading#edit-a-picture-in-another-program) in the Shading workspace.
+To change the picture behind one of the file's materials in your own picture program, use [Edit outside](topic:shading#edit-a-picture-in-another-program) in the Shading workspace. For all the pictures of the selected objects at once, see [Every picture of the selection](topic:shading#every-picture-of-the-selection).
 
 ## Components and colors
 

@@ -60,7 +60,7 @@ export function dragShape(s, which, from, to) {
   else {
     const centre = s.type === 'capsule' ? mul(add(s.p, s.q), 0.5) : s.p;
     const k = len(sub(to, centre)) / Math.max(1e-9, len(sub(from, centre)));
-    if (s.type === 'box') { o.half = s.half.map((h) => Math.max(1e-4, h * k)); o.round = s.round * k; } else o.r = Math.max(1e-4, s.r * k);
+    if (s.type === 'box' || s.type === 'formula') { o.half = s.half.map((h) => Math.max(1e-4, h * k)); if (s.type === 'box') o.round = s.round * k; } else o.r = Math.max(1e-4, s.r * k);
   }
   return o;
 }

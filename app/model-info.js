@@ -28,7 +28,7 @@ import { FRACTIONS } from './units.js';
 export const INFO_KEYS = ['author', 'org', 'description'];
 export const INFO_LIMITS = { author: 200, org: 200, description: 4000 };
 export const TEMPLATE_KEY = 'modelcraft.template';
-export const STYLE_MODES = ['shaded', 'hidden', 'wire', 'xray'];
+export const STYLE_MODES = ['shaded', 'realistic', 'hidden', 'wire', 'xray'];
 
 /** A file's `info`, checked: {author?, org?, description?} or null when there is nothing. */
 export function cleanInfo(v) {
@@ -42,13 +42,14 @@ export function cleanInfo(v) {
   return Object.keys(out).length ? out : null;
 }
 
-/** A file's `format`, checked: {precision?, dimSize?, textHeight?} or null. */
+/** A file's `format`, checked: {precision?, dimSize?, textHeight?, dimBehind?} or null. `dimBehind` 'hide' = the model covers dimensions (MW.1168); absent = show. */
 export function cleanFormat(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   const out = {};
   if (Number.isInteger(v.precision) && v.precision >= 0 && v.precision <= 64 && (v.precision <= 6 || FRACTIONS.includes(v.precision))) out.precision = v.precision;
   if (Number.isInteger(v.dimSize) && v.dimSize >= 8 && v.dimSize <= 32) out.dimSize = v.dimSize;
   if (typeof v.textHeight === 'number' && Number.isFinite(v.textHeight) && v.textHeight > 0 && v.textHeight <= 1000) out.textHeight = v.textHeight;
+  if (v.dimBehind === 'hide') out.dimBehind = 'hide';
   return Object.keys(out).length ? out : null;
 }
 

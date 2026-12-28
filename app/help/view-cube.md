@@ -71,3 +71,7 @@ Open {{ui:Settings}} ({{key:Mod+,}}), the {{ui:ModelCraft}} tab, and set **Corne
 :::note
 ModelCraft has no roll: away from straight-down and straight-up views, up on the screen is always up in the model. The cube and the curved arrows can turn a plan view; they cannot tip a side view onto its edge.
 :::
+
+## Views side by side
+
+{{ui:View}}, {{ui:Views side by side…}} shows two, three or four views at once. The first is the one you work in. Each of the others has its own list (top, front, right and so on, or the same as the main view) and a {{ui:Linked}} switch: a linked view follows the main view's center and zoom; an unlinked one you turn by dragging, slide with the right button and zoom with the wheel. {{ui:Own window}} shows a view in a window of its own. Give a set a name and press {{ui:Save}} to use it again; sets are kept in this browser.

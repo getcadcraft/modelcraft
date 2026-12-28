@@ -6,7 +6,10 @@
  * A soft object is plain data kept on a mesh definition (`def.soft`, model.js):
  *   {blend (length), fineness (cells along the longest side), shapes: [shape]}
  *   shape {id, type 'ball'|'capsule'|'box', op 'add'|'carve'|'keep', p [x, y, z], blend (length, or null = the object's),
- *          ball r · capsule q (the other end), r · box half [x, y, z], round, rot [degrees about x, y, z]}
+ *          ball r · capsule q (the other end), r · box half [x, y, z], round, rot [degrees about x, y, z]
+ *          · formula half, rot (its box), expr, scale (value × scale ≈ distance), params [{name, value, min, max}]}
+ * A formula (soft/formula.js) is read in its box's own x, y, z and cut off at the box; it need not be a true distance, so the
+ * mesher samples every cell of its box.
  * Shapes combine in list order: add = union, carve = take away, keep = keep only what is inside; each with its blend
  * radius (0 = a crisp edge). Every value is a signed distance (negative inside) that never changes faster than the
  * distance moved, which the mesher relies on to skip empty space.
@@ -16,7 +19,9 @@
  *   boundsOf(soft) → {min, max} or null (no shape that adds)
  *   newShape(type, p, size, id) · nextId(soft)
  */
-export const SOFT_TYPES = ['ball', 'capsule', 'box'];
+import { readFormula, starter, NAME_RE, LIMITS } from './formula.js';
+
+export const SOFT_TYPES = ['ball', 'capsule', 'box', 'formula'];
 export const SOFT_OPS = ['add', 'carve', 'keep'];
 export const MAX_SHAPES = 500;
 export const FINENESS = { min: 16, max: 256, standard: 64, dragging: 48 };
@@ -33,10 +38,15 @@ export function cleanSoft(x) {
     while (seen.has(id)) id++;
     seen.add(id);
     const o = { id, type: s.type, op: SOFT_OPS.includes(s.op) ? s.op : 'add', p: pt(s.p), blend: typeof s.blend === 'number' && Number.isFinite(s.blend) ? fin(s.blend, 0, 1e5, 0) : null };
-    if (s.type === 'box') {
+    if (s.type === 'box' || s.type === 'formula') {
       o.half = pt(s.half, [0.5, 0.5, 0.5]).map((v) => fin(v, 1e-6, 1e5, 0.5));
-      o.round = fin(s.round, 0, Math.min(...o.half), 0);
       o.rot = pt(s.rot).map((v) => fin(v, -3600, 3600, 0));
+      if (s.type === 'box') o.round = fin(s.round, 0, Math.min(...o.half), 0);
+      else {
+        o.expr = typeof s.expr === 'string' ? s.expr.slice(0, LIMITS.length) : '';
+        o.scale = fin(s.scale, 1e-6, 1e6, 1);
+        o.params = cleanParams(s.params);
+      }
     } else {
       o.r = fin(s.r, 1e-6, 1e5, 0.5);
       if (s.type === 'capsule') o.q = pt(s.q, [o.p[0] + 1, o.p[1], o.p[2]]);
@@ -44,6 +54,23 @@ export function cleanSoft(x) {
     shapes.push(o);
   }
   return { blend: fin(x.blend, 0, 1e5, 0), fineness: Math.round(fin(x.fineness, FINENESS.min, FINENESS.max, FINENESS.standard)), shapes };
+}
+
+/** A formula's parameters from untrusted data: [{name, value, min, max}], names once. */
+export function cleanParams(list) {
+  const out = [], seen = new Set();
+  for (const p of Array.isArray(list) ? list.slice(0, LIMITS.names * 2) : []) {
+    if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !NAME_RE.test(p.name) || seen.has(p.name) || out.length >= LIMITS.names) continue;
+    seen.add(p.name);
+    const value = fin(p.value, -1e9, 1e9, 1), min = fin(p.min, -1e9, 1e9, Math.min(0, value)), max = fin(p.max, -1e9, 1e9, Math.max(1, value * 2));
+    out.push({ name: p.name, value, min: Math.min(min, value), max: Math.max(max, value) });
+  }
+  return out;
+}
+
+/** The parameters a formula's text now names: those it had keep their values, a new one starts at 1 (0 to 2). */
+export function paramsFor(names, had = []) {
+  return names.map((name) => { const p = had.find((x) => x.name === name); return p ? { ...p } : { name, value: 1, min: 0, max: 2 }; });
 }
 
 /** Row-major rotation X then Y then Z, in degrees. */
@@ -66,6 +93,21 @@ export function shapeField(s) {
       const t = L > 0 ? Math.max(0, Math.min(1, (ax * dx + ay * dy + az * dz) / L)) : 0;
       const ex = ax - dx * t, ey = ay - dy * t, ez = az - dz * t;
       return Math.sqrt(ex * ex + ey * ey + ez * ez) - r;
+    };
+  }
+  if (s.type === 'formula') {
+    const read = readFormula(s.expr);
+    if (!read.ok) return () => 1e30;   // a formula that cannot be read adds nothing (the panel says why)
+    const f = read.make(read.names.map((n) => s.params.find((p) => p.name === n)?.value ?? 1));
+    const R = rotation(s.rot), k = s.scale, [bx, by, bz] = s.half;
+    return (x, y, z) => {
+      const ax = x - px, ay = y - py, az = z - pz;
+      const u = R[0] * ax + R[3] * ay + R[6] * az, v = R[1] * ax + R[4] * ay + R[7] * az, w = R[2] * ax + R[5] * ay + R[8] * az;
+      const qx = Math.abs(u) - bx, qy = Math.abs(v) - by, qz = Math.abs(w) - bz;
+      const box = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+      if (box > 0) return box;   // outside its box the formula is not asked
+      const d = f(u, v, w) * k;
+      return d > box ? d : box;
     };
   }
   const M = rotation(s.rot), round = s.round, hx = s.half[0] - round, hy = s.half[1] - round, hz = s.half[2] - round;
@@ -109,7 +151,7 @@ export function boundsOf(soft) {
   for (const s of soft.shapes) {
     if (s.op !== 'add') continue;
     blend = Math.max(blend, s.blend ?? soft.blend);
-    if (s.type === 'box') {
+    if (s.type === 'box' || s.type === 'formula') {
       const M = rotation(s.rot);
       take(s.p, [0, 1, 2].map((i) => Math.abs(M[i * 3]) * s.half[0] + Math.abs(M[i * 3 + 1]) * s.half[1] + Math.abs(M[i * 3 + 2]) * s.half[2]));
     } else { take(s.p, [s.r, s.r, s.r]); if (s.type === 'capsule') take(s.q, [s.r, s.r, s.r]); }
@@ -124,6 +166,7 @@ export const nextId = (soft) => soft.shapes.reduce((m, s) => Math.max(m, s.id), 
 export function newShape(type, p, size, id) {
   const o = { id, type, op: 'add', p: p.slice(), blend: null };
   if (type === 'box') return { ...o, half: [size, size, size], round: size * 0.15, rot: [0, 0, 0] };
+  if (type === 'formula') return { ...o, half: [size, size, size], rot: [0, 0, 0], ...starter('ball', size) };
   if (type === 'capsule') return { ...o, p: [p[0] - size, p[1], p[2]], q: [p[0] + size, p[1], p[2]], r: size * 0.5 };
   return { ...o, r: size };
 }

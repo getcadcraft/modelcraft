@@ -292,6 +292,7 @@ export const internals = { surfaceData, curveData };   // for tools/3dm/test.mjs
 export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
   const report = { surfaces: 0, trimmed: 0, curves: 0, solids: 0, openBodies: 0, unstitched: 0, meshes: 0, failed: 0, hidden: 0, mitered: 0, other: 0, truncated: false };
   const items = [], bodies = [];
+  let text = null;   // 0.16 MW.1340: the user text of the object being read, for every patch made from it
   const { layers, layerOf } = layerTable(model);
   let look = {};   // MW.1742: the layer, colour and hidden state of the object being read, for every patch made from it
   const toMm = model.units.metres * 1000 || 1;
@@ -305,7 +306,7 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
     const moved = S.cleanSurface({ ...s, cvs: s.cvs.map((r) => r.map(at)) });
     if (!room(moved.cvs.length * moved.cvs[0].length)) return null;
     const id = 's' + ++ns;
-    items.push({ id, name, kind: 'surface', surface: moved, ...(trim ? { trim } : {}), ...look });
+    items.push({ id, name, kind: 'surface', surface: moved, ...(trim ? { trim } : {}), ...look, ...(text ? { userText: text } : {}) });
     report.surfaces++; if (trim) report.trimmed++;
     return id;
   };
@@ -314,7 +315,7 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
     const d = curveData(G, c), raw = toCurve(d);
     const moved = C.cleanCurve({ ...raw, cvs: raw.cvs.map(at) });
     if (!room(moved.cvs.length)) return;
-    items.push({ id: 'c' + ++nc, name, kind: 'curve', curve: moved, ...look });
+    items.push({ id: 'c' + ++nc, name, kind: 'curve', curve: moved, ...look, ...(text ? { userText: text } : {}) });
     report.curves++;
   };
   const body = (ids, name, closed) => {
@@ -420,6 +421,7 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
     if (past) report.truncated = true;
     look = { ...(li === undefined || past ? {} : { layer: li }), ...(paint ? { color: paint } : {}), ...(hidden || (past && layerOff(li)) ? { hidden: true } : {}) };
     const before = items.length;
+    text = o.userText && o.userText.length ? o.userText : null;
     try {
       if (g.unread) report.other++;
       else if (g.cls === 'brep') brep(M, name, g);
@@ -433,7 +435,7 @@ export function from3dm(model, G, { tol = 0.01, maxSolidFaces = 500 } = {}) {
   };
   for (const shown of [true, false]) for (const o of model.objects) if (o.attrs.mode !== 3 && !blockOf.has(o.attrs.id)) walk(o, I4, 0, '', null, shown);
 
-  let doc = D.cleanDoc({ ...D.newDoc(), items, layers });
+  let doc = D.cleanDoc({ ...D.newDoc(), items, layers, userText: model.userText });
   for (const b of bodies) {
     if (b.ids.length > maxSolidFaces) { report.unstitched++; continue; }
     try { doc = SO.addSolid(doc, b.ids, { name: b.name, tol: Math.max(SO.TOL, tol * 2) }).doc; report.solids++; }

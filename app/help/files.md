@@ -76,6 +76,10 @@ To choose the folder every time, open **Settings**, then **General**, and under 
 To change where downloads go, open **Safari**, then **Settings**, then **General**, and set "File download location".
 :::
 
+### If the file changed on disk
+
+In CadCraft Studio, the desktop app, {{ui:Save}} writes into the file you opened. If another program or computer has written that file since you opened or last saved it, Studio asks before it writes anything and gives the time of the change: {{ui:Save over it}} writes your model over the changed file, {{ui:Save as a new file}} keeps the changed file and asks where to save yours (suggested: the name with " (2)"), and {{ui:Cancel}} writes nothing and leaves your model unsaved. A file that nobody else touched saves without a question. In a browser {{ui:Save}} downloads a copy, so the file you opened is never written over. This is in the 0.16 lab build.
+
 ### Start a new model
 
 Click {{ui:New}}. If there are unsaved changes, ModelCraft asks first. A new model starts empty, in your locale's unit (feet and inches in the United States, millimeters elsewhere), with no scenes.
@@ -114,6 +118,10 @@ Adding, renaming and removing are one {{ui:Undo}} step each. The files travel in
 - One file can be at most 10 MB, and all the files of a model at most 25 MB together, in up to 100 files. The list says which file was refused and why.
 - Other export formats do not carry them.
 - An earlier ModelCraft opens the model but does not keep the attached files when it saves.
+
+**Duplicate a file** (lab build). Each recent file has a {{ui:Duplicate}} button beside the remove button; with the keyboard focus on the file, Ctrl+D (Cmd+D on a Mac) does the same. The copy is byte for byte the same file, named "name copy" (then "name copy 2"), keeps your description, goes to the top of the list and is not opened. In CadCraft Studio and the desktop apps it is written straight into the original's folder. In a browser the save window opens in that folder with the name filled in, because a page may not write beside a file without it; the browser may first ask to read the file, and Cancel leaves everything as it was. A downloaded file has no folder, so its button is greyed and says why: open it and use {{ui:Save as}}. A file you saved as a download is listed only in a place left over beside files that can be reopened.
+
+**Rename, delete and the file's menu** (lab build). Right-click a recent file (on a touch screen press and hold it; with the keyboard press the menu key or Shift+F10) for **Open**, **Duplicate**, **Rename…**, **Delete…** and **Remove from this list**. **Rename…** (or F2 on the file) turns the name into a text box: Enter renames the file itself, Esc leaves it. The ending stays as it is, and a file of the same name is never replaced. Where the browser cannot rename a file where it is, **Save under the new name** opens the save window, writes the file there and then removes the old one. **Delete…** (or the Delete key on the file) asks first, then removes the file from the computer, not only the entry, and it cannot be undone. **Remove from this list** leaves the file where it is. A file that is open in this window has to be closed first. An action that cannot work is greyed and says why: a downloaded file, for one, is out of the app's reach.
 
 ## Import
 

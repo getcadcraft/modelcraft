@@ -10,6 +10,7 @@
  */
 import { meshDef, paintFaces } from './model.js';
 import { mountMyObjects, VIEW_MIME } from './myobjects/my-objects.js';
+import { cleanFinishes, finishPolys } from './finishes-mc.js';
 import { placeMatrix } from './shapes-shelf-place.js';
 import { mmul } from './vec.js';
 
@@ -42,7 +43,7 @@ export function bodyPolys(body) {
     for (let i = 0; i + 2 < idx.length; i += 3) {
       const tri = [idx[i], idx[i + 1], idx[i + 2]];
       if (tri.some((k) => !Number.isInteger(k) || k < 0 || k >= n)) continue;
-      polys.push({ loops: [tri.map((k) => [pos[3 * k] * MM, pos[3 * k + 1] * MM, pos[3 * k + 2] * MM])] });
+      polys.push({ tri: i / 3, loops: [tri.map((k) => [pos[3 * k] * MM, pos[3 * k + 1] * MM, pos[3 * k + 2] * MM])] });
     }
     return polys.length ? polys : null;
   }
@@ -59,7 +60,13 @@ export function groundPolys(polys) {
   for (const p of polys) for (const l of p.loops) for (const v of l) { x0 = Math.min(x0, v[0]); y0 = Math.min(y0, v[1]); z0 = Math.min(z0, v[2]); x1 = Math.max(x1, v[0]); y1 = Math.max(y1, v[1]); z1 = Math.max(z1, v[2]); }
   if (![x0, y0, z0, x1, y1, z1].every(Number.isFinite)) return null;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return { polys: polys.map((p) => ({ loops: p.loops.map((l) => l.map((v) => [v[0] - cx, v[1] - cy, v[2] - z0])) })), size: [x1 - x0, y1 - y0, z1 - z0] };
+  return { polys: polys.map((p) => ({ ...p, loops: p.loops.map((l) => l.map((v) => [v[0] - cx, v[1] - cy, v[2] - z0])) })), size: [x1 - x0, y1 - y0, z1 - z0] };
+}
+
+/** The object's finishes, when its host has them (no Library route serves a sidecar yet: LAB proof). */
+async function finishesOf(io, item) {
+  const side = io && io.finishes ? await io.finishes() : null;
+  return side && item.body?.type === 'mesh' ? cleanFinishes(side, item.body.indices.length / 3) : null;
 }
 
 /** ctx: { model, host, t, print, afterHistory, download }. Returns the panel, mounted when first opened. */
@@ -72,10 +79,12 @@ export function mountMyObjectsMc(ctx) {
     const polys = bodyPolys(item.body);
     if (!polys) return t('myobj.use.model.none', { name: card.name });
     let iid = null;
+    const fin = await finishesOf(io, item);
+    if (fin) finishPolys(polys, fin);
     model.change(t('myobj.use.model.undo', { name: card.name }), (m) => {
       const d = meshDef(m, polys, m.uniqueName((item.name || card.name || 'Object').slice(0, 60)), 'group');
       d.starter = 'my-object';
-      paintFaces(d, [...d.faces.keys()], '#b8c0c8');
+      paintFaces(d, [...d.faces].filter(([, f]) => !f.color).map(([id]) => id), '#b8c0c8');
       iid = m.place(m.context([]).def, d.id, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     }, ['root']);
     afterHistory();
@@ -106,7 +115,7 @@ export function mountMyObjectsMc(ctx) {
         const c = m.context(path) || m.context([]);
         const def = meshDef(m, g.polys, m.uniqueName((item.name || d.name || 'Object').slice(0, 60)), 'group');
         def.starter = 'my-object';
-        paintFaces(def, [...def.faces.keys()], '#b8c0c8');
+        paintFaces(def, [...def.faces].filter(([, f]) => !f.color).map(([id]) => id), '#b8c0c8');
         iid = m.place(c.def, def.id, local);
       }, ['root']);
       afterHistory();

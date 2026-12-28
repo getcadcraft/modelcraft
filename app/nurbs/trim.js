@@ -27,7 +27,7 @@ import * as S from './surface.js';
 import * as V from './vec.js';
 
 const { fail } = C;
-export const MAX_LOOPS = 1024;   // 0.12 KRN.1: was 64; a plate with a hundred holes has a hundred hole loops on one face
+export const MAX_LOOPS = 100000;   // 0.12 KRN.1: was 64; a plate with a hundred holes has a hundred hole loops on one face (0.17: was 1024; a 6,730-face plate has 3,362 on one)
 export const MAX_LOOP_POINTS = 4096;
 
 // ------------------------------------------------------------------------------------------------ small geometry
@@ -121,8 +121,15 @@ export function curveLoop(s, curve, { tol = 0.1, samples = 256 } = {}) {
   if (V.dist(e.start, e.end) > Math.max(tol, 1e-6 * size)) fail('nurbs.err.trim_open');
   const L = [];
   let uv0 = null;
-  for (let i = 0; i < samples; i++) {
-    const p = C.point(curve, a + (b - a) * i / samples);
+  // MW.1538: the curve's own sharp corners are points of the loop too, or an opening drawn as a polygon has its corners cut off
+  const at = Array.from({ length: samples }, (_, i) => a + (b - a) * i / samples);
+  for (let i = curve.deg + 1; i < curve.cvs.length; i++) {
+    const k = curve.knots[i];
+    if (k > a && k < b && curve.knots[i + curve.deg - 1] === k && !at.some((t) => Math.abs(t - k) < 1e-9 * (b - a))) at.push(k);
+  }
+  at.sort((x, y) => x - y);
+  for (const t of at) {
+    const p = C.point(curve, t);
     const r = S.closestPoint(s, p, uv0 ? { uv0 } : {});
     if (r.d > tol) fail('nurbs.err.trim_off', { mm: Math.round(r.d * 1e3) / 1e3 });
     uv0 = [r.u, r.v];
@@ -250,14 +257,14 @@ function gridParams(s, tol, maxPerSpan, uParams, vParams) {
   return [g.uParams, g.vParams];
 }
 
-export function tessellate(s, trim, { tol = 0.01, maxPerSpan = 64, uParams = null, vParams = null, curvature: withK = false } = {}) {
+export function tessellate(s, trim, { tol = 0.01, maxPerSpan = 64, uParams = null, vParams = null, curvature: withK = false, hair = 1e-6 } = {}) {
   // an outer loop that is the whole patch (a Boolean's face that kept its edges) is no outer loop: the cell edges on the patch
   // boundary would otherwise be taken a second time beside it (0.9 DC.54, nurbs-09: such a face was covered twice)
   if (trim && trim.outer && wholePatch(s, trim.outer)) trim = { outer: null, holes: trim.holes };
   if (!trim || (!trim.outer && !trim.holes.length)) return S.tessellate(s, { tol, maxPerSpan, uParams, vParams, curvature: withK });
   const [up, vp] = gridParams(s, tol, maxPerSpan, uParams, vParams);
   const nu = up.length - 1, nv = vp.length - 1;
-  const du = (up[nu] - up[0]) * 1e-6, dv = (vp[nv] - vp[0]) * 1e-6;
+  const du = (up[nu] - up[0]) * hair, dv = (vp[nv] - vp[0]) * hair;   // how far a loop point on a grid line is moved off it (area() may ask for less, for a truer number)
 
   // loops: off the grid lines (a vertex on a line is moved a hair), inside the patch
   const nudge = (x, lines, d) => { for (const L of lines) if (Math.abs(x - L) < d * 0.5) return L + d; return x; };
@@ -265,6 +272,24 @@ export function tessellate(s, trim, { tol = 0.01, maxPerSpan = 64, uParams = nul
   if (trim.outer) loops.push(trim.outer);
   for (const h of trim.holes) loops.push(h);
   const fixed = loops.map((L) => L.map((p) => [Math.min(up[nu] - du, Math.max(up[0] + du, nudge(p[0], up, du))), Math.min(vp[nv] - dv, Math.max(vp[0] + dv, nudge(p[1], vp, dv)))]));
+  // Two loops that TOUCH at a point both of them have as a vertex (two holes that touch, a hole on the outer loop: 0.17, s-3329) would
+  // share that vertex below and be chained into one ring through it. The later loop's vertex is moved a hair towards the middle of
+  // its own loop: the loops stay two, a hair apart there (far inside the tolerance, like the hair kept from a grid line).
+  if (fixed.length > 1) {
+    const seen = new Map();
+    fixed.forEach((L, li) => {
+      let mid = null;
+      for (const p of L) {
+        const k = p[0] + '|' + p[1], was = seen.get(k);
+        if (was === undefined) { seen.set(k, li); continue; }
+        if (was === li) continue;
+        if (!mid) { mid = [0, 0]; for (const q of L) { mid[0] += q[0] / L.length; mid[1] += q[1] / L.length; } }
+        const dx = mid[0] - p[0], dy = mid[1] - p[1], d = Math.hypot(dx / du, dy / dv) || 1;
+        p[0] += dx / d; p[1] += dy / d;   // one hair, measured in the patch's own (du, dv)
+        seen.set(p[0] + '|' + p[1], li);
+      }
+    });
+  }
 
   // vertex registry
   const vx = [], vy = [], reg = new Map();
@@ -322,7 +347,10 @@ export function tessellate(s, trim, { tol = 0.01, maxPerSpan = 64, uParams = nul
     }
     // the cell's own edges, split at the crossings on them, counter-clockwise; an edge piece stays when the shown part lies on its left
     const segs = mine.slice();
-    const eps = Math.min(u1 - u0, v1 - v0) * 1e-6;
+    // how far inside the cell an edge piece is judged. Less than the hair the loops keep from a grid line and from the patch's edge:
+    // a hole that TOUCHES the patch's edge has its vertex exactly a hair inside, and on a patch of one cell 1e-6 of the cell IS the
+    // hair, so the sample sat on that vertex and the edge piece (and with it the whole face) was dropped (0.17, s-3329)
+    const eps = Math.min(Math.min(u1 - u0, v1 - v0) * 1e-6, du * 0.25, dv * 0.25);
     const edge = (pts, fixedCoord, along, inward) => {
       for (let k = 0; k + 1 < pts.length; k++) {
         const a = pts[k], b = pts[k + 1];
@@ -471,9 +499,14 @@ export function planarFill(curves, { tol = 0.01, names = [], samples = 256 } = {
     const [a, b] = C.domain(c), e = C.endsOf(c);
     const size = Math.max(1, ...e.start.map(Math.abs));
     if (V.dist(e.start, e.end) > Math.max(tol, 1e-9 * size)) fail('nurbs.err.planar_open', { name: nm(i), gap: Math.round(V.dist(e.start, e.end) * 1e3) / 1e3 });
-    const P = [];
-    for (let k = 0; k < samples; k++) P.push(C.point(c, a + (b - a) * k / samples));
-    return P;
+    const at = Array.from({ length: samples }, (_, k) => a + (b - a) * k / samples);
+    // MW.1646: the curve's own sharp corners are points of the loop too (as curveLoop does), or a flat cap drawn as a polygon loses them
+    for (let i = c.deg + 1; i < c.cvs.length; i++) {
+      const k = c.knots[i];
+      if (k > a && k < b && c.knots[i + c.deg - 1] === k && !at.some((t) => Math.abs(t - k) < 1e-9 * (b - a))) at.push(k);
+    }
+    at.sort((x, y) => x - y);
+    return at.map((t) => C.point(c, t));
   });
   // least-squares plane
   const all = pts.flat(), n0 = all.length;

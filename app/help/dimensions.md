@@ -124,6 +124,28 @@ A pinned size is a note, not a dimension: it never changes the model. To keep a 
 
 Not built yet: pinned angles, and a pinned size of one face or edge.
 
+## Dimensions from an imported model
+
+Importing a `.skp` file brings its linear dimensions and text labels in, attached to the corners they measure. See [Import SketchUp files](topic:import-sketchup-files).
+
+## Dimensions behind the model
+
+Dimensions and leader texts are normally drawn over everything, so you can always read them. To have the model hide them, open {{ui:Model info}}, choose {{ui:Precision and text}}, and set {{ui:Dimensions behind the model}} to {{ui:Hide}}. The default is {{ui:Show}}. The choice is saved in the `.modelcraft` file.
+
+With {{ui:Hide}} on:
+
+- The parts of a dimension line, extension line, arc or leader that the model covers are not drawn, and neither is a tick, arrow or dot whose end is covered.
+- The figure or the words are drawn when their spot is in the clear, and not otherwise. The spot is the middle of the words, so a box of text next to an edge can overlap the model a little.
+- A dimension is not hidden by the faces it measures.
+- Clicking where a hidden part would be picks the model. A **selected** dimension is drawn whole, so you can edit it.
+- Hidden objects, objects on a hidden tag, guides and what a section cut takes away hide nothing. The filled face of a cut does hide what is behind it.
+- {{ui:Wireframe}}, {{ui:X-ray}} and the red and cyan 3D view show through, so nothing hides there.
+- {{ui:Export}}, {{ui:PDF of the view}} and {{ui:Print the view}} show what the view shows.
+
+While you turn or move the view, the last result is kept; it is worked out again as soon as the view rests. With very many dimensions on a very heavy model, any that could not be worked out in time are drawn whole.
+
+Not built yet: drawing the hidden parts dashed, and choosing for one dimension alone.
+
 ## Remove dimensions
 
 - One dimension: select it and press {{key:Delete}}, or click it with the {{ui:Eraser}}.

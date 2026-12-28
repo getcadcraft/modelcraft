@@ -55,13 +55,13 @@ The status bar's "Notes:" part names everything that did not come in, with how m
 
 Material textures, render settings, named views and groups are not read; a material gives its base color only.
 
-## User text of objects (0.14, in the lab)
+## User text (0.16, in the lab)
 
 Part numbers, suppliers, finishes and other text written on the objects in the file (the "user text", pairs of a key and a value) come in with each object, from the object's attributes and from its geometry, in the order the file keeps them. The import line says how many objects carry user text.
 
 Select one object and look at **User text** in Entity info: change a key or a value, press **Add** to add a key, or **Remove** to take one away. Each change is one step for Undo. The text is saved in the ModelCraft file, and **Export › glTF/GLB** writes it to the node's `extras` as `userText` (a key that repeats keeps its first value there).
 
-The [.3dm export](topic:export-model#save-a-3dm-file) (in the lab) does not write user text, so it does not go back out as .3dm. Values are kept as one line: line breaks become spaces.
+The file's own document user text is edited in Model info. The [.3dm export](topic:export-model#save-a-3dm-file) (in the lab) writes both back: each placement carries its text (and that of the groups around it), and the file carries the document's. Curves are imported merged by layer, so their user text is not kept. Values are kept as one line: line breaks become spaces.
 
 ## Limits
 

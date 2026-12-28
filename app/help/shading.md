@@ -3,7 +3,7 @@ title: Make materials with nodes
 summary: Build a material from textures, pictures and math in the Shading workspace, see it in the view as you go, and paint faces with it.
 section: tasks
 order: 62
-keywords: shading, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr, erase texture paint, fill an island, eyedropper, save picture as png, paint across seams, color by height, slope, position, normal, terrain, snow line
+keywords: shading, inside, tinted glass, water, smoke, fog, wax, leaf, jade, translucent, subsurface, glow, edit outside, external editor, picture program, image editor, round trip, guide, uv outline, bake, baking, texture baking, ambient occlusion, ao, curvature, normal bake, high poly, low poly, light map, decal, decals, sticker, logo, label, texture painting, paint texture, brush, material, materials, materialx, mtlx, openpbr, standard surface, material library, librarycraft, texture set, pbr, import textures, zip, cc0, drag, node, nodes, node editor, shader, texture, procedural, noise, checker, voronoi, cells, waves, bricks, tiles, wood, marble, gradient, dirt, edge wear, color ramp, mix, bump, normal map, roughness, metalness, opacity, cut-out, emission, glow, displacement, box mapping, triplanar, uv, picture, image texture, openpbr, erase texture paint, fill an island, eyedropper, save picture as png, paint across seams, color by height, slope, position, normal, terrain, snow line
 ---
 
 A material made in the **Shading** workspace belongs to the file. It is a small graph: **nodes** that make textures, pictures and numbers, linked into the **Material output**, whose inputs are the surface's look — base color, roughness, metalness, normal, opacity, emission and the rest of the OpenPBR model. You paint faces with it like any library material, and every change shows in the view at once.
@@ -77,7 +77,22 @@ A label needs a logo, or a texture needs touching up: send the picture to the pi
 - Once a changed picture comes back, {{ui:Undo stroke}} no longer takes back brush strokes painted on it before.
 - In a live session, {{ui:Finish}} keeps the new picture, but Undo cannot take it back.
 - {{ui:Save a guide}} saves a second PNG: the picture with the outline of the selected face (or of a selected mesh's UVs) drawn over it, to show where things will land. A face wider than one tile has its outline folded onto the picture. The outline follows the face, not any repeating or turning done by nodes. Edit the picture itself, not the guide.
-- One picture is out at a time. ModelCraft does not start the other program, and a layered file has to be saved as one of the three formats.
+- One picture is out at a time here (all the pictures of a selection can go out together, see below). ModelCraft does not start the other program, and a layered file has to be saved as one of the three formats.
+
+### Every picture of the selection
+
+Send out all the pictures that the selected objects show, edit them, and take them back in one visit and one {{ui:Undo}}.
+
+1. Select objects (groups and components too) or faces. In the {{ui:Shading}} panel press {{ui:Edit their pictures outside}} under **Pictures of the selection**, and choose a folder. The button shows when the selection uses at least one picture of your file.
+2. Each picture is written into the folder as a PNG under its own name (with a number if the name is taken; files already there are left alone). Pictures painted straight on faces and pictures read by materials are all included.
+3. Edit the files in your picture programs and save them under the same names. The list marks what has come back with **Changed**, and the model follows. A picture that objects outside the selection also use says so: they change too.
+4. Press {{ui:Finish}}: one {{ui:Undo}} brings all the first pictures back, {{ui:Redo}} all the new ones. {{ui:Cancel}} puts the first pictures back and adds no undo step.
+
+- Where the app cannot use a folder, press {{ui:Download}} beside each picture, edit it, then drop the edited files on the list or press {{ui:Choose files…}}. A file is matched to its picture by name.
+- A file that is too large or not a picture is named, and the other pictures carry on.
+- Textures of the built-in materials are not pictures of your file; the list only counts them.
+- While the list is open, those pictures cannot be painted and the one-picture {{ui:Edit outside}} is off. Leaving Shading finishes the visit.
+- In a live session {{ui:Finish}} keeps the new pictures, but Undo cannot take them back.
 
 ## Bake textures
 
@@ -142,9 +157,20 @@ These colors show the same in the shaded view, fast renders and high-quality pic
 Its settings say how the texture lies on surfaces:
 
 - **Tile width** and **Tile height**: how many meters one tile of the texture covers. Everything a graph makes repeats across the tile with no seam.
+- **Stretch X**, **Stretch Y** and **Stretch Z** (0.1 to 10, 1 is none): the picture is that many times longer along that direction of the object's own axes, so it stays with the object when you turn it. With **Box** or **Triplanar**, X 3 makes checks or grain three times longer along X on the faces that hold X, and leaves the face square to X as it was. With **UV coordinates**, Stretch X works across the picture and Stretch Y up it; Stretch Z does nothing and is switched off. **Keep the three stretches equal** makes all three the same while it is ticked. Bumps and grooves stretch with the picture, and displacement follows it. In the 3D view and the fast render, box and triplanar placing have no blend between sides, so slanted and curved surfaces can differ from High quality, and the slope of bumps there follows the stretch only with UV placing. A MaterialX export writes the stretch for UV placing only.
 - **Placed by**: **UV coordinates** follow faces (push/pull faces: along each face; meshes: their UVs, one UV unit = one tile), **Box** projects from the nearest of the three axes, **Triplanar** blends the three projections on surfaces that lean (**Blend sharpness**: higher is a harder blend).
 - **Normal strength** scales the normal input. **Displacement scale** sets how far the displacement input moves a mesh's vertices.
 - {{ui:More inputs}} shows the rest of the OpenPBR inputs: coat, fuzz, subsurface, thin film, transmission and their colors.
+
+## Inside a material
+
+A material can say what it is like inside its body. Open the material and use {{ui:Inside}} in the panel, or pick one under {{ui:New material with an inside}}: tinted glass, water, smoke, wax, leaf or jade.
+
+- {{ui:Light passes through}} with a {{ui:Tint}} and {{ui:Tint reached after}}: light has the tint color after traveling that far inside, and keeps darkening beyond (Beer's law). The same glass 100 mm thick is darker than 10 mm thick. Bending at the surface follows the material's refraction index.
+- {{ui:Fog: light travels}}: a uniform haze inside the body. The number is how far light goes, on average, before it is scattered; 0 is none. It scatters mostly forward, as haze and smoke do, so a lamp behind shows a soft halo. The path tracer follows the scattered light from bounce to bounce, so dense fog needs more samples and can look darker than it should.
+- {{ui:Glow from behind}} with {{ui:Glow fades over}}: light behind a thin part shows through it, as in wax, a leaf or jade. It is an estimate: the renderer measures how thick the body is under each point and looks for a light on the far side, dimmed by that thickness. It is not a full simulation of light spreading inside, and it is not used together with tint or fog.
+
+These need a **closed** body: an open one renders as without an inside, and Entity info says so. They show in {{ui:Render}} at high quality. The views and the fast render show a flat tint for see-through materials and nothing for glow or fog. Another object fully inside such a body is not fogged along the way to it.
 
 ## In high-quality pictures
 

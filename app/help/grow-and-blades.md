@@ -19,6 +19,8 @@ The {{ui:Grow}} menu is beside the drawing tools: {{ui:Broadleaf}}, {{ui:Conifer
 
 The wood is one closed skin: branches are joined to the branch they leave. Leaves are flat cards.
 
+Step by step: [a tree](topic:guide-tree) and [ground with grass](topic:guide-terrain-grass).
+
 ## A lawn
 
 1. Draw the ground as a face, and pick it (or pick a group, whose upward faces are used).

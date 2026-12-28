@@ -95,6 +95,8 @@ function drawnIn(segs, d, scale) {
 
 export function prism(group, frame, z0, h, name, { d0 = 0, d1 = 0, lean = null } = {}) {
   if (!(h > 0)) refuse('depth');
+  // how the solid was asked for, for an engine that would rather build it itself (krn-build.js, the smlib engine): a straight prism only
+  const recipe = !lean && !d0 && !d1 ? { kind: 'extrude', group, frame, z0, h } : null;
   const n = frame.n, vertices = [], edges = [], faces = [], taper = d0 !== 0 || d1 !== 0;
   if (lean && (taper || [group.outer, ...group.holes].some((l) => l.segs.some((s) => s.type !== 'line')))) refuse('lean_round');
   // the way the outline travels per unit of height: the normal, or the normal plus the lean
@@ -157,7 +159,7 @@ export function prism(group, frame, z0, h, name, { d0 = 0, d1 = 0, lean = null }
   const cap = (z) => ({ kind: 'plane', o: W([0, 0], z), x: frame.x, y: frame.y, n });
   faces.push({ name: name('start'), s: cap(z0), out: -1, loops: startLoops });
   faces.push({ name: name('end'), s: cap(z0 + h), out: 1, loops: endLoops });
-  return { vertices, edges, faces, box: boxOf(vertices, edges, faces) };
+  return { vertices, edges, faces, box: boxOf(vertices, edges, faces), ...(recipe ? { recipe } : {}) };
 }
 
 export function revolved(loops, A, U, N, name, { angle = TAU } = {}) {
@@ -225,7 +227,7 @@ export function revolved(loops, A, U, N, name, { angle = TAU } = {}) {
     faces.push({ name: name('start'), s: { kind: 'plane', o: A, x: N, y: U, n: cross(N, U) }, out: 1, loops: startLoops });
     faces.push({ name: name('end'), s: { kind: 'plane', o: A, x: Nt, y: mul(U, -1), n: cross(Nt, mul(U, -1)) }, out: 1, loops: endLoops });
   }
-  return { vertices, edges, faces, box: boxOf(vertices, edges, faces) };
+  return { vertices, edges, faces, box: boxOf(vertices, edges, faces), recipe: { kind: 'revolve', loops, A, U, N, angle } };
 }
 
 /** Is M (16 numbers, row by row) a rigid motion (1) or a reflection (−1)? Anything else is refused. */

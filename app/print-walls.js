@@ -16,6 +16,11 @@
  *     maxRays  at most this many rays (20 000; rule 19, a laptop): on a bigger mesh every k-th triangle casts one and the
  *              others take their nearest measured neighbour's value across shared edges (the result says so)
  *
+ *   narrowGaps(mesh, opts) → the same shape for slots and slits too narrow to print (min: the narrowest gap to allow, mm;
+ *             0 = off, nothing measured). A ray runs straight OUT from each triangle's middle; the first face it meets that
+ *             faces back toward it (normals opposed within 60°) is the other side of a gap. Nothing met, or a face met from
+ *             behind or turned away, is no gap. Hits nearer than 0.02 mm and on triangles sharing a corner are passed over.
+ *
  * A ray starts a hair inside the face and runs along the inward normal; the first face it meets from behind is the far
  * side of the wall. Allocation-free per ray (print-geom.js).
  */
@@ -40,21 +45,62 @@ export function wallThickness(mesh, { min = 0.8, maxRays = 20000, T = null } = {
     measured[t] = 1;
     if (d >= 0 && hit.back) values[t] = d + eps;
   }
-  // decimated: the rest take the nearest measured neighbour's value, spreading across shared edges
-  if (step > 1) {
-    const nv = P.length / 3, edges = new Map(), nbr = Array.from({ length: nt }, () => []);
-    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
-      const u = I[t * 3 + k], v = I[t * 3 + (k + 1) % 3], key = u < v ? u * nv + v : v * nv + u;
-      const o = edges.get(key);
-      if (o === undefined) edges.set(key, t); else { nbr[t].push(o); nbr[o].push(t); }
-    }
-    const queue = [], seen = new Uint8Array(nt);
-    for (let t = 0; t < nt; t++) if (measured[t]) { queue.push(t); seen[t] = 1; }
-    for (let q = 0; q < queue.length; q++) {
-      const t = queue[q];
-      for (const o of nbr[t]) if (!seen[o]) { seen[o] = 1; values[o] = values[t]; queue.push(o); }
+  if (step > 1) spreadValues(T, values, measured);
+  return report(T, values, measured, rays, step, min);
+}
+
+/** Gaps narrower than `min`: rays out from each face to the face opposite (see the head of this file). */
+export function narrowGaps(mesh, { min = 0.4, maxRays = 20000, T = null } = {}) {
+  T ||= triMesh(mesh);
+  const { P, I, nt, N, A } = T;
+  const values = new Float32Array(nt).fill(Infinity), measured = new Uint8Array(nt);
+  if (!(min > 0)) return report(T, values, measured, 0, 1, 0);
+  const step = Math.max(1, Math.ceil(nt / Math.max(1, maxRays)));
+  const eps = Math.max(1e-5, 1e-7 * Math.max(...T.size, 1));
+  const hit = { tri: -1, back: 0 };
+  const far = 2 * Math.hypot(...T.size) + 1;
+  let rays = 0;
+  for (let t = 0; t < nt; t += step) {
+    if (!A[t]) continue;
+    const i0 = I[t * 3], i1 = I[t * 3 + 1], i2 = I[t * 3 + 2], a = i0 * 3, b = i1 * 3, c = i2 * 3;
+    const nx = N[t * 3], ny = N[t * 3 + 1], nz = N[t * 3 + 2];
+    const ox = (P[a] + P[b] + P[c]) / 3, oy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, oz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
+    rays++;
+    measured[t] = 1;
+    let from = GAP_SKIP;
+    for (let tries = 0; tries < 8; tries++) {
+      const d = rayNearest(T, ox, oy, oz, nx, ny, nz, from, far, t, hit);
+      if (d < 0) break;
+      const o = hit.tri * 3, shares = [I[o], I[o + 1], I[o + 2]].some((v) => v === i0 || v === i1 || v === i2);
+      if (shares) { from = d + eps; continue; }
+      if (!hit.back && nx * N[o] + ny * N[o + 1] + nz * N[o + 2] <= -0.5) values[t] = d;
+      break;
     }
   }
+  if (step > 1) spreadValues(T, values, measured);
+  return report(T, values, measured, rays, step, min);
+}
+const GAP_SKIP = 0.02;   // mm: a ray leaving a concave corner meets the neighbouring wall at once
+
+/** Decimated: the rest take the nearest measured neighbour's value, spreading across shared edges. */
+function spreadValues(T, values, measured) {
+  const { P, I, nt } = T;
+  const nv = P.length / 3, edges = new Map(), nbr = Array.from({ length: nt }, () => []);
+  for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+    const u = I[t * 3 + k], v = I[t * 3 + (k + 1) % 3], key = u < v ? u * nv + v : v * nv + u;
+    const o = edges.get(key);
+    if (o === undefined) edges.set(key, t); else { nbr[t].push(o); nbr[o].push(t); }
+  }
+  const queue = [], seen = new Uint8Array(nt);
+  for (let t = 0; t < nt; t++) if (measured[t]) { queue.push(t); seen[t] = 1; }
+  for (let q = 0; q < queue.length; q++) {
+    const t = queue[q];
+    for (const o of nbr[t]) if (!seen[o]) { seen[o] = 1; values[o] = values[t]; queue.push(o); }
+  }
+}
+
+function report(T, values, measured, rays, step, min) {
+  const { nt, A } = T;
   let thinnest = Infinity, thinArea = 0;
   const thin = [];
   for (let t = 0; t < nt; t++) {

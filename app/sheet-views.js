@@ -93,11 +93,11 @@ export function frameCamera(camJson, ext, worldH) {
  * The hidden-line drawing. Parallel: at 1:scale, its own size. Perspective: fitted into box {w, h} mm (pen widths stay true).
  * → null when the scene is gone; { empty: true } when it shows nothing. ratio = 1:N, or null for a perspective.
  */
-export async function vectorView(model, src, { style = 'hidden', scale = 100, box = null, labels = {}, hatch = null, cancel = null } = {}) {
+export async function vectorView(model, src, { style = 'hidden', scale = 100, box = null, labels = {}, hatch = null, materialName = null, cancel = null } = {}) {
   const r = resolveSource(model, src);
   if (!r) return null;
   const persp = r.cam.persp !== false, view = sceneModel(model, r.vis);
-  const opts = { scale, page: 'auto', pens: model.drawingPens, planes: scenePlanes(model, r.vis), hidden: style === 'dashed' ? 'dashed' : 'none', shade: false, white: true, labels, hatch, cancel };
+  const opts = { scale, page: 'auto', pens: model.drawingPens, planes: scenePlanes(model, r.vis), hidden: style === 'dashed' ? 'dashed' : 'none', shade: false, white: true, labels, hatch, cancel, layers: model, materialName };
   const out = await viewSvg(view, r.cam, opts);
   if (!out.svg) return { empty: true, ratio: persp ? null : scale };
   const dw = out.drawing;

@@ -52,11 +52,15 @@ export const CASES = Array.from({ length: 256 }, (_, set) => {
   return loops;
 });
 
+export const FORMULA_FINENESS = 160;
+
 export function meshSoft(soft, { fineness = soft.fineness } = {}) {
   const none = { positions: new Float64Array(0), triangles: new Uint32Array(0), normals: new Float32Array(0), cell: 0, samples: 0 };
   const box = boundsOf(soft);
   if (!box) return none;
-  const res = Math.max(4, Math.min(FINENESS.max, Math.round(fineness) || FINENESS.standard));
+  // a formula is not a distance: every cell of its box is looked at, so its fineness is held lower
+  const formulas = soft.shapes.filter((s) => s.type === 'formula').map((s) => boundsOf({ blend: soft.blend, shapes: [{ ...s, op: 'add' }] }));
+  const res = Math.max(4, Math.min(formulas.length ? FORMULA_FINENESS : FINENESS.max, Math.round(fineness) || FINENESS.standard));
   const size = [0, 1, 2].map((k) => box.max[k] - box.min[k]);
   const h = Math.max(...size) / res;
   if (!(h > 0)) return none;
@@ -124,8 +128,11 @@ export function meshSoft(soft, { fineness = soft.fineness } = {}) {
   const block = (i0, j0, k0, span) => {
     if (i0 >= n[0] || j0 >= n[1] || k0 >= n[2]) return;
     const c = span / 2;
-    const d = f(origin[0] + (i0 + c) * h, origin[1] + (j0 + c) * h, origin[2] + (k0 + c) * h);
-    if (Math.abs(d) > c * h * Math.sqrt(3) * 1.001 + h * 0.01) return;
+    const lo = [origin[0] + i0 * h, origin[1] + j0 * h, origin[2] + k0 * h];
+    if (!formulas.some((b) => [0, 1, 2].every((k) => lo[k] <= b.max[k] + h && lo[k] + span * h >= b.min[k] - h))) {
+      const d = f(origin[0] + (i0 + c) * h, origin[1] + (j0 + c) * h, origin[2] + (k0 + c) * h);
+      if (Math.abs(d) > c * h * Math.sqrt(3) * 1.001 + h * 0.01) return;
+    }
     if (span <= 4) {
       for (let k = k0; k < Math.min(k0 + span, n[2]); k++) for (let j = j0; j < Math.min(j0 + span, n[1]); j++) for (let i = i0; i < Math.min(i0 + span, n[0]); i++) cube(i, j, k);
       return;

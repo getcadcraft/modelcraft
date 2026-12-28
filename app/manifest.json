@@ -8,6 +8,7 @@
   "propgrid": true,
   "imports": {
     "three": "/assets/vendor/three/0.186.1/three.module.js",
+    "proj4": "/assets/vendor/proj4/2.22.0/proj4.esm.min.js",
     "three/webgpu": "/assets/vendor/three-webgpu/0.186.1/three.webgpu.js",
     "three/tsl": "/assets/vendor/three-webgpu/0.186.1/three.tsl.js",
     "three-webgpu/addons/": "/assets/vendor/three-webgpu/0.186.1/addons/",

@@ -19,6 +19,8 @@ import * as S from './surface.js';
 import * as V from './vec.js';
 import { distinctKnots } from './basis.js';
 
+const { fail, MAX_CVS } = C;
+
 export function zebraValue(n, view, { axis = [0, 0, 1], stripes = 12 } = {}) {
   const r = V.sub(view, V.mul(n, 2 * V.dot(view, n)));
   const a = V.norm(axis), x = V.perp(a), y = V.cross(a, x);
@@ -274,4 +276,55 @@ export function fairSurface(s, { tol = 0.1, passes = 40, n = 25 } = {}) {
     cur = next; rough = r; done++; moved = d.m; movedAt = d.at;
   }
   return { surface: cur, report: { passes: done, tol, moved, movedAt, before, after: rough, reduced: before > 0 ? 1 - rough / before : 0, stopped } };
+}
+
+// ------------------------------------------------------------------------------------------------ MW.1367: a net as a table
+
+/** A surface's control points as the table Control net saves: one point a line, row and column from 0. */
+export function netTable(s) {
+  return ['row,column,weight,x,y,z', ...controlNet(s).points.map((p) => [p.i, p.j, p.w, p.x, p.y, p.z].join(','))].join('\n') + '\n';
+}
+
+/** Read such a table (also typed, or saved again by a spreadsheet: commas, semicolons or tabs; with ; or tabs a decimal comma too).
+ *  The header line may give the columns in another order or leave out weight; without a header the order above holds.
+ *  → { grid: rows of points, weights: rows of numbers or null } */
+export function readNetTable(text) {
+  const lines = String(text ?? '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).map((l, i) => ({ l: l.trim(), at: i + 1 })).filter((x) => x.l && !/^[,;\t]+$/.test(x.l));
+  if (!lines.length) fail('nurbs.err.net_empty');
+  if (lines.length > MAX_CVS + 1) fail('nurbs.err.too_many', { max: MAX_CVS });
+  const sep = lines[0].l.includes('\t') ? '\t' : lines[0].l.includes(';') ? ';' : ',';
+  const cells = (l) => l.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, '$1'));
+  let names = ['row', 'column', 'weight', 'x', 'y', 'z'];
+  const head = cells(lines[0].l).map((c) => c.toLowerCase());
+  if (head.includes('row') && head.includes('column')) {
+    if (!['x', 'y', 'z'].every((n) => head.includes(n))) fail('nurbs.err.net_line', { line: lines[0].at });
+    names = head; lines.shift();
+  }
+  const col = Object.fromEntries(['row', 'column', 'weight', 'x', 'y', 'z'].map((n) => [n, names.indexOf(n)]));
+  const points = lines.map(({ l, at }) => {
+    const c = cells(l);
+    const num = (n) => {
+      const raw = c[col[n]] ?? '';
+      const v = raw === '' ? NaN : Number(sep === ',' ? raw : raw.replace(',', '.'));
+      if (!Number.isFinite(v)) fail('nurbs.err.net_line', { line: at });
+      return v;
+    };
+    const p = { i: num('row'), j: num('column'), w: col.weight < 0 ? 1 : num('weight'), p: [num('x'), num('y'), num('z')], at };
+    if (!Number.isInteger(p.i) || !Number.isInteger(p.j)) fail('nurbs.err.net_line', { line: at });
+    if (!(p.w > 0)) fail('nurbs.err.weights');
+    return p;
+  });
+  const sorted = (k) => [...new Set(points.map((p) => p[k]))].sort((a, b) => a - b);
+  const is = sorted('i'), js = sorted('j');
+  if (is.length < 2 || js.length < 2) fail('nurbs.err.net_few');
+  const iAt = new Map(is.map((v, k) => [v, k])), jAt = new Map(js.map((v, k) => [v, k]));
+  const rows = is.map(() => new Map());
+  for (const p of points) {
+    const row = rows[iAt.get(p.i)], j = jAt.get(p.j);
+    if (row.has(j)) fail('nurbs.err.net_twice', { line: p.at });
+    row.set(j, p);
+  }
+  rows.forEach((row, k) => { if (row.size !== js.length) fail('nurbs.err.net_rows', { row: k + 1, have: row.size, want: js.length }); });
+  const at = (f) => rows.map((row) => js.map((_, j) => f(row.get(j))));
+  return { grid: at((p) => p.p), weights: points.some((p) => p.w !== 1) ? at((p) => p.w) : null };
 }

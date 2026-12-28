@@ -78,13 +78,20 @@ export function uvOn(surface, c, [t0, t1]) {
   // a table of feet along the edge, each from the one before; a point asked for starts from the nearest entry
   const n = 32, tab = [];
   let prev = null;
+  // a search started on a pole (a side pinched to a point) cannot leave it: a poor foot is looked for again from inside the patch
+  const inside = (p, r) => {
+    if (!(r.d > 1e-7 * (1 + V.len(p)))) return r;
+    for (const k of [0.5, 0.9, 0.1]) { const q = X.nearest(W, p, [r.u, W.dv[0] + k * (W.dv[1] - W.dv[0])]); if (q.d < r.d) r = q; }
+    return r;
+  };
   for (let i = 0; i <= n; i++) {
     const t = t0 + (t1 - t0) * i / n, p = A.cpoint(c, t);
     if (!prev) { const cp = S.closestPoint(surface, p); prev = X.nearest(W, p, cp.uv || [cp.u, cp.v]); } else prev = X.nearest(W, p, [prev.u, prev.v]);
+    prev = inside(p, prev);
     tab.push([prev.u, prev.v]);
   }
   return (t) => {
-    const i = Math.max(0, Math.min(n, Math.round((t - t0) / (t1 - t0) * n))), p = A.cpoint(c, t), r = X.nearest(W, p, tab[i]);
+    const i = Math.max(0, Math.min(n, Math.round((t - t0) / (t1 - t0) * n))), p = A.cpoint(c, t), r = inside(p, X.nearest(W, p, tab[i]));
     return { u: r.u, v: r.v, E: r.E, p, d: A.cderiv(c, t), off: r.d };
   };
 }
@@ -93,7 +100,15 @@ function patchQuad(surface) {
   const W = X.wrap(surface), s = surface, G = s.w ? G16 : (Math.max(s.degU, s.degV) <= 4 ? G8 : G16);
   // the direction of the inner integral: one the patch is not closed in; of two open ones, the one with fewer knot spans
   const nsp = (kn, p) => kn.length - 2 * p - 1, fewerV = nsp(s.knotsV, s.degV) < nsp(s.knotsU, s.degU);
-  const along = W.cu && !W.cv ? 'v' : W.cv && !W.cu ? 'u' : fewerV ? 'v' : 'u';
+  // 0.17: a side of the patch pinched to a point (a sphere's pole, a cone's apex) is a LINE in (u, v) that no edge of the topology
+  // runs along: a loop through the point jumps along it. The inner integral then runs along that side's own direction, where the
+  // jump adds nothing (∫ … d(other) along a side where `other` stays put). It ran the other way on a half sphere bounded by a great
+  // circle through both poles (the end of a slid ball): the loop was two meridians, and the face measured 0.
+  const pinched = (row) => { const sz = S.size(s); return row.every((q) => V.dist(q, row[0]) <= 1e-9 * sz); };
+  const poleU = pinched(s.cvs[0]) || pinched(s.cvs[s.cvs.length - 1]);                                   // a side u = const
+  const poleV = pinched(s.cvs.map((r) => r[0])) || pinched(s.cvs.map((r) => r[r.length - 1]));           // a side v = const
+  const open = !W.cu && !W.cv;
+  const along = W.cu && !W.cv ? 'v' : W.cv && !W.cu ? 'u' : open && poleU && !poleV ? 'v' : open && poleV && !poleU ? 'u' : fewerV ? 'v' : 'u';
   const kn = distinctKnots(along === 'u' ? s.knotsU : s.knotsV).map((k) => k.u), dom = along === 'u' ? W.du : W.dv;
   const spans = kn.filter((k) => k >= dom[0] - 1e-14 && k <= dom[1] + 1e-14);
   // The inner integral's Gauss points on a WHOLE knot span are the same for every call: their basis functions (and first
@@ -240,12 +255,16 @@ const nearT = (x, ref, T) => (T ? x + T * Math.round((ref - x) / T) : x);
  */
 export function trimFor(surface, loops, sign, tol) {
   const W = X.wrap(surface), Tu = W.cu ? W.du[1] - W.du[0] : 0, Tv = W.cv ? W.dv[1] - W.dv[0] : 0, eu = 1e-6 * (W.du[1] - W.du[0]), ev = 1e-6 * (W.dv[1] - W.dv[0]);
+  // Two places far apart in (u, v) that are one point in space: a side of the patch pinched to a pole. The loop keeps both.
+  const acrossPole = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 100 * (eu + ev) && !Tu && !Tv && V.dist(X.evalAt(W, ...X.inDomain(W, a[0], a[1])).P, X.evalAt(W, ...X.inDomain(W, b[0], b[1])).P) < tol / 8;
+  const pole = (v) => !Tu && !Tv && V.dist(X.evalAt(W, W.du[0], v).P, X.evalAt(W, W.du[1], v).P) < tol / 8 && V.dist(X.evalAt(W, (W.du[0] + W.du[1]) / 2, v).P, X.evalAt(W, W.du[0], v).P) < tol / 8;
   const rings = loops.map((L) => {
     const ring = [];
     let ref = null;
     for (const s of L) {
       let ts = BR.sampleParams({ c: s.c, t: s.t }, tol);
-      const at = uvOn(surface, s.c, s.t);
+      // on a pole every u is the same point: the u is the one the edge arrives with
+      const foot = uvOn(surface, s.c, s.t), at = (t) => { const q = foot(t); if (!pole(q.v)) return q; const mid = (s.t[0] + s.t[1]) / 2; return { ...q, u: foot(t + (mid - t) * 1e-3).u }; };
       for (let round = 0; round < 10; round++) {
         const more = [];
         for (let i = 0; i + 1 < ts.length; i++) {
@@ -258,10 +277,15 @@ export function trimFor(surface, loops, sign, tol) {
       if (!s.fwd) ts = ts.slice().reverse();
       for (let i = 0; i < ts.length; i++) {
         const q = at(ts[i]), uv = ref ? [nearT(q.u, ref[0], Tu), nearT(q.v, ref[1], Tv)] : [q.u, q.v];
+        if (i === 0 && ref && acrossPole(ref, uv)) ring.push(ref);
         if (i < ts.length - 1) ring.push(uv);
         ref = uv;
       }
     }
+    if (ring.length && acrossPole(ref, ring[0])) ring.push(ref);
+    // samples crowded into a pole land on one (u, v): once is enough
+    const same = (a, b) => Math.abs(a[0] - b[0]) <= eu && Math.abs(a[1] - b[1]) <= ev;
+    for (let i = ring.length - 1; i > 0; i--) if (same(ring[i], ring[i - 1]) && pole(ring[i][1])) ring.splice(i, 1);
     return { pts: ring, end: ref, wind: [Tu ? Math.round((ref[0] - ring[0][0]) / Tu) : 0, Tv ? Math.round((ref[1] - ring[0][1]) / Tv) : 0] };
   });
   const area = (R) => { let a = 0; for (let i = 0; i < R.length; i++) { const p = R[i], q = R[(i + 1) % R.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };

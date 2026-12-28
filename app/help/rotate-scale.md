@@ -44,6 +44,8 @@ Lengths may be below zero, and the numbers are in the axes of the group you are 
 
 The cross shows while that one object is selected and no tool is drawing its own marks on the view. It is left out of saved pictures. A positive angle in {{ui:Turn by}} turns counterclockwise, seen looking back along the axis (for blue, from above). Each value you type is one undo step.
 
+A turning point you have set stays marked when the object is not selected, with a small faint cross, so you can see which objects turn about a point of their own. Only the groups and components of the open group are marked (up to 500), not objects nested inside them; hidden objects are not marked. The faint cross cannot be clicked: a click goes to what is behind it. It is not in saved pictures, rendered pictures or exported files. {{ui:Views}} › {{ui:Turning point markers}} turns the faint crosses off; the choice lasts while the page is open.
+
 For example, to stand the corner edge of a 200 × 100 × 10 mm plate at X 500: make the plate a group at the origin and select it, type `0` in {{ui:Pivot X}} (the cross moves to the middle of the left edge; the plate stays), then type `500` in {{ui:Position X}}.
 
 ### Turn about a point and axis you choose

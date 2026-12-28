@@ -138,6 +138,7 @@ export async function readSkp(input, opts = {}) {
     thumbnail: body.thumbnail ?? null,
     units: body.units ?? { length: null },
     notes: body.notes ?? [],
+    unread: body.unread ?? {},   // records counted but not read: { dims, texts } (classic) or { annotations } (2021+)
     counts,
   };
 }

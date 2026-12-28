@@ -22,6 +22,8 @@
  * Untrusted: every index checked, ≤ 2 M vertices / faces, ≤ 64 MB of text; GltfError-like errors as plain Error(t(…)).
  */
 import { Mesh, FL_SHARP } from '../mesh.js';
+import { unitFor, perMeter, UNIT_WORD } from './mesh-unit.js';   // 0.16 MW.1714
+import { objUnitNote } from './meshfmt/unit-note.js';
 import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV, imagePaint, toBase64 } from '../model.js';
 import { apply, applyDir, det3, norm, len } from '../vec.js';
 import { sniffImage } from './gltf-read.js';
@@ -107,6 +109,7 @@ export async function readObj(input, { resolve = null } = {}) {
   const start = (name) => { cur = { name, faces: [] }; objects.push(cur); };
   let faces = 0;
   let lineNo = 0;
+  const heads = [];
   let ahead = null;   // one line read ahead (a trailing backslash joins the next line only when text follows it)
   const pull = () => { if (ahead) { const a = ahead; ahead = null; return a; } return lines.next(); };
   for (let step = pull(); !step.done; step = pull()) {
@@ -119,6 +122,7 @@ export async function readObj(input, { resolve = null } = {}) {
       line = line.slice(0, -1) + ' ' + more.value;
     }
     const s = line.trim();
+    if (s[0] === '#' && lineNo <= 12) heads.push(s);   // MW.1714: the unit our own files name
     if (!s || s[0] === '#') continue;
     const parts = s.split(/\s+/);
     const tag = parts[0];
@@ -175,7 +179,7 @@ export async function readObj(input, { resolve = null } = {}) {
     if (bytes && mime && mime !== 'image/ktx2') m.map.image = { name: m.map.file.split(/[\\/]/).pop().replace(/\.tga$/i, '.png').slice(0, 120), mime, bytes };
     else note(t('obj.note.no_texture'));
   }
-  return { positions: P, colors: colours ? C : null, uvs: T, normals: N, objects: objects.filter((o) => o.faces.length), materials, notes };
+  return { positions: P, colors: colours ? C : null, uvs: T, normals: N, objects: objects.filter((o) => o.faces.length), materials, notes, unit: objUnitNote(heads.join('\n')) };
 }
 
 // ------------------------------------------------------------------------------------------------- import
@@ -203,6 +207,8 @@ export function importObj(model, obj, name) {
   const paint = (m) => { if (!paints.has(m)) paints.set(m, m == null ? null : paintOf(m)); return paints.get(m); };
   const top = model.newDef('group', cleanName(name));
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const k1 = obj.unit && obj.unit !== 'm' ? 1 / perMeter(obj.unit) : 1;   // MW.1714: a file of ours that names its unit comes in true size
+  report.unit = obj.unit || null;
   obj.objects.forEach((o, oi) => {
     // the object's own vertices, in Z up
     const local = new Map();
@@ -213,7 +219,7 @@ export function importObj(model, obj, name) {
       fc.push(f.v.length);
       for (const v of f.v) {
         let k = local.get(v);
-        if (k === undefined) { k = pts.length / 3; local.set(v, k); pts.push(obj.positions[v * 3], -obj.positions[v * 3 + 2], obj.positions[v * 3 + 1]); }
+        if (k === undefined) { k = pts.length / 3; local.set(v, k); pts.push(obj.positions[v * 3] * k1, -obj.positions[v * 3 + 2] * k1, obj.positions[v * 3 + 1] * k1); }
         fi.push(k);
       }
     }
@@ -314,15 +320,16 @@ function anyPainted(model, brushed) {
  * The OBJ text; 0.11 PERF.26: `obj` is out.output() of a TextChunks: the same string as before up to 300 M characters, a Blob
  * past that (the host's download takes either). The lines are exactly those of 0.10's join (tools/modelcraft-test/test-writers-11.mjs).
  */
-export function exportObj(model, { base = 'model', up = 'auto' } = {}) {
+export function exportObj(model, { base = 'model', up = 'auto', unit = 'auto' } = {}) {   // unit (0.16 MW.1714): auto = meters, as always
   zUpFile = up === 'z';
-  try { return exportObjFile(model, base); } finally { zUpFile = false; }
+  try { return exportObjFile(model, base, unitFor('obj', unit)); } finally { zUpFile = false; }
 }
-function exportObjFile(model, base) {
+function exportObjFile(model, base, unit) {
+  const k = perMeter(unit);
   const brushed = brushedOf(model);
   const painted = anyPainted(model, brushed);
   const lines = new TextChunks('\n');
-  lines.add(zUpFile ? '# ModelCraft OBJ export — meters, Z up' : '# ModelCraft OBJ export — meters, Y up (converted from the model\'s Z up)');   // i18n-ignore: written into the file
+  lines.add('# ModelCraft OBJ export — ' + UNIT_WORD[unit] + (zUpFile ? ', Z up' : ', Y up (converted from the model\'s Z up)'));   // i18n-ignore: written into the file
   if (painted) lines.add('mtllib ' + safe(base) + '.mtl');
   const report = { objects: 0, faces: 0, textures: 0, brushed: new Set([...brushed.values()].flatMap((b) => b.hex.filter(Boolean))).size };
   const matNames = new Map();
@@ -414,7 +421,7 @@ function exportObjFile(model, base) {
     }
     if (!fl.length) return;
     lines.push('o ' + name);
-    for (const p of vs) lines.push('v ' + p.map(f6).join(' '));
+    for (const p of vs) lines.push('v ' + (k === 1 ? p : p.map((x) => x * k)).map(f6).join(' '));
     for (const k of ts) lines.push('vt ' + k);
     for (const k of ns) lines.push('vn ' + k);
     for (const f of fl) {

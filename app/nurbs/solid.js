@@ -108,6 +108,60 @@ export function cleanSolids(x, items) {
   return out;
 }
 
+// ---- MW.1723: stitched sheets, `doc.shells[] { id, name, faces, closed }`: faces sewn into one surface body that is not a solid.
+// A key of its own beside `solids`, so that a reader that does not know it shows the faces loose and never takes them for a solid.
+export const shells = (doc) => (Array.isArray(doc.shells) ? doc.shells : []);
+export const shell = (doc, id) => shells(doc).find((b) => b.id === id) || null;
+export const shellWith = (doc, faceId) => shells(doc).find((b) => b.faces.includes(faceId)) || null;
+export const withShells = (doc, list) => { const d = { ...doc }; if (list.length) d.shells = list; else delete d.shells; return d; };
+
+/** Untrusted `shells`: a unique id and two or more existing surfaces, none in a solid or in another sheet. Bad entries are left out. */
+export function cleanShells(x, items, sols = []) {
+  if (!Array.isArray(x)) return [];
+  const surf = new Set(items.filter((i) => i.kind === 'surface').map((i) => i.id));
+  const ids = new Set([...items.map((i) => i.id), ...sols.map((b) => b.id)]), taken = new Set(sols.flatMap((b) => b.faces)), out = [];
+  for (const b of x.slice(0, MAX_SOLIDS)) {
+    if (!b || typeof b !== 'object') continue;
+    const id = cleanId(b.id);
+    if (!id || ids.has(id)) continue;
+    const faces = Array.isArray(b.faces) ? [...new Set(b.faces.filter((f) => typeof f === 'string' && surf.has(f) && !taken.has(f)))] : [];
+    if (faces.length < 2) continue;
+    faces.forEach((f) => taken.add(f)); ids.add(id);
+    const tol = typeof b.tol === 'number' && b.tol > TOL && b.tol <= 100 ? { tol: b.tol } : null;   // only a looser one than usual is kept
+    const open = cleanOpen(b.open, faces);   // MW.1724: a sheet with an opened edge is never closed
+    out.push({ id, name: cleanName(b.name), faces, closed: b.closed === true && !open.length, ...tol, ...(open.length ? { open } : {}) });
+  }
+  return out;
+}
+
+/** MW.1724: a sheet's opened edges, [[faceA, faceB] or [faceA, faceB, k]]: two different faces of the sheet, each entry once. */
+export function cleanOpen(x, faces) {
+  if (!Array.isArray(x)) return [];
+  const have = new Set(faces), out = new Map();
+  for (const r of x.slice(0, 5000)) {
+    if (!Array.isArray(r) || !have.has(r[0]) || !have.has(r[1]) || r[0] === r[1]) continue;
+    const pair = [r[0], r[1]].sort();
+    if (Number.isInteger(r[2]) && r[2] >= 0 && r[2] < 64) pair.push(r[2]);
+    out.set(pair.join('|'), pair);
+  }
+  return [...out.values()];
+}
+
+export function nextShellId(doc) {
+  const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((b) => b.id), ...shells(doc).map((b) => b.id)]);
+  let n = shells(doc).length + 1;
+  while (used.has('h' + n)) n++;
+  return 'h' + n;
+}
+
+export function removeShell(doc, id, { faces = false } = {}) {
+  const b = shell(doc, id);
+  if (!b) fail('nurbs.err.no_shell', { id });
+  let d = withShells(doc, shells(doc).filter((x) => x.id !== id));
+  if (faces) { const drop = new Set(b.faces); d = { ...d, items: d.items.filter((i) => !drop.has(i.id)), links: d.links.filter((l) => !drop.has(l.a) && !drop.has(l.b)) }; }
+  return d;
+}
+
 export const solids = (doc) => (Array.isArray(doc.solids) ? doc.solids : []);
 export const solid = (doc, id) => solids(doc).find((b) => b.id === id) || null;
 export const solidOf = (doc, faceId) => solids(doc).find((b) => b.faces.includes(faceId)) || null;
@@ -119,7 +173,7 @@ export function facesOf(doc, id) {
 const withSolids = (doc, list) => { const d = { ...doc }; if (list.length) d.solids = list; else delete d.solids; return d; };
 function nextSolidId(doc) {
   let n = solids(doc).length + 1;
-  const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((b) => b.id)]);
+  const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((b) => b.id), ...shells(doc).map((b) => b.id)]);
   while (used.has('b' + n)) n++;
   return 'b' + n;
 }
@@ -155,7 +209,7 @@ const ekey = (a, b) => a * 4294967296 + b;   // vertex ids stay below 2^32
  * faces therefore share every boundary vertex by construction; nothing is welded across faces by distance.
  * Throws analytic.Refuse when a face cannot be mapped (an edge used on both sides of one face); sew() then joins by nearness as before.
  */
-function topoJoin(brep, P, tri, tf, tuv, faceTris, size, tol) {
+function topoJoin(brep, P, tri, tf, tuv, faceTris, size, tol, loose = 0) {
   // gT: how far a boundary step of a face's own triangles may lie from its edge (a chord of the trim polygon: within tol / 4; as sew's gap).
   // mT: points of one edge closer than this are one point. trim.tessellate keeps loop points 1e-6 of the patch's width inside the
   // patch, so the two sides of a patch's own seam come out up to 2e-6 × (a turn's length ≤ π × size) apart: 2e-5 of the size covers
@@ -184,7 +238,7 @@ function topoJoin(brep, P, tri, tf, tuv, faceTris, size, tol) {
       const m = V.lerp(pa, pb, 0.5), cands = [];
       for (let j = 0; j < ces.length; j++) {
         const ed = ces[j].ed, dist = AN.segDist(ed.c, ed.t[0], ed.t[1], m);
-        if (dist >= gT) continue;
+        if (dist >= Math.max(gT, loose * len)) continue;   // loose: see sew()'s last try
         const T = AN.cderiv(ed.c, Math.max(ed.t[0], Math.min(ed.t[1], AN.inRange(ed.c, AN.cparam(ed.c, m), ed.t[0], ed.t[1], 1e-9) ?? ed.t[0]))), cos = V.dot(T, d) / (V.len(T) * len) * (ces[j].fwd ? 1 : -1);
         if (Math.abs(cos) > 0.5) cands.push({ j, dist, way: cos > 0 ? 1 : -1 });
       }
@@ -329,9 +383,28 @@ export function sew(faces, { tol = TOL, weld = null, gap = null, brep = null } =
     const byTopo = sewNow(faces, { tol, weld, gap, brep });
     if (byTopo && byTopo.closed) return byTopo;
   }
-  return sewNow(faces, { tol, weld, gap, brep: null });
+  const first = sewNow(faces, { tol, weld, gap, brep: null });
+  if (first.closed) return first;
+  // A trim polygon keeps the fineness it was built with (a cylinder's cap: the 0.05 mm default). Asked for a much finer mesh, its
+  // chords lie farther from the edge's curve than topoJoin allows and nearness cannot join them either. Last try, and only for a mesh
+  // that would be refused: by topology, a step counting as on an edge when it is within a share of its own length of it.
+  const coarse = () => {
+    const r = brep && brep.faces.length === faces.length ? sewNow(faces, { tol, weld, gap, brep, loose: LOOSE }) : null;
+    return r && r.closed && r.orientable ? r : null;
+  };
+  if (first.triangles > RETRY_TRIANGLES) return coarse() || first;
+  // 2026-12-22 (s-3208, s-3232): whether two faces' triangles meet cleanly depends on where their chords happen to fall (a 5 mm pin, 10
+  // long, stays open at one tolerance and closes at a finer one). Tried again with finer faces only, and with the FIRST try's weld and
+  // gap distances: nothing further apart than before is ever joined. A result that does not close this way is left open, as before.
+  for (const d of RETRY_FINER) {
+    const again = sewNow(faces, { tol: tol / d, weld: first.weld, gap: first.gap, brep: null });
+    if (again.closed) return { ...again, tol };
+  }
+  return coarse() || first;
 }
-function sewNow(faces, { tol, weld, gap, brep }) {
+const LOOSE = 0.05;   // an arc's chord in 16 or more steps per turn lies within this share of its length
+const RETRY_FINER = [2, 4, 8], RETRY_TRIANGLES = 60000;
+function sewNow(faces, { tol, weld, gap, brep, loose = 0 }) {
   let P = [];
   const tri = [], tf = [], tuv = [];   // per input vertex: position; per triangle: 3 vertex ids, face, 6 uv numbers
   const faceTris = [];
@@ -357,7 +430,7 @@ function sewNow(faces, { tol, weld, gap, brep }) {
   let T3 = [], TF = [], TUV = [];
   if (brep) {
     let J;
-    try { J = topoJoin(brep, P, tri, tf, tuv, faceTris, box.size, tol); } catch (e) { if (e instanceof AN.Refuse) return null; throw e; }
+    try { J = topoJoin(brep, P, tri, tf, tuv, faceTris, box.size, tol, loose); } catch (e) { if (e instanceof AN.Refuse) return null; throw e; }
     P = J.P; T3 = J.T3; TF = J.TF; TUV = J.TUV;
   } else {
   // boundary vertices of each face (edges one triangle of that face uses), and which pairs are joined by a face edge
@@ -489,9 +562,25 @@ function sewNow(faces, { tol, weld, gap, brep }) {
   }
   let open = 0, nonManifold = 0;
   const nf = faces.length, adj = Array.from({ length: nf }, () => []);
-  for (const e of cnt.values()) {
+  // MW.1724: across an edge held open (sheet.markOpen's openAt) the two faces are not joined: each side of it is an open edge
+  const heldOpen = faces.some((f) => f.openAt) ? (key, f, g) => {
+    const list = (faces[f].openAt || []).filter((o) => o.id === faces[g].id);
+    if (!list.length) return false;
+    const a = Math.floor(key / 4294967296), b = key - a * 4294967296;
+    const p = [0, 1, 2].map((k) => (P[a * 3 + k] + P[b * 3 + k]) / 2);
+    return list.some((o) => {
+      const near = Math.max(gTol * 4, box.size / 200);
+      for (let i = 0; i + 1 < o.pts.length; i++) {
+        const d = V.sub(o.pts[i + 1], o.pts[i]), L2 = V.dot(d, d), t = L2 > 0 ? Math.min(1, Math.max(0, V.dot(V.sub(p, o.pts[i]), d) / L2)) : 0;
+        if (V.dist(p, V.add(o.pts[i], V.mul(d, t))) <= near) return true;
+      }
+      return false;
+    });
+  } : null;
+  for (const [key, e] of cnt) {
     if (e.length === 1) { open++; continue; }
     if (e.length > 2) { nonManifold++; continue; }
+    if (heldOpen && TF[e[0].t] !== TF[e[1].t] && heldOpen(key, TF[e[0].t], TF[e[1].t])) { open += 2; continue; }
     const [x, y] = e;
     adj[TF[x.t]].push({ g: TF[y.t], same: x.fwd === y.fwd });
     adj[TF[y.t]].push({ g: TF[x.t], same: x.fwd === y.fwd });
@@ -540,7 +629,14 @@ function sewNow(faces, { tol, weld, gap, brep }) {
     return v;
   };
   let volume = vol();
-  if (volume < 0 && !brep) { for (let f = 0; f < nf; f++) flip[f] = flip[f] === 1 ? 0 : 1; for (let t = 0; t < nt; t++) put(t, flip[TF[t]] === 1); volume = -volume; }
+  if (!brep) {
+    const turned = open === 0 && nonManifold === 0 && orientable ? inward(out, TF, adj, P) : null;
+    if (turned) {
+      for (let f = 0; f < nf; f++) if (turned[f]) flip[f] = flip[f] === 1 ? 0 : 1;
+      for (let t = 0; t < nt; t++) put(t, flip[TF[t]] === 1);
+      volume = vol();
+    } else if (volume < 0) { for (let f = 0; f < nf; f++) flip[f] = flip[f] === 1 ? 0 : 1; for (let t = 0; t < nt; t++) put(t, flip[TF[t]] === 1); volume = -volume; }
+  }
   let area = 0;
   for (let t = 0; t < nt; t++) {
     const p = [0, 1, 2].map((j) => { const i = out[t * 3 + j]; return [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; });
@@ -552,6 +648,61 @@ function sewNow(faces, { tol, weld, gap, brep }) {
   };
 }
 
+/**
+ * A closed mesh of MORE THAN ONE shell (shells = faces joined edge to edge): adjacency says nothing about how one shell lies to
+ * another, so each is turned on its own — a shell inside an odd number of the others is a void and faces into itself (its volume
+ * comes off: a thickened sphere is the outer ball LESS the inner one), every other one faces out. A shell counts as inside another
+ * only when all the points tried on it are (shells that cross each other are not a solid's: both stay facing out, as before).
+ * → per face, whether it has to be turned over; null for a single shell (the caller turns it by the sign of its volume).
+ */
+function inward(tris, triFace, adj, P) {
+  const shellOfFace = new Int32Array(adj.length).fill(-1);
+  let n = 0;
+  for (let f0 = 0; f0 < adj.length; f0++) {
+    if (shellOfFace[f0] >= 0) continue;
+    const q = [f0];
+    shellOfFace[f0] = n;
+    while (q.length) for (const { g } of adj[q.pop()]) if (shellOfFace[g] < 0) { shellOfFace[g] = n; q.push(g); }
+    n++;
+  }
+  const shells = Array.from({ length: n }, () => ({ tris: [], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity], volume: 0 }));
+  const at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
+  for (let t = 0; t < triFace.length; t++) shells[shellOfFace[triFace[t]]].tris.push(t);
+  const used = shells.filter((s) => s.tris.length);
+  if (used.length < 2) return null;
+  for (const s of used) {
+    const o = at(tris[s.tris[0] * 3]);
+    for (const t of s.tris) {
+      const p = [0, 1, 2].map((j) => at(tris[t * 3 + j]));
+      for (const q of p) for (let k = 0; k < 3; k++) { s.lo[k] = Math.min(s.lo[k], q[k]); s.hi[k] = Math.max(s.hi[k], q[k]); }
+      s.volume += V.dot(V.sub(p[0], o), V.cross(V.sub(p[1], o), V.sub(p[2], o))) / 6;
+    }
+  }
+  // is p inside shell s: the parity of a skew ray's crossings (a direction along no axis or diagonal, so it rarely meets an edge)
+  const dir = [0.5377, 0.6229, 0.5683];
+  const holds = (s, p) => {
+    if (p.some((x, k) => x < s.lo[k] || x > s.hi[k])) return false;
+    let hits = 0;
+    for (const t of s.tris) {
+      const a = at(tris[t * 3]), e1 = V.sub(at(tris[t * 3 + 1]), a), e2 = V.sub(at(tris[t * 3 + 2]), a), h = V.cross(dir, e2), det = V.dot(e1, h);
+      if (Math.abs(det) < 1e-300) continue;
+      const r = V.sub(p, a), u = V.dot(r, h) / det;
+      if (u < 0 || u > 1) continue;
+      const q = V.cross(r, e1), v = V.dot(dir, q) / det;
+      if (v >= 0 && u + v <= 1 && V.dot(e2, q) / det > 0) hits++;
+    }
+    return hits % 2 === 1;
+  };
+  const turn = shells.map((s) => {
+    if (!s.tris.length) return false;
+    const tries = [0, 1, 2, 3, 4].map((i) => at(tris[s.tris[Math.floor(i * s.tris.length / 5)] * 3]));
+    let depth = 0;
+    for (const o of used) if (o !== s && s.lo.every((x, k) => x >= o.lo[k]) && s.hi.every((x, k) => x <= o.hi[k]) && tries.every((p) => holds(o, p))) depth++;
+    return (s.volume < 0) !== (depth % 2 === 1);
+  });
+  return [...shellOfFace].map((i) => turn[i]);
+}
+
 const sewReport = (sw) => ({ joined: sw.joined, closed: sw.closed, openEdges: sw.openEdges, nonManifold: sw.nonManifold, orientable: sw.orientable, maxGap: sw.maxGap, volume: sw.volume, area: sw.area, triangles: sw.triangles, tol: sw.tol });
 const round = (x, d = 4) => Math.round(x * 10 ** d) / 10 ** d;
 function mustClose(sw, name) {
@@ -560,14 +711,19 @@ function mustClose(sw, name) {
 
 // ------------------------------------------------------------------------------------------------ solids in a patch set
 
-export function addSolid(doc, faceIds, { name = '', tol = TOL, weld = null, gap = null, topology = true } = {}) {
+// `brep` (0.16): the exact topology of exactly these faces, in their order, when the caller has it: the faces are joined by it
+export function addSolid(doc, faceIds, { name = '', tol = TOL, weld = null, gap = null, topology = true, brep = null } = {}) {
   const ids = [...new Set(faceIds)];
   if (!ids.length) fail('nurbs.err.solid_none');
   const items = ids.map((id) => { const it = doc.items.find((i) => i.id === id); if (!it || it.kind !== 'surface') fail('nurbs.err.no_item', { id }); return it; });
   for (const id of ids) { const b = solidOf(doc, id); if (b) fail('nurbs.err.solid_taken', { id, solid: b.name || b.id }); }
-  const sw = sew(items, { tol, weld, gap });
+  // MW.1723: a sheet goes into a solid whole or not at all
+  const used = shells(doc).filter((h) => h.faces.some((f) => ids.includes(f)));
+  for (const h of used) if (!h.faces.every((f) => ids.includes(f))) fail('nurbs.err.sheet_part', { sheet: h.name || h.id });
+  for (const h of used) if (h.open?.length) fail('nurbs.err.sheet_opened', { sheet: h.name || h.id, n: h.open.length });   // MW.1724
+  const sw = sew(items, { tol, weld, gap, brep });
   mustClose(sw, name);
-  const id = nextSolidId(doc), d = withSolids(doc, [...solids(doc), { id, name: cleanName(name), faces: ids }]);
+  const id = nextSolidId(doc), d = withSolids(used.length ? withShells(doc, shells(doc).filter((h) => !used.includes(h))) : doc, [...solids(doc), { id, name: cleanName(name), faces: ids }]);
   // 0.12 KRN.1 phase 2: the solid's topology is found from its faces (exact edges between analytic faces, fitted ones elsewhere)
   const t = topology ? deriveTopology(d, id, { tol }) : null;
   return { doc: t ? t.doc : d, id, report: { ...sewReport(sw), ...(t ? { topology: t.report } : {}) } };
@@ -596,7 +752,7 @@ export function lookFrom(doc, it) {
 
 /** Surfaces into the doc (fresh ids), then one solid of them (blend.js builds its fillet tools and thickened solids with it).
  *  `look` (lookFrom) is what every face gets; a face of the list with a `look` of its own gets that instead. */
-export function addFaces(doc, list, name, tol, { topology = false, weld = null, gap = null, look = {} } = {}) {
+export function addFaces(doc, list, name, tol, { topology = false, weld = null, gap = null, brep = null, look = {} } = {}) {
   const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((b) => b.id)]);
   const items = list.map(({ surface, trim, name: n, aka, look: own }) => {
     const it = { id: nextItemId(doc, used), name: cleanName(n || name), kind: 'surface', surface: S.cleanSurface(surface), ...(own || look) };
@@ -606,7 +762,7 @@ export function addFaces(doc, list, name, tol, { topology = false, weld = null, 
     return it;
   });
   const d = { ...doc, items: [...doc.items, ...items] };
-  return addSolid(d, items.map((i) => i.id), { name, tol, topology, weld, gap });
+  return addSolid(d, items.map((i) => i.id), { name, tol, topology, weld, gap, brep });
 }
 
 /** 0.12 KRN.1: a primitive carries its exact topology (brep.js) from the moment it is made; report.exact says whether it does. */
@@ -870,10 +1026,10 @@ export function transform(doc, id, M, { tol = TOL } = {}) {
     const moved = { v: 1, surfaces: br.surfaces.map(rec), vertices: br.vertices.map(P), edges: br.edges.map((e) => ({ c: curve(e.c), t: e.t.slice(), v: e.v.slice() })),
       faces: br.faces.map((f) => ({ s: f.s, out: f.out, loops: f.loops.map((L) => L.slice().reverse().map((ce) => -ce)) })) };
     const laid = BR.toFaces(moved, { tol: br.tol || tol });
-    items = its.map((it, k) => { const n = { ...it, surface: laid.items[k].surface }; if (laid.items[k].trim) n.trim = laid.items[k].trim; else delete n.trim; return n; });
+    items = its.map(({ patch: _made, ...it }, k) => { const n = { ...it, surface: laid.items[k].surface }; if (laid.items[k].trim) n.trim = laid.items[k].trim; else delete n.trim; return n; });
     brep = { ...BR.withSig(laid.brep, items), tol: br.tol || tol };
   } else {
-    items = its.map((it) => ({ ...it, surface: { ...it.surface, cvs: it.surface.cvs.map((row) => row.map(P)) } }));
+    items = its.map(({ patch: _made, ...it }) => ({ ...it, surface: { ...it.surface, cvs: it.surface.cvs.map((row) => row.map(P)) } }));
     if (br) brep = { ...BR.withSig({ v: 1, surfaces: br.surfaces.map(rec), vertices: br.vertices.map(P), edges: br.edges.map((e) => ({ c: curve(e.c), t: e.t.slice(), v: e.v.slice() })), faces: br.faces.map((f) => ({ s: f.s, out: f.out, loops: f.loops.map((L) => L.slice()) })) }, items), ...(br.tol ? { tol: br.tol } : {}) };
   }
   const by = new Map(items.map((it) => [it.id, it]));
@@ -913,6 +1069,7 @@ function exactBoolean(doc, A, B, op, { tol, keep, name, verify }) {
     return it;
   });
   const brep = { ...BR.withSig(laid.brep, newItems), tol }, m = BR.measure(brep), chk = BR.check(brep);
+  if (!volumeInBounds(op, BR.measure(A.brep).volume, BR.measure(B.brep).volume, m.volume)) return { why: 'volume_bounds' };
   // the display check, as on the mesh path: the result's polygon trims (sampled from the shared exact edges) sewn into one closed mesh.
   // sew() still joins faces by nearness, not by the topology; where that fails (a grid point of one face within the gap tolerance
   // of another face's edge, beside a vertex where three faces meet at a shallow angle) a host could not draw or bake the solid, so
@@ -926,6 +1083,7 @@ function exactBoolean(doc, A, B, op, { tol, keep, name, verify }) {
   const bb = BR.bboxOf(brep);
   return { result: { doc: d, id: sid, report: {
     op, tol, method: 'exact', deviation: 0, residual: 0, meeting: 0, faces: newItems.length, triangles: again ? again.triangles : 0, volume: m.volume, area: m.area, centroid: m.centroid,
+    touches: res.stats.touches || 0,   // pairs of faces that touch without crossing (exact.js): the result has a wall of zero thickness there
     slivers: 0, tangentFixed: 0, closedAgain: verify ? !!(again && again.closed) : null, openAgain: again ? again.openEdges + again.nonManifold : null, volumeAgain: again ? again.volume : null,
     size: bb.size, edges: chk.E, vertices: chk.V, loops: chk.L, shells: chk.shells, genus: chk.genus,
   } } };
@@ -958,6 +1116,11 @@ function surfaceBoolean(doc, A, B, op, { tol, keep, name, verify, edgeTol, exact
   // an input edge that was fitted through sewn points (not marched) is still in the result, further from its faces than a 'surface'
   // result may be (measured): this Boolean is the mesh path's, as before
   if (m.method === 'approximate') return { why: 'edge_sewn', vars: { dev: m.dev } };
+  try {
+    const x = FF.measure(ta, src[0]), y = FF.measure(tb, src[1]);
+    // fitted edges may lie edgeTol off their faces, so each volume may be off by that much over its area
+    if (!volumeInBounds(op, x.volume, y.volume, m.volume, (edgeTol || SSI.EDGE_TOL) * (x.area + y.area + m.area))) return { why: 'volume_bounds' };
+  } catch (e) { if (!(e instanceof AN.Refuse)) throw e; }   // an operand with no measure: nothing to hold the result against
   let again = null;
   if (verify) { try { again = sew(newItems, { tol, brep }); } catch { again = null; } if (!again || !again.closed || Math.abs(again.volume - m.volume) > DISPLAY_VOL * m.area * tol) return { why: 'display_open' }; }
   let d = doc;
@@ -972,6 +1135,18 @@ function surfaceBoolean(doc, A, B, op, { tol, keep, name, verify, edgeTol, exact
     size: bb.size, edges: chk.E, vertices: chk.V, loops: chk.L, shells: chk.shells, genus: chk.genus,
   } } };
 }
+/**
+ * A regularized Boolean's volume is bounded by its operands': a union is no smaller than the larger one and no larger than both
+ * together, an intersection no larger than the smaller one, a difference lies between A − B and A. A result outside this is wrong
+ * whatever made it (a face dropped or kept by mistake). `slack` is what the volumes themselves may be off by.
+ */
+export function volumeInBounds(op, va, vb, v, slack = 0) {
+  const s = slack + 1e-6 * (Math.abs(va) + Math.abs(vb));
+  const lo = op === 'union' ? Math.max(va, vb) : op === 'subtract' ? va - vb : 0;
+  const hi = op === 'union' ? va + vb : op === 'subtract' ? va : Math.min(va, vb);
+  return Number.isFinite(v) && v >= lo - s && v <= hi + s;
+}
+
 /** The exact path's refusals that the surface path takes over by itself: a free-form face, or an edge that is a fitted curve. */
 export const SURFACE_WHY = ['surface_other', 'edge_fitted'];
 
@@ -1205,6 +1380,12 @@ export function boolean(M, doc, a, b, op, { tol = TOL, keep = false, name = '', 
   }
   let again = null;
   try { again = sew(newItems, { tol }); } catch { again = null; }
+  const closes = !!(again && again.closed);
+  // where the two solids touch tangentially the mesh engine's triangles cross in slivers and the faces cut from them need not meet
+  // again (two dies crossing with equal curvature): an open result of such a pair is refused, never handed back as done. And no
+  // result, open or not, may break the volume bounds (each mesh lies within tol of its faces, so within area × tol in volume).
+  if (!closes && surfaceWhy === 'tangent') fail('nurbs.err.bool_trim', { name: nm, why: 'open' });
+  if (closes && !volumeInBounds(op, sa.volume, sb.volume, again.volume, tol * (sa.area + sb.area + again.area))) fail('nurbs.err.bool_trim', { name: nm, why: 'volume' });
   const report = {
     op, tol, deviation, residual, meeting, faces: newItems.length, triangles: nt, volume: vEngine, area: again ? again.area : null,
     slivers, tangentFixed, closedAgain: !!(again && again.closed), openAgain: again ? again.openEdges + again.nonManifold : null, volumeAgain: again ? again.volume : null,

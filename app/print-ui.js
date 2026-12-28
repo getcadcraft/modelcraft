@@ -17,7 +17,7 @@ import { printTriangles } from './print-mc.js';
 import { bedSize } from './printprep.js';
 import { triMesh } from './print-geom.js';
 import { supportPreview } from './print-supports.js';
-import { wallThickness } from './print-walls.js';
+import { wallThickness, narrowGaps } from './print-walls.js';
 import { hollowMesh, drainHole } from './print-hollow.js';
 import { repairMesh, joinOverlaps } from './print-repair.js';
 import { printCheck, meshFromTriangles as meshOf } from './print3d.js';
@@ -27,6 +27,9 @@ import { rayNearest } from './print-geom.js';
 import { apply } from './vec.js';
 import { PrintOverlay } from './print-view.js';
 import { splitTool } from './print-split-ui.js';   // 0.8 SU.929 sx-split
+import { colorSplitUI } from './color-split-ui.js';   // 0.16 MW.1426
+import { colorInput, placeColorPieces } from './color-split-mc.js';
+import { seeCutFor } from './split-see-mc.js';
 
 const MM = 1000;
 
@@ -108,16 +111,33 @@ export function mountPrintTools(ctx) {
   }
 
   // Wall thickness (item 3)
-  state.walls = { min: 0.8 };
+  state.walls = { min: 0.8, gap: 0.4 };   // gap: 0.16, the narrowest gap to allow (0: not checked)
   function runWalls() {
     const s = state.walls, src = source();
     if (!src.T) { overlay.clear(); return { empty: true }; }
     const r = wallThickness(src.mesh, { min: s.min, T: src.T });
     const near = [];
-    for (let i = 0; i < r.values.length; i++) if (r.values[i] >= s.min && r.values[i] < s.min * 1.5) near.push(i);
+    const gaps = s.gap > 0 ? narrowGaps(src.mesh, { min: s.gap, T: src.T }) : null, inGap = new Set(gaps?.thin || []);
+    for (let i = 0; i < r.values.length; i++) if (r.values[i] >= s.min && r.values[i] < s.min * 1.5 && !inGap.has(i)) near.push(i);
+    const blue = [...inGap].filter((i) => !(r.values[i] < s.min));   // a wall both thin and at a gap shows thin
+    overlay.set('gap', blue.length ? { tris: trisOf(src.mesh, blue), color: overlay.token('--layer-blue', '#1d5fbf'), opacity: 0.7 } : null);
     overlay.set('thin', r.thin.length ? { tris: trisOf(src.mesh, r.thin), color: overlay.token('--layer-red', '#b3122e'), opacity: 0.7 } : null);
     overlay.set('near', near.length ? { tris: trisOf(src.mesh, near), color: overlay.token('--layer-ochre', '#a8641a'), opacity: 0.45 } : null);
-    return { r, what: src.what, near: near.length };
+    return { r, gaps, what: src.what, near: near.length };
+  }
+  const n2 = (v) => v.toLocaleString(loc(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /** The narrow gaps under the walls: how many, each with its place and Show (nothing when the check is off). */
+  function gapLines(g, show) {
+    if (!g) return [];
+    const min = n2(state.walls.gap), n = g.regions.length;
+    return [
+      el('p', { dataset: { ptoolGaps: String(n) } }, n ? t('app.ptool.gap.found', { n, min }) : t('app.ptool.gap.fine', { min })),
+      n ? el('ol', { className: 'mc-ptool-list', dataset: { ptoolGapList: '' } }, ...g.regions.slice(0, 8).map((r) => el('li', {},
+        t('app.ptool.gap.item', { w: n2(r.thinnest), x: n1(r.at[0]), y: n1(r.at[1]), z: n1(r.at[2]) }), ' ',
+        el('button', { type: 'button', className: 'mc-linkbtn', onclick: () => show(r) }, t('app.prep.show'))))) : null,
+      n > 8 ? el('p', { className: 'mc-note' }, t('app.ptool.gap.more', { n: n - 8 })) : null,
+      el('p', { className: 'mc-note' }, t('app.ptool.gap.how')),
+    ];
   }
   function drawWalls(res) {
     const s = state.walls, r = res.r;
@@ -140,8 +160,10 @@ export function mountPrintTools(ctx) {
     ];
     card.replaceChildren(...[...head('walls'),
       el('div', { className: 'mc-ptool-row' }, number('min', t('app.ptool.walls.min'), s.min, 0.2, 10, 0.1, (v) => { s.min = v; soon(); })),
+      el('div', { className: 'mc-ptool-row' }, number('gap', t('app.ptool.gap.min'), s.gap, 0, 10, 0.1, (v) => { s.gap = v; soon(); })),
       ...body,
-      el('p', { className: 'mc-note' }, t('app.ptool.walls.how'))].filter(Boolean));
+      el('p', { className: 'mc-note' }, t('app.ptool.walls.how')),
+      ...(res.empty ? [] : gapLines(res.gaps, show))].filter(Boolean));
   }
 
   // Hollow (item 4): one closed placement, a wall, drain holes placed by clicking the outside
@@ -302,6 +324,95 @@ export function mountPrintTools(ctx) {
   const TOOLS = { supports: { run: runSupports, draw: drawSupports }, walls: { run: runWalls, draw: drawWalls }, hollow: { run: runHollow, draw: drawHollow }, repair: { run: runRepair, draw: drawRepair } };
   TOOLS.split = splitTool({ ctx, card, overlay, el, t, number, radio, soon, close, toM, active: () => tool === 'split' });   // 0.8 SU.929 sx-split
 
+  // 0.16 MW.1426: Split by color (color-split-ui.js is the panel, color-split-mc.js the model's side)
+  let cIn = null, cSig = '', cShown = false;
+  const colorSplitSource = () => {
+    const sig = choiceSig();
+    if (sig !== cSig) {
+      cSig = sig;
+      const got = colorInput(model, ctx.host.path, ctx.host.sel);
+      cIn = got && { ...got, sig, from: got.update?.id || '', colorsOf: got.colors };
+    }
+    return cIn;
+  };
+  const instSelected = () => {
+    const c = model.context(ctx.host.path) || model.context([]);
+    return ctx.host.sel.some((x) => x.t === 'i' && c.def.insts.has(x.id));
+  };
+  const colorSee = (on) => {
+    const want = on ? seeCutFor(model, ctx.host.path, ctx.host.sel) : null;
+    if ((want?.sig || '') !== (view.seeCut?.sig || '')) { view.seeCut = want; view.invalidate(); }
+  };
+  /** The preview drawn apart: the solids in their colors, shaded by a fixed light, over the source seen through. */
+  function colorPreview(list) {
+    for (let i = 0; i < 17; i++) overlay.set('cs' + i, null);
+    const apart = list?.some((x) => x.offset.some((v) => v));
+    if (cShown !== !!apart) { cShown = !!apart; colorSee(!!apart); }
+    if (!apart) return;
+    list.forEach((x, n) => {
+      const P = x.mesh.positions, I = x.mesh.indices, pos = new Float32Array(I.length * 3), col = new Float32Array(I.length * 3);
+      const rgb = [1, 3, 5].map((o) => (parseInt(x.color.slice(o, o + 2), 16) / 255) ** 2.2);
+      for (let i = 0; i < I.length; i += 3) {
+        const p = [0, 1, 2].map((k) => [0, 1, 2].map((a) => P[I[i + k] * 3 + a] + x.offset[a]));
+        const u = p[1].map((v, a) => v - p[0][a]), w = p[2].map((v, a) => v - p[0][a]);
+        const nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0], len = Math.hypot(nx, ny, nz) || 1;
+        const light = 0.55 + 0.45 * Math.abs(nx * 0.3 + ny * -0.45 + nz * 0.84) / len;
+        for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) { pos[i * 3 + k * 3 + a] = p[k][a] / MM; col[i * 3 + k * 3 + a] = rgb[a] * light + 0.02; }
+      }
+      overlay.set('cs' + n, { tris: pos, colors: col, opacity: 1 });
+      const mat = overlay.layers.get('cs' + n).material;
+      mat.transparent = false; mat.depthWrite = true;   // solids, not a tint: near faces hide far ones
+    });
+  }
+  const colorPanel = colorSplitUI({
+    el, t,
+    input: colorSplitSource, manifold, print: (msg) => ctx.print(msg), redraw: () => { if (tool === 'colorsplit') soon(); },
+    save: (file, bytes, type) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([bytes], { type }));
+      a.download = file; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    },
+    stem: () => {
+      const c = model.context(ctx.host.path) || model.context([]);
+      const i = c.def.insts.get(cIn?.iids?.[0]);
+      return (i && model.def(i.def)?.name?.replace(/\s*#\d+$/, '')) || 'model';
+    },
+    bed: () => bedSize(ctx.settings.bed, ctx.settings.bedOwn) || [220, 220, 250],
+    filaments: { get: () => model.filaments || {}, set: (m) => { model.filaments = m; model.dirty = true; } },
+    canApply: () => !!(cIn && (cIn.update || instSelected())),
+    apply: (solids, settings) => {
+      const c = model.context(ctx.host.path) || model.context([]);
+      const placed = placeColorPieces(model, ctx.host.path, { src: cIn.iids, update: cIn.update }, solids, settings, { label: t(cIn.update ? 'cs.undo.update' : 'cs.undo'), toLocal: (p) => apply(c.inv, p.map((x) => x / MM)) });
+      colorPreview(null);
+      colorPanel.reset();
+      ctx.afterHistory();
+      ctx.host.setSel(placed.map((p) => ({ t: 'i', id: p.iid })));
+      ctx.print(t(cIn?.update ? 'cs.updated' : 'cs.done', { n: placed.length }));
+      return placed;
+    },
+    // a piece too big for the bed: the pieces are made (if they are not yet), that one picked, and Split for printing opened on it
+    fit: (solid, list, settings) => {
+      const c = model.context(ctx.host.path) || model.context([]);
+      let iid = (cIn?.update?.iids || []).find((id) => c.def.insts.get(id)?.colorSplit?.color === solid.color);
+      if (!iid) {
+        if (!(cIn && instSelected())) { ctx.print(t('cs.pick')); return; }
+        const placed = placeColorPieces(model, ctx.host.path, { src: cIn.iids, update: cIn.update }, list, settings, { label: t('cs.undo'), toLocal: (p) => apply(c.inv, p.map((x) => x / MM)) });
+        ctx.afterHistory();
+        iid = placed.find((p) => p.color === solid.color)?.iid;
+      }
+      colorPanel.reset();
+      ctx.host.setSel([{ t: 'i', id: iid }]);
+      open('split');
+      ctx.print(t('cs.fit.opened', { name: solid.name }));
+    },
+    preview: colorPreview,
+  });
+  TOOLS.colorsplit = {
+    run: () => ({}),
+    draw: () => card.replaceChildren(...[...head('colorsplit'), ...colorPanel.nodes()].filter(Boolean)),
+  };
+
   // a field's change redraws the card after the event (removing the field inside its own change/blur event throws)
   let soonT = 0;
   function soon() { clearTimeout(soonT); soonT = setTimeout(() => refresh(true), 0); }
@@ -319,6 +430,7 @@ export function mountPrintTools(ctx) {
     if (!TOOLS[name]) return;
     if (tool !== name) overlay.clear();
     if (name !== 'split') TOOLS.split.leave();   // MW.858: See-through ends with the split tool
+    if (name !== 'colorsplit' && cShown) { cShown = false; colorSee(false); }
     ctx.closeGuide?.();
     tool = name; card.hidden = false; card.dataset.ptool = name;
     refresh(true);
@@ -331,6 +443,7 @@ export function mountPrintTools(ctx) {
     tool = null; card.hidden = true; clearInterval(timer); timer = 0; sig = '';
     overlay.clear();
     TOOLS.split.leave();   // MW.858
+    if (cShown) { cShown = false; colorSee(false); }
     ctx.focusView?.();
   }
   return { open, close, current: () => tool, overlay };

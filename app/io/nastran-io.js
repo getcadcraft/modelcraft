@@ -17,7 +17,7 @@ import { t } from '../i18n.js';
 const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 export function importBdf(model, bytes, name) {
-  const m = readBdf(bytes);
+  const m = bytes?.nodes ? bytes : readBdf(bytes);   // 0.16: or what readBdf has already made (the reading worker)
   const top = model.newDef('group', String(name || 'NASTRAN').slice(0, 120));   // i18n-ignore: a fallback for a file with no name
   let faces = 0;
   for (const g of surfaceGroups(m)) {

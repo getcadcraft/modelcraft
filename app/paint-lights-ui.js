@@ -5,10 +5,12 @@
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import * as THREE from 'three';
+import { mountPaintPreview } from './paint-preview.js';
+import { paintPreviewPlan } from './paint-preview-plan.js';   // 0.16: a color seen on the selection before the click
 import { wholeScope, clearOwnColors, flipSel, isColor, PALETTE, paintFaces, paintInstance, isMaterialPaint, isImagePaint, setMaterialColors, setImageColors } from './model.js';
 import { el } from './ui-util.js';
 import { typed } from './decimal-comma.js';   // MW.1746
-import { material as libMat, planarUV, onMaterialsChanged, CATEGORIES, MATERIALS } from './render/materials.js';
+import { material as libMat, planarUV, boxStretch, uvTile, onMaterialsChanged, CATEGORIES, MATERIALS } from './render/materials.js';
 import { imageMaterial as imgMaterial, imageTexture, libMaterial, swatchPixels } from './render/three-mats.js';
 import { decalMeshes } from './decals-mc.js';
 import { materials as fileMaterials, addMaterial, exportMaterialSet, importMaterialSet } from './ws-shading.js';
@@ -48,7 +50,20 @@ export function mountPaintLights(mnt) {
   const swatches = [];
   const markPaint = (c) => { for (const sw of swatches) sw.el.setAttribute('aria-checked', String((sw.c || null) === (c || null) || (sw.custom && isColor(c) && !PALETTE.some(([, h]) => h === c)))); };
   host.paintChanged = (c) => { markPaint(c); if (isColor(c) && typeof customIn !== 'undefined') customIn.value = c; };
+  // ---- resting on a swatch shows its color on the selection (0.16): drawn over the view only; the click paints ----
+  const preview = mountPaintPreview({ view, model });
+  function showPreview(c, name) {
+    const plan = paintPreviewPlan(model, host.path, host.sel, c);
+    const sig = () => [model.version, model.undoStack.length, model.redoStack.length, host.path.join('/'), host.sel.map((s) => s.t + s.id).join(','), tools.name, view._matKey].join('|');
+    const was = sig();
+    if (preview.start(plan, () => sig() === was)) print(mnt.t('app.paint.preview', { color: name }));
+  }
+  window.addEventListener('keydown', (e) => {   // Esc takes the preview off and keeps the selection
+    if (e.key !== 'Escape' || !preview.on) return;
+    preview.drop(); e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   function choosePaint(c, name) {
+    preview.drop();
     tools.paintColor = c;
     markPaint(c);
     const sel = host.sel.filter((x) => x.t === 'f' || x.t === 'i');
@@ -67,6 +82,10 @@ export function mountPaintLights(mnt) {
     const b = el('button', { type: 'button', role: 'radio', className: 'mc-swatch ' + cls, title: name, 'aria-label': name, 'aria-checked': 'false', dataset: { paint: c || 'default' } });
     if (c) b.style.background = c;
     b.addEventListener('click', () => choosePaint(c, name));
+    b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') showPreview(c, name); });
+    b.addEventListener('focus', () => { if (b.matches(':focus-visible')) showPreview(c, name); });   // focus that came by key
+    b.addEventListener('pointerleave', () => preview.drop());
+    b.addEventListener('blur', () => preview.drop());
     swatches.push({ el: b, c });
     return b;
   };
@@ -101,6 +120,7 @@ export function mountPaintLights(mnt) {
   const colorSw = new Set();
   const mk = (c, name, cls) => { const b = swatch(c, name, cls); colorSw.add(swatches[swatches.length - 1]); return b; };
   function drawPalette() {
+    preview.drop();   // a swatch that is taken away never says the pointer left it
     for (const x of colorSw) { x.el.remove(); const k = swatches.indexOf(x); if (k >= 0) swatches.splice(k, 1); }
     colorSw.clear();
     const up = S.userPalette && Array.isArray(S.userPalette.colors) && S.userPalette.colors.length ? S.userPalette : null;
@@ -137,8 +157,19 @@ export function mountPaintLights(mnt) {
   // imported images (0.5 RC.11 (b)): one texture per image, drawn once the browser has decoded it
   const imageMaterial = (id) => imgMaterial(imageTexture(model.images.get(id), () => view.invalidate()), { lambert: true, front: true, clipping: view.clip });
   setImageColors((id) => model.images.get(id)?.avg || null);
+  const pbrMats = new Map();
+  const pbrMaterial = (key) => {
+    if (pbrMats.has(key)) return pbrMats.get(key);
+    let m = null;
+    if (key.startsWith('mat:') && libMat(key.slice(4))) m = libMaterial(key.slice(4), { front: true, clipping: view.clip });
+    else if (key.startsWith('img:') && model.images.has(key.slice(4))) m = imgMaterial(imageTexture(model.images.get(key.slice(4)), () => view.invalidate()), { front: true, clipping: view.clip });
+    if (m) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; }
+    pbrMats.set(key, m);
+    return m;
+  };
   view.textures = {
-    material: (key) => {
+    material: (key, pbr = false) => {   // pbr: the Realistic face style wants the physically based material
+      if (pbr) return pbrMaterial(key);
       if (texMats.has(key)) return texMats.get(key);
       let m = null;
       if (key.startsWith('mat:') && libMat(key.slice(4))) m = libMaterial(key.slice(4), { lambert: true, front: true, clipping: view.clip });
@@ -146,8 +177,14 @@ export function mountPaintLights(mnt) {
       texMats.set(key, m);
       return m;
     },
-    uv: planarUV,
-    tile: (key) => { const m = key.startsWith('mat:') && libMat(key.slice(4)); return m ? (m.node ? m.size : m.tex?.size) || null : null; },   // 0.7 MT.1: mesh UVs × the tile
+    uv: (p, n, key) => planarUV(p, n, undefined, key && boxStretch(key)),   // MW.1585
+    stretch: (key) => (key.startsWith('mat:') ? boxStretch(key) : null),
+    tile: (key) => { const m = key.startsWith('mat:') && libMat(key.slice(4)), s = m ? (m.node ? m.size : m.tex?.size) || null : null; return s && uvTile(key, s); },   // 0.7 MT.1: mesh UVs × the tile
+    /** MW.1416: picture `id` changed: the materials drawn from it are made again. */
+    forgetImage: (id) => {
+      for (const map of [texMats, pbrMats]) { const m = map.get('img:' + id); if (m !== undefined) { m?.map?.dispose(); m?.dispose(); map.delete('img:' + id); } }
+      mapMats.clear();   // the baked-map copies hold the old texture
+    },
   };
   // 0.14 MW.596: a mesh's baked maps (def.maps → pictures in model.images): the textured material copied with a normal and an occlusion map
   const mapMats = new Map();
@@ -181,7 +218,7 @@ export function mountPaintLights(mnt) {
     if (!def) return [];
     const iids = host.sel.filter((x) => x.t === 'i').map((x) => x.id);
     const ds = iids.length ? iids.map((id) => model.defs.get(def.insts.get(id)?.def)) : host.path.length ? [def] : [];
-    return [...new Set(ds.filter((d) => d && !d.mesh))];
+    return [...new Set(ds.filter(Boolean))];   // MW.1787: meshes too
   };
   const scaleSync = () => {
     if (document.activeElement === scaleIn) return;
@@ -260,6 +297,7 @@ export function mountPaintLights(mnt) {
   queueMicrotask(scaleSync);
   const fillMine = () => {
     swatches.splice(0, swatches.length, ...swatches.filter((sw) => !sw.mine));
+    preview.drop();
     mineRow.replaceChildren(...fileMaterials.list().map((m) => {
       const b = swatch('mat:' + m.id, m.graph.name || m.id, 'is-mat'), e = libMat(m.id);
       swatches[swatches.length - 1].mine = true;
@@ -274,7 +312,7 @@ export function mountPaintLights(mnt) {
     markPaint(tools.paintColor);
   };
   onMaterialsChanged(() => {
-    for (const [k, v] of [...texMats]) if (!v && k.startsWith('mat:')) texMats.delete(k);   // a material that did not exist yet when asked
+    for (const map of [texMats, pbrMats]) for (const [k, v] of [...map]) if (!v && k.startsWith('mat:')) map.delete(k);   // a material that did not exist yet when asked
     view.builtFor = null; view.invalidate();
     clearTimeout(fillMine.t); fillMine.t = setTimeout(fillMine, 150);
   });

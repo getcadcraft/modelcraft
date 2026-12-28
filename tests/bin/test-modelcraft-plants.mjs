@@ -39,5 +39,16 @@ const bb = model.bbox(c1), hp = bb.max[2] - bb.min[2];
 ok(!tree.size.plant || Math.abs(hp - tree.size.plant.h) < 0.06 * tree.size.plant.h + 0.03, 'at planting, the size at planting', `${hp.toFixed(2)} vs ${tree.size.plant?.h}`);
 const turf = seed.find((s) => ST && P.modelOf(s) === '');
 if (turf) { const c = model.change('p', (m) => ST.buildPlant(m, turf, 't')); ok(c.insts.size === 1, 'turf is a single slab'); } else ok(true, 'no species without a model in this list');
+// "Show planting at": pictures and hand-offs resize the detailed plant; a scaled placement keeps its own factor
+{
+  const D = await import(path.join(APP, 'detail-swap.js'));
+  const sp = seed.find((s) => s.type === 'tree' && s.size.plant && s.size.plant.h < s.size.mature.h * 0.6);
+  const m2 = new M.Model(), def = m2.change('p', (m) => ST.buildPlant(m, sp, 'stage'));
+  const species = new Map([[sp.key, sp]]), fit = (st) => D.plantOf(m2, def, species, st)?.fit;
+  const mature = fit('mature'), planting = fit('plant'), young = fit('young');
+  ok(mature && planting && young && Math.abs(planting[2] / mature[2] - sp.size.plant.h / sp.size.mature.h) < 1e-9 && planting[2] < young[2] && young[2] < mature[2], 'a stage resizes the detailed plant: ' + sp.key);
+  const years = await D.stageYears(m2, species);
+  ok(years && years.young.min >= 1 && years.established.min > years.young.min, 'approximate years for the Render dialog');
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

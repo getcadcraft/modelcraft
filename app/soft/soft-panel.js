@@ -5,19 +5,68 @@
  *
  *   softPanel(ctx) → element   ctx = {def, el, t, units, formatLength, parseLength, print, change, picked, pick(id), ms, editing, edit()}
  */
-import { SOFT_TYPES, SOFT_OPS, FINENESS, MAX_SHAPES, nextId, newShape } from './field.js';
+import { SOFT_TYPES, SOFT_OPS, FINENESS, MAX_SHAPES, nextId, newShape, paramsFor, boundsOf } from './field.js';
+import { readFormula, starter, STARTERS } from './formula.js';
+import { FORMULA_FINENESS } from './mesher.js';
 
 /** A shape of `type` added to soft, one and a half sizes beside the picked (else the last) one. → its id. */
 export function addShape(soft, type, after = 0) {
   if (soft.shapes.length >= MAX_SHAPES) return 0;
   const near = soft.shapes.find((s) => s.id === after) || soft.shapes[soft.shapes.length - 1];
   // newShape's `size`: a ball's radius, a box's half side, half a capsule's length (twice its radius)
-  const size = !near ? 0.5 : near.type === 'box' ? Math.max(...near.half) : near.type === 'capsule' ? near.r * 2 : near.r;
+  const size = !near ? 0.5 : near.half ? Math.max(...near.half) : near.type === 'capsule' ? near.r * 2 : near.r;
   const c = !near ? null : near.q ? near.p.map((v, k) => (v + near.q[k]) / 2) : near.p;
   const at = c ? [c[0] + size * 1.5, c[1], c[2]] : [0, 0, size];
   const s = newShape(type, at, size, nextId(soft));
   soft.shapes.push(s);
   return s.id;
+}
+
+/** What a formula shape adds to the panel: the formula itself, its ready ones, and a slider for each name in it. */
+function formulaPart(ctx, cur, put) {
+  const { def, el, t } = ctx;
+  const read = readFormula(cur.expr);
+  const err = read.ok ? null : el('p', { className: 'mc-note mc-soft-error', role: 'alert', dataset: { softFormulaError: read.error.code } }, t('app.soft.formula.err.' + read.error.code, { pos: read.error.pos, name: read.error.name }));
+  const inp = el('textarea', { id: 'mc-soft-expr', className: 'mc-input mc-soft-expr', rows: '3', maxlength: '1000', spellcheck: false, value: cur.expr, 'aria-label': t('app.soft.formula.expr'), dataset: { softExpr: '' } });
+  inp.value = cur.expr;
+  inp.addEventListener('change', () => {
+    const expr = inp.value.trim(), r = readFormula(expr);
+    put((x) => { x.expr = expr; if (r.ok) x.params = paramsFor(r.names, x.params); });
+    if (!r.ok) ctx.print(t('app.soft.formula.err.' + r.error.code, { pos: r.error.pos, name: r.error.name }));
+  });
+  const ready = el('select', { id: 'mc-soft-ready', className: 'mc-select', 'aria-label': t('app.soft.formula.ready'), dataset: { softReady: '' } },
+    el('option', { value: '' }, t('app.soft.formula.ready')), ...STARTERS.map((id) => el('option', { value: id }, t('app.soft.formula.starter.' + id))));
+  ready.addEventListener('change', () => { if (ready.value) { const made = starter(ready.value, Math.max(...cur.half)); put((x) => Object.assign(x, made)); } });
+  const out = el('div', { className: 'mc-soft-formula', dataset: { softFormula: '' } }, el('label', { for: 'mc-soft-expr', className: 'k' }, t('app.soft.formula.expr')), inp, ready);
+  if (err) out.append(err);
+  for (const p of read.ok ? paramsFor(read.names, cur.params) : []) {
+    const set = (key, v) => put((x) => {
+      const list = paramsFor(read.names, x.params), it = list.find((y) => y.name === p.name);
+      it[key] = v;
+      if (key === 'min') { it.max = Math.max(it.max, v); it.value = Math.max(it.value, v); }
+      if (key === 'max') { it.min = Math.min(it.min, v); it.value = Math.min(it.value, v); }
+      x.params = list;
+    });
+    const num = (key) => {
+      const i = el('input', { type: 'number', step: 'any', className: 'mc-input mc-soft-num', value: String(p[key]), 'aria-label': t('app.soft.formula.' + key, { name: p.name }), dataset: { softParam: p.name, softKey: key } });
+      i.value = String(p[key]);
+      i.addEventListener('change', () => { const v = Number(i.value); if (i.value !== '' && Number.isFinite(v) && Math.abs(v) <= 1e9) set(key, v); else { i.value = String(p[key]); ctx.print(t('app.soft.err.number')); } });
+      return i;
+    };
+    const range = el('input', { type: 'range', min: String(p.min), max: String(p.max), step: String((p.max - p.min) / 200 || 1), 'aria-label': p.name, dataset: { softSlider: p.name } });
+    range.value = String(p.value);
+    const value = num('value');
+    range.addEventListener('input', () => { value.value = String(Number(Number(range.value).toPrecision(4))); });
+    range.addEventListener('change', () => set('value', Number(Number(range.value).toPrecision(4))));
+    out.append(el('div', { className: 'mc-soft-param' }, el('span', { className: 'mc-soft-pname' }, p.name), range, value, num('min'), num('max')));
+  }
+  const bb = boundsOf({ blend: 0, shapes: [{ ...cur, op: 'add' }] });
+  const fineness = Math.min(def.soft.fineness, FORMULA_FINENESS);
+  // the cell the skin is made of: detail smaller than it cannot show
+  const all = boundsOf(def.soft) || bb;
+  const cell = Math.max(...[0, 1, 2].map((k) => all.max[k] - all.min[k])) / fineness;
+  out.append(el('p', { className: 'mc-note', dataset: { softCell: '' } }, t('app.soft.formula.cell', { cell: ctx.formatLength(cell, ctx.units), max: FORMULA_FINENESS })));
+  return out;
 }
 
 export function softPanel(ctx) {
@@ -71,7 +120,15 @@ export function softPanel(ctx) {
     ['mc-soft-p-x', t(cur.type === 'capsule' ? 'app.soft.end_a' : 'app.soft.centre'), vec('mc-soft-p', cur.p, -1e5, (v) => put((x) => { x.p = v; }))],
   ];
   if (cur.type === 'capsule') rows.push(['mc-soft-q-x', t('app.soft.end_b'), vec('mc-soft-q', cur.q, -1e5, (v) => put((x) => { x.q = v; }))]);
-  if (cur.type === 'box') {
+  if (cur.type === 'formula') {
+    rows.push(['mc-soft-half-x', t('app.soft.formula.box'), vec('mc-soft-half', cur.half.map((h) => h * 2), 1e-4, (v) => put((x) => { x.half = v.map((h) => h / 2); }))],
+      ['mc-soft-rot-x', t('app.soft.turn'), vec('mc-soft-rot', cur.rot, -3600, (v) => put((x) => { x.rot = v; }), true)],
+      ['mc-soft-scale', t('app.soft.formula.scale'), text('mc-soft-scale', String(cur.scale), (str) => {
+        const v = Number(str);
+        if (!(v >= 1e-6 && v <= 1e6)) { ctx.print(t('app.soft.err.number')); return; }
+        put((x) => { x.scale = v; });
+      })]);
+  } else if (cur.type === 'box') {
     rows.push(['mc-soft-half-x', t('app.soft.size'), vec('mc-soft-half', cur.half.map((h) => h * 2), 1e-4, (v) => put((x) => { x.half = v.map((h) => h / 2); }))],
       ['mc-soft-round', t('app.soft.round'), len('mc-soft-round', cur.round, 0, (v) => put((x) => { x.round = v; }))],
       ['mc-soft-rot-x', t('app.soft.turn'), vec('mc-soft-rot', cur.rot, -3600, (v) => put((x) => { x.rot = v; }), true)]);
@@ -81,6 +138,7 @@ export function softPanel(ctx) {
     const v = length(str, 0);
     if (v !== null) put((x) => { x.blend = v; });
   })]);
+  if (cur.type === 'formula') box.append(formulaPart(ctx, cur, put));
   box.append(fields(rows), el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { softDelete: '' }, onclick: () => {
     if (soft.shapes.length < 2) { ctx.print(t('app.soft.err.last')); return; }
     set(t('app.soft.undo.delete'), (s) => { s.shapes = s.shapes.filter((x) => x.id !== cur.id); });

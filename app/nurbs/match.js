@@ -16,6 +16,7 @@
  *     that end; knots are inserted first when the curve is too short to keep its other end where it is)
  *   blendCurve(a, endA, b, endB, { continuity = 'G2', bulge = [1, 1] }) → { curve, report }
  *   matchSurface(s, edge, target, targetEdge, { continuity = 'G1', tol, maxRefine = 6, samples = 33 }) → { surface, report }
+ *     MW.1713: continuity 'G3' also sets a fourth row from the normal sections (continuity.js normalSection); `keep` see below
  *   blendSurface(sA, edgeA, sB, edgeB, { continuity = 'G1', bulge = [1, 1], tol, maxSections = 129 }) → { surface, report }
  */
 import * as B from './basis.js';
@@ -28,7 +29,9 @@ import * as V from './vec.js';
 
 const { fail } = C;
 const LEVEL = { G0: 0, G1: 1, G2: 2 };
-const LEVEL_HI = { G0: 0, G1: 1, G2: 2, G3: 3, G4: 4 };   // blendCurve only (surfaces and matchCurve stay at G2)
+const LEVEL_S = { G0: 0, G1: 1, G2: 2, G3: 3 };   // MW.1713: matchSurface (matchCurve and blendSurface stay at G2)
+const levelS = (c) => { if (!(c in LEVEL_S)) fail('nurbs.err.continuity'); return LEVEL_S[c]; };
+const LEVEL_HI = { G0: 0, G1: 1, G2: 2, G3: 3, G4: 4 };   // blendCurve only (matchCurve stays at G2)
 const levelHi = (c) => { if (!(c in LEVEL_HI)) fail('nurbs.err.continuity'); return LEVEL_HI[c]; };
 export const BLEND_HI_BULGE = Object.freeze({ min: 0.4, max: 1.6 });   // G3/G4: a long reach makes a high degree curve wiggle
 const level = (c) => { if (!(c in LEVEL)) fail('nurbs.err.continuity'); return LEVEL[c]; };
@@ -172,14 +175,20 @@ export function targetFrame(target, tEdge, tCurve, p) {
 
 function rowCurve(w, i) { return { deg: w.degV, knots: w.knotsV, cvs: w.cvs[i], w: null }; }
 
-export function matchSurface(s, edge, target, targetEdge, { continuity = 'G1', tol = G.TOL, maxRefine = 6, samples = 33, keepEnds = false } = {}) {
-  const k = level(continuity);
+export function matchSurface(s, edge, target, targetEdge, { continuity = 'G1', tol = G.TOL, maxRefine = 6, samples = 33, keepEnds = false, keep = null } = {}) {
+  const k = levelS(continuity);
   let w = toU0(s, edge), refit = 0;
   if (w.w) {
     const r = F.fitSurfaceTo((u, v) => S.point(w, u, v), Math.max(3, w.degU), Math.max(3, w.degV), tol.g0 / 10, { start: [w.cvs.length, w.cvs[0].length] });
     w = r.surface; refit = r.deviation;
   }
   if (w.degU < Math.max(k, 1)) w = S.elevate(w, 'u', Math.max(k, 1) - w.degU);
+  // MW.1713: `keep` (0…1 across from the edge) is where the surface must stay as it is, a loft's nearest section: k + 1 rows are
+  // nonzero up to the (k + 1 + degree)th knot, so that many knots are spread evenly up to it
+  if (keep > 0) for (let i = 1, n = k + 1; i <= n; i++) {
+    const x = Math.min(keep, 1) * i / (i === n && keep >= 1 ? n + 1 : n);
+    if (!w.knotsU.some((q) => Math.abs(q - x) < 1e-9)) w = S.insertKnot(w, 'u', x);
+  }
   // rows near the edge free to move without touching the far edge: k + 1 rows here, k + 1 there, none shared
   while (w.cvs.length < 2 * (k + 1) + 1) {
     const ks = B.distinctKnots(w.knotsU);
@@ -207,11 +216,11 @@ export function matchSurface(s, edge, target, targetEdge, { continuity = 'G1', t
     const M = Math.max(samples, w.cvs[0].length * 4);
     const tv = Array.from({ length: M + 1 }, (_, i) => i / M);
     const tparam = (v) => (forward ? v : 1 - v);
-    const r0 = [], r1 = [], r2 = [];
+    const r0 = [], r1 = [], r2 = [], frames = [];
     tv.forEach((v) => {
       const D = S.derivs(w, 0, v, 2);
       const fr = targetFrame(target, targetEdge, tc, tcPoly ? C.point(tcPoly, tparam(v)) : C.point(tc, C.domain(tc)[0] + (C.domain(tc)[1] - C.domain(tc)[0]) * tparam(v)));
-      r0.push(fr.p);
+      r0.push(fr.p); frames.push(fr);
       if (k >= 1) {
         const speed = V.len(D[1][0]) || 1;
         const D1 = V.mul(fr.d, speed);
@@ -232,11 +241,27 @@ export function matchSurface(s, edge, target, targetEdge, { continuity = 'G1', t
     cvs[0] = fitRow(r0);
     if (k >= 1) cvs[1] = fitRow(r1);
     if (k >= 2) cvs[2] = fitRow(r2);
+    // MW.1713: the fourth row. Rows 0…2 are fitted; on the surface they make, the normal section across the edge is moved (its
+    // third derivative is linear in the third derivative of u) until its curvature changes as fast as the neighbour's does there
+    if (k >= 3) {
+      const N = B.dersBasisFuns(B.findSpan(w.cvs.length - 1, p, 0, U), 0, p, 3, U)[3];
+      const cur = { ...w, cvs, w: null }, r3 = [];
+      const rows = cvs.slice(0, 4).map((r) => ({ deg: w.degV, knots: w.knotsV, cvs: r, w: null }));
+      tv.forEach((v, i) => {
+        const fr = frames[i], want = G.normalSection(target, ...S.edgeUV(target, targetEdge, fr.u), fr.n, fr.d), got = G.normalSection(cur, 0, v, fr.n, fr.d);
+        const at = rows.map((c) => C.point(c, v));
+        let D3 = [0, 1, 2, 3].reduce((o, j) => V.add(o, V.mul(at[j], N[j])), [0, 0, 0]);
+        if (want && got && Math.abs(got.du) > 1e-12) D3 = V.add(D3, V.mul(fr.n, (want.dk - got.dk) / got.du ** 3));
+        r3.push(V.mul([0, 1, 2].reduce((o, j) => V.sub(o, V.mul(at[j], N[j])), D3), 1 / N[3]));
+      });
+      if (keepEnds) { r3[0] = w.cvs[3][0]; r3[r3.length - 1] = w.cvs[3][w.cvs[3].length - 1]; }
+      cvs[3] = fitRow(r3);
+    }
     const cand = { ...w, cvs, w: null };
     const back = fromU0(cand, edge, s);
     const m = G.surfaceEdge(back, edge, target, targetEdge, { samples, tol });
-    const good = [m.gap <= tol.g0, m.angle <= tol.g1, m.dk.max <= tol.g2 || m.rel <= tol.g2rel].slice(0, k + 1).every(Boolean);
-    best = { surface: back, report: { want: continuity, measured: m.cls, gap: m.gap, angle: m.angle, dk: m.dk.max, rel: m.rel, refinements: round, cvs: [cand.cvs.length, cand.cvs[0].length], refit, tol } };
+    const good = [m.gap <= tol.g0, m.angle <= tol.g1, m.dk.max <= tol.g2 || m.rel <= tol.g2rel, m.g3].slice(0, k + 1).every(Boolean);
+    best = { surface: back, report: { want: continuity, measured: k >= 3 ? m.level : m.cls, gap: m.gap, angle: m.angle, dk: m.dk.max, rel: m.rel, dk3: m.dk3.max, rel3: m.rel3, refinements: round, cvs: [cand.cvs.length, cand.cvs[0].length], refit, tol } };
     if (good) return best;
     // refine along the edge where it is worst: halve every span
     const ks = B.distinctKnots(w.knotsV);

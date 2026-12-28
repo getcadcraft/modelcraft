@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* i18n-ignore-file: codes only; the words a person reads come from the importers' own t() calls (the page's language, sent with the job) */
 /**
- * import-job.js — a glTF or OBJ import read, welded and built into meshes in the page's worker pool, then grafted into the
+ * import-job.js — a glTF, OBJ, STL or PLY import read, welded and built into meshes in the page's worker pool, then grafted into the
  * page's model in one cheap step (0.11 PERF.7, session `perf-finish-11`, lane `model`). DOM-free.
  *
  * On the page thread a 10.7 MB glTF took 2 to 4 s of long tasks (the read, the weld, the Mesh build, the view's triangles and
@@ -10,7 +10,7 @@
  * no copy). The page then replays what the importer made, in the order it made it, so the ids, names, placements, lamps, scenes
  * and images are exactly those of an import on the page (tools/modelcraft-test/test-import-job.mjs compares the two).
  *
- *   importJob({ kind: 'gltf' | 'obj', bytes (ArrayBuffer), companions [{name, bytes}], name, lang, meshoptUrl }) → package
+ *   importJob({ kind: 'gltf' | 'obj' | 'stl' | 'ply', bytes (ArrayBuffer), companions [{name, bytes}], name, lang, meshoptUrl }) → package
  *       (worker job) | { fail: message } for a file the importer refused | { pageOnly: why } for what needs the page (Draco)
  *   graftImport(model, pkg) → { def, report }   inside model.change(), like importGltfScene / importObj (`def` not placed)
  */
@@ -49,6 +49,13 @@ export async function importJob({ kind, bytes, companions = [], name, lang, mesh
       const resolve = async (u) => { const b = byName.get(String(u).split(/[\\/]/).pop().toLowerCase()); return b ? new Uint8Array(b) : null; };
       const obj = await readObj(u8, { resolve });
       r = importObj(w, obj, name);
+    } else if (kind === 'stl') {
+      const { readStl, importStl } = await import('./io/stl.js');
+      const stl = readStl(u8);
+      r = importStl(w, stl, name, { unit: stl.unit || 'mm' });
+    } else if (kind === 'ply') {
+      const { readPly, importPly } = await import('./io/ply.js');
+      r = importPly(w, readPly(u8), name);
     } else return { pageOnly: 'kind' };
   } catch (e) { return { fail: String((e && e.message) || e) }; }
   return pack(w, r);

@@ -7,12 +7,15 @@
  *   openViewSvg({root, t, view, cam, model, base, download, say, isOpenGroup, focusView, changed})
  */
 import { el } from './ui-util.js';
+import { locale } from './i18n.js';
 import { sunPosition } from './sun.js';
 import { cleanPens, samePens, PEN_KINDS, PEN_STYLES } from './io/view-pens.js';
 import { boxFaces } from './section-box.js';
 import { hatchFor } from './section-hatch.js';
+import { materialName } from './section-layers-ui.js';   // 0.16 MW.1442
 import { material as libMaterial } from './render/materials.js';
 
+const SHOW_STEPS = 50000;   // faces: past this the line under the buttons names the step at work (MW.1815)
 const BIG = 20000;   // polygons: past this the dialog warns that the file will be large and slow
 /** The planes that cut the view now: the section box, else the active section plane (none when cuts are off). */
 export function viewPlanes(model) {
@@ -60,6 +63,9 @@ export async function openViewSvg(ctx) {
   const shadows = check('shadows', t('vs.shadows'), choice.shadows), shade = check('shade', t('vs.shade'), choice.shade);
   const status = el('p', { className: 'mc-note', role: 'status', 'aria-live': 'polite', dataset: { vs: 'status' } });
   const n = countFaces(model);
+  const took = el('p', { className: 'mc-note mc-dialog-text', role: 'status', 'aria-live': 'polite', hidden: true, dataset: { vs: 'took' } });   // MW.1815
+  const nf = (v, o) => v.toLocaleString(locale(), o);
+  const showTook = (text) => { took.textContent = text; took.hidden = !text; };
   const flat = !cam.persp;
   const save = el('button', { type: 'button', className: 'btn-plot btn-sm-cc', dataset: { vs: 'save' } }, t('vs.save'));
   const savePdf = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { vs: 'save-pdf' } }, t('vs.save.pdf'));
@@ -78,7 +84,8 @@ export async function openViewSvg(ctx) {
       ctx.isOpenGroup?.() ? el('p', { className: 'mc-note', dataset: { vs: 'group' } }, t('vs.group_open')) : null,
       n > BIG ? el('p', { className: 'mc-note', role: 'alert', dataset: { vs: 'big' } }, t('vs.big', { n })) : null,
       status),
-    el('div', { className: 'mc-dialog-foot' }, close, saveDxf, savePdf, save));
+    el('div', { className: 'mc-dialog-foot' }, close, saveDxf, savePdf, save),
+    took);
   const read = () => {
     choice.page = page.value; choice.scale = Math.max(0.01, Number(scale.value) || 10); choice.hidden = hidden.value;
     choice.shadows = shadows.querySelector('input').checked; choice.shade = shade.querySelector('input').checked;
@@ -96,16 +103,30 @@ export async function openViewSvg(ctx) {
     const now = readPens();
     if (!samePens(model.drawingPens, now)) { model.change(t('vs.undo.pens'), (m) => { m.drawingPens = now; }, []); ctx.changed?.(); }
     status.textContent = t('vs.working', { n });
+    let shownStep = '', shownAt = 0;
+    showTook('');
     try {
       const s = view.style.sun || {};
       const r = await viewSvg(model, cam.toJSON(), {
-        scale: choice.scale, page: choice.page, pens: now, planes, hatch: (id) => hatchFor(model.sectionHatch, id, libMaterial), hidden: choice.hidden, shadows: choice.shadows, shade: choice.shade,
+        scale: choice.scale, page: choice.page, pens: now, planes, hatch: (id) => hatchFor(model.sectionHatch, id, libMaterial), materialName: (id) => materialName(t, id), hidden: choice.hidden, shadows: choice.shadows, shade: choice.shade,
         sun: sunPosition({ month: s.month || 6, day: s.day || 21, hour: s.hour ?? 15, lat: s.lat ?? 40, lon: s.lon ?? -105, tz: s.tz ?? -7 }).dir,
         labels: { ground: t('vs.layer.ground'), faces: t('vs.layer.faces'), fill: t('vs.layer.fill'), cut: t('vs.layer.cut'), edges: t('vs.layer.edges'), outline: t('vs.layer.outline'), hidden: t('vs.layer.hidden') },
-        rootName: t('vs.root'), title: ctx.base(), cancel: () => stop, onProgress: (f) => { status.textContent = t('vs.progress', { pct: Math.round(f * 100) }); },
+        rootName: t('vs.root'), title: ctx.base(), cancel: () => stop, yieldMs: n > SHOW_STEPS ? 60 : 40, onProgress: (f, step) => {
+          // on a large model a change of text on the page costs a redraw of its long object list: say it now and then
+          if (n > SHOW_STEPS && step === shownStep && performance.now() - shownAt < 1000) return;
+          shownStep = step; shownAt = performance.now();
+          const pct = Math.round(f * 100);
+          status.textContent = t('vs.progress', { pct });
+          if (n > SHOW_STEPS && step) showTook(t('vs.took.working', { step: t('vs.step.' + step), pct }));
+        },
       });
-      if (!r.svg) { status.textContent = t('vs.err.empty'); }
+      if (stop) throw new Error('view-svg.cancel');
+      if (!r.svg) { status.textContent = t('vs.err.empty'); showTook(''); }
       else {
+        const lines = Object.values(r.drawing.lines).reduce((a, g) => a + g.reduce((b, o) => b + o.segs.length, 0), 0);
+        const secs = r.info.ms / 1000;
+        showTook(t('vs.took', { s: nf(secs, { minimumFractionDigits: secs < 0.095 ? 2 : 1, maximumFractionDigits: secs < 0.095 ? 2 : 1 }), faces: nf(r.info.faces), lines: nf(lines) }));
+        dlg.dataset.vsMs = String(Math.round(r.info.ms));
         const name = ctx.base() + '.' + kind;
         if (kind === 'pdf') {
           const { drawingPdf } = await import('./io/view-pdf.js');
@@ -119,7 +140,7 @@ export async function openViewSvg(ctx) {
         ctx.say?.(status.textContent);
         dlg.dataset.vsDone = r.info.visible + '/' + r.info.merged;
       }
-    } catch (err) { status.textContent = err.message === 'view-svg.cancel' ? t('vs.cancelled') : t('vs.failed', { error: err.message }); }
+    } catch (err) { showTook(''); status.textContent = err.message === 'view-svg.cancel' ? t('vs.cancelled') : t('vs.failed', { error: err.message }); }
     busy = false; for (const b of buttons) b.disabled = false; close.textContent = t('vs.close');
   };
   save.addEventListener('click', () => run('svg'));

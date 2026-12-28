@@ -36,21 +36,27 @@ export function drawingDxf(dw, { units = 'm' } = {}) {
     for (const d of dash) w(49, df(d));
   }
   w(0, 'ENDTAB');
-  w(0, 'TABLE'); w(2, 'LAYER'); w(70, layers.length);
+  // 0.16 MW.1442: a layer for each material of a band (R12 names: capitals, digits, _ - $)
+  const bandLayer = (name) => (String(name).toUpperCase().replace(/[^A-Z0-9$-]+/g, '_').replace(/^_+|_+$/g, '') || 'LAYER').slice(0, 31);
+  const bands = [...new Set(dw.fills.filter((g) => g.layer !== undefined).map((g) => bandLayer(g.layer)))].filter((n) => !layers.some(([l]) => l === n));
+  w(0, 'TABLE'); w(2, 'LAYER'); w(70, layers.length + bands.length);
   for (const [name, kind] of layers) {
     const pen = dw.pens[kind];
     w(0, 'LAYER'); w(2, name); w(70, 0); w(62, aci(pen.color)); w(6, LINETYPES[pen.style || 'solid'][0]);
     if (pen.w) w(370, Math.round(pen.w * 100));
   }
+  for (const name of bands) { w(0, 'LAYER'); w(2, name); w(70, 0); w(62, aci(dw.pens.fill.color)); w(6, LINETYPES.solid[0]); }
   w(0, 'ENDTAB'); w(0, 'ENDSEC');
   w(0, 'SECTION'); w(2, 'ENTITIES');
   const line = (layer, s, color) => { w(0, 'LINE'); w(8, layer); if (color) w(62, color); w(10, X(s[0])); w(20, Y(s[1])); w(30, 0); w(11, X(s[2])); w(21, Y(s[3])); w(31, 0); };
+  let fillLayer = 'FILL';
   const solid = (a, b, c, color) => {
-    w(0, 'SOLID'); w(8, 'FILL'); w(62, color);
+    w(0, 'SOLID'); w(8, fillLayer); w(62, color);
     [a, b, c, c].forEach((p, i) => { w(10 + i, X(p[0])); w(20 + i, Y(p[1])); w(30 + i, 0); });
   };
   for (const g of dw.fills) {
     // the cap outlines of one object, holes put back with the loop round them (a hatched cut keeps its paper clear)
+    fillLayer = g.layer !== undefined ? bandLayer(g.layer) : 'FILL';
     if (!g.kind || g.kind === 'solid') {
       for (const p of g.paths) {
         const outer = p.loops.slice().sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
@@ -63,7 +69,10 @@ export function drawingDxf(dw, { units = 'm' } = {}) {
         for (const other of outer.slice(1).filter((h) => !holes.includes(h))) { const q = earcut(other.flat()); for (let i = 0; i + 2 < q.length; i += 3) solid(other[q[i]], other[q[i + 1]], other[q[i + 2]], aci(p.color)); }
       }
     }
-    for (const s of g.hatch) line('FILL', s, aci(g.hatchColor));
+    for (const s of g.hatch) line(fillLayer, s, aci(g.hatchColor));
+    // a band's closed outline on its material's layer, and the lines between the bands with the cut lines
+    if (g.layer !== undefined) for (const p of g.paths) for (const lp of p.loops) lp.forEach((a, i) => { const b = lp[(i + 1) % lp.length]; line(fillLayer, [a[0], a[1], b[0], b[1]]); });
+    if (g.between) for (const s of g.between) line('CUT', s);
   }
   for (const [name, kind] of layers) if (kind !== 'fill') for (const g of dw.lines[kind]) for (const s of g.segs) line(name, s);
   w(0, 'ENDSEC'); w(0, 'EOF');

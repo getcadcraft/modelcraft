@@ -2,12 +2,15 @@
 /* i18n-ignore-file: nothing here is shown to a person; what goes wrong is only logged. */
 /**
  * pool.js — cc-nodes (MW.886): the workers a long solve sends its slow nodes to. Evaluator.solve({ pool }) asks `takes(job)` and `run(job)`.
- * A job and its answer are plain data (numbers, text, typed arrays, arrays and plain objects); what cannot be copied that way, and the solid
- * nodes (their mesh engine is handed to the page, not to a worker), stay on the screen's thread. Workers start when first needed. stop()
+ * A job and its answer are plain data (numbers, text, typed arrays, arrays and plain objects; a solid value is such data too); what cannot be
+ * copied that way stays on the screen's thread. The solid Booleans and the fillet need the mesh engine: a worker loads it from `engineUrl`
+ * (MW.1421; an import map does not reach a worker), and without that address, or when it does not load, they stay on the screen's thread.
+ * Workers start when first needed. stop()
  * ends the busy ones for good; the next job starts fresh ones. A worker that cannot start marks the pool `broken` and everything is worked
  * out on the screen's thread as before.
  */
-import { BY_ID } from './library.js';
+/** The node types that need the mesh engine. */
+export const ENGINE_NODES = new Set(['solid_union', 'solid_subtract', 'solid_intersect', 'solid_fillet']);
 
 /** Can a value be copied to a worker and back unchanged? */
 export function plain(v, seen = new Set()) {
@@ -29,8 +32,9 @@ function start() {
 }
 
 export class Pool {
-  /** size = cores to use (1 = none). spawn = () → a Worker (tests hand in their own). */
-  constructor({ size = 1, spawn = start, log = (m) => console.debug(m) } = {}) {
+  /** size = cores to use (1 = none). engineUrl = the page's address of the mesh engine. spawn = () → a Worker (tests hand in their own). */
+  constructor({ size = 1, engineUrl = null, spawn = start, log = (m) => console.debug(m) } = {}) {
+    this.engineUrl = engineUrl; this.noEngine = false;
     this.size = Math.max(1, Math.floor(size) || 1);
     this.spawn = spawn; this.log = log; this.broken = false; this.idle = []; this.busy = new Map(); this.next = 0; this.started = 0; this.stopped = 0;
   }
@@ -38,7 +42,7 @@ export class Pool {
   takes(job) {
     if (this.broken) return false;
     const nodes = job.nodes || [job.node];
-    if (nodes.some((n) => BY_ID[n.type].cat === 'solid') || !plain(job.values)) { this.log('nodes: ' + nodes.map((n) => n.id).join(' ') + ' stays on the screen thread'); return false; }
+    if (((!this.engineUrl || this.noEngine) && nodes.some((n) => ENGINE_NODES.has(n.type))) || !plain(job.values)) { this.log('nodes: ' + nodes.map((n) => n.id).join(' ') + ' stays on the screen thread'); return false; }
     return true;
   }
 
@@ -62,11 +66,12 @@ export class Pool {
       w.onmessage = ({ data }) => {
         if (data.id !== id) return;
         if (data.progress) onProgress?.(data.progress);
-        else if (data.fallback) { this.log('nodes: worker: ' + data.fallback); settle({ fallback: true }, true); }
+        else if (data.fallback) { if (data.noEngine) this.noEngine = true; this.log('nodes: worker: ' + data.fallback); settle({ fallback: true }, true); }
         else settle({ result: data.result, ms: data.ms }, true);
       };
       w.onerror = (e) => { e?.preventDefault?.(); this.broken = true; this.log('nodes: worker failed: ' + (e?.message || 'could not start')); settle({ fallback: true }, false); };
-      try { w.postMessage({ id, job }); } catch (e) { this.log('nodes: not sent: ' + e.message); settle({ fallback: true }, true); }
+      const engine = (job.nodes || [job.node]).some((n) => ENGINE_NODES.has(n.type)) ? this.engineUrl : null;
+      try { w.postMessage(engine ? { id, job, engine } : { id, job }); } catch (e) { this.log('nodes: not sent: ' + e.message); settle({ fallback: true }, true); }
     });
   }
 

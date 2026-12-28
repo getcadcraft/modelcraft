@@ -12,7 +12,10 @@
  *   G2 — curvature difference: the normal curvatures of both surfaces in the one direction that crosses the edge (in the first
  *        surface's tangent plane, perpendicular to the edge), against one normal (1/mm). With G1 in place this is the whole of
  *        G2: the curvature along the edge is the shared curve's, and the twist term follows from the normals agreeing along it.
- * G3 and "class A" are not measured or claimed. For curves: the gap, the angle between the tangents (as the curves run on)
+ * G3 (MW.1713) — curvature change difference: how fast the normal curvature changes per mm going across the edge (the derivative by
+ *        arc length of the normal section in that same direction, both sides against one normal, 1/mm²). Passes when every sample
+ *        differs by no more than 1e-5 1/mm² or 1 % of the larger one. `cls` stays at G2 at most; `level` says G3 when G2 and this hold.
+ * "Class A" is not measured or claimed. For curves: the gap, the angle between the tangents (as the curves run on)
  * and the length of the difference of the curvature vectors (1/mm).
  *
  * Default tolerances (until the owner sets others; every report carries the ones it used): G0 0.01 mm, G1 0.1°, G2 0.001 1/mm
@@ -31,7 +34,7 @@ import * as C from './curve.js';
 import * as S from './surface.js';
 import * as V from './vec.js';
 
-export const TOL = Object.freeze({ g0: 0.01, g1: 0.1, g2: 0.001, g2rel: 0.01, g3: 0.01 });
+export const TOL = Object.freeze({ g0: 0.01, g1: 0.1, g2: 0.001, g2rel: 0.01, g3: 0.01, g3abs: 1e-5 });
 const DEG = 180 / Math.PI;
 const RANK = { none: 0, G0: 1, G1: 2, G2: 3, G3: 4, G4: 5 };
 
@@ -105,6 +108,23 @@ export function curveJoinHigh(a, endA, b, endB, tol = TOL) {
 /** The unit direction in s's tangent plane at (u, v), perpendicular to the edge tangent te. */
 const crossDir = (n, te) => V.norm(V.cross(n, te));
 
+/** MW.1713: the normal section of s at (u, v) in the plane of the unit normal n and the unit tangent direction d: its curvature
+ *  k (against n) and the rate of change dk of that curvature per mm along d. The section is the curve (S − p)·(n × d) = 0, x =
+ *  (S − p)·d, z = (S − p)·n, so k = z''(0) and dk = z'''(0) (z'(0) = 0); (u, v) is expanded in x to third order. null at a pole. */
+export function normalSection(s, u, v, n, d) {
+  const D = S.derivs(s, u, v, 3), Su = D[1][0], Sv = D[0][1], m = V.cross(n, d);
+  const a = V.dot(Su, d), b = V.dot(Sv, d), c = V.dot(Su, m), e = V.dot(Sv, m), det = a * e - b * c;
+  if (!(Math.abs(det) > 1e-12 * Math.max(V.len(Su) * V.len(Sv), 1e-300))) return null;
+  const solve = (x, y) => [(x * e - b * y) / det, (a * y - x * c) / det];
+  const [u1, v1] = solve(1, 0);
+  const mix = (terms) => terms.reduce((o, [vec, f]) => V.add(o, V.mul(vec, f)), [0, 0, 0]);
+  const Q = mix([[D[2][0], u1 * u1], [D[1][1], 2 * u1 * v1], [D[0][2], v1 * v1]]);
+  const [u2, v2] = solve(-V.dot(Q, d), -V.dot(Q, m));
+  const T = mix([[D[3][0], u1 ** 3], [D[2][1], 3 * u1 * u1 * v1], [D[1][2], 3 * u1 * v1 * v1], [D[0][3], v1 ** 3],
+    [D[2][0], 3 * u1 * u2], [D[1][1], 3 * (u1 * v2 + v1 * u2)], [D[0][2], 3 * v1 * v2]]);
+  return { k: V.dot(Q, n), dk: V.dot(T, n), du: u1 };
+}
+
 export function surfaceEdge(sA, edgeA, sB, edgeB, { samples = 33, tol = TOL } = {}) {
   const eA = S.edgeParams(sA, edgeA), eB = S.edgeParams(sB, edgeB), cB = S.edgeCurve(sB, edgeB), cA = S.edgeCurve(sA, edgeA);
   const rows = [];
@@ -120,7 +140,8 @@ export function surfaceEdge(sA, edgeA, sB, edgeB, { samples = 33, tol = TOL } = 
     rows.push({ t, uvA, uvB, pA, pB, nA, nB, gap: V.dist(pA, pB), te: C.derivs(cA, t, 1)[1] });
   }
   const flipped = flips * 2 > samples;
-  let gap = 0, ang = 0, dkMax = 0, dkSum = 0, relMax = 0, at = { gap: 0, angle: 0, dk: 0 };
+  let gap = 0, ang = 0, dkMax = 0, dkSum = 0, relMax = 0, at = { gap: 0, angle: 0, dk: 0, dk3: 0 };
+  let dk3Max = 0, dk3Sum = 0, rel3 = 0, n3 = 0, g3 = true;
   const out = rows.map((r, k) => {
     const nB = flipped ? V.mul(r.nB, -1) : r.nB;
     const angle = V.angle(r.nA, nB) * DEG;
@@ -134,10 +155,23 @@ export function surfaceEdge(sA, edgeA, sB, edgeB, { samples = 33, tol = TOL } = 
     if (angle > ang) { ang = angle; at.angle = k; }
     if (dk > dkMax) { dkMax = dk; at.dk = k; relMax = rel; }
     dkSum += dk;
-    return { t: r.t, uvA: r.uvA, uvB: r.uvB, at: r.pA, gap: r.gap, angle, dk, kA, kB, rel };
+    const m3 = normalSection(sA, ...r.uvA, r.nA, d), o3 = normalSection(sB, ...r.uvB, nB, V.norm(V.sub(d, V.mul(nB, V.dot(d, nB)))));
+    let dk3 = null, dkA = null, dkB = null;
+    if (m3 && o3) {
+      dkA = m3.dk; dkB = o3.dk; dk3 = Math.abs(dkA - dkB);
+      const b3 = Math.max(Math.abs(dkA), Math.abs(dkB)), r3 = b3 > 1e-300 ? dk3 / b3 : 0;
+      dk3Sum += dk3; n3++;
+      if (dk3 > dk3Max) { dk3Max = dk3; at.dk3 = k; }
+      if (!(dk3 <= (tol.g3abs ?? TOL.g3abs))) { rel3 = Math.max(rel3, r3); if (!(r3 <= (tol.g3 ?? TOL.g3))) g3 = false; }
+    }
+    return { t: r.t, uvA: r.uvA, uvB: r.uvB, at: r.pA, gap: r.gap, angle, dk, kA, kB, rel, dk3, dkA, dkB };
   });
   const res = { rows: out, gap, angle: ang, dk: { max: dkMax, mean: dkSum / Math.max(1, out.length), at: at.dk }, rel: relMax, flipped, samples, tol, worstAt: at };
   res.cls = classify({ gap, angle: ang, dk: dkMax, rel: relMax }, tol);
+  res.dk3 = { max: dk3Max, mean: dk3Sum / Math.max(1, n3), at: at.dk3, samples: n3 };
+  res.rel3 = rel3;
+  res.g3 = g3 && n3 > 0;
+  res.level = res.cls === 'G2' && res.g3 ? 'G3' : res.cls;
   return res;
 }
 
@@ -163,7 +197,8 @@ export function patchReport(surfaces, { tol = TOL, samples = 33, want = null, ed
   const list = edges || sharedEdges(surfaces, { tol: Math.max(tol.g0 * 10, 1e-6) });
   const out = list.map((p) => {
     const m = surfaceEdge(surfaces[p.a], p.edgeA, surfaces[p.b], p.edgeB, { samples, tol });
-    return { ...p, want: p.want || (want ? want(p) : 'G0'), ...m };
+    const w = p.want || (want ? want(p) : 'G0');
+    return { ...p, want: w, ...m, cls: w === 'G3' ? m.level : m.cls };   // MW.1713: G3 is only claimed where it was asked for
   });
   let worst = null;
   for (const e of out) if (!worst || RANK[e.cls] - RANK[e.want] < RANK[worst.cls] - RANK[worst.want]) worst = e;
@@ -179,13 +214,14 @@ export function problems(report, { ids = null, source = { kind: 'check', name: '
   for (const e of report.edges) {
     if (RANK[e.cls] >= RANK[e.want]) continue;
     const tol = e.tol || report.tol || TOL;
-    const miss = e.cls === 'none' ? 'g0' : e.cls === 'G0' ? 'g1' : 'g2';
+    const miss = e.cls === 'none' ? 'g0' : e.cls === 'G0' ? 'g1' : e.cls === 'G1' ? 'g2' : 'g3';
     const key = idOf(e.a) + '.' + e.edgeA + '|' + idOf(e.b) + '.' + e.edgeB;
-    const row = e.rows[miss === 'g0' ? e.worstAt.gap : miss === 'g1' ? e.worstAt.angle : e.worstAt.dk];
+    const row = e.rows[miss === 'g0' ? e.worstAt.gap : miss === 'g1' ? e.worstAt.angle : miss === 'g2' ? e.worstAt.dk : e.worstAt.dk3];
     const vars = { a: idOf(e.a), b: idOf(e.b), want: e.want, got: e.cls === 'none' ? '—' : e.cls };
     let req, found, text;
     if (miss === 'g0') { req = { op: '<=', value: tol.g0, unit: 'mm' }; found = { value: r4(e.gap), unit: 'mm' }; vars.gap = r4(e.gap); text = `Gap of ${vars.gap} mm along the shared edge (G0 needs ${tol.g0} mm or less)`; }
     else if (miss === 'g1') { req = { op: '<=', value: tol.g1, unit: 'deg' }; found = { value: r4(e.angle), unit: 'deg' }; vars.angle = r4(e.angle); text = `Normals ${vars.angle}° apart along the shared edge (G1 needs ${tol.g1}° or less)`; }
+    else if (miss === 'g3') { req = { op: '<=', value: tol.g3abs ?? TOL.g3abs, unit: '1/mm2' }; found = { value: r4(e.dk3.max), unit: '1/mm2' }; vars.dk = r4(e.dk3.max); text = `The change of curvature differs by ${vars.dk} 1/mm² across the shared edge (G3 needs ${tol.g3abs ?? TOL.g3abs} 1/mm² or ${(tol.g3 ?? TOL.g3) * 100} %)`; }
     else { req = { op: '<=', value: tol.g2, unit: '1/mm' }; found = { value: r4(e.dk.max), unit: '1/mm' }; vars.dk = r4(e.dk.max); text = `Curvature differs by ${vars.dk} 1/mm across the shared edge (G2 needs ${tol.g2} 1/mm or ${tol.g2rel * 100} %)`; }
     out.push({
       id: 'nurbs.continuity:' + miss + ':' + key, code: 'nurbs.cont.' + miss,

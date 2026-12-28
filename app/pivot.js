@@ -28,3 +28,17 @@ export function moveTo(inst, bbox, target) {
 }
 /** The placement matrix after a turn of `angle` (radians, right hand) about the line through the pivot along `axis`. */
 export function turnAbout(inst, bbox, axis, angle) { return mmul(rotation(axis, angle, pivotIn(inst, bbox)), inst.m); }
+
+/** The most turning points marked in one open group; the rest are not drawn. */
+export const MARK_LIMIT = 500;
+/** The shown placements of the open group `context` ({def, m}) that have a turning point of their own: [{iid, at}], `at` in world
+ *  coordinates. Only that group's own placements; hidden ones and those on a hidden tag are left out. */
+export function ownPivots(model, context) {
+  const out = [], off = model.hiddenTags();
+  for (const [iid, inst] of context?.def.insts || []) {
+    if (!inst.pivot || inst.hidden || (inst.tag && off.has(inst.tag))) continue;
+    out.push({ iid, at: apply(context.m, apply(inst.m, inst.pivot)) });
+    if (out.length === MARK_LIMIT) break;
+  }
+  return out;
+}

@@ -46,9 +46,9 @@ import * as A from './analytic.js';
 /** Untrusted topology must agree with the faces within this share of the solid's size (a file keeps 64-bit numbers exactly; this
  *  only has to tell a consistent record from a wrong one). */
 export const VALID_REL = 1e-7;
-export const MAX_VERTICES = 200000;
-export const MAX_EDGES = 300000;
-export const MAX_FACE_LOOPS = 4096;
+export const MAX_VERTICES = 2000000;
+export const MAX_EDGES = 3000000;
+export const MAX_FACE_LOOPS = 100000;
 const TAU = 2 * Math.PI;
 
 export const ceEdge = (ce) => Math.abs(ce) - 1;
@@ -168,15 +168,20 @@ export function measure(brep) {
   const M = [0, 0, 0], faceArea = [];
   for (const f of brep.faces) {
     const r = brep.surfaces[f.s], Dv = V.sub(r.o, c0);
-    let zf = r.z, pc = 0;
+    let zf = r.z, pc = 0, tube = null, full = false;
     if ((r.kind === 'sphere' || r.kind === 'torus') && f.loops.length) {
       const pts = [];
       for (const loop of f.loops) for (const ce of loop) { const e = brep.edges[ceEdge(ce)]; for (let i = 0; i < 12; i++) pts.push(A.cpoint(e.c, e.t[0] + (e.t[1] - e.t[0]) * i / 12)); }
       if (r.kind === 'sphere') zf = clearPole(r, pts, r.z).z;
       else {
-        // the φ range is cut where no loop comes; a loop that goes round the tube leaves no such place (not built: refused)
-        if (f.loops.some((loop) => winding(brep, r, loop)[1] !== 0)) A.refuse('face_shape', { at: 'torus_tube' });
-        pc = torusCut(r, pts).pc;
+        // the φ range is cut where no loop comes. Loops that go round the tube leave no such place (s-3329: a bent pipe's wall):
+        // there φ is followed ALONG each loop instead (see `tube` below). They come as a pair, one each way, and go round nothing else.
+        const wd = f.loops.map((loop) => winding(brep, r, loop));
+        if (wd.some((w) => w[1] !== 0)) {
+          const up = wd.findIndex((w) => w[1] === 1), down = wd.findIndex((w) => w[1] === -1);
+          if (up < 0 || down < 0 || wd.some((w, i) => w[0] !== 0 || (w[1] !== 0 && i !== up && i !== down))) A.refuse('face_shape', { at: 'torus_tube' });
+          tube = { up, down };
+        } else pc = torusCut(r, pts).pc;
       }
     }
     const ca = r.kind === 'cone' ? Math.cos(r.a) : 0, sa = r.kind === 'cone' ? Math.sin(r.a) : 0;
@@ -219,8 +224,12 @@ export function measure(brep) {
           // the point's φ up to the top of the face's φ range (pc + π) of its integrand, at this θ: area 1; volume (P − o)·n =
           // R·cos φ + r; moments X·(X·n) with X = P − c0. The integrands are trigonometric polynomials of degree 3 in φ': Gauss–Legendre
           // (8 points) on pieces of at most π/3 integrates them to rounding.
-          const R = r.R, rr = r.r, ph0 = Math.atan2(h, rho - R), ph = pc + (ph0 - pc - TAU * Math.round((ph0 - pc) / TAU)), top = pc + Math.PI;
-          const np = Math.max(1, Math.ceil((top - ph) / (Math.PI / 3)));
+          // On a face whose loops go round the tube (`tube`) there is no φ to cut at: the form is taken with φ followed along the
+          // loop (the value within π of `pc`, which the edge loop below moves along with the loop), up to a fixed top. The form is
+          // then no function of the point alone: one turn of φ on, it is less by the integrand's whole turn W(θ), and the face's
+          // integral is the loops' plus ∫ W dθ from the loop that comes down to the loop that goes up (`full`, taken below).
+          const R = r.R, rr = r.r, ph0 = Math.atan2(h, rho - R), top = tube ? Math.PI : pc + Math.PI, ph = full ? top - TAU : pc + (ph0 - pc - TAU * Math.round((ph0 - pc) / TAU));
+          const np = Math.max(1, Math.ceil(Math.abs(top - ph) / (Math.PI / 3)));
           let Ia = 0, Iv = 0, Ix = 0, Ie = 0, Iz = 0;
           for (let p = 0; p < np; p++) {
             const m = ph + (top - ph) * (p + 0.5) / np, hw = (top - ph) / np / 2;
@@ -241,7 +250,33 @@ export function measure(brep) {
       };
     };
     const acc = new Float64Array(8);
-    for (const loop of f.loops) for (const ce of loop) {
+    if (tube) {
+      const phi = (c, t) => { const q = V.sub(A.cpoint(c, t), r.o), h = V.dot(q, r.z); return Math.atan2(h, Math.hypot(V.dot(q, r.x), V.dot(q, r.y)) - r.R); };
+      for (const loop of f.loops) {
+        let first = true;
+        for (const ce of loop) {
+          // each edge in pieces along the loop, φ followed from the middle of one piece to the middle of the next
+          const e = brep.edges[ceEdge(ce)], k = e.c.kind, fwd = ceFwd(ce), fn = form(e.c);
+          const n = k === 'line' ? 8 : k === 'bspline' ? Math.max(8, 2 * (e.c.curve.cvs.length - e.c.curve.deg)) : Math.max(4, Math.ceil((e.t[1] - e.t[0]) / (Math.PI / 6)));
+          for (let j = 0; j < n; j++) {
+            const i = fwd ? j : n - 1 - j, x0 = e.t[0] + (e.t[1] - e.t[0]) * i / n, x1 = e.t[0] + (e.t[1] - e.t[0]) * (i + 1) / n, pm = phi(e.c, (x0 + x1) / 2), part = new Float64Array(8);
+            pc = first ? pm : pc + wrapPi(pm - pc); first = false;
+            integrate(fn, x0, x1, 8, 1, part, k === 'ssi' || k === 'bspline' ? QUAD_REL_SSI : QUAD_REL);
+            for (let q = 0; q < 8; q++) acc[q] += fwd ? part[q] : -part[q];
+          }
+        }
+      }
+      // ∫ W dθ across the face, from the loop that comes down to the loop that goes up: on a circle about the axis, the way the
+      // face lies between them (towards +θ where the face looks outward)
+      const thOf = (loop) => { const e = brep.edges[ceEdge(loop[0])]; return A.chart({ ...r, tube: false }, A.cpoint(e.c, e.t[0]))[0]; };
+      const ta = thOf(f.loops[tube.down]), tb = thOf(f.loops[tube.up]);
+      let d = f.out * (tb - ta); d -= TAU * Math.floor(d / TAU); if (!(d > 1e-12)) d = TAU;
+      const part = new Float64Array(8);
+      full = true;
+      integrate(form({ kind: 'circle', c: r.o, x: r.x, y: r.y, a: 1, b: 1 }), ta, ta + f.out * d, 8, Math.max(1, Math.ceil(d / (Math.PI / 2))), part);
+      full = false;
+      for (let q = 3; q < 8; q++) acc[q] += part[q];
+    } else for (const loop of f.loops) for (const ce of loop) {
       const e = brep.edges[ceEdge(ce)], part = new Float64Array(8), k = e.c.kind;
       const pieces = k === 'line' ? 1 : k === 'bspline' ? Math.max(1, e.c.curve.cvs.length - e.c.curve.deg) : Math.max(1, Math.ceil((e.t[1] - e.t[0]) / (Math.PI / 2)));
       integrate(form(e.c), e.t[0], e.t[1], 8, pieces, part, k === 'ssi' || k === 'bspline' ? QUAD_REL_SSI : QUAD_REL);
@@ -263,7 +298,7 @@ export function measure(brep) {
       // as the sphere below: the forms are regular at the top of the φ range and not at its bottom; a face that holds the circle the
       // range is cut at misses the whole torus's integrals (area 4π²·R·r, ∬ (P − o)·n dA = 6π²·R·r², moments 4·V·D with V = 2π²·R·r²)
       let a = f.loops.length ? f.out * acc[3] : 0;
-      const whole = !f.loops.length || a < 0, PI2 = Math.PI * Math.PI;
+      const whole = !tube && (!f.loops.length || a < 0), PI2 = Math.PI * Math.PI;
       if (whole) a += 4 * PI2 * r.R * r.r;
       fa = a; volume += (V.dot(Dv, VA) + acc[7] + (whole ? f.out * 6 * PI2 * r.R * r.r * r.r : 0)) / 3;
       for (let k = 0; k < 3; k++) M[k] += acc[4 + k] + (whole ? f.out * 8 * PI2 * r.R * r.r * r.r * Dv[k] : 0);
@@ -472,6 +507,7 @@ function buildPlane(brep, f, rec, params) {
 export function toFaces(brep, { tol = 0.05, reuse = null } = {}) {
   const base = brep.edges.map((e) => sampleParams(e, tol)), extra = brep.edges.map(() => []);
   const surfaces = brep.surfaces.slice(), faces = brep.faces.map((f) => ({ ...f }));
+  const lays = [];   // face → the record it is laid out on, where that is not the face's own (a torus's tube chart)
   const plans = faces.map((f, i) => {
     let rec = surfaces[f.s];
     if (rec.kind === 'plane' || (reuse && reuse.has(i))) return null;   // reuse: a face whose edges did not change keeps its patch and trim
@@ -483,20 +519,31 @@ export function toFaces(brep, { tol = 0.05, reuse = null } = {}) {
       if (pole.clear < 0.05) A.refuse('pole');
       if (pole.z !== rec.z) { const x = V.perp(pole.z); rec = { ...rec, x, y: V.cross(pole.z, x), z: pole.z }; f.s = surfaces.length; surfaces.push(rec); }
     }
+    let tube = false;
     if (rec.kind === 'torus' && f.loops.length) {
-      // the chart's φ range is cut where no loop comes (a loop round the tube leaves no such place: refused)
       const pts = [];
       for (const loop of f.loops) for (const q of loopPoints(brep, loop, base)) pts.push(q.p);
-      const cut = torusCut(rec, pts);
-      if (cut.clear < 0.02) A.refuse('seam', { at: 'torus_tube' });
-      rec = { ...rec, pc: cut.pc }; f.s = surfaces.length; surfaces.push(rec);
+      const wd = f.loops.map((loop) => winding(brep, rec, loop));
+      if (wd.some((w) => w[1] !== 0)) {
+        // loops that go round the TUBE (a bent pipe's wall between its two end circles, s-3329): laid out on the torus's tube chart,
+        // where they are the loops that go round; that chart is cut in θ where no loop comes. A loop that goes round both: refused.
+        if (wd.some((w) => w[0] !== 0)) A.refuse('seam', { at: 'torus_tube' });
+        const cut = torusCut({ ...rec, tube: true }, pts);
+        if (cut.clear < 0.02) A.refuse('seam', { at: 'torus_axis' });
+        tube = true; rec = lays[i] = { ...rec, tube: true, pc: cut.pc };
+      } else {
+        // the chart's φ range is cut where no loop comes
+        const cut = torusCut(rec, pts);
+        if (cut.clear < 0.02) A.refuse('seam', { at: 'torus_tube' });
+        rec = { ...rec, pc: cut.pc }; f.s = surfaces.length; surfaces.push(rec);
+      }
     }
     let plan = planRev(brep, f, rec, base, extra);
     if (rec.kind === 'torus' && plan.kind === 'band' && plan.lower && plan.upper) {
-      // two circles round the axis bound two bands; the face is the one above its lower loop: when that band is the one the cut
-      // fell in, the cut goes to the middle of the other band
+      // two circles round the axis (or round the tube) bound two bands; the face is the one above its lower loop: when that band
+      // is the one the cut fell in, the cut goes to the middle of the other band
       const mean = (L) => L.w.reduce((x, y) => x + y, 0) / L.w.length, wl = mean(plan.lower), wu = mean(plan.upper);
-      if (wu < wl) { rec = { ...rec, pc: (Math.max(...plan.upper.w) + Math.min(...plan.lower.w)) / 2 - Math.PI }; surfaces[f.s] = rec; plan = planRev(brep, f, rec, base, extra); }
+      if (wu < wl) { rec = { ...rec, pc: (Math.max(...plan.upper.w) + Math.min(...plan.lower.w)) / 2 - Math.PI }; if (tube) lays[i] = rec; else surfaces[f.s] = rec; plan = planRev(brep, f, rec, base, extra); }
     }
     return plan;
   });
@@ -508,7 +555,7 @@ export function toFaces(brep, { tol = 0.05, reuse = null } = {}) {
   let params = merged(), turned = [];
   for (let round = 0; round < 8; round++) {
     let more = false;
-    turned = faces.map((f, i) => (plans[i] ? buildRev(brep, f, surfaces[f.s], plans[i], params, tol, (e, t) => { extra[e].push(t); more = true; }) : null));
+    turned = faces.map((f, i) => (plans[i] ? buildRev(brep, f, lays[i] || surfaces[f.s], plans[i], params, tol, (e, t) => { extra[e].push(t); more = true; }) : null));
     if (!more) break;
     params = merged();
   }

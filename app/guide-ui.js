@@ -72,7 +72,7 @@ export function mountGuide(ctx) {
       const r = await fetch(new URL('./samples/modelcraft-house.modelcraft', import.meta.url));
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const text = await r.text();
-      await ctx.openFile({ name: 'modelcraft-house.modelcraft', size: text.length, text: async () => text });
+      await ctx.openFile(new File([text], 'modelcraft-house.modelcraft'));   // a real file: the reading worker asks for its bytes
     } catch (err) { print(ctx.t('app.open.failed', { error: err.message })); }
   }
   root.querySelectorAll('[data-hint-sample]').forEach((b) => b.addEventListener('click', openSample));
@@ -81,7 +81,7 @@ export function mountGuide(ctx) {
   root.querySelectorAll('[data-guide-open]').forEach((b) => b.addEventListener('click', () => openGuide()));
   setTimeout(() => {
     const d = model.root, empty = !(d.edges.size || d.faces.size || d.insts.size || model.dims.size || model.guides.size);
-    if (!ST.guideOn && empty && !lsGet(TOUR_KEY) && lsGet(TOUR_AUTO_KEY) !== 'off' && lsGet(TOURS_KEY) !== 'off') openGuide(true);
+    if (!ST.guideOn && empty && !document.documentElement.hasAttribute('data-cc-class') && !lsGet(TOUR_KEY) && lsGet(TOUR_AUTO_KEY) !== 'off' && lsGet(TOURS_KEY) !== 'off') openGuide(true);
   }, 1500);
   {
     const sd = document.querySelector('[data-app-settings]'), auto = sd?.querySelector('[data-tour-auto]');

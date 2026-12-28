@@ -3,7 +3,7 @@ title: Paint colors onto a mesh
 summary: Brush colors straight onto a mesh, fill a lasso loop or a height band, smooth, erase and pick, mirrored across X if you like. The colors are saved with the model and go out in glTF, FBX, OBJ and 3MF.
 section: tasks
 order: 64
-keywords: lasso fill, lasso paint, height band, level painting, color by height, multi color print, filament, obj colors, 3mf colors, paint colors, paint colours, vertex colors, vertex colours, vertex paint, color brush, brush color, airbrush, soft edge, linear edge, rendered colors, render painted colors, fill mesh, pick color, eyedropper, mirror, symmetry, glb, gltf, fbx, texture without uv, unwrap
+keywords: split by color, split by colour, color separation, one solid per color, print colors apart, glue in colors, lasso fill, lasso paint, height band, level painting, color by height, multi color print, filament, obj colors, 3mf colors, paint colors, paint colours, vertex colors, vertex colours, vertex paint, color brush, brush color, airbrush, soft edge, linear edge, rendered colors, render painted colors, fill mesh, pick color, eyedropper, mirror, symmetry, glb, gltf, fbx, texture without uv, unwrap
 ---
 
 **Paint colors** brushes color straight onto a [mesh](topic:meshes), with no unwrapping and no picture: a green creature with a soft yellow belly, a part marked red where it needs work.
@@ -77,6 +77,26 @@ Colors a file brought in with its meshes show the same way.
 ### In a rendered picture
 
 [Rendered pictures](topic:render) show the painted colors: the color multiplies the color of the material or the texture under it, before the light falls on it, in the fast render and in high quality. A render has no look of its own for {{ui:Colors alone}}: both {{ui:Over the material}} and {{ui:Colors alone}} give the same picture, with the colors over the material. {{ui:Off}} renders the materials as if nothing had been brushed. A mesh that was never painted renders exactly as before. Light paths that bend through glass (caustics) read the painted surface without its colors.
+
+## Split by color
+
+In the lab build (0.16). **Split by color** cuts a painted body into one closed solid for each color, to print each color by itself and glue them together, or to print them in one go as separate objects. Open {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}} and pick {{ui:Split by color}} on the **Print tools** line. It opens as a card over the view, and works on what prints: the selection, or everything shown when nothing is selected. What prints must be closed.
+
+**The colors.** The card lists each color with its area and number of patches. {{ui:Colors closer than}} counts near colors as one (0 keeps every one apart); a list beside a color counts it as another; {{ui:Least patch}} gives a tiny patch to the neighbor it borders most. At most 16 colors. Where the colors of a face's corners differ, the border runs where the blend between them is half way, so a finer mesh gives a finer border.
+
+**Base.** The color with the largest area stays as the body, unless you pick {{ui:Base}} beside another. Every other color becomes a piece.
+
+**Depth.**
+
+- {{ui:Typed}}: a depth in millimeters.
+- {{ui:Worked out}}: each color goes four tenths of the way into the thinnest place under it, never more than {{ui:Most}} nor less than {{ui:Least}}. A wall thinner than twice the least is refused, and the card names the color.
+- {{ui:Through}}: the color goes straight through, along the middle direction of its faces, until it leaves the body.
+
+Two colors that would want the same place inside the body are cut apart along the middle. {{ui:Gap}} (0 to 1 mm) makes every pocket that much wider and deeper than its piece, for glue; with 0 the pieces and the base fill the body exactly.
+
+**What comes out.** {{ui:Preview}} shows each solid's volume and, with {{ui:Pieces apart}}, draws them apart. {{ui:Split}} makes one object per color, named by the color, and hides the source; one {{ui:Undo}} takes it back, and deleting all the pieces shows the source again. The pieces remember the source and the settings (saved in the file): paint the source again (show it with {{ui:Unhide all}} first), select it or one of its pieces and press {{ui:Update}}. The pieces are replaced and keep their names. A piece whose faces would not close as a group is made as a mesh.
+
+{{ui:Download 3MF}} writes one file with every solid as an object in its color, in place; type a {{ui:Filament}} number beside a color to set the filament it prints with (kept in the model). {{ui:One file per color}} writes a zip of STL or 3MF files named by color. A piece larger than the printer bed gets a {{ui:Fit to the printer}} button, which makes the pieces if needed, picks that one and opens [Split for printing](topic:print-split) on it.
 
 ## In files
 

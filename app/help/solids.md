@@ -3,7 +3,7 @@ title: Solid tools: union, subtract, intersect, trim, split, outer shell, stretc
 summary: Join closed groups and components, cut one with another, split them where they overlap, or keep one clean outer skin.
 section: tasks
 order: 46
-keywords: solid, solids, solid inspector, not solid, fix solid, hole, stray edge, inside out, union, join, combine, merge, subtract, difference, cut, hole, intersect, intersection, boolean, outer shell, trim, split, mortise, tenon, hollow, cavity, 3D print, overlapping, punch, stamp, cut through, cookie cutter, die, blocks, bricks, cubes, voxel, studs, toy bricks, channel, tunnel, cable, wire, lead, duct, stretch, lengthen, shorten, repeat, longer, shorter
+keywords: round corner, fillet, chamfer, rounded edge, bevel a solid, solid, solids, solid inspector, not solid, fix solid, hole, stray edge, inside out, union, join, combine, merge, subtract, difference, cut, hole, intersect, intersection, boolean, outer shell, trim, split, mortise, tenon, hollow, cavity, 3D print, overlapping, punch, stamp, cut through, cookie cutter, die, blocks, bricks, cubes, voxel, studs, toy bricks, channel, tunnel, cable, wire, lead, duct, stretch, lengthen, shorten, repeat, longer, shorter
 ---
 
 The solid tools combine **solids**: groups and components whose faces close a volume, with every edge joining exactly two faces. {{ui:Entity info}} says {{ui:Solid}}: {{ui:Yes}} for one, and shows its volume.
@@ -96,6 +96,35 @@ The window shows the cells along X, Y and Z, how many blocks or bricks, and how 
 - {{ui:Hide the original}} hides the original in the same step, so one Undo brings it back and removes the copy.
 
 The copy does not follow the original: change the original and build again. Not made: slopes, thin plates and other special bricks, colors from the original, building steps, a check that the bricks hold together.
+
+## Round corner
+
+{{ui:Round corner}} rounds or chamfers the edges of a solid, inside and outside. It is in the {{ui:Solids}} menu.
+
+1. Start the tool and click the edges of **one** solid. A group does not have to be opened. Each click adds an edge; a click on a picked edge takes it off. Edges you had already selected in an open group are taken over.
+2. In the row beside the status line choose {{ui:Round}} or {{ui:Chamfer}}, the {{ui:Size}} and, for a round, the {{ui:Segments}} (2 to 24, 8 to start). You can also type the size and press {{key:Enter}}, or drag from a picked edge.
+3. The result shows while you choose. Press {{key:Enter}} or {{ui:Apply}}; {{key:Esc}} leaves the solid as it was. The whole change is one undo step.
+
+**Size.** A round of size r is an arc of radius r that runs smoothly into both faces: on a square edge it leaves each face at r from the edge. A chamfer takes the size from the edge on each face.
+
+**Faceted rims.** One click on a rim of a round shape takes every piece of the rim (pieces that turn less than 20° into each other). Untick {{ui:Whole run}}, or hold {{key:Alt}} while clicking, to take one piece.
+
+**Where edges meet.**
+
+| Picked edges at the corner | What you get |
+|---|---|
+| Three, all outside or all inside | A ball corner: part of a sphere of the same radius |
+| Three, two of one kind and one of the other, the odd one square to the face the other two share | A smooth ring-shaped patch that runs into all three rounds |
+| Two, one edge left sharp | The two rounds meet along the sharp edge |
+| Any other mix, and four or more | The solid is closed, but the corner is not a ball |
+
+A chamfered corner of three edges is closed with a flat triangle.
+
+**When a size does not fit,** the tool says so and names the largest size that does. It never cuts the size down by itself. A corner may use at most half of the face beside the edge, which keeps the other half for the opposite edge.
+
+The new faces take the color of the larger face beside the edge. When the solid is a component, every copy changes. An edge of loose faces, or of a shape with a hole in its surface, is refused: make a closed shape a group first. A mesh, a soft shape or an object with modifiers is refused too. A mesh has its own [Bevel](topic:mesh-edit).
+
+**For example,** in a model set to millimetres, draw a cube of 100 mm and make it a group. Start {{ui:Round corner}}, click one edge, type 10 in {{ui:Size}} beside the status line and press {{key:Enter}}. Select the group: {{ui:Entity info}} shows the volume about 2,200 mm³ less than the cube's 1,000,000 mm³. Undo, then do the same with {{ui:Chamfer}}: it takes off 5,000 mm³. A size of 60 on that edge is refused: 50 is the largest that fits.
 
 ## Intersect
 

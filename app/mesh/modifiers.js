@@ -17,8 +17,8 @@
  * {strength, scale, seed, dir normal|x|y|z} · weld {dist} · decimate {mode share|count, ratio, count} · smooth {factor, repeat} · lattice {cage
  * (ref)} · curve {curve (ref), axis x|y|z} · shrinkwrap {target (ref), offset} · deform {kind twist|bend|taper|stretch, axis x|y|z, angle (degrees,
  * twist and bend), factor (taper: end scale 0…100; stretch: −0.95…100, 0 = none), lo, hi (0…1 along the axis; the rest is carried rigidly), lockA, lockB
- * (leave the first / second other axis alone)} · relief {pattern grooves|knurl|honeycomb|bumps|cells|bricks|woodgrain|picture, size, depth
- * (signed), sharp 0…1, angle (degrees), lay box|uv|ball (an older reader takes ball as box), seed, image (a picture of the file, Model.images),
+ * (leave the first / second other axis alone)} · relief {pattern grooves|knurl|honeycomb|bumps|cells|bricks|woodgrain|rooftiles|picture|material (MW.1787, `material`: the paint kept for placements that differ), size, depth
+ * (signed), sharp 0…1, angle (degrees), lay box|uv|ball|slope (an older reader takes ball and slope as box, rooftiles as knurl), seed, image (a picture of the file, Model.images),
  * mask (ref: the pattern only inside that object; '' all of the surface), maskSide inside|outside, maskFade (length), part (the raised pattern as a second part
  * painted partColor; the body stays), partColor '#rrggbb'} (relief.js, mask.js); woodgrain is a pattern too (MW.1158).
  * pattern {kind wireframe|perforated|honeycomb|balls, thickness, section round|square, detail 6…12, join, outline, coplanar (degrees), wall, hole, dual, ball, struts, allow (run past the face limit)} (pattern-skin.js).
@@ -73,8 +73,8 @@ export const MODS = {
     } },
   shrinkwrap: { defaults: { target: '', offset: 0 }, clean: (p) => ({ target: ref(p.target), offset: num(p.offset, -1e4, 1e4, 0) }) },
   // MW.130: a pattern or a picture raised from (or sunk into) the surface, as shape
-  relief: { defaults: { pattern: 'knurl', size: 0.005, depth: 0.0005, sharp: 0, angle: 0, lay: 'box', seed: 1, image: '', mask: '', maskSide: 'inside', maskFade: 0, part: false, partColor: '#8a5a2b' },
-    clean: (p) => ({ part: p.part === true, partColor: typeof p.partColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(p.partColor) ? p.partColor.toLowerCase() : '#8a5a2b', pattern: one(p.pattern, PATTERNS, 'knurl'), size: num(p.size, 1e-6, 1e4, 0.005), depth: num(p.depth, -1e3, 1e3, 0.0005), sharp: num(p.sharp, 0, 1, 0), angle: num(p.angle, -3600, 3600, 0), lay: one(p.lay, ['box', 'uv', 'ball'], 'box'), seed: int(p.seed, 0, 1e6, 1), image: typeof p.image === 'string' && /^[a-z0-9]{1,24}$/.test(p.image) ? p.image : '', mask: ref(p.mask), maskSide: one(p.maskSide, ['inside', 'outside'], 'inside'), maskFade: num(p.maskFade, 0, 1e4, 0) }) },
+  relief: { defaults: { pattern: 'knurl', size: 0.005, depth: 0.0005, sharp: 0, angle: 0, lay: 'box', seed: 1, image: '', material: '', mask: '', maskSide: 'inside', maskFade: 0, part: false, partColor: '#8a5a2b' },
+    clean: (p) => ({ material: typeof p.material === 'string' && /^mat:[\w.-]{1,64}$/.test(p.material) ? p.material : '', part: p.part === true, partColor: typeof p.partColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(p.partColor) ? p.partColor.toLowerCase() : '#8a5a2b', pattern: one(p.pattern, PATTERNS, 'knurl'), size: num(p.size, 1e-6, 1e4, 0.005), depth: num(p.depth, -1e3, 1e3, 0.0005), sharp: num(p.sharp, 0, 1, 0), angle: num(p.angle, -3600, 3600, 0), lay: one(p.lay, ['box', 'uv', 'ball', 'slope'], 'box'), seed: int(p.seed, 0, 1e6, 1), image: typeof p.image === 'string' && /^[a-z0-9]{1,24}$/.test(p.image) ? p.image : '', mask: ref(p.mask), maskSide: one(p.maskSide, ['inside', 'outside'], 'inside'), maskFade: num(p.maskFade, 0, 1e4, 0) }) },
   // MW.300: the surface as struts, a perforated or honeycomb skin, or balls at its points (pattern-skin.js)
   pattern: { defaults: { kind: 'wireframe', thickness: 0.01, section: 'round', detail: 8, join: true, outline: false, coplanar: 10, wall: 0.01, hole: 0.02, dual: false, ball: 0.03, struts: false, allow: false },
     clean: (p) => ({ kind: one(p.kind, PATTERN_KINDS, 'wireframe'), thickness: num(p.thickness, 1e-9, 1e4, 0.01), section: one(p.section, ['round', 'square'], 'round'), detail: int(p.detail, 6, 12, 8), join: bool(p.join, true), outline: bool(p.outline, false), coplanar: num(p.coplanar, 0, 90, 10), wall: num(p.wall, 1e-9, 1e4, 0.01), hole: num(p.hole, 1e-9, 1e4, 0.02), dual: bool(p.dual, false), ball: num(p.ball, 1e-9, 1e4, 0.03), struts: bool(p.struts, false), allow: bool(p.allow, false) }) },
@@ -103,6 +103,7 @@ export function refsOf(mods) {
     if (m.type === 'relief' && p.mask) out.push({ index: i, kind: 'mask', ref: p.mask });
     if (m.type === 'lattice' && p.cage) out.push({ index: i, kind: 'lattice', ref: p.cage });
     if (m.type === 'relief' && p.pattern === 'picture' && p.image) out.push({ index: i, kind: 'picture', ref: p.image });
+    if (m.type === 'relief' && p.pattern === 'material') out.push({ index: i, kind: 'material', ref: p.material || '' });   // MW.1787
     if ((m.type === 'curve' || (m.type === 'array' && p.mode === 'curve')) && p.curve) out.push({ index: i, kind: 'curve', ref: p.curve });
   });
   return out;
@@ -553,11 +554,13 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
           weights = (m) => maskWeights(solid, m, { side: p.maskSide, fade: p.maskFade, nearest: nearestOnTris });
         }
       }
-      const r = relief(mesh, p, pic ? ref?.image || null : null, weights);
+      const mat = p.pattern === 'material';   // MW.1787
+      const r = relief(mesh, p, pic ? ref?.image || null : mat ? ref?.material || null : null, weights);
       if (r.noUV) notes.push('relief_uv');
       info.ball = r.ball || null;
       info.edge = r.edge; info.longest = r.longest;
-      info.coarse = r.edge > coarseLimit(p.pattern, p.size) * (1 + 1e-9);
+      if (mat) info.material = r.material || { found: false, detail: 0 };
+      info.coarse = mat ? !!r.material?.found && r.edge > coarseLimit('material', r.material.detail) * (1 + 1e-9) : r.edge > coarseLimit(p.pattern, p.size) * (1 + 1e-9);
       // MW.1158: the pattern as a part of its own. A modifier gives back one mesh, so while it is live the part is in that mesh, painted its
       // own color; Apply (context-menu-ui.js) takes the faces with that paint out into a second object.
       if (r.part) {

@@ -17,16 +17,20 @@ import { Tool, registerTool } from './tools.js';
 import { mmul, norm, dot, sub, ident, apply } from './vec.js';
 import { parseLength, formatLength } from './units.js';
 import { el } from './ui-util.js';
-import { t } from './i18n.js';
-import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes, entryStairPlan, gratedDeckPlan, gratedDeckThin, brickArchPlan, brickCapPlan, headFormPlan } from './shapes-shelf.js';
+import { t, has } from './i18n.js';
+import { SHAPES, GROUPS, defaultSizes, clampSizes, makeShape, shapeSizes, entryStairPlan, gratedDeckPlan, gratedDeckThin, brickArchPlan, brickCapPlan, headFormPlan, studBrickPlan, houseRoofPlan, eggPlanOf, shapeProblem, isCutter, studPiecePlan } from './shapes-shelf.js';
+import { markCutter } from './shapes-shelf-cut.js';
+import { STUD_IDS } from './shapes-shelf-stud.js';
 import { shapeMesh, placeMatrix, iconFaces, typedSizes, recipeOf, keepMiddle, loadFromMiddle, saveFromMiddle } from './shapes-shelf-place.js';
-import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine, TAG_SIZES, TAG_SIDES, NAME_MAX, loadRecent, noteRecent, clearRecent, loadHiddenTabs, saveHiddenTabs } from './shapes-shelf-extra.js';
+import { LETTERS, LETTER_SIZES, STARTERS, startParts, startSolid, hull2, loadMine, keepMine, renameMine, deleteMine, TAG_SIZES, TAG_SIDES, NAME_MAX, loadRecent, noteRecent, clearRecent, loadHiddenTabs, saveHiddenTabs, startSizes, keepStudFit, forgetStudFit } from './shapes-shelf-extra.js';
+import { shWord, problemWords } from './shapes-shelf-words.js';
+import { studBricks, fitAll } from './shapes-shelf-resize.js';
 import { textStrokes } from './strokefont.js';
 import { printTriangles } from './print-mc.js';
 import { touchDrag } from './shapes-shelf-touch.js';
 
 const MIME = 'application/x-modelcraft-shape';
-const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null, tag: { name: '', side: 'left', logo: null, file: '', ...Object.fromEntries(TAG_SIZES.map((q) => [q.k, q.def])) } };
+const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null, tag: { name: '', side: 'left', logo: null, file: '', cableOn: false, cable: 0.005, grip: 20, ringPlain: true, ringCable: false, ...Object.fromEntries(TAG_SIZES.map((q) => [q.k, q.def])) } };
 const OTHER = ['recent', 'letters', 'starters', 'mine'];   // the tabs after the shape groups
 const TABS = [...GROUPS, ...OTHER];
 let panel = null, active = null, last = null;   // last: the shape just placed, while its step is still the newest
@@ -76,10 +80,130 @@ function capNotes(sizes, units) {
   if (q.limited) text.push(t('sh.brick.cap.limited', { length: exactLength(q.length, units) }));
   return [el('p', { className: 'mc-note', role: 'status', dataset: { shCap: '' } }, text.join(' '))];
 }
+/** 0.16 MW.1265: the line under a studded brick's sizes: what it measures and how many studs it has. */
+function studNotes(sizes, units) {
+  const q = studBrickPlan(sizes);
+  return [el('p', { className: 'mc-note', role: 'status', dataset: { shStud: '' } }, t('sh.stud.line', { n: q.studs.length, across: exactLength(q.W, units), along: exactLength(q.L, units), height: exactLength(q.H, units) })),
+    el('p', { className: 'mc-note' }, t('sh.stud.note'))];
+}
+/** 0.16 MW.1718: the line under a piece's sizes: what it measures and how it is used. */
+function pieceNotes(id, sizes, units) {
+  const q = studPiecePlan(id, sizes), len = (v) => fineLength(v, units), n = q.studs.length;
+  const text = id === 'studHoles' ? shWord('sh.piece.holes', { n, d: len(q.holeR * 2), deep: len(q.holeH) })
+    : id === 'studUnder' ? shWord('sh.piece.under', { across: len(q.W - 2 * q.wall), along: len(q.L - 2 * q.wall), deep: len(q.depth), wall: len(q.wall) })
+      : shWord('sh.piece.studs', { n, d: len(q.studR * 2) });
+  return [el('p', { className: 'mc-note', role: 'status', dataset: { shPiece: '' } }, text)];
+}
+/** 0.16 MW.1717: the lines under a house roof's sizes: the size over the eaves, the ridge height, the seat, what is refused. */
+function roofNotes(sizes, units) {
+  const q = houseRoofPlan(sizes), len = (v) => exactLength(v, units);
+  const text = [shWord('sh.roof.over', { x: len(q.over[0]), y: len(q.over[1]) }), shWord('sh.roof.ridge', { h: len(q.height) })];
+  if (q.pyramid) text.push(shWord('sh.roof.pyramid'));
+  if (sizes.seat && !q.problem) text.push(shWord('sh.roof.seat', { x: len(sizes.walllength + sizes.seatclear), y: len(sizes.wallwidth + sizes.seatclear), d: len(sizes.seatdepth) }));
+  const out = [el('p', { className: 'mc-note', role: 'status', dataset: { shRoof: '' } }, text.join(' '))];
+  if (q.problem) out.push(el('p', { className: 'mc-note mc-sh-warn', role: 'alert', dataset: { shRoofBad: '' } }, el('i', { className: 'bi bi-exclamation-triangle', 'aria-hidden': 'true' }), ' ', shWord('sh.roof.bad.' + q.problem)));
+  return out;
+}
+
+/* ---------- 0.16 MW.1691: one fit for every studded brick, and the fit new bricks start with ---------- */
+
+// English until the language files carry these keys (a translation run writes them)
+const FIT_WORDS = {
+  'sh.stud.all.button': 'Use for all bricks',
+  'sh.stud.all.tip': 'Give this fit to every studded brick in the design',
+  'sh.stud.all.none': 'There is no other studded brick in the design',
+  'sh.stud.all.undo': 'Fit for all bricks',
+  'sh.stud.all.one': 'Fit {fit} mm given to {n} brick.',
+  'sh.stud.all.done': 'Fit {fit} mm given to {n} bricks.',
+  'sh.stud.all.edited-one': '{n} brick was edited by hand since it was made and was left as it is.',
+  'sh.stud.all.edited': '{n} bricks were edited by hand since they were made and were left as they are.',
+  'sh.stud.all.locked-one': '{n} brick is locked and was left as it is.',
+  'sh.stud.all.locked': '{n} bricks are locked and were left as they are.',
+  'sh.stud.all.standard': 'Standard fit',
+  'sh.stud.all.standard-tip': 'Set 0.1 mm and forget the kept fit',
+  'sh.stud.all.standard-done': 'Fit is back to 0.1 mm, also for new bricks.',
+};
+const fitWord = (key, vars = {}) => (has(key) ? t(key, vars) : FIT_WORDS[key].replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)));
+let fitLine = null;   // {text, version}: what Use for all bricks did, shown until the model changes
+
+/** Studded bricks in the design other than the one in hand (the shape just placed). */
+function otherBricks(h) {
+  const inHand = STUD_IDS.includes(last?.id) && h.model.lastStep() === last.step ? { def: h.model.context(last.path)?.def, iid: last.iid } : null;
+  return studBricks(h.model).reduce((n, q) => n + q.n - (inHand && q.def === inHand.def && q.iid === inHand.iid ? 1 : 0), 0);
+}
+/** A fit typed but not yet taken (the buttons keep the focus in the box, so no change event has run). → false: unreadable */
+function takeTypedFit() {
+  const input = panel?.querySelector('[data-sh-size="fit"]'), p = shapeSizes(cur.id).find((q) => q.k === 'fit');
+  if (!input || input.value === sizeText(p, cur.sizes.fit, active.h.units)) return true;
+  const typed = input.value;
+  applySizes();
+  return /^\s*\d*[.,]?\d+\s*$/.test(typed) || parseLength(typed.trim().replace(',', '.'), active.h.units) !== null;
+}
+function useForAll() {
+  const h = active?.h;
+  if (!h || !panel || !takeTypedFit()) return;
+  const fit = cur.sizes.fit;
+  let res;
+  try { h.model.change(fitWord('sh.stud.all.undo'), (m) => { res = fitAll(m, fit); }); } catch (err) { if (!err.locked) h.print(t('sh.failed', { error: err.message })); return; }
+  keepStudFit(store(), fit);
+  cur.fitTyped = false;
+  const say = (key, one, n, vars = {}) => fitWord(n === 1 ? one : key, { ...vars, n });
+  const lines = [say('sh.stud.all.done', 'sh.stud.all.one', res.given, { fit: mmText(fit) })];
+  if (res.edited) lines.push(say('sh.stud.all.edited', 'sh.stud.all.edited-one', res.edited));
+  if (res.locked) lines.push(say('sh.stud.all.locked', 'sh.stud.all.locked-one', res.locked));
+  h.changed();
+  fitLine = { text: lines.join(' '), version: h.model.version };
+  showSizes();
+  h.print(fitLine.text);
+}
+function standardFit() {
+  const input = panel?.querySelector('[data-sh-size="fit"]');
+  if (!input) return;
+  input.value = mmText(defaultSizes('studBrick').fit);
+  applySizes();
+  forgetStudFit(store());
+  cur.fitTyped = false;
+  active?.h.print(fitWord('sh.stud.all.standard-done'));
+}
+/** The button and the link under the Fit box, and the line of the last run. */
+function fitControls() {
+  const use = el('button', { type: 'button', className: 'btn-line btn-sm-cc', dataset: { shFitAll: '' } }, fitWord('sh.stud.all.button'));
+  const std = el('button', { type: 'button', className: 'mc-linkbtn', title: fitWord('sh.stud.all.standard-tip'), dataset: { shFitStandard: '' } }, fitWord('sh.stud.all.standard'));
+  // the focus stays in the Fit box: a change event on blur would draw the panel again under the pointer and lose the click
+  for (const b of [use, std]) b.addEventListener('mousedown', (e) => e.preventDefault());
+  use.addEventListener('click', useForAll);
+  std.addEventListener('click', standardFit);
+  const wrap = el('span', { dataset: { shFitWrap: '' } }, use);
+  const line = el('p', { className: 'mc-note', role: 'status', dataset: { shFitLine: '' } });
+  const box = el('div', { className: 'mc-sh-fit', dataset: { shFit: '' } }, el('div', { className: 'mc-sh-row' }, wrap, std), line);
+  refreshFit(box);
+  return box;
+}
+let fitSeen = '';
+/** The button follows the design: off (with a tip) while there is no brick but the one in hand. */
+function refreshFit(box) {
+  const h = active?.h, use = box.querySelector('[data-sh-fit-all]');
+  if (!h || !use) return;
+  const n = otherBricks(h), line = box.querySelector('[data-sh-fit-line]');
+  use.disabled = !n;
+  use.title = box.querySelector('[data-sh-fit-wrap]').title = fitWord(n ? 'sh.stud.all.tip' : 'sh.stud.all.none');
+  if (fitLine && fitLine.version !== h.model.version) fitLine = null;
+  line.textContent = fitLine?.text || '';
+  line.hidden = !fitLine;
+}
+// placing, erasing, undo and redo do not draw the panel again, so the button is looked at when the design has changed
+setInterval?.(() => {
+  const box = panel?.querySelector('[data-sh-fit]'), h = active?.h;
+  if (!box || !h) return;
+  const now = h.model.version + ':' + h.model.undoStack.length + ':' + h.model.redoStack.length + ':' + h.model.root.insts.size;
+  if (now === fitSeen) return;
+  fitSeen = now;
+  refreshFit(box);
+}, 300);
 /** A status line, with the thin warning of a grated deck after it. */
 const withThin = (line, id, sizes, units) => (id === 'gratedDeck' ? [line, ...thinText(sizes, units)].join(' ') : line);
 const kebab = (id) => id.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());   // lang keys are lower case words
-const name = (id) => t('sh.shape.' + kebab(id));
+const name = (id) => shWord('sh.shape.' + kebab(id));
 function drawIcon(canvas, id) {
   const solid = makeShape(id, defaultSizes(id));
   const c = canvas.getContext('2d');
@@ -102,7 +226,9 @@ const putShape = (m, id, sizes, path, local) => {
   const c = m.context(path) || m.context([]);
   const d = m.newMeshDef(shapeMesh(makeShape(id, sizes)), name(id));
   d.shape = recipeOf(id, sizes, d.mesh);   // 0.15 MW.608: the recipe stays with the shape, so its handles can size it again
-  return m.place(c.def, d.id, local);
+  const iid = m.place(c.def, d.id, local);
+  markCutter(m, c.def, iid, id);
+  return iid;
 };
 
 /** The browser store, or null where the page may not use one. */
@@ -121,8 +247,10 @@ function remember(kind, id, sizes) {
 
 const shift = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
 /** Put the current choice (a shape, letter, starter model or kept shape) on world point p standing along n. */
-function place(tool, p, n) {
+function place(tool, p, n, onFace = false) {
   last = null;
+  // 0.16 MW.1718: a cutter put on a face goes into the body, not out of it (on the ground it stands upward as any shape)
+  if (onFace && cur.kind === 'shape' && isCutter(cur.id)) n = [-n[0], -n[1], -n[2]];
   if (cur.kind === 'letter') { placeLetter(tool, p, n); return true; }
   if (cur.kind === 'starter') { if (cur.start === 'nameTag' && tagFilled()) { placeNameTag(tool, p, n); return true; } return placeStarter(tool, p, n); }
   if (cur.kind === 'mine') return placeMine(tool, p, n);
@@ -163,10 +291,11 @@ function placeMine(tool, p, n) {
 }
 /* ---------- the name tag with a name and a logo (0.15 MW.751) ---------- */
 
-const tagFilled = () => !!(cur.tag.name.trim() || cur.tag.logo);
+const tagRing = () => (cur.tag.cableOn ? cur.tag.ringCable : cur.tag.ringPlain);
+const tagFilled = () => !!(cur.tag.name.trim() || cur.tag.logo || cur.tag.cableOn || !tagRing());
 const tagLibs = () => Promise.all([import('./shapes-shelf-nametag.js'), import('./solids.js').then((L) => L.manifold()), import('./text3d.js')]);
-const tagOptions = () => ({ name: cur.tag.name, letter: cur.tag.letter, logo: cur.tag.logo, logoHeight: cur.tag.logoHeight, side: cur.tag.side });
-const tagError = (e) => (/^logo\./.test(e.message) ? t('sh.tag.err.' + e.message.slice(5)) : t('sh.failed', { error: e.message }));
+const tagOptions = () => ({ name: cur.tag.name, letter: cur.tag.letter, logo: cur.tag.logo, logoHeight: cur.tag.logoHeight, side: cur.tag.side, ring: tagRing(), cable: cur.tag.cableOn ? { diameter: cur.tag.cable, grip: cur.tag.grip } : null });
+const tagError = (e) => (/^logo\./.test(e.message) ? t('sh.tag.err.' + e.message.slice(5)) : /^cable\./.test(e.message) ? t('sh.tag.cable-err.' + e.message.slice(6)) : t('sh.failed', { error: e.message }));
 const dropTag = (q) => { q?.name?.delete?.(); q?.logo?.delete?.(); };
 let tagBusy = false;
 async function placeNameTag(tool, p, n) {
@@ -183,7 +312,8 @@ async function placeNameTag(tool, p, n) {
       q = N.tagPieces(M, opts);
       iid = h.model.change(t('sh.undo', { name: title }), (m) => {
         const c = m.context(path) || m.context([]), g = m.newDef('group', title);
-        for (const r of [q.plate, q.ring]) m.place(g, m.newMeshDef(shapeMesh(makeShape(r.shape, r.sizes)), name(r.shape)).id, shift(...r.at));
+        if (q.body) m.place(g, m.newMeshDef(shapeMesh(q.body), t('sh.tag.cable-part')).id, ident());
+        for (const r of [q.plate, q.ring]) if (r) m.place(g, m.newMeshDef(shapeMesh(makeShape(r.shape, r.sizes)), name(r.shape)).id, shift(...r.at));
         if (q.name) m.place(g, T3.crossDef(M, m, q.name, { depth: raise, name: opts.name.trim().slice(0, NAME_MAX) }).id, shift(0, 0, q.top));
         if (q.logo) m.place(g, T3.crossDef(M, m, q.logo, { depth: raise, name: t('sh.tag.logo') }).id, shift(0, 0, q.top));
         return m.place(c.def, g.id, local);
@@ -232,19 +362,24 @@ async function drawTag() {
   const turn = ++previewTurn, box = panel?.querySelector('[data-sh-tag-view]');
   if (!box) return;
   const cv = box.querySelector('canvas'), note = box.querySelector('[data-sh-tag-size]');
+  const end = box.querySelector('[data-sh-tag-end]');
+  end.hidden = true;
   if (!tagFilled()) { box.hidden = true; return; }
   let q = null;
   try {
     const [N, M] = await tagLibs();
     if (turn !== previewTurn) return;
     q = N.tagPieces(M, tagOptions());
-    const x0 = q.ring.at[0] - q.ring.sizes.size / 2, x1 = q.w / 2, pad = 6, k = Math.min((320 - 2 * pad) / (x1 - x0), (240 - 2 * pad) / q.h);
+    const x0 = q.ring ? q.ring.at[0] - q.ring.sizes.size / 2 : -q.w / 2, x1 = q.w / 2, pad = 6, k = Math.min((320 - 2 * pad) / (x1 - x0), (240 - 2 * pad) / q.h);
     cv.width = 320; cv.height = Math.ceil(q.h * k + 2 * pad);
     const c = cv.getContext('2d'), ox = (320 - (x1 - x0) * k) / 2 - x0 * k, oy = cv.height / 2, X = (x) => ox + x * k, Y = (y) => oy - y * k;
     c.fillStyle = 'rgb(170,198,224)';
-    c.beginPath(); c.roundRect(X(-q.w / 2), Y(q.h / 2), q.w * k, q.h * k, q.plate.sizes.corner * Math.min(q.w, q.h) * k); c.fill();
-    const ro = (q.ring.sizes.size / 2) * k;
-    c.beginPath(); c.arc(X(q.ring.at[0]), Y(0), ro, 0, 7); c.arc(X(q.ring.at[0]), Y(0), ro * (1 - q.ring.sizes.wall), 0, 7, true); c.fill('evenodd');
+    c.beginPath(); c.roundRect(X(-q.w / 2), Y(q.h / 2), q.w * k, q.h * k, q.plate ? q.plate.sizes.corner * Math.min(q.w, q.h) * k : 0); c.fill();
+    if (q.ring) {
+      const ro = (q.ring.sizes.size / 2) * k;
+      c.beginPath(); c.arc(X(q.ring.at[0]), Y(0), ro, 0, 7); c.arc(X(q.ring.at[0]), Y(0), ro * (1 - q.ring.sizes.wall), 0, 7, true); c.fill('evenodd');
+    }
+    if (q.section) drawEnd(end, q.section);
     c.fillStyle = 'rgb(40,66,94)';
     for (const cs of [q.name, q.logo]) {
       if (!cs) continue;
@@ -259,6 +394,19 @@ async function drawTag() {
     if (turn !== previewTurn) return;
     cv.hidden = true; box.hidden = false; note.textContent = tagError(err);
   } finally { dropTag(q); }
+}
+/** The cable label seen from its end, to scale: plate and clip, and the cable dashed in the bore. */
+function drawEnd(cv, s) {
+  const xs = s.loop.map((q) => q[0]), ys = s.loop.map((q) => q[1]), pad = 6;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), top = Math.max(...ys), k = Math.min((320 - 2 * pad) / (x1 - x0), (160 - 2 * pad) / top);
+  cv.width = 320; cv.height = Math.ceil(top * k + 2 * pad);
+  const c = cv.getContext('2d'), X = (x) => (320 - (x1 - x0) * k) / 2 + (x - x0) * k, Y = (y) => pad + (top - y) * k;
+  c.fillStyle = 'rgb(170,198,224)';
+  c.beginPath(); s.loop.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.closePath(); c.fill();
+  c.strokeStyle = 'rgb(40,66,94)'; c.lineWidth = 1.5; c.stroke();
+  c.setLineDash([4, 3]); c.strokeStyle = 'rgb(255,150,50)';   // the cable
+  c.beginPath(); c.arc(X(0), Y(s.center), ((s.bore - 0.0002) / 2) * k, 0, 7); c.stroke();
+  cv.hidden = false;
 }
 /** The Name tag card: a name, its sizes, the Logo section and the preview. */
 function tagCard() {
@@ -288,6 +436,28 @@ function tagCard() {
     off.addEventListener('click', () => { ++fileTurn; tag.logo = null; tag.file = ''; showSizes(); });
     loaded = el('div', { className: 'mc-sh-row', dataset: { shTagLoaded: '' } }, el('span', { className: 'mc-sh-tag-file' }, tag.file), off);
   }
+  const tick = (key, id, on, set) => {
+    const input = el('input', { type: 'checkbox', id: 'mc-sh-tag-' + id, checked: on, dataset: { shTag: id } });
+    input.addEventListener('change', () => { set(input.checked); showSizes(); panel?.querySelector('#mc-sh-tag-' + id)?.focus(); });
+    return el('label', { className: 'mc-sh-row', for: 'mc-sh-tag-' + id }, el('span', {}, t(key)), input);
+  };
+  const cableRows = [tick('sh.tag.cable', 'cableOn', tag.cableOn, (v) => { tag.cableOn = v; })];
+  if (tag.cableOn) {
+    // not held to the limits: a size outside them is kept and refused in words under the preview
+    const numberRow = (k, key, id, show, read) => {
+      const input = el('input', { type: 'text', className: 'mc-input', id, value: show(tag[k]), autocomplete: 'off', inputMode: 'decimal', dataset: { shTag: k } });
+      input.addEventListener('change', () => {
+        const v = read(input.value);
+        if (v === null || !Number.isFinite(v) || v <= 0) active?.h.print(t('sh.size.bad', { names: t(key) })); else tag[k] = v;
+        input.value = show(tag[k]);
+        drawTag();
+      });
+      return row(key, id, input);
+    };
+    cableRows.push(numberRow('cable', 'sh.tag.cable-size', 'mc-sh-tag-cable', (v) => formatLength(v, units), (s) => parseLength(s, units)),
+      numberRow('grip', 'sh.tag.grip', 'mc-sh-tag-grip', (v) => String(v), (s) => Number(String(s).replace('%', '').replace(',', '.').trim())));
+  }
+  cableRows.push(tick('sh.tag.ring', 'ring', tagRing(), (v) => { if (tag.cableOn) tag.ringCable = v; else tag.ringPlain = v; }));
   return [
     el('strong', {}, t('sh.start.name-tag')),
     row('sh.tag.name', 'mc-sh-tag-name', nameIn), sizeRow('letter', 'sh.tag.letter'), sizeRow('raise', 'sh.tag.raise'),
@@ -295,9 +465,12 @@ function tagCard() {
     el('label', { className: 'mc-note', for: 'mc-sh-tag-file' }, t('sh.tag.file')), file,
     ...(loaded ? [loaded] : []),
     row('sh.tag.side', 'mc-sh-tag-side', side), sizeRow('logoHeight', 'sh.tag.logo-height'),
+    ...cableRows,
     el('div', { className: 'mc-sh-tag-view', hidden: true, dataset: { shTagView: '' } },
-      el('canvas', { width: 320, height: 200, role: 'img', 'aria-label': t('sh.tag.preview') }), el('p', { className: 'mc-note', role: 'status', dataset: { shTagSize: '' } })),
+      el('canvas', { width: 320, height: 200, role: 'img', 'aria-label': t('sh.tag.preview') }),
+      el('canvas', { width: 320, height: 160, role: 'img', hidden: true, 'aria-label': t('sh.tag.end-view'), dataset: { shTagEnd: '' } }), el('p', { className: 'mc-note', role: 'status', dataset: { shTagSize: '' } })),
     el('p', { className: 'mc-note' }, t('sh.tag.note')),
+    ...(tag.cableOn ? [el('p', { className: 'mc-note', dataset: { shTagCableNote: '' } }, t('sh.tag.cable-note'))] : []),
   ];
 }
 
@@ -332,6 +505,8 @@ function placeShape(tool, p, n) {
   let iid;
   try { iid = h.model.change(t('sh.undo', { name: name(id) }), (m) => putShape(m, id, sizes, path, local)); } catch (err) { h.print(t('sh.failed', { error: err.message })); return false; }
   last = { step: h.model.lastStep(), id, path, local, iid };
+  keepTyped(id, sizes);
+  fitLine = null;
   h.changed();
   h.setSel([{ t: 'i', id: iid }]);
   h.print(withThin(t('sh.placed', { name: name(id) }), id, sizes, h.units));
@@ -343,7 +518,7 @@ function landing(tool, ev) {
   const r = tool.T.snap(ev);
   let n = r.face ? norm(r.face.n) : tool.T.axes().z;
   if (r.face && dot(n, sub(tool.h.cam.eye, r.p)) < 0) n = [-n[0], -n[1], -n[2]];
-  return { p: r.p, n };
+  return { p: r.p, n, face: !!r.face };
 }
 function insertMiddle() {
   if (!active) return;
@@ -361,7 +536,7 @@ function dropPoint(kind, id, clientX, clientY) {
   if (!active || !pick(kind, id)) return false;
   const r = window.modelcraft.ui.over.getBoundingClientRect();
   const l = landing(active, { x: clientX - r.left, y: clientY - r.top, shift: false, ctrl: false, alt: false });
-  place(active, l.p, l.n);
+  place(active, l.p, l.n, l.face);
   return true;
 }
 /** 0.16 MW.1091: is this client point on the view itself (not on the shelf or another panel)? */
@@ -436,27 +611,61 @@ function touchTile(b, kind, id) {
   b.addEventListener('contextmenu', (e) => { if (drag || armedNow) e.preventDefault(); });
 }
 
-const sizeText = (p, v, units) => (p.auto && !v ? t('sh.auto') : p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : p.fine ? fineLength(v, units) : p.exact ? exactLength(v, units) : formatLength(v, units));
+/* `mm`: a length that is typed and shown as a bare number of millimetres, whatever the model's unit. */
+const mmText = (v) => String(+(v * 1000).toFixed(3));
+const sizeText = (p, v, units) => (p.angle ? +v.toFixed(1) + '°' : p.mm ? mmText(v) : p.auto && !v ? t('sh.auto') : p.int ? String(v) : isRatio(p) ? Math.round(v * 100) + ' %' : p.fine ? fineLength(v, units) : p.exact ? exactLength(v, units) : formatLength(v, units));
+/** A fit the person changed becomes the start of new bricks once a brick has it. */
+function keepTyped(id, sizes) {
+  if (!STUD_IDS.includes(id) || !cur.fitTyped) return;
+  keepStudFit(store(), sizes.fit);
+  cur.fitTyped = false;
+}
 /** Typed sizes: read, keep inside the limits, show what was kept, and change the shape just placed if nothing newer was done. */
 function applySizes() {
   const h = active?.h;
   if (!h || !panel) return;
   const fields = {};
   panel.querySelectorAll('[data-sh-size]').forEach((i) => { fields[i.dataset.shSize] = i.value; });
+  // sizes the form does not show keep their values
+  for (const p of shapeSizes(cur.id) || []) if (!(p.k in fields)) fields[p.k] = p.choices ? String(cur.sizes[p.k]) : sizeText(p, cur.sizes[p.k], h.units);
+  // an angle outside its range is refused in words, not forced into it
+  for (const p of shapeSizes(cur.id) || []) {
+    if (!p.angle) continue;
+    const v = Number(fields[p.k].trim().replace(',', '.').replace(/\s*(°|deg)$/i, '') || NaN);
+    if (Number.isFinite(v) && (v < p.min || v > p.max)) { showSizes(); h.print(shWord('sh.roof.bad.angle', { name: shWord('sh.size.' + p.k), min: p.min, max: p.max })); return; }
+  }
   const { sizes, errors } = typedSizes(cur.id, fields, (text, p) => {
     const s = text.trim().replace(',', '.');
     if (p.choices) return Number(s);
     if (text === sizeText(p, cur.sizes[p.k], h.units)) return cur.sizes[p.k];   // not typed in: keep every digit
+    if (p.mm && /^\d*\.?\d+$/.test(s)) return Number(s) / 1000;
     if (p.auto && (!s || s.toLowerCase() === t('sh.auto').toLowerCase())) return 0;
+    if (p.angle) { const m = /^(\d+(\.\d+)?)\s*(°|deg)?$/i.exec(s); return m ? Number(m[1]) : null; }
     if (p.int) return /^\d+(\.\d+)?$/.test(s) ? Math.round(Number(s)) : null;
     if (isRatio(p)) { const m = /^(\d+(\.\d+)?)\s*%?$/.exec(s); return m ? Number(m[1]) / 100 : null; }
     return parseLength(s, h.units);
   });
   for (const k of errors) delete sizes[k];   // a size that could not be read keeps what it was
   const kept = { ...cur.sizes, ...sizes };
+  // a studded brick: leaving the kind that fixes a count gives that count its usual value again
+  if (cur.id === 'studBrick' && kept.kind !== cur.sizes.kind) {
+    const d = defaultSizes('studBrick');
+    if (cur.sizes.kind === 1) kept.plates = d.plates;
+    if (cur.sizes.kind === 4) { kept.nx = d.nx; kept.ny = d.ny; }
+  }
+  if (STUD_IDS.includes(cur.id) && sizes.fit !== undefined && sizes.fit !== cur.sizes.fit) cur.fitTyped = true;
+  let refused = shapeProblem(cur.id, kept), lowered = null;
+  // the seat switched on with a depth that does not fit: its box was hidden until now, so a depth that fits is taken
+  if (refused === 'deep' && kept.seat && !cur.sizes.seat) {
+    kept.seatdepth = Math.max(1e-4, houseRoofPlan({ ...kept, seatdepth: 1e-4 }).seatRoom / 2);
+    refused = shapeProblem(cur.id, kept);
+    if (!refused) lowered = shWord('sh.roof.seat.less', { d: exactLength(kept.seatdepth, h.units) });
+  }
+  if (refused) { showSizes(); h.print(problemWords(refused, (v) => fineLength(Math.ceil(v * 1e4) / 1e4, h.units))); return; }
   cur.sizes = clampSizes(cur.id, kept);
+  fitLine = null;
   showSizes();
-  if (errors.length) { h.print(t('sh.size.bad', { names: errors.map((k) => t('sh.size.' + (shapeSizes(cur.id).find((p) => p.k === k)?.word || k))).join(', ') })); return; }
+  if (errors.length) { h.print(t('sh.size.bad', { names: errors.map((k) => shWord('sh.size.' + (shapeSizes(cur.id).find((p) => p.k === k)?.word || k))).join(', ') })); return; }
   if (last && last.id === cur.id) {
     const { step, id, path, local } = last, sz = { ...cur.sizes };
     let iid = null, at = local;
@@ -467,13 +676,14 @@ function applySizes() {
     if (h.model.amendLast(step, (m) => { iid = putShape(m, id, sz, path, at); })) {
       last = { ...last, step: h.model.lastStep(), local: at, iid };
       h.changed(); h.setSel([{ t: 'i', id: iid }]);
-      h.print(withThin(t('sh.resized', { name: name(id) }), id, sz, h.units));
+      keepTyped(id, sz);
+      h.print([withThin(t('sh.resized', { name: name(id) }), id, sz, h.units), lowered].filter(Boolean).join(' '));
       remember('shape', id, sz);
       return;
     }
     last = null;
   }
-  h.print(withThin(t('sh.size.next', { name: name(cur.id) }), cur.id, cur.sizes, h.units));
+  h.print([withThin(t('sh.size.next', { name: name(cur.id) }), cur.id, cur.sizes, h.units), lowered].filter(Boolean).join(' '));
 }
 function applyLetterSizes() {
   const h = active?.h;
@@ -485,6 +695,13 @@ function applyLetterSizes() {
   }
   showSizes();
   h.print(bad.length ? t('sh.size.bad', { names: bad.map((k) => t('sh.size.' + k)).join(', ') }) : t('sh.size.next', { name: cur.letter }));
+}
+/** 0.16 MW.1719: what lies where, what to print how, and the joint. */
+function eggNotes(sizes, units) {
+  const q = eggPlanOf(sizes), lines = [shWord('sh.egg.halves')];
+  lines.push(sizes.base ? shWord('sh.egg.flats', { d: fineLength(Math.max(sizes.hole ? sizes.holed + 0.002 : 0, 0.003), units) }) : shWord('sh.egg.points'));
+  if (!q.problem) lines.push(shWord('sh.egg.joint.' + ['slipfit', 'clickbead', 'thread'][sizes.joint], { p: fineLength(q.pitch, units) }) + (q.slits ? ' ' + shWord('sh.egg.slits') : ''));
+  return lines.map((s) => el('p', { className: 'mc-note', role: 'status', dataset: { shEgg: '' } }, s));
 }
 function showSizes() {
   const box = panel?.querySelector('[data-sh-sizes]');
@@ -501,14 +718,15 @@ function showSizes() {
     return;
   }
   box.replaceChildren(el('strong', {}, t('sh.sizes', { name: name(cur.id) })),
-    ...(shapeSizes(cur.id) || []).map((p) => {
+    ...(shapeSizes(cur.id) || []).filter((p) => !p.show || p.show(cur.sizes)).map((p) => {
       const input = p.choices
-        ? el('select', { className: 'mc-input', id: 'mc-sh-' + p.k, dataset: { shSize: p.k } }, ...p.choices.map((c, i) => el('option', { value: String(i) }, t('sh.choice.' + c))))
+        ? el('select', { className: 'mc-input', id: 'mc-sh-' + p.k, dataset: { shSize: p.k } }, ...p.choices.map((c, i) => el('option', { value: String(i) }, shWord('sh.choice.' + c))))
         : el('input', { type: 'text', className: 'mc-input', id: 'mc-sh-' + p.k, value: sizeText(p, cur.sizes[p.k], units), autocomplete: 'off', dataset: { shSize: p.k, comma: '' } });
       if (p.choices) input.value = String(cur.sizes[p.k]);
       input.addEventListener('change', applySizes);
-      return el('label', { className: 'mc-sh-row', for: 'mc-sh-' + p.k }, el('span', {}, t('sh.size.' + (p.word || p.k))), input);
+      return el('label', { className: 'mc-sh-row', for: 'mc-sh-' + p.k }, el('span', {}, shWord('sh.size.' + (p.word || p.k))), input);
     }));
+  if (STUD_IDS.includes(cur.id)) box.querySelector('[data-sh-size="fit"]')?.closest('label').after(fitControls());
   if (fromMiddle === null) fromMiddle = loadFromMiddle(store());
   const mid = el('input', { type: 'checkbox', id: 'mc-sh-frommiddle', checked: fromMiddle, dataset: { shFromMiddle: '' } });
   mid.addEventListener('change', () => {
@@ -522,12 +740,16 @@ function showSizes() {
   if (cur.id === 'gratedDeck') box.append(...deckNotes(cur.sizes, units));
   if (cur.id === 'brickArch' && !cur.sizes.piece) box.append(...brickNotes(cur.sizes));
   if (cur.id === 'brickCap') box.append(...capNotes(cur.sizes, units));
+  if (cur.id === 'studBrick') box.append(...studNotes(cur.sizes, units));
+  else if (STUD_IDS.includes(cur.id)) box.append(...pieceNotes(cur.id, cur.sizes, units));
+  if (cur.id === 'houseRoof') box.append(...roofNotes(cur.sizes, units));
+  if (cur.id === 'egg' && cur.sizes.make) box.append(...eggNotes(cur.sizes, units));
   if (cur.id === 'headForm') box.append(el('p', { className: 'mc-note', role: 'status', dataset: { shHead: '' } }, t('sh.head.round', { length: exactLength(headFormPlan(cur.sizes).round, units) })));
   if (cur.id === 'entryStair') box.append(el('p', { className: 'mc-note', role: 'status', dataset: { shStair: '' } }, stairText(cur.sizes, units)));
 }
 /** Choose one thing on the shelf: kind shape | letter | starter | mine. → false for an id that is not there. */
 function pick(kind, id) {
-  if (kind === 'shape' && SHAPES.some((s) => s.id === id)) { if (cur.id !== id) { cur.id = id; cur.sizes = defaultSizes(id); } }
+  if (kind === 'shape' && SHAPES.some((s) => s.id === id)) { if (cur.id !== id) { cur.id = id; cur.sizes = startSizes(id, store()); cur.fitTyped = false; fitLine = null; } }
   else if (kind === 'letter' && LETTERS.includes(id)) cur.letter = id;
   else if (kind === 'starter' && STARTERS.some((s) => s.id === id)) cur.start = id;
   else if (kind === 'mine' && loadMine(localStorage).some((s) => s.id === id)) cur.mine = id;
@@ -774,7 +996,7 @@ window.addEventListener('cc-mc-shape-sizes', (e) => {
   const d = e.detail;
   last = null;
   if (!panel || !d || !SHAPES.some((s) => s.id === d.id)) return;
-  cur.kind = 'shape'; cur.id = d.id; cur.sizes = clampSizes(d.id, d.sizes);
+  cur.kind = 'shape'; cur.id = d.id; cur.sizes = clampSizes(d.id, d.sizes); cur.fitTyped = false;
   panel.querySelectorAll('[data-sh-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.shPick === 'shape:' + d.id)));
   showSizes();
 });
@@ -787,7 +1009,7 @@ class ShapesTool extends Tool {
   get lockable() { return false; }
   get hint() { return t('sh.hint'); }
   move(ev) { const r = this.T.snap(ev); this.h.overlay({ marker: this.marker(r), tip: cur.kind === 'shape' && cur.id === 'entryStair' ? name(cur.id) + ': ' + stairText(cur.sizes, this.h.units) : name(cur.id) }); }
-  down(ev) { const l = landing(this, ev); place(this, l.p, l.n); }
+  down(ev) { const l = landing(this, ev); place(this, l.p, l.n, l.face); }
   cancel() { this.busy = false; this.h.overlay(null); }
 }
 registerTool('shapes', ShapesTool);

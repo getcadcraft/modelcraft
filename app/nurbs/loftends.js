@@ -14,13 +14,23 @@
  *       tangent    the surface's cross-boundary direction at the edge `surface.edge`, away from that surface (the section must lie
  *                  on that edge: nurbs.err.loft_end_edge)
  *       curvature  tangent, then match.js matchSurface G2 on that end edge
+ *       G3         tangent, then matchSurface G3 (MW.1713): the curvature also changes at the neighbour's rate. Never refused: the
+ *                  report's `level` says what was reached and dk3 by how much the rates differ
  *       field      the caller says the direction at every point: at(point, sectionTangent) → unit vector (taken in the sense given,
  *                  towards increasing loft parameter), and `speed` (a length per unit of loft parameter) replaces strength × chord,
- *                  so that skins built side by side from parts of one section leave with the same derivative where they meet
+ *                  so that skins built side by side from parts of one section leave with the same derivative where they meet.
+ *                  MW.1662: `bend`(point, sectionTangent, d1) → the second derivative with respect to the loft parameter there, so the
+ *                  surface also takes up a curvature (degree 3 or more).
  *     strength   speed of the surface leaving the section = strength × chord to the next section ÷ parameter span (a straight
  *                line to the next section has strength 1); 0 means free
  *   report.start / report.end = { kind, strength, dir?, gap?, angle?, dk?, rel? } — gap, angle (degrees) and curvature difference
  *     are measured on the finished surface by continuity.js across the edge, never just asked for.
+ *
+ *   MW.1633, a loft that ends in a point: the first or the last section (never both) may be { point: [x, y, z], tip, fullness }.
+ *     It is built with the neighbour section's degree, knots and weights and every control point on the point, so arcs stay exact.
+ *     tip 'sharp' (default) leaves the end free. tip 'rounded' gives the end derivative rows lying in one plane through the point (normal:
+ *     from the neighbour's middle to the point), each towards its own control point of the neighbour, times fullness (default 1) and the
+ *     weight: the surface is smooth at the top. report.start / report.end = { kind: 'round', fullness, axis }.
  *
  * The derivative is with respect to the loft parameter, so Strength means the same for every loft.
  */
@@ -33,7 +43,8 @@ import * as M from './match.js';
 import * as V from './vec.js';
 
 const { fail } = C;
-const KINDS = ['free', 'normal', 'direction', 'tangent', 'curvature', 'field'];
+const KINDS = ['free', 'normal', 'direction', 'tangent', 'curvature', 'G3', 'field'];
+const MEETS = ['tangent', 'curvature', 'G3'];   // the conditions that meet a surface edge
 const EDGE_TOL = G.TOL.g0;
 
 function plain(spec) {
@@ -44,9 +55,10 @@ function plain(spec) {
   if (!Number.isFinite(strength) || strength < 0) fail('nurbs.err.loft_end_strength');
   if (kind === 'free' || strength === 0) return null;
   if (kind === 'direction' && !(Array.isArray(spec.dir) && spec.dir.length === 3 && spec.dir.every(Number.isFinite) && V.len(spec.dir) > 1e-12)) fail('nurbs.err.loft_end_dir');
-  if ((kind === 'tangent' || kind === 'curvature') && !(spec.surface && S.EDGES.includes(spec.edge))) fail('nurbs.err.loft_end_need');
+  if (MEETS.includes(kind) && !(spec.surface && S.EDGES.includes(spec.edge))) fail('nurbs.err.loft_end_need');
   if (kind === 'field' && !(typeof spec.at === 'function' && spec.speed > 0)) fail('nurbs.err.loft_end_need');
-  return { kind, strength, dir: spec.dir, surface: spec.surface, edge: spec.edge, at: spec.at, speed: spec.speed };
+  if (spec.bend && !(kind === 'field' && typeof spec.bend === 'function')) fail('nurbs.err.loft_end_need');
+  return { kind, strength, dir: spec.dir, surface: spec.surface, edge: spec.edge, at: spec.at, speed: spec.speed, bend: spec.bend };
 }
 
 const samples = (c, n) => { const [a, b] = C.domain(c); return Array.from({ length: n + 1 }, (_, i) => C.point(c, a + (b - a) * i / n)); };
@@ -71,7 +83,7 @@ function endRows(side, spec, { cs, H, t }) {
   const along = side === 'start' ? V.sub(cO, cK) : V.sub(cK, cO);
   const mag = spec.strength * V.dist(cK, cO) / Math.abs(t[k] - t[o]);
   const sec = samples(c, 64);
-  let rows, info = {};
+  let rows, info = {}, second = null;
   if (spec.kind === 'normal') {
     const P = planeOf(sec);
     if (P.dev > 1e-3 * P.r + 1e-9) fail('nurbs.err.loft_end_flat');
@@ -100,30 +112,103 @@ function endRows(side, spec, { cs, H, t }) {
     });
     rows = V.solve(A, want);
     if (!rows) fail('nurbs.err.fit_singular');
+    // MW.1662: the second derivative across the end as well (curvature): the caller gives it from the first derivative there
+    if (field && spec.bend) {
+      second = V.solve(A, gre.map((g, j) => {
+        const pt = C.point(c, g), tan = C.tangent(c, g), wg = A[j].reduce((s, v, i) => s + v * w[i], 0);
+        return V.mul(spec.bend(pt, tan, V.mul(spec.at(pt, tan), spec.speed)), wg);
+      }));
+      if (!second) fail('nurbs.err.fit_singular');
+    }
   }
-  return { rows, info };
+  return { rows, info, second };
 }
 
-export function loftEnds(sections, { start = null, end = null, degree = 3, params = null, kind = 'chord' } = {}) {
+const isPoint = (x) => !!x && Array.isArray(x.point);
+
+/** MW.1633: the rows of a rounded tip at `side`: in the plane square to the axis, towards each control point of the neighbour section. */
+function roundRows(side, fullness, middle, { H, t }) {
+  const last = H.length - 1, k = side === 'start' ? 0 : last, o = side === 'start' ? 1 : last - 1;
+  const T = H[k][0].slice(0, 3).map((x) => x / H[k][0][3]);
+  const P = H[o].map((q) => q.slice(0, 3).map((x) => x / q[3]));
+  const axis = V.norm(V.sub(T, middle));
+  const speed = 2 * fullness * (side === 'start' ? 1 : -1) / Math.abs(t[k] - t[o]);
+  const rows = P.map((p, i) => { const d = V.sub(p, T); return V.mul(V.sub(d, V.mul(axis, V.dot(d, axis))), speed * H[k][i][3]); });
+  return { rows, info: { axis } };
+}
+/** MW.1633: turn point sections at the ends into curve sections collapsed on the point. → { sections, tips: { start, end }, middle: {…} } */
+function pointSections(sections) {
+  const n = sections.length, at = sections.map(isPoint), tips = {}, middle = {};
+  if (!at.some(Boolean)) return { sections, tips, middle };
+  if (at.slice(1, n - 1).some(Boolean)) fail('nurbs.err.loft_point_middle');
+  if (at[0] && at[n - 1] && n > 1) fail('nurbs.err.loft_point_both');
+  if (n < 2) fail('nurbs.err.loft_point_alone');
+  const out = sections.slice();
+  for (const [side, k, o] of [['start', 0, 1], ['end', n - 1, n - 2]]) {
+    if (!at[k]) continue;
+    const { point, tip = 'sharp', fullness = 1 } = sections[k], c = sections[o];
+    if (!(point.length === 3 && point.every(Number.isFinite))) fail('nurbs.err.loft_point_xyz');
+    if (tip !== 'sharp' && tip !== 'rounded') fail('nurbs.err.loft_point_tip');
+    const f = fullness === null || fullness === '' ? 1 : Number(fullness);
+    if (!(f > 0 && f <= 100)) fail('nurbs.err.loft_point_fullness');
+    let pts = samples(c, 64);
+    if (V.dist(pts[0], pts[pts.length - 1]) < 1e-9) pts = pts.slice(0, -1);
+    const mid = centroid(pts), r = Math.max(...pts.map((p) => V.dist(p, mid)));
+    let plane = null;
+    try { plane = planeOf(pts); } catch { plane = null; }   // a straight section has no plane of its own
+    if (plane && plane.dev <= 1e-6 * plane.r + 1e-9 && Math.abs(V.dot(V.sub(point, plane.c), plane.n)) <= 1e-6 * r + 1e-9) fail('nurbs.err.loft_point_flat');
+    if (!plane) {   // a straight section: the point must be off its line
+      const a = pts[0], d = V.norm(V.sub(pts[pts.length - 1], a)), w = V.sub(point, a);
+      if (V.len(V.sub(w, V.mul(d, V.dot(w, d)))) <= 1e-6 * r + 1e-9) fail('nurbs.err.loft_point_flat');
+    }
+    out[k] = { deg: c.deg, knots: c.knots.slice(), w: c.w ? c.w.slice() : null, cvs: c.cvs.map(() => point.slice()) };
+    if (tip === 'rounded') { if (!(V.dist(point, mid) > 1e-6 * r + 1e-9)) fail('nurbs.err.loft_point_flat'); tips[side] = f; middle[side] = mid; }
+  }
+  return { sections: out, tips, middle };
+}
+
+export function loftEnds(input, { start = null, end = null, degree = 3, params = null, kind = 'chord', d0 = null, d1 = null, inner = null } = {}) {
+  const PS = pointSections(input), sections = PS.sections;
   const sa = plain(start), sb = plain(end);
+  if ((sa && isPoint(input[0])) || (sb && isPoint(input[input.length - 1]))) fail('nurbs.err.loft_point_cond');
   const opts = { degree, params, kind };
+  if (inner) opts.inner = inner;   // MW.1775: derivative rows at inner sections (construct.js)
+  if (d0) opts.d0 = d0;   // derivative rows the caller already knows (loftcenter.js), for an end given no condition
+  if (d1) opts.d1 = d1;
   const info = { start: null, end: null };
-  if (sa) opts.d0 = (ctx) => { const r = endRows('start', sa, ctx); info.start = r.info; return r.rows; };
-  if (sb) opts.d1 = (ctx) => { const r = endRows('end', sb, ctx); info.end = r.info; return r.rows; };
+  const curved = { start: null, end: null };   // second derivative rows (field with bend), made with the first ones
+  if (sa) opts.d0 = (ctx) => { const r = endRows('start', sa, ctx); info.start = r.info; curved.start = r.second; return r.rows; };
+  if (sb) opts.d1 = (ctx) => { const r = endRows('end', sb, ctx); info.end = r.info; curved.end = r.second; return r.rows; };
+  if (sa && sa.bend) opts.dd0 = () => curved.start;
+  if (sb && sb.bend) opts.dd1 = () => curved.end;
+  for (const [side, key] of [['start', 'd0'], ['end', 'd1']]) if (PS.tips[side]) opts[key] = (ctx) => {
+    const x = roundRows(side, PS.tips[side], PS.middle[side], ctx); info[side] = x.info; return x.rows;
+  };
   const r = K.loft(sections, opts);
   let surface = r.surface;
   const report = { ...r.report, start: { kind: 'free' }, end: { kind: 'free' } };
+  for (const side of ['start', 'end']) if (PS.tips[side]) report[side] = { kind: 'round', fullness: PS.tips[side], ...info[side] };
   for (const [side, spec] of [['start', sa], ['end', sb]]) {
     if (!spec) continue;
     const name = side === 'start' ? 'v0' : 'v1';
-    if (spec.kind === 'curvature') surface = M.matchSurface(surface, name, spec.surface, spec.edge, { continuity: 'G2' }).surface;
+    // MW.1713: a tangent end whose edge bends too much for the control points of the section is matched along the edge as well
+    const short = spec.kind === 'tangent' && G.surfaceEdge(surface, name, spec.surface, spec.edge).angle > G.TOL.g1;
+    if (spec.kind !== 'curvature' && spec.kind !== 'G3' && !short) continue;
+    // MW.1713: the rows that change stay between this end and the nearest section (half way when there are two sections and both
+    // ends are matched), so the loft still passes through its sections. G2 on two sections is left as it always was.
+    const t = r.report.params, n = t.length, len = t[n - 1] - t[0];
+    let keep = (side === 'start' ? t[1] - t[0] : t[n - 1] - t[n - 2]) / len;
+    const other = side === 'start' ? sb : sa;
+    if (n === 2 && other && (other.kind === 'curvature' || other.kind === 'G3')) keep = 0.5;
+    if (spec.kind === 'curvature' && n === 2) keep = null;
+    surface = M.matchSurface(surface, name, spec.surface, spec.edge, { continuity: spec.kind === 'G3' ? 'G3' : short ? 'G1' : 'G2', keep }).surface;
   }
   for (const [side, spec] of [['start', sa], ['end', sb]]) {
     if (!spec) continue;
     const name = side === 'start' ? 'v0' : 'v1', rep = { kind: spec.kind, strength: spec.strength, ...(info[side] || {}) };
-    if (spec.kind === 'tangent' || spec.kind === 'curvature') {
+    if (MEETS.includes(spec.kind)) {
       const m = G.surfaceEdge(surface, name, spec.surface, spec.edge);
-      Object.assign(rep, { gap: m.gap, angle: m.angle, dk: m.dk.max, rel: m.rel, measured: m.cls });
+      Object.assign(rep, { gap: m.gap, angle: m.angle, dk: m.dk.max, rel: m.rel, measured: spec.kind === 'G3' ? m.level : m.cls, dk3: m.dk3.max, rel3: m.rel3, level: m.level });
     }
     report[side] = rep;
   }

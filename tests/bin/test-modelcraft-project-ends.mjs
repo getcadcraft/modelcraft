@@ -261,7 +261,7 @@ async function card(surfaceIds, pick) {
   const hidden = !field('reach');
   choice?.listeners.change({ target: { value: pick } });
   const reach = field('reach');
-  await box.find((e) => e.dataset?.nurbsRun !== undefined)?.listeners.click();
+  await box.find((e) => e.dataset?.nurbsRun !== undefined)?.listeners.click({});
   return { options, hidden, reach: !!reach, line: lines.at(-1) || '' };
 }
 let shown = await card([sid], 'beyond');
@@ -279,7 +279,7 @@ x = { id: round };
   panel = mountSurfacesPanel(box, { t, session: s, view: { mode: 'shaded', cvs: false }, setView() {}, collecting() {}, base: () => 'm', print: (v) => lines.push(v), viewDir: () => DOWN });
   s.start('curve.project'); s.pick({ id: x.id }); s.pick({ id: ring });
   s.setOption('extent', 'beyond');
-  await box.find((e) => e.dataset?.nurbsRun !== undefined)?.listeners.click();
+  await box.find((e) => e.dataset?.nurbsRun !== undefined)?.listeners.click({});
   const line = lines.at(-1) || '';
   ok(line.includes(t('nurbs.ui.project.no_border')) && !line.includes('carried on by'), 'the panel: a ring alone, nothing to carry on past, and it does not say it did', line);
 }
