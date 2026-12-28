@@ -21,7 +21,7 @@ import { printTriangles } from './print-mc.js';
 import { bedSize } from './printprep.js';
 import { manifold } from './solids.js';
 import { apply } from './vec.js';
-import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, jigsawSizes, teethSizes, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
+import { SPLIT_DEFAULTS, CONNECTORS, gridForBed, jigsawSizes, teethSizes, finSizes, finStrain, splitForPrint, splitFiles, assemblySheet } from './print-split.js';
 import { zipStored } from './print3d.js';
 import { placePieces } from './print-split-mc.js';
 import { seeCutFor } from './split-see-mc.js';   // 0.15 MW.858
@@ -48,6 +48,7 @@ const SIZES = {   // the fields each connector shows: [option, label key, min, m
   magnet: [['magnetD', 'd', 2, 40, 0.5], ['magnetH', 'thick', 0.5, 20, 0.5]],
   jigsaw: [['jigsawW', 'head', 3, 60, 0.5], ['jigsawNeck', 'neck', 1, 50, 0.1], ['jigsawL', 'reach', 2, 80, 0.1], ['jigsawH', 'tabdepth', 0, 500, 0.5], ['perFace', 'per', 1, 8, 1]],
   teeth: [['teethN', 'teeth.n', 0, 200, 1], ['teethW', 'teeth.w', 2, 200, 0.5], ['teethD', 'teeth.d', 1, 100, 0.5]],
+  fins: [['finL', 'fins.len', 3, 60, 0.5], ['finT', 'fins.t', 0.8, 6, 0.1], ['finW', 'fins.w', 2, 40, 0.5], ['finHold', 'fins.hold', 0.1, 3, 0.05], ['finGap', 'fins.gap', 0.5, 20, 0.1], ['finStrainMax', 'fins.max', 0.1, 20, 0.1], ['perFace', 'fins.per', 1, 8, 1]],
   none: [],
 };
 
@@ -94,7 +95,7 @@ export function splitTool(h) {
     s.src = { tris, what, ok: chk.ok, lo: chk.min, hi: chk.max, size: chk.size, sig: choiceSig() };
     const cutKey = choiceSig() + JSON.stringify([s.mode, s.bed, s.axis, s.at, s.tilt, s.tiltAbout]);
     if (cutKey !== s.placeFor) { s.placeFor = cutKey; s.place = null; s.picked = null; }   // other cuts: the hand-placed spots mean nothing
-    const grid = s.mode === 'bed' ? gridForBed(chk.size, bed(), { extra: s.connector === 'peg' ? s.pegL : s.connector === 'key' ? s.keyL : s.connector === 'dovetail' ? s.dovetailH : s.connector === 'jigsaw' ? jigsawSizes(s).len : s.connector === 'teeth' ? s.teethD / 2 + s.clearance : 0 }) : null;
+    const grid = s.mode === 'bed' ? gridForBed(chk.size, bed(), { extra: s.connector === 'peg' ? s.pegL : s.connector === 'key' ? s.keyL : s.connector === 'dovetail' ? s.dovetailH : s.connector === 'jigsaw' ? jigsawSizes(s).len : s.connector === 'teeth' ? s.teethD / 2 + s.clearance : s.connector === 'fins' ? s.finL : 0 }) : null;
     const pl = s.mode === 'planes' ? planesFromText(chk.min, chk.max) : null;
     markPlanes(chk.min, chk.max, grid, pl);
     return { what, ok: chk.ok, size: chk.size, grid, pl };
@@ -156,7 +157,7 @@ export function splitTool(h) {
     const src = s.src;
     if (!src || !src.ok) return null;
     const opts = { connector: s.connector, clearance: s.clearance, wall: s.wall, numbers: s.numbers };
-    for (const [k] of s.connector === 'jigsaw' ? SIZES.jigsaw : Object.values(SIZES).flat().filter(([k]) => k !== 'perFace')) opts[k] = s[k];
+    for (const [k] of SIZES[s.connector].some(([k]) => k === 'perFace') ? SIZES[s.connector] : Object.values(SIZES).flat().filter(([k]) => k !== 'perFace')) opts[k] = s[k];
     if (s.connector === 'teeth') { opts.teethShape = s.teethShape; opts.teethDir = s.teethDir; }
     if (s.place) opts.place = s.place;
     if (s.mode === 'bed') opts.bed = bed();
@@ -398,6 +399,18 @@ export function splitTool(h) {
         body.push(el('p', { className: 'mc-note', dataset: { splitTeethHow: '' } }, t('sx.split.teeth.how')));
         if (s.mode === 'planes' && s.tilt) body.push(el('p', { className: 'mc-note', dataset: { splitTeethSlant: '' } }, t('sx.split.err.teeth-slant')));
       }
+      if (s.connector === 'fins') {
+        const z = finSizes(s), strain = finStrain(s);
+        if (z.error) body.push(el('p', { className: 'mc-note', dataset: { splitFinsError: z.error } }, t('sx.split.err.' + z.error)));
+        else {
+          body.push(el('p', { className: 'mc-note', dataset: { splitFinsStrain: '' } }, t('sx.split.fins.strain', { y: n1(z.h), s: n1(strain) })));
+          if (strain > s.finStrainMax + 1e-9) body.push(el('p', { className: 'mc-note', dataset: { splitFinsOver: '' } }, t('sx.split.note.finstrain')));
+          if (z.h <= s.clearance + 1e-9) body.push(el('p', { className: 'mc-note', dataset: { splitFinsLoose: '' } }, t('sx.split.note.finloose')));
+        }
+        body.push(el('p', { className: 'mc-note', dataset: { splitFinsMax: '' } }, t('sx.split.fins.max.help')));
+        body.push(el('p', { className: 'mc-note', dataset: { splitFinsHow: '' } }, t('sx.split.fins.how')));
+        if (s.mode === 'planes' && s.tilt) body.push(el('p', { className: 'mc-note', dataset: { splitFinsSlant: '' } }, t('sx.split.err.fins-slant')));
+      }
       if (j) body.push(el('p', { className: 'mc-note', dataset: { splitJigsawHow: '' } }, t('sx.split.jigsaw.how')));
       if (j && j.neck + 2 * s.clearance >= j.head) body.push(el('p', { className: 'mc-note', dataset: { splitJigsawLoose: '' } }, t('sx.split.jigsaw.loose')));
       body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-numbers', checked: s.numbers, onchange: (e) => { s.numbers = e.target.checked; changed(); } }), ' ', t('sx.split.numbers')));
@@ -423,6 +436,8 @@ export function splitTool(h) {
         if (r.notes.includes('dovetail-directions')) notes.push(t('sx.split.note.dovetail'));
         if (r.notes.includes('jigsaw-directions')) notes.unshift(t('sx.split.note.jigsaw'));
         if (r.notes.includes('teeth-directions')) notes.unshift(t('sx.split.note.teeth'));
+        if (r.notes.includes('finstrain')) notes.unshift(t('sx.split.note.finstrain'));
+        if (r.notes.includes('finloose')) notes.unshift(t('sx.split.note.finloose'));
         for (const nt of notes.slice(0, 8)) body.push(el('p', { className: 'mc-note' }, nt));
       }
       body.push(el('label', { className: 'mc-ptool-opt' }, el('input', { type: 'checkbox', name: 'mcPtool-split-perplate', dataset: { splitPerPlate: '' }, checked: platePref.perPlate, onchange: (e) => { platePref.perPlate = e.target.checked; } }), ' ', t('ppp.label')));

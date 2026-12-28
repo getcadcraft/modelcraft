@@ -18,6 +18,8 @@ keywords: picture to print, lithophane, photo, relief, depth, thickness, backlit
 6. Choose the {{ui:Smoothing}} (0 to 3 cells of blur) and the {{ui:Quality}}.
 7. The preview is drawn from the numbers that will be built: dark is thick, light is thin. Under it you read the number of cells, the size and the number of triangles. Click {{ui:Make}}.
 
+To raise the grain or joints of a material you painted on an object, use a [Relief modifier](topic:modifiers#relief-a-pattern-as-real-shape) with {{ui:From the material}} instead.
+
 The plate lies flat on the ground, picture side up, and is one undo step. Run {{ui:Check for 3D printing (STL or 3MF)…}} on it as on any model, then download STL or 3MF.
 
 ## Quality

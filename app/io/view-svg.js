@@ -18,9 +18,10 @@
  *               edgeWidth, outlineWidth (mm), hidden: 'none' | 'dashed', shadows (bool), sun: [x,y,z] unit vector toward the sun | null,
  *               shade (bool), hardAngle (degrees, default 30), shadowOpacity,
  *               labels {ground, faces, fill, edges, outline, cut, hidden}  (the layers' names, from the app), rootName, title,
- *               cancel() → bool, onProgress(0..1), yieldMs
+ *               cancel() → bool, onProgress(0..1, step name), yieldMs
  *     info      {faces (shown polygons), merged, visible, hiddenFaces, objects, width, height (mm), scale (parallel: N), method: 'painter',
- *               cycles, behind, warnings: codes ('too_big' | 'sun_down' | 'behind' | 'empty'), pageName}
+ *               cycles, behind, warnings: codes ('too_big' | 'sun_down' | 'behind' | 'empty'), pageName,
+ *               ms, steps {collect, merge, order, edges, write} in ms}
  *   countFaces(model) → the number of polygons the view would hold (for the large-file warning)
  * Errors: Error('view-svg.cancel'). Units in the model are meters; internal depths and sums are 64-bit.
  */
@@ -32,12 +33,14 @@ import { SIZES } from '../pagesize.js';
 import { cleanPens, dashOf, DEFAULT_PENS } from './view-pens.js';
 import { hatchSegments } from './view-hatch.js';
 import { dominantMaterial, trianglesArea, planeAxes, HATCH_PAPER } from '../section-hatch.js';
+import { placementLayers, layered, capBands, outline } from '../section-layers.js';   // 0.16 MW.1442
 
 const sheet = (name) => { const s = SIZES.find((x) => x.name === name); return [s.w, s.h]; };
 export const PAGES = { a4: sheet('A4'), a3: sheet('A3'), a2: sheet('A2'), a1: sheet('A1'), letter: sheet('ANSI A') };
 const DEFAULT = [200, 196, 188];
 const RASTER = 1400;   // longest side of the depth image, in pixels
 const q = (v) => Math.round(v * 1e6);
+const SLICE = 2000;   // 0.16 MW.1815: how many faces or edges are worked between two chances to stop
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -75,16 +78,30 @@ function materialOf(d, inherited) {
   return dominantMaterial([...groups].map(([id, area]) => ({ id, area })));
 }
 
-function collect(model, rootName, wantMaterial = false) {
-  const objs = [], byKey = new Map(), polys = [];
-  let cur = null;
-  const proxy = { walk: (cb) => model.walkShown((d, wm, path, pc) => {
+function* collect(model, rootName, wantMaterial = false, lm = null) {
+  const objs = [], byKey = new Map(), polys = [], walked = [];
+  model.walkShown((d, wm, path, pc) => { walked.push([d, wm, path, pc]); });
+  let cur = null, since = 0;
+  const add = (corners) => { if (corners.length >= 3) polys.push({ obj: cur.index, pts: corners.map((c) => c.pos), col: corners[0].col || null }); };
+  for (const [d, wm, path, pc] of walked) {
     const key = d.id + '|' + path.join('.');
-    if (!byKey.has(key)) { const o = { index: objs.length, name: String(d.name || rootName || 'Model'), key, mat: wantMaterial ? materialOf(d, pc) : null }; objs.push(o); byKey.set(key, o); }
+    if (!byKey.has(key)) {
+      const o = { index: objs.length, name: String(d.name || rootName || 'Model'), key, mat: wantMaterial ? materialOf(d, pc) : null };
+      const at = lm && path.length && !d.mesh ? placementLayers(lm, path) : null;   // 0.16 MW.1442: a build-up of layers on this placement
+      if (at && at.assign) o.layers = { def: at.def, wm: [...wm], assign: at.assign };
+      objs.push(o); byKey.set(key, o);
+    }
     cur = byKey.get(key);
-    return cb(d, wm, path, pc);
-  }) };
-  worldFaces(proxy, (corners) => { if (corners.length >= 3) polys.push({ obj: cur.index, pts: corners.map((c) => c.pos), col: corners[0].col || null }); });
+    const one = { walk: (cb) => cb(d, wm, path, pc) };
+    const size = d.mesh ? d.mesh.nf : d.faces.size;
+    if (d.mesh && size > SLICE) {
+      for (let from = 0; from < size; from += SLICE) { worldFaces(one, add, { from, to: from + SLICE, normals: false }); yield; }
+      since = 0;
+    } else {
+      worldFaces(one, add, d.mesh ? { normals: false } : {});
+      if ((since += size + 8) >= SLICE) { since = 0; yield; }
+    }
+  }
   return { objs, polys };
 }
 
@@ -94,25 +111,68 @@ export function countFaces(model) {
   return n;
 }
 
-/** Group polygons in one plane, of one colour, that share an edge; each group's boundary loops. */
-function mergeFaces(polys) {
-  const P = polys.length, parent = Int32Array.from({ length: P }, (_, i) => i);
-  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
-  const info = polys.map((p) => { const n = unit(newell(p.pts)); return { n, d: dot(n, p.pts[0]), ok: Math.hypot(...newell(p.pts)) > 1e-18, col: p.cap !== undefined ? 'cap' + p.cap : p.col ? p.col.join(',') : '' }; });
-  const vk = (p) => q(p[0]) + ',' + q(p[1]) + ',' + q(p[2]);
-  const ek = new Map();
-  polys.forEach((p, i) => {
-    if (!info[i].ok) return;
-    const n = p.pts.length;
-    for (let k = 0; k < n; k++) {
-      const a = vk(p.pts[k]), b = vk(p.pts[(k + 1) % n]);
-      if (a === b) continue;
-      const key = p.obj + '#' + (a < b ? a + '>' + b : b + '>' + a);
-      const l = ek.get(key);
-      if (l) l.push(i); else ek.set(key, [i]);
+/**
+ * A number for every corner's point, one per object: corners of one object that lie in the same place (to 1 µm) get the same number.
+ * → { id: Int32Array over all corners, start: the first corner of each polygon, count }. MW.1815: a hash table of numbers, where the
+ * point's text was built again for every edge before.
+ */
+function* cornerIds(polys) {
+  const P = polys.length, start = new Int32Array(P + 1);
+  for (let i = 0; i < P; i++) start[i + 1] = start[i] + polys[i].pts.length;
+  const total = start[P], id = new Int32Array(total);
+  let bits = 4; while ((1 << bits) < total * 2) bits++;
+  const mask = (1 << bits) - 1, slot = new Int32Array(1 << bits), kx = new Float64Array(total), ky = new Float64Array(total), kz = new Float64Array(total), ko = new Int32Array(total);
+  const f = new Float64Array(1), w = new Int32Array(f.buffer);
+  const mix = (h, v) => { f[0] = v + 0; return Math.imul(Math.imul(h ^ w[0], 0x5bd1e995) ^ w[1], 0x27d4eb2d); };   // + 0: -0 and 0 are one point
+  let count = 0, c = 0;
+  for (let i = 0; i < P; i++) {
+    const obj = polys[i].obj;
+    for (const p of polys[i].pts) {
+      const x = q(p[0]) + 0, y = q(p[1]) + 0, z = q(p[2]) + 0;
+      let h = mix(mix(mix(obj + 1, x), y), z);
+      h = (h ^ (h >>> 15)) & mask;
+      for (;;) {
+        const n = slot[h] - 1;
+        if (n < 0) { slot[h] = count + 1; kx[count] = x; ky[count] = y; kz[count] = z; ko[count] = obj; id[c++] = count++; break; }
+        if (kx[n] === x && ky[n] === y && kz[n] === z && ko[n] === obj) { id[c++] = n; break; }
+        h = (h + 1) & mask;
+      }
     }
-  });
+    if (i % SLICE === SLICE - 1) yield;
+  }
+  return { id, start, count };
+}
+/** One number for the edge between two corner numbers, whichever way round. */
+const edgeKey = (a, b, count) => (a < b ? a * count + b : b * count + a);
+
+/** Group polygons in one plane, of one colour, that share an edge; each group's boundary loops. */
+function* mergeFaces(polys, corners) {
+  let n0 = 0;
+  const pause = () => (++n0 % SLICE) === 0;
+  const P = polys.length, parent = Int32Array.from({ length: P }, (_, i) => i);
+  const { id, start, count: V } = corners;
+  const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const info = new Array(P);
+  for (let i = 0; i < P; i++) {
+    const p = polys[i], nw = newell(p.pts), n = unit(nw), c = p.col;
+    info[i] = { n, d: dot(n, p.pts[0]), ok: Math.hypot(nw[0], nw[1], nw[2]) > 1e-18, col: p.cap !== undefined ? -2 - p.cap : c ? (c[0] << 16) | (c[1] << 8) | c[2] : -1 };
+    if (pause()) yield;
+  }
+  const ek = new Map();   // edge → the polygon that has it, or the list of them
+  for (let i = 0; i < P; i++) {
+    if (pause()) yield;
+    if (!info[i].ok) continue;
+    const s = start[i], n = start[i + 1] - s;
+    for (let k = 0; k < n; k++) {
+      const a = id[s + k], b = id[s + (k + 1) % n];
+      if (a === b) continue;
+      const key = edgeKey(a, b, V), l = ek.get(key);
+      if (l === undefined) ek.set(key, i); else if (typeof l === 'number') ek.set(key, [l, i]); else l.push(i);
+    }
+  }
   for (const l of ek.values()) {
+    if (pause()) yield;
+    if (typeof l === 'number') continue;
     for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) {
       const i = l[a], j = l[b], A = info[i], B = info[j];
       if (A.col !== B.col || dot(A.n, B.n) < 1 - 1e-9 || Math.abs(A.d - B.d) > 1e-7) continue;
@@ -120,33 +180,54 @@ function mergeFaces(polys) {
     }
   }
   const groups = new Map();
-  polys.forEach((p, i) => { if (!info[i].ok) return; const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
-  const faces = [];
+  for (let i = 0; i < P; i++) {
+    if (pause()) yield;
+    if (!info[i].ok) continue;
+    const r = find(i), g = groups.get(r);
+    if (g) g.push(i); else groups.set(r, [i]);
+  }
+  const faces = [], stamp = new Int32Array(V);
+  let mark = 0;
+  /** A polygon on its own whose corners are all different is its own outline. */
+  const alone = (i) => {
+    const s = start[i], e = start[i + 1];
+    if (e - s < 3) return false;
+    mark++;
+    for (let c = s; c < e; c++) { if (stamp[id[c]] === mark) return false; stamp[id[c]] = mark; }
+    return true;
+  };
   for (const members of groups.values()) {
+    const first = members[0], f = polys[first], inf = info[first];
+    if (members.length === 1 && alone(first)) {
+      if (pause()) yield;
+      faces.push({ obj: f.obj, loops: [f.pts.slice()], n: inf.n, col: f.col, cap: f.cap, members });
+      continue;
+    }
     const dir = new Map(), at = new Map();
     for (const i of members) {
-      const pts = polys[i].pts, n = pts.length;
+      if (pause()) yield;
+      const pts = polys[i].pts, n = pts.length, s = start[i];
       for (let k = 0; k < n; k++) {
-        const a = vk(pts[k]), b = vk(pts[(k + 1) % n]);
+        const a = id[s + k], b = id[s + (k + 1) % n];
         if (a === b) continue;
         at.set(a, pts[k]); at.set(b, pts[(k + 1) % n]);
-        dir.set(a + '>' + b, (dir.get(a + '>' + b) || 0) + 1);
+        dir.set(a * V + b, (dir.get(a * V + b) || 0) + 1);
       }
     }
     const out = new Map();
     for (const [k, c] of dir) {
-      const [a, b] = k.split('>');
-      const back = dir.get(b + '>' + a) || 0;
+      const a = Math.floor(k / V), b = k % V;
+      const back = dir.get(b * V + a) || 0;
       if (c - back <= 0) continue;
       if (!out.has(a)) out.set(a, []);
       for (let r = 0; r < c - back; r++) out.get(a).push(b);
     }
     const loops = [];
-    for (const [start, list] of out) {
+    for (const [from, list] of out) {
       while (list.length) {
-        const loop = [at.get(start)];
+        const loop = [at.get(from)];
         let cur = list.pop(), guard = 0;
-        while (cur !== start && guard++ < 100000) {
+        while (cur !== from && guard++ < 100000) {
           loop.push(at.get(cur));
           const nxt = out.get(cur);
           if (!nxt || !nxt.length) break;
@@ -156,7 +237,6 @@ function mergeFaces(polys) {
       }
     }
     if (!loops.length) continue;
-    const f = polys[members[0]], inf = info[members[0]];
     faces.push({ obj: f.obj, loops, n: inf.n, col: f.col, cap: f.cap, members });
   }
   return { faces, info };
@@ -174,10 +254,11 @@ function triangles(pts, n) {
   return out;
 }
 
-function topoOrder(count, edges, far) {
+function* topoOrder(count, edges, far) {
   // back to front: an edge a → b means a is drawn before b; ties by the farthest depth first; a cycle is broken at the farthest node
   const indeg = new Int32Array(count), adj = Array.from({ length: count }, () => []);
-  for (const [a, b] of edges) { adj[a].push(b); indeg[b]++; }
+  let n0 = 0;
+  for (const [a, b] of edges) { adj[a].push(b); indeg[b]++; if (++n0 % (SLICE * 8) === 0) yield; }
   const done = new Uint8Array(count), order = [];
   const heap = [];
   const less = (i, j) => far[heap[i]] > far[heap[j]];
@@ -185,14 +266,15 @@ function topoOrder(count, edges, far) {
   const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let m = i; const l = 2 * i + 1, r = l + 1; if (l < heap.length && less(l, m)) m = l; if (r < heap.length && less(r, m)) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
   for (let i = 0; i < count; i++) if (!indeg[i]) push(i);
   let cycles = 0, cursor = 0;
-  const byFar = Array.from({ length: count }, (_, i) => i).sort((a, b) => far[b] - far[a]);
+  let byFar = null;   // only needed when faces go round in a ring
   while (order.length < count) {
     let x;
     if (heap.length) x = pop();
-    else { cycles++; while (done[byFar[cursor]]) cursor++; x = byFar[cursor]; }
+    else { cycles++; byFar ||= Array.from({ length: count }, (_, i) => i).sort((a, b) => far[b] - far[a]); while (done[byFar[cursor]]) cursor++; x = byFar[cursor]; }
     if (done[x]) continue;
     done[x] = 1; order.push(x);
     for (const y of adj[x]) if (!done[y] && --indeg[y] === 0) push(y);
+    if (++n0 % SLICE === 0) yield;
   }
   return { order, cycles };
 }
@@ -204,22 +286,43 @@ export async function viewSvg(model, camJson, opts = {}) {
   const planes = o.planes || [];
   const warnings = [];
   let last = 0;
+  // 0.16 MW.1815: how long the view took, whole and by step (performance.now(): no extra pass, so a sheet redraw pays nothing)
+  const t0 = performance.now(), steps = { collect: 0, merge: 0, order: 0, edges: 0, write: 0 };
+  let tStep = t0;
+  const lap = (name) => { const now = performance.now(); steps[name] += now - tStep; tStep = now; stage = ORDER[ORDER.indexOf(name) + 1] || name; };
+  const took = () => ({ ms: performance.now() - t0, steps });
+  const ORDER = ['collect', 'merge', 'order', 'edges', 'write'];
+  let stage = 'collect', tick = 0;
+  const due = () => Date.now() - last > (o.yieldMs ?? 40);
   const step = async (frac) => {
     if (o.cancel?.()) throw new Error('view-svg.cancel');
-    const now = Date.now();
-    if (now - last > (o.yieldMs ?? 40)) { last = now; o.onProgress?.(frac); await new Promise((r) => setTimeout(r, 0)); if (o.cancel?.()) throw new Error('view-svg.cancel'); }
+    if (due()) {
+      o.onProgress?.(frac, stage);
+      await new Promise((r) => setTimeout(r, 0));
+      last = Date.now();   // MW.1815: from here, so a slow pause (the page drawing itself) is followed by a full stretch of work
+      if (o.cancel?.()) throw new Error('view-svg.cancel');
+    }
   };
+  /** Run a piece of work that pauses (a generator), giving Stop its turn; → its result. */
+  const drive = async (work, frac) => {
+    for (;;) { const r = work.next(); if (r.done) return r.value; if (due()) await step(frac); }
+  };
+  const pause = () => (++tick % SLICE) === 0 && due();
   const cam = new Camera();
   cam.set(camJson); cam.setSize(1000, 1000);
   const persp = cam.persp, ax = cam.axes(), eye = cam.eye, tg = cam.target, th = Math.tan((cam.fov * Math.PI) / 360);
   // ---- the polygons, merged ----
-  const got = collect(model, o.rootName, planes.length > 0 && !!o.hatch);
+  // layers show By material only; `layers` is the real model when `model` is a scene's view of it
+  const lm = o.layers || (model.buildUps ? model : null);
+  const got = await drive(collect(model, o.rootName, planes.length > 0 && !!o.hatch, planes.length && o.hatch && lm && lm.sectionHatch.mode === 'material' && lm.buildUps.length ? lm : null), 0.02);
   const objs = got.objs, polys = cutPolys(got.polys, planes);
   if (!polys.length) {
-    return { svg: '', info: { faces: 0, merged: 0, visible: 0, hiddenFaces: 0, objects: 0, width: 0, height: 0, scale: o.scale, method: 'painter', cycles: 0, behind: 0, warnings: ['empty'] } };
+    return { svg: '', info: { faces: 0, merged: 0, visible: 0, hiddenFaces: 0, objects: 0, width: 0, height: 0, scale: o.scale, method: 'painter', cycles: 0, behind: 0, warnings: ['empty'], ...took() } };
   }
+  lap('collect');
   await step(0.05);
-  const { faces, info: pinfo } = mergeFaces(polys);
+  const corners = await drive(cornerIds(polys), 0.06), cid = corners.id, cs = corners.start;
+  const { faces, info: pinfo } = await drive(mergeFaces(polys, corners), 0.07);
   // view units: parallel = meters on the page plane; perspective = half the view height is 1
   let behind = 0;
   const proj = (p) => {
@@ -232,6 +335,7 @@ export async function viewSvg(model, camJson, opts = {}) {
   // projected faces; those with a corner behind the eye are left out
   const F = [];
   for (const f of faces) {
+    if (pause()) await step(0.09);
     const loops = f.loops.map((lp) => lp.map(proj));
     if (loops.some((lp) => lp.some((v) => !v))) { behind++; continue; }
     let far = -Infinity;
@@ -239,12 +343,16 @@ export async function viewSvg(model, camJson, opts = {}) {
     F.push({ ...f, P: loops, far, id: F.length });
   }
   if (behind) warnings.push('behind');
+  lap('merge');
   await step(0.1);
   // ---- the extent of the picture (faces and, later, shadows) ----
   const bb = [Infinity, Infinity, -Infinity, -Infinity];
   let zmin = Infinity, zmax = -Infinity;
   const grow = (v) => { bb[0] = Math.min(bb[0], v[0]); bb[1] = Math.min(bb[1], v[1]); bb[2] = Math.max(bb[2], v[0]); bb[3] = Math.max(bb[3], v[1]); };
-  for (const f of F) for (const lp of f.P) for (const v of lp) { grow(v); zmin = Math.min(zmin, v[2]); zmax = Math.max(zmax, v[2]); }
+  for (const f of F) {
+    if (pause()) await step(0.12);
+    for (const lp of f.P) for (const v of lp) { grow(v); zmin = Math.min(zmin, v[2]); zmax = Math.max(zmax, v[2]); }
+  }
   // ---- shadows on the ground (the plane z = 0) from the sun ----
   const sun = o.sun && o.sun.length === 3 ? unit(o.sun) : null;
   const shadowPaths = new Map();   // object index → [[ [X,Y]… ]…]
@@ -253,6 +361,7 @@ export async function viewSvg(model, camJson, opts = {}) {
     else {
       for (let i = 0; i < polys.length; i++) {
         const p = polys[i];
+        if (pause()) await step(0.13);
         if (!pinfo[i].ok || p.pts.every((v) => v[2] <= 1e-9)) continue;
         const loop = [];
         let bad = false;
@@ -273,7 +382,7 @@ export async function viewSvg(model, camJson, opts = {}) {
       }
     }
   }
-  if (!Number.isFinite(bb[0])) return { svg: '', info: { faces: 0, merged: 0, visible: 0, hiddenFaces: 0, objects: 0, width: 0, height: 0, scale: o.scale, method: 'painter', cycles: 0, behind, warnings: ['empty', ...warnings] } };
+  if (!Number.isFinite(bb[0])) return { svg: '', info: { faces: 0, merged: 0, visible: 0, hiddenFaces: 0, objects: 0, width: 0, height: 0, scale: o.scale, method: 'painter', cycles: 0, behind, warnings: ['empty', ...warnings], ...took() } };
   await step(0.15);
   // ---- the depth image ----
   const spanX = Math.max(bb[2] - bb[0], 1e-9), spanY = Math.max(bb[3] - bb[1], 1e-9);
@@ -298,15 +407,17 @@ export async function viewSvg(model, camJson, opts = {}) {
       fn(y * W + x, persp ? 1 / iq : iq);
     }
   };
-  const tris = F.map((f) => {
+  const tris = new Array(F.length);
+  for (const f of F) {
     const out = [];
     for (const mi of f.members) out.push(...triangles(polys[mi].pts, pinfo[mi].n).map((t) => t.map((p) => pix(proj(p) || [0, 0, 1]))));
-    return out;
-  });
+    tris[f.id] = out;
+    if (pause()) await step(0.16);
+  }
   let work = 0;
   for (const f of F) {
     for (const t of tris[f.id]) rasterTri(t[0], t[1], t[2], (i, d) => { if (d < zbuf[i]) { zbuf[i] = d; ids[i] = f.id; } });
-    if (++work % 200 === 0) await step(0.15 + 0.25 * (work / F.length));
+    if (++work % 64 === 0) await step(0.15 + 0.25 * (work / F.length));
   }
   const seen = new Uint8Array(F.length);
   for (let i = 0; i < ids.length; i++) if (ids[i] >= 0) seen[ids[i]] = 1;
@@ -318,12 +429,13 @@ export async function viewSvg(model, camJson, opts = {}) {
     if (seen[f.id]) {
       for (const t of tris[f.id]) rasterTri(t[0], t[1], t[2], (i, d) => { const w = ids[i]; if (w >= 0 && w !== f.id && d > zbuf[i] + eps) rel.add(f.id * F.length + w); });
     }
-    if (++work % 200 === 0) await step(0.4 + 0.2 * (work / F.length));
+    if (++work % 64 === 0) await step(0.4 + 0.2 * (work / F.length));
   }
   const vis = F.filter((f) => seen[f.id]);
   // faces: objects back to front, inside each the faces back to front
   const faceEdges = [], objEdges = new Set();
   for (const k of rel) {
+    if (pause()) await step(0.6);
     const a = Math.floor(k / F.length), b = k % F.length;
     if (!seen[a]) { /* a face that shows nowhere is not written, whatever it lies behind */ }
     if (F[a].obj === F[b].obj) faceEdges.push([a, b]); else objEdges.add(F[a].obj * objs.length + F[b].obj);
@@ -331,10 +443,11 @@ export async function viewSvg(model, camJson, opts = {}) {
   const objFar = new Float64Array(objs.length).fill(-Infinity);
   for (const f of vis) objFar[f.obj] = Math.max(objFar[f.obj], f.far);
   const farF = F.map((f) => f.far);
-  const ord = topoOrder(F.length, faceEdges, farF);
+  const ord = await drive(topoOrder(F.length, faceEdges, farF), 0.6);
   const rank = new Int32Array(F.length); ord.order.forEach((id, i) => { rank[id] = i; });
-  const objOrd = topoOrder(objs.length, [...objEdges].map((k) => [Math.floor(k / objs.length), k % objs.length]), objFar);
+  const objOrd = await drive(topoOrder(objs.length, [...objEdges].map((k) => [Math.floor(k / objs.length), k % objs.length]), objFar), 0.61);
   let cycles = ord.cycles + objOrd.cycles;
+  lap('order');
   await step(0.62);
   // ---- edges: hard edges, silhouettes, free edges ----
   const cosHard = Math.cos((o.hardAngle * Math.PI) / 180);
@@ -345,14 +458,15 @@ export async function viewSvg(model, camJson, opts = {}) {
   const onCut = (v) => planes.some((pl) => Math.abs(dot(pl.n, v) - pl.d) <= 1e-6);
   const onSameCut = (a, b) => planes.some((pl) => Math.abs(dot(pl.n, a) - pl.d) <= 1e-6 && Math.abs(dot(pl.n, b) - pl.d) <= 1e-6);
   for (let i = 0; i < polys.length; i++) {
+    if (pause()) await step(0.64);
     if (faceOf[i] < 0 || polys[i].cap !== undefined) continue;
-    const p = polys[i], n = p.pts.length;
+    const p = polys[i], n = p.pts.length, from = cs[i];
     for (let k = 0; k < n; k++) {
-      const a = p.pts[k], b = p.pts[(k + 1) % n], ka = vk(a), kb = vk(b);
+      const ka = cid[from + k], kb = cid[from + (k + 1) % n];
       if (ka === kb) continue;
-      const key = p.obj + '#' + (ka < kb ? ka + '>' + kb : kb + '>' + ka);
+      const key = edgeKey(ka, kb, corners.count);
       let e = emap.get(key);
-      if (!e) { e = { obj: p.obj, a, b, adj: [], closed: !!p.closed }; emap.set(key, e); }
+      if (!e) { e = { obj: p.obj, a: p.pts[k], b: p.pts[(k + 1) % n], adj: [], closed: !!p.closed }; emap.set(key, e); }
       e.adj.push(i);
     }
   }
@@ -375,6 +489,7 @@ export async function viewSvg(model, camJson, opts = {}) {
     for (const e of caps.values()) if (e.net !== 0) keep('cut', e.obj, e);
   }
   for (const e of emap.values()) {
+    if (pause()) await step(0.68);
     const fs = new Set(e.adj.map((i) => faceOf[i]));
     let cls;
     if (e.adj.length >= 2 && fs.size === 1) continue;   // inside a merged face
@@ -446,17 +561,17 @@ export async function viewSvg(model, camJson, opts = {}) {
     const seg = (r) => { const p0 = at(r[0]), p1 = at(r[1]); return [MX(p0[0]), MY(p0[1]), MX(p1[0]), MY(p1[1])]; };
     return { vis: vis.map(seg), hid: hid.map(seg) };
   };
-  const pathsFor = (map, withHidden) => {
+  const pathsFor = async (map, withHidden) => {
     const out = new Map();
     for (const [oi, list] of map) {
       const v = [], h = [];
-      for (const e of list) { const s = stretches(e); for (const x of s.vis) v.push(x); if (withHidden) for (const x of s.hid) h.push(x); }
+      for (const e of list) { const s = stretches(e); for (const x of s.vis) v.push(x); if (withHidden) for (const x of s.hid) h.push(x); if (++tick % 256 === 0 && due()) await step(0.8); }
       if (v.length || h.length) out.set(oi, { v, h });
     }
     return out;
   };
   const dashed = o.hidden === 'dashed';
-  const hardP = pathsFor(edgeList.hard, dashed), outP = pathsFor(edgeList.outline, dashed), cutP = pathsFor(edgeList.cut, dashed);
+  const hardP = await pathsFor(edgeList.hard, dashed), outP = await pathsFor(edgeList.outline, dashed), cutP = await pathsFor(edgeList.cut, dashed);
   await step(0.9);
   // ---- the drawing as data (page millimetres, y down) ----
   const shadeColor = (f) => {
@@ -476,16 +591,25 @@ export async function viewSvg(model, camJson, opts = {}) {
   const drawing = { width: pw, height: ph, scale: persp ? null : o.scale, pens, labels: L, shadowOpacity: o.shadowOpacity, objects: objs.map((ob) => ob.name), shadows: [], faces: [], fills: [], lines: {} };
   drawing.shadows = objs.filter((ob) => shadowPaths.has(ob.index)).map((ob) => ({ ...byName(ob.index), loops: shadowPaths.get(ob.index).map(mm) }));
   const byObj = new Map(), capObj = new Map();
-  for (const f of vis.slice().sort((a, b) => rank[a.id] - rank[b.id])) {
+  for (const id of ord.order) {
+    const f = F[id];
+    if (!seen[id]) continue;
     // a cap is in front of everything behind its plane, or facing away and covered; so the fills go over the faces
     if (f.cap !== undefined) { if (dot(f.n, toEye(f.loops[0][0])) <= 1e-9) continue; }
     const to = f.cap !== undefined ? capObj : byObj;
     if (!to.has(f.obj)) to.set(f.obj, []);
     to.get(f.obj).push(f);
   }
-  drawing.faces = objOrd.order.filter((oi) => byObj.has(oi)).map((oi) => ({ ...byName(oi), paths: byObj.get(oi).map((f) => ({ loops: f.P.map(mm), color: shadeColor(f) })) }));
+  for (const oi of objOrd.order) {
+    if (!byObj.has(oi)) continue;
+    const paths = [];
+    for (const f of byObj.get(oi)) { paths.push({ loops: f.P.map(mm), color: shadeColor(f) }); if (pause()) await step(0.92); }
+    drawing.faces.push({ ...byName(oi), paths });
+  }
   for (const oi of objOrd.order) {
     if (!capObj.has(oi)) continue;
+    const L3 = objs[oi].layers, data = L3 ? layered(lm, L3.def, L3.wm, L3.assign) : null;
+    if (data && !data.lost) { bandFills(oi, data); continue; }
     const h = o.hatch ? o.hatch(objs[oi].mat) : null;
     const color = !h ? pens.fill.color : h.kind === 'solid' ? h.color : HATCH_PAPER;
     const hatch = [];
@@ -500,16 +624,49 @@ export async function viewSvg(model, camJson, opts = {}) {
     }
     drawing.fills.push({ ...byName(oi), paths: capObj.get(oi).map((f) => ({ loops: f.P.map(mm), color })), kind: h ? h.kind : null, hatchColor: h ? h.color : null, hatch });
   }
+  // 0.16 MW.1442: a layered solid's caps as one closed region for each band, named by its material, and the lines between them
+  function bandFills(oi, data) {
+    const shown = new Set(capObj.get(oi).map((f) => f.cap));
+    for (const cap of capBands(data, planes)) {
+      if (!shown.has(cap.plane)) continue;
+      const between = [];
+      for (let i = 0; i < cap.lines.length; i += 6) for (const x of stretches({ a: cap.lines.slice(i, i + 3), b: cap.lines.slice(i + 3, i + 6) }).vis) between.push(x);
+      let first = true;
+      for (const b of cap.bands) {
+        const mat = b.iv.material || objs[oi].mat, h = o.hatch(mat);
+        const loops3 = outline(b.polys), loops = loops3.map((lp) => lp.map(proj));
+        if (loops.some((lp) => lp.some((v) => !v))) continue;
+        const color = !h ? pens.fill.color : h.kind === 'solid' ? h.color : HATCH_PAPER, hatch = [];
+        if (h && h.kind !== 'solid') {
+          const n = cap.n, { ex, ey } = planeAxes(n), d = dot(n, loops3[0][0]);
+          const to3 = ([u, v]) => [0, 1, 2].map((i) => ex[i] * u + ey[i] * v + n[i] * d);
+          for (const [p, r] of hatchSegments(h.kind, loops3.map((lp) => lp.map((q) => [dot(q, ex), dot(q, ey)])), h.scale, h.lines)) {
+            for (const x of stretches({ a: to3(p), b: to3(r) }).vis) hatch.push(x);
+          }
+        }
+        drawing.fills.push({ ...byName(oi), layer: o.materialName ? o.materialName(mat) : mat ? mat.slice(4) : objs[oi].name, paths: [{ loops: loops.map(mm), color }], kind: h ? h.kind : null, hatchColor: h ? h.color : null, hatch,
+          ...(first && between.length ? { between, betweenColor: h ? pens.cut.color : HATCH_PAPER } : {}) });
+        first = false;
+      }
+    }
+  }
   for (const [kind, map] of [['crease', hardP], ['outline', outP], ['cut', cutP]]) drawing.lines[kind] = objOrd.order.filter((oi) => map.has(oi)).map((oi) => ({ ...byName(oi), segs: map.get(oi).v }));
   drawing.lines.hidden = objOrd.order.map((oi) => ({ ...byName(oi), segs: [hardP, outP, cutP].flatMap((m) => m.get(oi)?.h || []) })).filter((g) => g.segs.length);
+  lap('edges');
   // ---- the SVG ----
-  const svg = writeSvg(drawing, o.title);
+  const svg = await drive(svgParts(drawing, o.title), 0.95);
+  lap('write');
   o.onProgress?.(1);
-  return { svg, drawing, info: { faces: polys.length, merged: faces.length, visible: vis.length, hiddenFaces: F.length - vis.length, objects: objs.length, width: pw, height: ph, scale: persp ? null : o.scale, method: 'painter', cycles, behind, warnings, pageName, cut: drawing.fills.length } };
+  return { svg, drawing, info: { faces: polys.length, merged: faces.length, visible: vis.length, hiddenFaces: F.length - vis.length, objects: objs.length, width: pw, height: ph, scale: persp ? null : o.scale, method: 'painter', cycles, behind, warnings, pageName, cut: drawing.fills.length, ...took() } };
 }
 
 /** The drawing as an SVG with one layer per kind of thing, each holding one group per object. */
 export function writeSvg(dw, title = '') {
+  const work = svgParts(dw, title);
+  for (;;) { const r = work.next(); if (r.done) return r.value; }
+}
+/** The same text made with pauses between groups (MW.1815). */
+function* svgParts(dw, title = '') {
   const L = dw.labels, pens = dw.pens, pw = dw.width, ph = dw.height;
   const id = (s, i) => String(s).replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) + '-' + i;
   const pt = (v) => num(v[0]) + ' ' + num(v[1]);
@@ -519,19 +676,24 @@ export function writeSvg(dw, title = '') {
   const group = (lid, g, inner) => '<g id="' + id(lid, g.obj) + '" data-name="' + esc(g.name) + '">' + inner + '</g>';
   const facePath = (p) => '<path d="' + loopD(p.loops) + '" fill="' + p.color + '" stroke="' + p.color + '" stroke-width="0.05" fill-rule="evenodd"/>';
   const parts = [];
-  if (dw.shadows.length) parts.push(layer('shadows-ground', L.ground, dw.shadows.map((g) => group('shadow', g, '<path d="' + loopD(g.loops) + '"/>')).join(''), ' fill="#000000" fill-opacity="' + num(dw.shadowOpacity * 100) / 100 + '" stroke="none"'));
-  parts.push(layer('faces', L.faces, dw.faces.map((g) => group('faces', g, g.paths.map(facePath).join(''))).join('')));
-  if (dw.fills.length) parts.push(layer('fill', L.fill, dw.fills.map((g) => group('fill', g, g.paths.map(facePath).join('')
-    + (g.hatch.length ? '<path d="' + lineD(g.hatch) + '" fill="none" stroke="' + g.hatchColor + '" stroke-width="0.13" data-hatch="' + g.kind + '"/>' : ''))).join('')));
-  const lineLayer = (lid, name, kind, hiddenAttr = '') => {
+  let made = 0;
+  function* each(list, fn) { const out = []; for (const g of list) { out.push(fn(g, out.length)); made += 1 + (g.paths?.length || 0) + (g.segs?.length || 0) / 4; if (made >= SLICE) { made = 0; yield; } } return out.join(''); }
+  if (dw.shadows.length) parts.push(layer('shadows-ground', L.ground, yield* each(dw.shadows, (g) => group('shadow', g, '<path d="' + loopD(g.loops) + '"/>')), ' fill="#000000" fill-opacity="' + num(dw.shadowOpacity * 100) / 100 + '" stroke="none"'));
+  parts.push(layer('faces', L.faces, yield* each(dw.faces, (g) => group('faces', g, g.paths.map(facePath).join('')))));
+  const fillBody = (g) => g.paths.map(facePath).join('') + (g.hatch.length ? '<path d="' + lineD(g.hatch) + '" fill="none" stroke="' + g.hatchColor + '" stroke-width="0.13" data-hatch="' + g.kind + '"/>' : '');
+  // 0.16 MW.1442: each band of a layered solid is a layer of its own named by its material; the lines between them are drawn last
+  if (dw.fills.length) parts.push(layer('fill', L.fill, dw.fills.map((g, i) => (g.layer === undefined ? group('fill', g, fillBody(g))
+    : layer(id('band', g.obj) + '-' + i, g.layer, fillBody(g), ' data-band="' + esc(g.layer) + '" data-object="' + esc(g.name) + '"'))).join('')
+    + dw.fills.filter((g) => g.between).map((g) => '<path d="' + lineD(g.between) + '" fill="none" stroke="' + g.betweenColor + '" stroke-width="' + num((pens.cut.w / 2) * 100) / 100 + '" data-between="1"/>').join('')));
+  function* lineLayer(lid, name, kind, hiddenAttr = '') {
     const pen = pens[kind], dash = dashOf(pen);
-    const inner = dw.lines[kind].filter((g) => g.segs.length).map((g) => group(lid, g, '<path d="' + lineD(g.segs) + '"' + hiddenAttr + '/>')).join('');
+    const inner = yield* each(dw.lines[kind].filter((g) => g.segs.length), (g) => group(lid, g, '<path d="' + lineD(g.segs) + '"' + hiddenAttr + '/>'));
     if (inner) parts.push(layer(lid, name, inner, ' fill="none" stroke="' + pen.color + '" stroke-width="' + num(pen.w * 100) / 100 + '"' + (dash ? ' stroke-dasharray="' + dash.map(num).join(' ') + '"' : '') + ' stroke-linecap="' + (pen.style === 'dashed' ? 'butt' : 'round') + '" stroke-linejoin="round"'));
-  };
-  lineLayer('edges', L.edges, 'crease');
-  lineLayer('outline', L.outline, 'outline');
-  lineLayer('cut', L.cut, 'cut');
-  lineLayer('hidden', L.hidden, 'hidden', ' data-hidden="1"');
+  }
+  yield* lineLayer('edges', L.edges, 'crease');
+  yield* lineLayer('outline', L.outline, 'outline');
+  yield* lineLayer('cut', L.cut, 'cut');
+  yield* lineLayer('hidden', L.hidden, 'hidden', ' data-hidden="1"');
   return ['<?xml version="1.0" encoding="UTF-8"?>',
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" width="' + num(pw) + 'mm" height="' + num(ph) + 'mm" viewBox="0 0 ' + num(pw) + ' ' + num(ph) + '">',
     '<title>' + esc(title || '') + '</title>', ...parts, '</svg>', ''].join('\n');

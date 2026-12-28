@@ -13,7 +13,7 @@ import { drawFrame, frameRect } from './render-frame-mc.js';   // 0.13 ORS4.44: 
 import { sizeFor, cleanSettings } from './render/looks.js';
 
 export function mountViewMenu(ctx) {
-  const { ST, $, ui, model, cam, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root } = ctx;
+  const { ST, $, ui, model, cam, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root, tools, settings } = ctx;
 
   // ---- views ----
   root.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
@@ -59,6 +59,20 @@ export function mountViewMenu(ctx) {
     view.invalidate();
   }
   presentBtn.addEventListener('click', () => { closeMenus(); setPresentation(!ST.presentation); });
+  // 0.16 MW.1285: Preview. Only the view, its grid and cube, and the running tool's options. How you look, kept for this page only.
+  const previewBtn = $('[data-preview]');
+  // the running tool's name on the root: modelcraft.css picks which options float over the view while Preview is on
+  window.addEventListener('cc-mc-tool', (e) => { root.dataset.pvTool = e.detail; });
+  function setPreview(on) {
+    ST.preview = !!on;
+    previewBtn?.setAttribute('aria-checked', String(ST.preview));
+    root.dataset.pvTool = tools.name;
+    root.classList.toggle('is-preview', ST.preview);
+    print(ST.preview ? ctx.t('app.preview.on') : ctx.t('app.preview.off'));
+    view.resize();
+  }
+  previewBtn?.addEventListener('click', () => { closeMenus(); setPreview(!ST.preview); ui.over.focus({ preventScroll: true }); });
+  $('[data-preview-exit]')?.addEventListener('click', () => { setPreview(false); ui.over.focus({ preventScroll: true }); });
   // section planes and cuts on or off (0.4 M7): kept in the file, one undo step each
   const secPlanesBtn = $('[data-sec-planes]'), secCutsBtn = $('[data-sec-cuts]');
 
@@ -81,6 +95,8 @@ export function mountViewMenu(ctx) {
     root.querySelector('[data-show-hidden]')?.setAttribute('aria-checked', String(ST.showHidden));
     root.querySelector('[data-soft-dashed]')?.setAttribute('aria-checked', String(!!ST.softDashed));
     root.querySelector('[data-pinned-sizes]')?.setAttribute('aria-checked', String(ST.pinsOn !== false));
+    root.querySelector('[data-pivot-marks]')?.setAttribute('aria-checked', String(ST.pivotMarks !== false));
+    root.querySelector('[data-height-pane]')?.setAttribute('aria-checked', String(!!ST.heightPane));
   }
   function toggleXray() {
     const on = view.style.mode !== 'xray';
@@ -96,12 +112,20 @@ export function mountViewMenu(ctx) {
   $('[data-soft-dashed]')?.addEventListener('click', () => { closeMenus(); ST.softDashed = !ST.softDashed; syncViewMenu(); print(ctx.t(ST.softDashed ? 'app.view.softdash.on' : 'app.view.softdash.off')); view.invalidate(); });
   // 0.14 MW.466: pinned sizes drawn in the view (on by default; how you look at the model, kept for this session; pictures and prints of the view follow it)
   $('[data-pinned-sizes]')?.addEventListener('click', () => { closeMenus(); ST.pinsOn = ST.pinsOn === false; syncViewMenu(); print(ctx.t(ST.pinsOn ? 'app.view.pins.on' : 'app.view.pins.off')); view.invalidate(); });
+  // the faint crosses at turning points that were set (on by default; how you look at the model, kept for this session)
+  $('[data-pivot-marks]')?.addEventListener('click', () => { closeMenus(); ST.pivotMarks = ST.pivotMarks === false; syncViewMenu(); print(ctx.t(ST.pivotMarks ? 'app.view.pivotmarks.on' : 'app.view.pivotmarks.off')); view.invalidate(); });
+  // the see-through pane at the height a lifted object catches (off at first; kept on this computer: how you look, not the file)
+  try { if (ST.heightPane === undefined && localStorage.getItem('modelcraft.heightPane') === '1') ST.heightPane = true; } catch { /* private window */ }
+  syncViewMenu();
+  $('[data-height-pane]')?.addEventListener('click', () => { closeMenus(); ST.heightPane = !ST.heightPane; try { localStorage.setItem('modelcraft.heightPane', ST.heightPane ? '1' : '0'); } catch { /* fine */ } syncViewMenu(); print(ctx.t(ST.heightPane ? 'app.view.heightpane.on' : 'app.view.heightpane.off')); view.invalidate(); });
   ui.mode.addEventListener('change', () => queueMicrotask(syncViewMenu));   // after the Style panel's own handler set view.style
 
   // 0.13 ORS4.33: the floor grid, the axes switch and the turntable. How you look at the model, not part of the file (like Hidden objects).
   const gridBtn = $('[data-floor-grid]'), axesBtn = $('[data-hide-axes]'), spinBtn = $('[data-spin]');
-  const gridCorner = $('[data-grid-btn]');   // FX.1194: the same switch, always in view; the choice is kept on this computer (how you look, not the file)
-  try { if (ST.floorGrid === undefined && localStorage.getItem('modelcraft.floorGrid') === '1') ST.floorGrid = true; } catch { /* private window */ }
+  const gridCorner = $('[data-grid-btn]');   // FX.1194: the same switch, always in view; it changes the open model's view (how you look, not the file)
+  // A new model (New, and the page when it opens) starts as Settings › ModelCraft › New models says: on unless turned off.
+  ST.floorGrid = settings.newGrid !== false;
+  window.addEventListener('cc-doc-new', () => { ST.floorGrid = settings.newGrid !== false; syncFloor(); redraw(); });
   const syncFloor = () => {
     gridBtn?.setAttribute('aria-checked', String(!!ST.floorGrid));
     gridCorner?.setAttribute('aria-pressed', String(!!ST.floorGrid));
@@ -109,10 +133,10 @@ export function mountViewMenu(ctx) {
     spinBtn?.setAttribute('aria-checked', String(!!ST.spin?.on));
   };
   const redraw = () => { view.builtFor = null; view.invalidate(); };
-  const flipGrid = () => { ST.floorGrid = !ST.floorGrid; try { localStorage.setItem('modelcraft.floorGrid', ST.floorGrid ? '1' : '0'); } catch { /* fine */ } syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); };
+  const flipGrid = () => { ST.floorGrid = !ST.floorGrid; syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); };
   gridCorner?.addEventListener('click', flipGrid);
   syncFloor();
-  gridBtn?.addEventListener('click', () => { closeMenus(); ST.floorGrid = !ST.floorGrid; try { localStorage.setItem('modelcraft.floorGrid', ST.floorGrid ? '1' : '0'); } catch { /* fine */ } syncFloor(); redraw(); print(ST.floorGrid ? ctx.t('app.view.grid.on') : ctx.t('app.view.grid.off')); });
+  gridBtn?.addEventListener('click', () => { closeMenus(); flipGrid(); });
   axesBtn?.addEventListener('click', () => { closeMenus(); ST.hideAxes = !ST.hideAxes; syncFloor(); redraw(); print(ST.hideAxes ? ctx.t('app.view.axes.off') : ctx.t('app.view.axes.on')); });
   ST.spin = createSpin({ cam, onFrame: () => { view.invalidate(); try { viewports.fitOthers?.(); } catch { /* four views follow the active one only */ } syncFloor(); } });
   // the first touch of the view or key ends the turn (a person who grabs the model wants it where it is)
@@ -157,10 +181,29 @@ export function mountViewMenu(ctx) {
     ui.mode.value = st.mode; ui.edges.checked = st.edges; ui.shadows.checked = st.shadows;
     syncViewMenu();   // 0.7.1: Views › X-ray follows a scene's style
     ui.sun.disabled = !st.shadows;
+    qualityToUi();
     ui.sunMonth.value = String(st.sun.month); ui.sunDay.value = String(st.sun.day); ui.sunHour.value = String(st.sun.hour);
     ui.sunLat.value = String(st.sun.lat); ui.sunLon.value = String(st.sun.lon); ui.sunTz.value = String(st.sun.tz);
     sunText();
   }
+  // The Realistic style's quality: how long the resting view is refined. About this computer, so kept here and not in the file.
+  const QUALITIES = ['low', 'medium', 'high', 'extreme'];
+  let quality = 'low';
+  try { const q = localStorage.getItem('modelcraft.renderQuality'); if (QUALITIES.includes(q)) quality = q; } catch { /* private window */ }
+  view.real?.setQuality(quality);
+  function qualityToUi() {
+    ui.quality.value = String(QUALITIES.indexOf(quality));
+    ui.quality.disabled = view.style.mode !== 'realistic' || !view.real;
+    ui.qualityOut.textContent = ctx.t('ui.style.quality.' + quality);
+    ui.quality.setAttribute('aria-valuetext', ui.qualityOut.textContent);
+  }
+  ui.quality.addEventListener('input', () => {
+    quality = QUALITIES[+ui.quality.value] || 'low';
+    try { localStorage.setItem('modelcraft.renderQuality', quality); } catch { /* private window */ }
+    view.real?.setQuality(quality);
+    qualityToUi();
+    view.invalidate();
+  });
   function sunText() {
     const st = view.style.sun, h = Math.floor(st.hour), mi = Math.round((st.hour - h) * 60);
     // the time in the page's language (12 or 24 hours as that language writes it)
@@ -180,6 +223,7 @@ export function mountViewMenu(ctx) {
       },
     };
     ui.sun.disabled = !view.style.shadows;
+    qualityToUi();
     sunText();
     view.invalidate();
   }
@@ -215,5 +259,5 @@ export function mountViewMenu(ctx) {
   $('[data-scene-prev]').addEventListener('click', () => ctx.stepScene(-1));
   $('[data-scene-next]').addEventListener('click', () => ctx.stepScene(1));
 
-  return { perspBtn, setPresentation, secPlanesBtn, secCutsBtn, startStyle, styleToUi };
+  return { perspBtn, setPresentation, setPreview, secPlanesBtn, secCutsBtn, startStyle, styleToUi };
 }

@@ -3,7 +3,7 @@ title: Use ModelCraft with an AI assistant
 summary: Let your own AI assistant or script look at the model and build simple solids: permissions, connecting through CadCraft Studio, and the activity log.
 section: tasks
 order: 125
-keywords: ai, assistant, agent, mcp, model context protocol, script, automation, modeling, box, cylinder, render, render queue, permissions, disconnect, activity, suggest, suggestions, kept suggestions, drafts, reopen, closed the app, come back later
+keywords: ai, assistant, agent, mcp, model context protocol, script, automation, modeling, box, cylinder, render, render queue, permissions, disconnect, activity, suggest, suggestions, kept suggestions, drafts, reopen, closed the app, come back later, ask box, thinking depth, auto, low, medium, high
 ---
 
 ## What you will learn
@@ -40,6 +40,17 @@ What you have not decided is kept in this browser, not in the file, and offered 
 - **You know when one is connected.** A button in the app bar names the assistant while it is connected; click it to see what it may do, or to **Disconnect** it.
 - **Activity.** {{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Assistants}} › {{ui:Activity}} lists every call: when, which tool, done or refused. {{ui:Save the log}} keeps a copy.
 
+## The Ask box: how deeply it thinks
+
+The four levels are in the lab build (0.17). Open the Ask box with the speech-bubble button in the app bar; the buttons show under the question when your own model answers.
+
+When your own model answers the Ask box (your key, or a model on your computer), four buttons sit beside {{ui:Ask}}: **Auto**, **Low**, **Medium** and **High**. Auto is the start value, and the box remembers your choice in this browser, for each app on its own. A choice of Quick you had made before is now Low, and Thorough is now High.
+
+- **Auto** asks the model for nothing about thinking: it uses its own default. Your own step limit applies and no picture is taken.
+- **Low** keeps a question to at most 6 tool steps, **Medium** to at most 10 (or your own limit when that is lower), and each asks the provider for its low or medium level of thinking where the model has levels.
+- **High** asks for the high level, uses your own step limit, may take up to five minutes, and after a change sends one picture of the view to your own model (and nowhere else) to check the result.
+- **What it costs.** Thinking uses extra tokens: up to about 2,000 a call for Low, 8,000 for Medium and 24,000 for High. The limits count this in the worst-case cost before each call, and the line under the buttons says it. A model that refuses the setting is asked again without it, and a model on your computer is never sent it.
+
 ## What an assistant can ask for
 
 | Tool | Permission | What it does |
@@ -48,6 +59,9 @@ What you have not decided is kept in this browser, not in the file, and offered 
 | `view_screenshot` | Read | A picture of the 3D view as shown |
 | `view_four_views` | Read | The front, right, top and a corner view of the model in one picture |
 | `box_add`, `cylinder_add` | Edit | A box or a cylinder as a new group, at a place and size you or it give ("3m", "10'" or a number in the model's unit) |
+| `shapes_list` | Read | Every shape of the {{ui:Shapes}} shelf with its fields, their limits and choices |
+| `shape_add` | Edit | Adds a shelf shape by name, with field values, at a place. A studded brick takes studs across and along, plates, kind, scale and fit; a field or size the shelf would not take is refused |
+| `shape_resize` | Edit | Changes a placed shelf shape: new field values, a length along one of its own axes, or scale factors. A studded brick is made again in whole studs and plates, and the answer says what was made. `model_describe` says which shelf shape an object is |
 | `instance_move`, `instances_erase` | Edit | Moves or erases groups and components |
 | `faces_list`, `materials_list` | Read | The faces of a group or of the loose geometry (each one's direction, area and center); the materials and colors it can paint with |
 | `push_pull` | Edit | Pushes or pulls a face, as {{ui:Push/Pull}} does |
@@ -58,13 +72,17 @@ What you have not decided is kept in this browser, not in the file, and offered 
 | `modifiers_list`, `modifier_add`, `modifier_set`, `modifier_remove` | Read / Edit | A mesh's modifier stack: mirror, array, subdivision, bevel and the rest; nothing is applied for good |
 | `usd_export` | Export | The model as OpenUSD (.usda, .usdc or .usdz), as saving the model as USD writes it ([USD](topic:usd)); to a folder you allowed in Studio, else a download |
 | `view_render` | Read | A rendered picture from a named side (front, back, left, right, aerial or inside) in a named light (day, overcast, sunset, dusk or night), as the {{ui:Ready cameras}} and {{ui:Light}} buttons set them, except that night switches no lamp on: it shows the lamps already on. Up to 1600 pixels on the long side. The view and the model are left as they were |
-| `render_still` | Export | A rendered picture of the view or of a saved scene, as the {{ui:Render}} dialog's {{ui:Render}} button makes it, with your Render settings unless it asks for others (a scene preset: exterior, interior, section, night or auto; fast or high quality, size, samples, sky); a PNG it can look at, or a PNG, EXR or render file in a folder you allowed in Studio ([Render a picture](topic:render)) |
+| `render_still` | Export | A rendered picture of the view or of a saved scene, as the {{ui:Render}} dialog's {{ui:Render}} button makes it, with your Render settings unless it asks for others (a scene preset: exterior, interior, section, night or auto; fast or high quality, size, samples, sky); a PNG it can look at, or a PNG, EXR or render file in a folder you allowed in Studio ([Render a picture](topic:render)). With `wait: false` it answers at once with a job and renders in the background (see `render_status`; a path-traced job shows in the {{ui:Render queue}} with the dialog set to High quality, and without WebGPU, or with the quick renderer, a time limit, EXR or a render file, the job is kept in memory until you close the page). A file path or a download is then given to `render_result`, not here. A render the assistant waits for can be cancelled, and is not started while a background render of the assistant's waits or runs |
 | `render_queue` | Export | Adds high-quality pictures to the Render dialog's queue (the view, or saved scenes) and runs the queue; the finished pictures go to a folder you allowed, or stay in the Render dialog's {{ui:Render queue}} for you. Needs WebGPU |
+| `render_status` | Export | How far the renders are: each job waiting, running, done, failed or stopped, its passes and the time left. It changes nothing |
+| `render_result` | Export | The finished picture of a job, or stops a waiting or running one; the other jobs go on. Jobs in the {{ui:Render queue}} stay until you remove them; of the jobs kept in memory, the last 8 finished are kept |
 | `link_push` | Edit | Updates a model linked from another program (see [Keep a .3dm model live](topic:live-3dm-link)) |
 | `link_status` | Read | Says whether a linked model is still here and when it last updated |
 | `undo` | Edit | Takes back its own steps |
 
 Solids an assistant makes come in as groups, so they never merge with what you drew. There is no tool that saves the model: saving stays with you, and exporting or rendering needs **Export** ticked. A render changes nothing in the model; rendering a saved scene moves the view to it, as {{ui:Scenes}} does.
+
+**Cards.** A tool, above all one from an add-on, can answer with a card: a title, rows of values, a small table and a picture. In the Ask box the card shows under that step, names the add-on (or the app) it came from, and says when it was cut to fit. It is text and a picture only, with nothing to click. Your own model reads the rest of the answer, not the card. A card's picture is kept only while the page is open.
 
 ## If something doesn't work
 
@@ -74,7 +92,19 @@ Solids an assistant makes come in as groups, so they never merge with what you d
 
 ## Pictures with no window (in the lab)
 
-In the lab, and not yet part of the published packages: the CadCraft command line and its own assistant server (`cadcraft-mcp`) can render a model file on a computer with no screen and no graphics card, such as a server. You do not need ModelCraft or Studio open. The tool is `render_still` (permission **Export**): it takes a `.modelcraft`, `.gltf`, `.glb` or `.obj` file in a folder you allowed and writes a `.png` or `.exr` there, with `width`, `height`, `samples`, `scene`, `seconds`, `denoise` and `overwrite`. The `render_still` of an open ModelCraft window (in the table above) renders the model you have open instead. See [Render a picture](topic:render) for the command and what differs from the window.
+In the lab, and not yet part of the published packages: the CadCraft command line and its own assistant server (`cadcraft-mcp`) can render a model file on a computer with no screen and no graphics card, such as a server. You do not need ModelCraft or Studio open. The tool is `render_still` (permission **Export**): it takes a `.modelcraft`, `.gltf`, `.glb` or `.obj` file in a folder you allowed and writes a `.png` or `.exr` there, with `width`, `height`, `samples`, `scene`, `seconds`, `denoise` and `overwrite`. The `render_still` of an open ModelCraft window (in the table above) renders the model you have open instead. The tool `render_frames` (also **Export**) writes the model's animation as numbered pictures into a folder you allowed, at most 600 in one call. See [Render a picture](topic:render) for the command and what differs from the window.
+
+## Ask from a Python notebook cell (in the lab)
+
+With the Python scripting add-on, the **Notebook** tab of the Python panel has **Ask cells**. Press **Ask**, type a question and press the play button (or Ctrl+Enter). The question goes where your Ask box questions go and shows there with the others. The answer stays under the cell and is saved with the notebook.
+
+1. Set up the Ask box first: your connected AI app, or your own AI key or a local model (**Settings**, **Assistants**, **Ask box**). With none set up, the cell says so and nothing is sent.
+2. Tick **Send the project summary with the question** to send the summary of the open file with your words. **Insert project summary** adds the same lines as a text cell.
+3. The cell shows that it is waiting. After two minutes the notebook goes on; a later answer still shows while the page is open. **Stop** ends the wait, and Python starts again with no names.
+
+The assistant works under the same permissions as in the Ask box, so it can change the open file if you allow that. What it changes is undone separately from what your code cells change. The add-on asks for a permission to use your assistant, listed in Settings under **About this add-on**. The Notebook topic in the add-on's own help has the rest.
+
+**Charts, graphs and a model on your computer (in the lab).** A table result in the notebook can also be shown as a line, bar, scatter or pie chart (**Show as: Table | Chart** under the table), and **Show as graph**, beside a code cell's run button, draws the cell's steps and the names passed between them. With the **Your own AI key** add-on in a browser, Ask cells can be answered by a model server on your own computer: choose **A model server on this computer** when you set it up, then **Find models**. No key is asked. The server must allow calls from a web page. The Notebook topic has the steps for charts and graphs.
 
 ## Start with what it can do, and long jobs
 
@@ -164,6 +194,10 @@ The calls go the same way as every other tool (`tools/call`, or `tools.call` on 
 The picture is drawn from the page itself, so a few things can differ from what is on your screen: pictures from other web sites and some decorations may be missing.
 
 Each of these calls is listed in {{ui:Activity}} with the others. A project rule that narrows what assistants may do also takes this permission away. In the lab: the switch reaches ModelCraft in CadCraft Studio with a later Studio build, and Studio run with no display cannot be started with this permission.
+
+## Several calls at once (in the lab)
+
+An assistant can send up to 50 independent tool calls in one request with the `batch` tool. Each call is checked and answered on its own, as if it came alone: the same permissions, the same question before a save or an export, its own line in the activity log and its own undo step. The calls run in order, and none can use another's answer. A call that fails does not stop the others (unless the assistant asks the batch to stop at the first error), and nothing is taken back. One answer carries at most 12 pictures and about 4 MB, or about 60 KB through the connector for assistants outside the browser, which also starts no new call after 45 seconds. The calls whose results do not fit still run, and the assistant is told to ask for those alone.
 
 ## See also
 

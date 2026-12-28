@@ -93,5 +93,5 @@ A DXF holds no pictures: a shaded, X-ray or wireframe view leaves only its frame
 ## Good to know
 
 - For a DXF or PDF of the 3D view alone, at model size, use [the view as a line drawing](topic:export-model).
-- A very large model takes longer to draw as a line drawing; a shaded view is quicker.
+- A very large model takes longer to draw as a line drawing; a shaded view is quicker. To see how long one view takes, save it as [a line drawing](topic:export-model#how-long-a-view-takes).
 - A file with sheets opens in ModelCraft 0.16 and later.

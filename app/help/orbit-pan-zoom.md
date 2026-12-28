@@ -3,7 +3,7 @@ title: Orbit, pan and zoom
 summary: Move around the model with a mouse, a trackpad, a touch screen or the keyboard, and jump to standard views.
 section: tasks
 order: 10
-keywords: float a view, floating view, second view, second monitor, another screen, new window, orbit, pan, zoom, long press, three fingers, two fingers, tap, navigate, camera, view, rotate view, trackpad, touch, pinch, middle button, zoom extents, perspective, parallel, top view, iso
+keywords: turning style, free orbit, roll, level view, turntable orbit, upright, around the vertical, float a view, floating view, second view, second monitor, another screen, new window, orbit, pan, zoom, long press, three fingers, two fingers, tap, navigate, camera, view, rotate view, trackpad, touch, pinch, middle button, zoom extents, perspective, parallel, top view, iso
 ---
 
 You can move the camera at any time, even in the middle of drawing a line or pushing a face: the tool waits where it was.
@@ -88,6 +88,20 @@ When you work on one small part of a large model, select it and turn the view ro
 
 With it on and something selected, every orbit turns about the middle of the selection's box, wherever the pointer is: mouse, trackpad, two or three fingers, the arrow keys, dragging the view cube and a 3D mouse. The marker shows the point. With nothing selected, orbit turns as before, about the point under the pointer. Pan and zoom do not change.
 
+## Choose how the view turns
+
+In the lab only: open {{ui:Settings}} ({{key:Mod+,}}), {{ui:ModelCraft}} tab, **Orbit and pan**, and pick from **Turning the view**. It is kept for next time.
+
+| Choice | What a drag does |
+|---|---|
+| **Upright** (the start) | The vertical stays upright on screen, and the view stops at straight up and straight down |
+| **Free** | The view turns about its own sideways and up directions. It goes over the top and on, and a curved drag rolls the horizon |
+| **Around the vertical only** | Only the left and right part of the drag counts: the view goes round the vertical axis, and the height and tilt of your eye stay |
+
+The choice applies to the mouse, a trackpad, touch, the arrow keys, dragging the view cube, a 3D mouse and floating views, and it still turns about the point under the pointer or about the selection. With Around the vertical only, the up and down arrow keys do nothing.
+
+**Level view**, in the {{ui:Views}} menu, stands a tilted view upright again without moving your eye or the point you look at. Clicking a face, edge or corner of the view cube levels it too, and so does changing from Free to another choice. A scene saved with a tilted view comes back tilted. The {{ui:Turntable}} keeps the tilt.
+
 ## Standard views
 
 1. Click {{ui:Views}} in the toolbar's {{ui:Camera}} group.
@@ -120,6 +134,10 @@ A floating view is for looking: you cannot pick or draw in it, and it shows no d
 The names, cameras and styles of the open views are saved when you save the model; a view you have put back is not. Opening another model closes the floating views. When you open a model that was saved with them, a line at the bottom of the view offers to open them, because a browser opens windows only when you click. If it opens only one, click again for the rest, or allow pop-up windows for this site. {{ui:Not now}} hides the line.
 
 Floating a view changes none of your settings.
+
+## Preview: only the model
+
+{{key:Shift+W}} (or {{ui:Views}} › {{ui:Preview}}) hides the bars and panels so the view fills the window; orbit, pan and zoom work as before. See [Preview](topic:styles-shadows#preview).
 
 ## Floor grid, axes and the turntable
 

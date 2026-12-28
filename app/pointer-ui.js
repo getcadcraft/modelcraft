@@ -9,6 +9,7 @@ import { action3d, wheelFactor } from './input-mouse.js';
 import { getWorkspace } from './workspaces.js';
 import { TOOL_KEYS } from './tools.js';
 import { viewKey } from './view-keys.js';   // 0.14 MW.480
+import { createFineTurn, cleanStep } from './fine-turn.js';   // MW.1692: the view a degree at a time
 import { mountClarifyMC } from './clarify-mc.js';   // 0.13 MW.12
 
 export function mountPointer(ctx) {
@@ -86,28 +87,38 @@ export function mountPointer(ctx) {
       hide() { at = null; c.hidden = true; },
     };
   })();
+  // the value field's keyboard: numbers (our number pad on touch) or letters. The "abc" toggle and the pad's abc key are one choice,
+  // remembered on this device.
+  const kbd = root.querySelector('[data-vcb-kbd]');
+  let letters = false;
+  try { letters = localStorage.getItem('mc-vcb-kbd') === 'letters'; } catch (e) { /* private mode */ }
+  const setLetters = (on) => {
+    letters = on;
+    ui.vcb.setAttribute('data-numpad', on ? 'off' : '');
+    if (tools.touch) ui.vcb.inputMode = on ? 'text' : 'decimal';
+    if (kbd) kbd.setAttribute('aria-pressed', String(on));
+  };
+  const chooseLetters = (on) => {
+    setLetters(on);
+    try { localStorage.setItem('mc-vcb-kbd', on ? 'letters' : 'numbers'); } catch (e) { /* private mode */ }
+  };
+  const refocus = () => { ui.vcb.blur(); ui.vcb.focus(); };   // the keyboard changes on the next focus
+  setLetters(letters);
+  ui.vcb.addEventListener('numpad-abc', () => { chooseLetters(true); refocus(); });
+  if (kbd) {
+    kbd.addEventListener('pointerdown', (e) => e.preventDefault());   // keep the field's focus (and its keyboard) open
+    kbd.addEventListener('click', () => { chooseLetters(!letters); if (document.activeElement === ui.vcb) refocus(); });
+  }
   const markTouch = () => {
     if (tools.touch) return;
     tools.touch = true;
     root.classList.add('is-touch');
     const bar = root.querySelector('[data-touchbar]');
     if (bar) bar.hidden = false;
-    // the value field opens the number keyboard (Warren, 2026-10-15: lengths are numbers in the status bar's units);
-    // "abc" switches to letters for unit marks (5'6", 2m) — remembered on this device
-    const kbd = root.querySelector('[data-vcb-kbd]');
-    let letters = false;
-    try { letters = localStorage.getItem('mc-vcb-kbd') === 'letters'; } catch (e) { /* private mode */ }
-    const setKbd = () => { ui.vcb.inputMode = letters ? 'text' : 'decimal'; if (kbd) kbd.setAttribute('aria-pressed', String(letters)); };
-    setKbd();
-    if (kbd) {
-      kbd.hidden = false;
-      kbd.addEventListener('pointerdown', (e) => e.preventDefault());   // keep the field's focus (and its keyboard) open
-      kbd.addEventListener('click', () => {
-        letters = !letters; setKbd();
-        try { localStorage.setItem('mc-vcb-kbd', letters ? 'letters' : 'numbers'); } catch (e) { /* private mode */ }
-        if (document.activeElement === ui.vcb) { ui.vcb.blur(); ui.vcb.focus(); }   // the keyboard changes on the next focus
-      });
-    }
+    // the value field opens a number keyboard (lengths are numbers in the status bar's units); "abc" switches to letters
+    // for unit marks (5'6", 2m)
+    if (kbd) kbd.hidden = false;
+    setLetters(letters);
   };
   if (matchMedia?.('(pointer: coarse)').matches) markTouch();   // i18n-ignore: a media query
   const longPress = () => {
@@ -357,6 +368,28 @@ export function mountPointer(ctx) {
     if (r.frame) ctx.frameSelection(); else if (r.persp) ctx.perspBtn.click(); else ctx.stdView(r.view);
     return true;
   }
+  // ---- MW.1692: the fine turn (Alt + an arrow): an exact angle about the arrow turn's pivot, whatever the orbit speed ----
+  const fine = createFineTurn({
+    step: () => cleanStep(settings.fineStep),
+    turn(dir, deg) {
+      const rad = (deg * Math.PI) / 180, k = 0.008 * cam.orbitSpeed;   // cam.orbit turns k radians a unit: ask for exactly rad
+      cam.orbit((dir === 'left' ? -rad : dir === 'right' ? rad : 0) / k, (dir === 'up' ? -rad : dir === 'down' ? rad : 0) / k, selTurn());
+      view.invalidate();
+      return true;
+    },
+  });
+  // the Alt of the key pair has already reached a running tool (copy on / off, the side catch let go): put that back
+  let altWas = null;
+  window.addEventListener('keyup', (e) => { if (e.key === 'Alt') altWas = null; });
+  window.addEventListener('blur', () => { altWas = null; });
+  function fineTurn(dir, e = null) {
+    const s = altWas;
+    if (e?.altKey && s && s.tool === tools.tool) {
+      tools.keyUp('Alt');
+      if (s.tool.copy !== s.copy) { s.tool.copy = s.copy; s.tool.h?.tip(s.tool.hint); if (s.tool.lastEv) s.tool.hover?.(s.tool.lastEv); }
+    }
+    fine.start(dir, e);
+  }
   function cursorEv() { return { ...(host.mouse || { x: view.w / 2, y: view.h / 2 }), shift: false, ctrl: false, alt: false }; }
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented) return;
@@ -378,6 +411,8 @@ export function mountPointer(ctx) {
     if (k === ' ' && !ctrl && !e.altKey && !e.shiftKey && ST.timeline?.isOpen && !tools.tool.busy && !(tgt?.closest && tgt.closest('button, a, select, summary, [role="button"]'))) {
       e.preventDefault(); ST.timeline.togglePlay(); scheduleInfo(); return;
     }
+    // MW.1692: Alt + an arrow turns the view a degree (a running tool gets neither an axis lock nor the Alt)
+    if (e.altKey && !ctrl && !e.shiftKey && k.startsWith('Arrow')) { e.preventDefault(); fineTurn(k.slice(5).toLowerCase(), e); return; }
     if (ctrl) {
       if (l === 'z' && !e.shiftKey) { e.preventDefault(); ctx.act('undo'); return; }
       if (l === 'y' || (l === 'z' && e.shiftKey)) { e.preventDefault(); ctx.act('redo'); return; }
@@ -395,8 +430,9 @@ export function mountPointer(ctx) {
     }
     if (B && e.altKey && l === 'a') { e.preventDefault(); host.setSel([]); return; }
     if (B && e.altKey && l === 'h') { e.preventDefault(); unhideEverything(); return; }   // Blender: Alt+H unhide all
-    if (k === 'Alt') { if (tools.key('Alt', e)) e.preventDefault(); return; }
+    if (k === 'Alt') { if (!e.repeat) altWas = { tool: tools.tool, copy: tools.tool.copy }; if (tools.key('Alt', e)) e.preventDefault(); return; }
     if (e.shiftKey && l === 'p' && !e.altKey) { e.preventDefault(); ctx.setPresentation(!ST.presentation); return; }   // presentation view (both key styles)
+    if (e.shiftKey && l === 'w' && !e.altKey) { e.preventDefault(); ctx.setPreview(!ST.preview); return; }   // 0.16 MW.1285: Preview
     if (k === 'Shift') { tools.key('Shift', e); return; }
     if (k === 'Escape') { e.preventDefault(); cancelStep(); return; }
     if (k.startsWith('Arrow')) { e.preventDefault(); arrowStep(k, e.shiftKey, e); return; }
@@ -440,9 +476,9 @@ export function mountPointer(ctx) {
       if (l === 'c' && e.shiftKey) { e.preventDefault(); ctx.act('extents'); return; }
       if (l === 'h') { e.preventDefault(); if (e.shiftKey) ctx.isolateSelection(); else ctx.hideSelection(); return; }   // Blender: H hide, Shift+H hide the rest
       if (e.shiftKey) return;
-      if (l === 'g') { e.preventDefault(); hideHint(); tools.grab(cursorEv()); ctx.syncTool(); return; }
-      if (l === 'r') { e.preventDefault(); hideHint(); tools.turn(cursorEv()); ctx.syncTool(); return; }
-      if (l === 's') { e.preventDefault(); hideHint(); tools.resize(cursorEv()); ctx.syncTool(); return; }
+      if (l === 'g') { e.preventDefault(); if (window.ccHost?.refusedAction('.mc-tools [data-tool="move"]')) return; hideHint(); tools.grab(cursorEv()); ctx.syncTool(); return; }
+      if (l === 'r') { e.preventDefault(); if (window.ccHost?.refusedAction('.mc-tools [data-tool="rotate"]')) return; hideHint(); tools.turn(cursorEv()); ctx.syncTool(); return; }
+      if (l === 's') { e.preventDefault(); if (window.ccHost?.refusedAction('.mc-tools [data-tool="scale"]')) return; hideHint(); tools.resize(cursorEv()); ctx.syncTool(); return; }
       if (l === 'x') { e.preventDefault(); eraseSelection(); return; }
       if (l === 'a') { e.preventDefault(); ctx.selectAll(); return; }
       const BK = { ' ': 'select', w: 'select', l: 'line', b: 'rect', c: 'circle', n: 'polygon', e: 'push', t: 'tape', d: 'dim', k: 'leader' };
@@ -460,6 +496,12 @@ export function mountPointer(ctx) {
     ctx.stopPlay();
     if (tools.escape()) return;
     if (tools.name !== 'select') { setTool('select'); return; }
+    // 0.16 MW.1285: with no tool running Esc leaves Preview; an open menu or dialog takes the key first
+    if (ST.preview) {
+      if (document.querySelector('dialog[open]')) return;
+      if (root.querySelector('details.mc-menu[open]')) { closeMenus(); return; }
+      ctx.setPreview(false); return;
+    }
     if (host.sel.length) { host.setSel([]); return; }
     if (host.path.length) host.closeContext();
   }
@@ -474,5 +516,5 @@ export function mountPointer(ctx) {
     view.invalidate();
   }
 
-  return { hideHint, cursorEv, cancelStep, arrowStep, markTouch };
+  return { hideHint, cursorEv, cancelStep, arrowStep, fineTurn, markTouch };
 }

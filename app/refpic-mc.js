@@ -6,7 +6,7 @@
  *     model (never in a solid, an export or a render); its own undo, 30 steps;
  *   - each picture is a textured quad in the live view (view.scene), behind the model's lines, never picked, never snapped to;
  *   - the panel (the "Reference pictures" section): add from a file (cut to 2048 px, kept as JPEG or PNG), place on the ground, a wall
- *     or the selected face, show / hide, lock, opacity, width, turn, flip, move (two clicks on the plane), scale (two clicks and the real
+ *     or the selected face, show / hide, lock, opacity, brightness, contrast, width, turn, flip, move (two clicks on the plane), scale (two clicks and the real
  *     distance typed), straighten (four clicks on the corners of something of known size) and delete;
  *   - one point-picking tool ('refpts'): clicks go onto the picture's plane by the camera ray, nothing else.
  *
@@ -89,6 +89,34 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
   const find = (id) => pics.find((p) => p.id === id);
   const errMsg = (e) => t(e && e.code && String(e.code).startsWith('refpic.') ? e.code : 'refpic.err.failed', (e && e.vars) || { error: String(e?.message || e) });
 
+  /** The picture's brightness and contrast (the view only): its texture draws a canvas made again only when a value changes; the stored
+   *  `data` is never written. */
+  function tone(m, p) {
+    const tex = m.tex;
+    if (!tex) return;
+    const key = R.adjustKey(p);
+    if (m.key === key) return;
+    const img = m.img;
+    let src = img;
+    if (key) {
+      src = document.createElement('canvas'); src.width = img.naturalWidth || img.width; src.height = img.naturalHeight || img.height;
+      const g = src.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, src.width, src.height);
+      R.adjustPixels(d.data, p);
+      g.putImageData(d, 0, 0);
+    }
+    tex.dispose(); tex.image = src; tex.needsUpdate = true;
+    m.key = key;
+  }
+  /** While a slider is dragged: show the value at once (the release makes the undo step). */
+  let preview = null;
+  function showPreview(p) {
+    const asked = preview !== null;
+    preview = p;
+    if (!asked) requestAnimationFrame(() => { const q = preview; preview = null; if (!q) return; const m = meshes.get(q.id); if (m) { tone(m, q); view.invalidate(); } });
+  }
+
   // ---- the live view ----
   function draw() {
     const live = new Set();
@@ -103,13 +131,15 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
         geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]), 2));
         geo.setIndex([0, 2, 1, 0, 3, 2]);
         const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = -2; mesh.frustumCulled = false; mesh.userData.refpic = p.id;
-        loader.load(p.data, (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; mat.map = tex; mat.needsUpdate = true; view.invalidate(); });
-        group.add(mesh); m = { mesh, data: p.data }; meshes.set(p.id, m);
+        group.add(mesh); m = { mesh, data: p.data, tex: null, img: null, key: '' }; meshes.set(p.id, m);
+        const made = m;
+        loader.load(p.data, (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; made.tex = tex; made.img = tex.image; mat.map = tex; mat.needsUpdate = true; const now = find(p.id); if (now) tone(made, now); view.invalidate(); });
       }
       const a = m.mesh.geometry.attributes.position, c = R.corners(p);
       c.forEach((q, i) => a.setXYZ(i, q[0], q[1], q[2])); a.needsUpdate = true;
       m.mesh.geometry.computeBoundingSphere();
       m.mesh.material.opacity = p.opacity; m.mesh.visible = !p.hidden;
+      tone(m, p);
     }
     for (const [id, m] of [...meshes]) if (!live.has(id)) { m.mesh.material.map?.dispose(); m.mesh.material.dispose(); m.mesh.geometry.dispose(); group.remove(m.mesh); meshes.delete(id); }
     view.invalidate();
@@ -212,6 +242,14 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
   const replace = (id, kind) => { const p = find(id), plane = PLANES[kind]?.(); if (!p || p.locked) return; if (!plane) { print(t('refpic.err.no_face')); return; } upd(id, (q) => ({ ...q, plane, cx: 0, cy: 0, angle: 0 }), t('refpic.placed', { where: t('refpic.plane.' + kind) })); };
 
   // ---- the panel ----
+  function toneSlider(p, key, set, label) {
+    const value = h('output', { class: 'rp-value', data: { refpicValue: key } }, String(p[key] || 0));
+    return h('label', { class: 'rp-line rp-tone' }, label + ' ',
+      h('input', { type: 'range', min: '-100', max: '100', step: '1', value: String(p[key] || 0), disabled: p.locked || picking != null, data: { refpic: key },
+        oninput: (e) => { value.textContent = e.target.value; const now = find(p.id); if (now) showPreview(set(preview && preview.id === p.id ? preview : now, Number(e.target.value))); },
+        onchange: (e) => { preview = null; upd(p.id, (q) => set(q, Number(e.target.value))); } }),
+      value);
+  }
   function row(p) {
     const btn = (key, label, on, extra = {}) => h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc' + (key === 'delete' ? ' btn-danger' : '') + (extra.pressed ? ' is-on' : ''), 'aria-pressed': extra.pressed == null ? null : String(extra.pressed), disabled: extra.disabled, data: { refpic: key }, title: extra.title, onclick: on }, label);
     const dis = p.locked || picking != null;
@@ -224,6 +262,9 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
         btn('delete', t('refpic.delete'), () => remove(p.id), { disabled: dis })),
       h('label', { class: 'rp-line' }, t('refpic.opacity') + ' ',
         h('input', { type: 'range', min: '5', max: '100', value: String(Math.round(p.opacity * 100)), disabled: picking != null, data: { refpic: 'opacity' }, onchange: (e) => upd(p.id, (q) => R.setOpacity(q, Number(e.target.value) / 100)), oninput: (e) => { const m = meshes.get(p.id); if (m) { m.mesh.material.opacity = Number(e.target.value) / 100; view.invalidate(); } } })),
+      toneSlider(p, 'brightness', R.setBrightness, t('refpic.brightness')),
+      toneSlider(p, 'contrast', R.setContrast, t('refpic.contrast')),
+      h('div', { class: 'rp-line' }, btn('tone-reset', t('refpic.tone_reset'), () => upd(p.id, R.resetTone), { disabled: dis || !R.adjustKey(p), title: t('refpic.tone_reset.title') })),
       h('div', { class: 'rp-line' },
         h('label', {}, t('refpic.width') + ' ', num('width', Math.round(p.width * 1e6) / 1e6, 'any', (v) => upd(p.id, (q) => R.setWidth(q, v), t('refpic.width_set')), '0')),
         h('label', {}, t('refpic.angle') + ' ', num('angle', Math.round(p.angle * 1e6) / 1e6, 'any', (v) => upd(p.id, (q) => R.turnBy({ ...q, angle: 0 }, v)), null))),
@@ -242,7 +283,7 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
     if (!panel) return;
     const keep = planeKey();
     const file = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'visually-hidden', tabindex: '-1', 'aria-hidden': 'true', data: { refpicFile: '' }, onchange: (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) addFile(f); } });
-    panel.replaceChildren(
+    panel.replaceChildren(...[
       h('p', { class: 'mc-note', text: t('refpic.intro') }),
       h('div', { class: 'rp-line' },
         h('label', {}, t('refpic.plane.label') + ' ',
@@ -253,7 +294,7 @@ export function mountRefPics({ box, model, host, view, cam, tools, docData, t, p
       ...pics.map(row),
       h('div', { class: 'rp-line' },
         h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc', disabled: !past.length, data: { refpicUndo: '' }, onclick: undo }, t('refpic.undo')),
-        h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc', disabled: !future.length, data: { refpicRedo: '' }, onclick: redo }, t('refpic.redo'))));
+        h('button', { type: 'button', class: 'btn-line btn-sm-cc btn-xs-cc', disabled: !future.length, data: { refpicRedo: '' }, onclick: redo }, t('refpic.redo')))].filter(Boolean));
     panel.dataset.plane = keep;
   }
   panel = h('div', { class: 'rp', data: { refpicPanel: '', plane: 'ground' } });

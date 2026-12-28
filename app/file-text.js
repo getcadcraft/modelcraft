@@ -19,6 +19,7 @@
  * (tools/modelcraft-test/test-perf-010.mjs compares them).
  */
 import { RAW_B64, b64 } from './mesh.js';
+import { stampJson } from './checksum/checksum.js';
 
 /** 0.8 DC.27 H1: one property per line (indent 1), lists of plain numbers kept on one line, so a version-control diff and merge read the file. Same JSON. */
 export const prettyJson = (obj) => JSON.stringify(obj, null, 1).replace(/\[\n\s*(-?\d[^,\[\]{}"\n]*(?:,\n\s*-?\d[^,\[\]{}"\n]*)*)\n\s*\]/g, (m, body) => '[' + body.replace(/,\n\s*/g, ', ') + ']');
@@ -33,7 +34,7 @@ export function encodeRaw(v) {
 }
 
 export function fileText({ j }) {
-  return prettyJson(encodeRaw(j));
+  return stampJson(prettyJson(encodeRaw(j)));   // MW.1726: the checksum goes on last
 }
 
 /**
@@ -59,14 +60,14 @@ async function useLang(lang) {
   langKey = key;
 }
 
-export async function exportFile({ j, kind, name, lang, date = new Date(), gameSet, up = 'auto' }) {
+export async function exportFile({ j, kind, name, lang, date = new Date(), gameSet, up = 'auto', unit = 'auto', gltfUnit = 'm' }) {
   await useLang(lang);
   const { Model } = await import('./model.js');
   const model = new Model();
   model.load(j);
   for (const { id, ...im } of Array.isArray(j.images) ? j.images : []) model.images.set(id, im);
-  if (kind === 'glb') { const { exportGltf } = await import('./io/gltf-write.js'); return { bytes: exportGltf(model, { gameSet }).bytes }; }
-  if (kind === 'obj') { const { exportObj } = await import('./io/obj.js'); const r = exportObj(model, { base: name, up }); return { text: r.obj, extra: { mtl: r.mtl, mtlName: r.mtlName, images: r.images, brushed: r.report.brushed } }; }
+  if (kind === 'glb') { const { exportGltf } = await import('./io/gltf-write.js'); return { bytes: exportGltf(model, { gameSet, unit: gltfUnit }).bytes }; }
+  if (kind === 'obj') { const { exportObj } = await import('./io/obj.js'); const r = exportObj(model, { base: name, up, unit }); return { text: r.obj, extra: { mtl: r.mtl, mtlName: r.mtlName, images: r.images, brushed: r.report.brushed } }; }
   if (kind === 'dae') { const { exportDAE } = await import('./io.js'); return { text: exportDAE(model, { name, date, up }) }; }
   throw Object.assign(new Error('unknown export ' + kind), { code: 'bad_kind' });
 }

@@ -14,7 +14,7 @@ import { t } from './i18n.js';
 import { isHole, setHole, SHAPES, HOLE, HOLE_COLOR } from './beginner.js';
 
 export const MAX_PIECES = 10000;
-const KEPT = ['color', 'hidden', 'tag', 'rule', 'secStyle', 'folder', 'ifcClass', 'ifcStatus', 'userText'];
+export const KEPT = ['color', 'hidden', 'tag', 'rule', 'secStyle', 'folder', 'ifcClass', 'ifcStatus', 'userText'];
 const numbered = (name, i) => name.replace(/\s+\d+$/, '') + ' ' + i;
 const READY = new Set(SHAPES.map((s) => (s.startsWith('hole-') ? HOLE + '-' + s.slice(5) : 'beginner-' + s)));
 /** A copy of `mesh` without the face paint `only` (null: without any face paint). */

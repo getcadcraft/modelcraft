@@ -1,12 +1,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * ws-sheets.js: the Sheets workspace: a list of sheets in the side panel and the chosen page over the 3D view, where views of
- * the model are placed, moved and titled, and lines, arcs and tables are drawn (sheet-draw-ui.js). Registered with
- * workspaces.js; the data is sheet-model.js (model.sheets, one undo step per change), the drawings are sheet-views.js (hidden
- * line, vector) and the 3D view's own renderer (shaded, X-ray, wireframe).
+ * the model are placed, moved and titled, and lines, arcs and tables are drawn (sheet-draw-ui.js). Loaded on first use by ws-sheets-entry.js, which registers
+ * it; the data is sheet-model.js (model.sheets, one undo step per change), the drawings are sheet-views.js (hidden line, vector) and the 3D view's own
+ * renderer (shaded, X-ray, wireframe).
  * A view is made again when the model, its scene or its own settings change; moving it only moves it.
  */
-import { registerWorkspace } from './workspaces.js';
 import { SheetWindow } from './sheetlist.js';
 import {
   SHEET_SIZES, BLOCKS, VIEW_STYLES, VECTOR_STYLES, STD_VIEWS, pageMm, addSheet, removeSheet, setSheet, setProject, addView, setView,
@@ -104,7 +103,7 @@ async function makeContent(v, win = null) {
   if (!r) return blank('sheets.gone', { gone: true });
   const persp = r.cam.persp !== false;
   if (VECTOR_STYLES.includes(v.style)) {
-    const out = await vectorView(model, v.src, { style: v.style, scale: v.scale, box: { w: v.w, h: v.h }, hatch: (id) => hatchFor(model.sectionHatch, id, libMaterial) });
+    const out = await vectorView(model, v.src, { style: v.style, scale: v.scale, box: { w: v.w, h: v.h }, hatch: (id) => hatchFor(model.sectionHatch, id, libMaterial), materialName: (id) => (id ? id.slice(4) : '') });
     if (out?.body === undefined) return blank('sheets.empty', { empty: true });
     return win ? cropDetail(model, v, out, win) : out;
   }
@@ -423,30 +422,22 @@ function panel(host, box) {
   return t('sheets.ws.heading');
 }
 
-const G = (cmd, icon) => ({ cmd: 'sheets-' + cmd, icon, labelKey: 'sheets.ws.cmd.' + cmd, titleKey: 'sheets.ws.cmd.' + cmd + '.title' });
-export const SHEETS_WS = registerWorkspace({
-  id: 'sheets', labelKey: 'sheets.ws.name', icon: 'file-earmark-ruled',
-  groups: [{ labelKey: 'sheets.ws.group', items: [G('new', 'file-earmark-plus'), G('view', 'window-plus'), G('print', 'printer'), G('pdf', 'file-earmark-pdf'), G('dxf', 'file-earmark-arrow-down')] },
-    { labelKey: 'sheets.ws.draw', items: [G('select', 'cursor'), G('line', 'slash-lg'), G('arc', 'bezier2'), G('table', 'table')] }],
-  enter,
-  exit() { leave(); },
-  command(cmd) {
-    const tool = cmd.slice('sheets-'.length);
-    if (TOOLS.includes(tool)) setTool(drawCtx(), tool);
-    else if (cmd === 'sheets-new') newSheet(); else if (cmd === 'sheets-view') newView(); else if (cmd === 'sheets-print') printSheets(); else if (cmd === 'sheets-pdf') savePdf(exportCtx()); else if (cmd === 'sheets-dxf') saveDxf(exportCtx()); else return false;
-    return true;
-  },
-  // Keys pressed while the focus is not on the page (after a toolbar button it is on the 3D view behind it): what erases stays
-  // on the sheet, and Esc, Enter and the arrows go to the sheet when it uses them
-  keydown(ev) {
-    if (erases(ev)) { erase(ev, false); return true; }
-    if (ev.key === 'Enter' && ev.target.closest?.('button, a, summary')) return false;   // Enter presses the focused button
-    return noteKey(notesCtx(), ev) || drawKey(drawCtx(), ev);
-  },
-  renderPanel(host, box) { return panel(host, box); },
-  toolState(cmd) {
-    const tool = cmd.slice('sheets-'.length);
-    if (TOOLS.includes(tool)) return { ok: !!sheets().list.length, why: '', pressed: !!sheets().list.length && currentTool() === tool };
-    return ['sheets-print', 'sheets-pdf', 'sheets-dxf'].includes(cmd) && !sheets().list.length ? { ok: false, why: '' } : { ok: true };
-  },
-});
+/** What the workspace does once its code is in (ws-sheets-entry.js registers it and calls these). */
+export function command(cmd) {
+  const tool = cmd.slice('sheets-'.length);
+  if (TOOLS.includes(tool)) setTool(drawCtx(), tool);
+  else if (cmd === 'sheets-new') newSheet(); else if (cmd === 'sheets-view') newView(); else if (cmd === 'sheets-print') printSheets(); else if (cmd === 'sheets-pdf') savePdf(exportCtx()); else if (cmd === 'sheets-dxf') saveDxf(exportCtx());
+}
+// Keys pressed while the focus is not on the page (after a toolbar button it is on the 3D view behind it): what erases stays
+// on the sheet, and Esc, Enter and the arrows go to the sheet when it uses them
+export function keydown(ev) {
+  if (erases(ev)) { erase(ev, false); return true; }
+  if (ev.key === 'Enter' && ev.target.closest?.('button, a, summary')) return false;   // Enter presses the focused button
+  return noteKey(notesCtx(), ev) || drawKey(drawCtx(), ev);
+}
+/** The state of a Draw tool's button (the pressed one is the tool in use). */
+export function toolState(cmd) {
+  const tool = cmd.slice('sheets-'.length);
+  return { ok: !!sheets().list.length, why: '', pressed: !!sheets().list.length && currentTool() === tool };
+}
+export { enter, leave, panel };

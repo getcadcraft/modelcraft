@@ -3,7 +3,7 @@ title: Styles and sun shadows
 summary: Show the model shaded, as hidden lines, as a wireframe or see-through, and study the shadows it casts at any date, time and place.
 section: tasks
 order: 110
-keywords: presentation view, clean view, hide guides, hide axes, style, shaded, hidden line, wireframe, x-ray, edges, shadows, sun, sun study, solar, date, time, latitude, longitude, time zone, north
+keywords: grid from below, ground from underneath, underside, fade grid, presentation view, clean view, hide guides, hide axes, style, shaded, hidden line, wireframe, x-ray, edges, shadows, sun, sun study, solar, date, time, latitude, longitude, time zone, north
 ---
 
 The {{ui:Style}} panel on the right changes how the model is drawn. Nothing in it changes the model itself, and it is not part of undo. Each [scene](topic:scenes) remembers its own style, and the file remembers the style you had when you saved.
@@ -32,7 +32,15 @@ Choose one in the {{ui:Faces}} list:
 
 A line under the settings says where the sun is, such as "Sun 52° up, 250° from north. North is the green axis." At night it says "The sun is down at this time."
 
+In the render window, {{ui:Warmth (K)}} colors this sun and {{ui:Shadow softness}} softens the edges of its shadows, in the view too (see [Render](topic:render)).
+
 A new model starts with the sun on June 21 at 3:00 pm, at latitude 40, longitude -105, UTC offset -7.
+
+The other lights of the view can be set one by one: see [Light sources](topic:settings#light-sources).
+
+## The grid and ground from below
+
+Looking up at a model from underneath, the floor grid and the ground can be quietened: {{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Grid and ground from below}}, a slider from 0 to 100 % (100 % at the start, which changes nothing). It is in the lab build of ModelCraft. From below, the shadows on the ground fade by the setting (gone at 0 %) and the grid lines thin, down to a third of their strength at 0 %, so the lines alone remain. The model, section fills and scenes are not changed, nothing changes while you look from above, and through the edge-on angle the change is eased over a few degrees. In a perspective view your eye also has to be below the grid. This browser remembers the setting; it is not saved in the model.
 
 ## Point the model north
 
@@ -54,6 +62,16 @@ ModelCraft's north is always the **green axis**. To study a real site, turn the 
 ## Presentation view
 
 {{ui:Views}} › {{ui:Presentation view}} (or {{key:Shift+P}}) shows only the model: the axes, guide lines and guide points, section planes' outlines (the cut stays), lamps' marks, the box of an open group, the snapping marks and tips, and the selection highlight all go. Use it to look at the model clearly, or before a screenshot. Tools still work, and still snap; you just do not see the marks. Press {{key:Shift+P}} again to bring them back. Dimensions stay, as they are part of the drawing. While you are editing inside a group, the rest of the model no longer fades: it shows as it is, textures included.
+
+## Preview
+
+{{ui:Views}} › {{ui:Preview}} (or {{key:Shift+W}}) hides everything round the model: the title bar, the toolbar, the panels on both sides, the timeline and the status row. The view fills the window. The floor grid, the axes and the view cube stay, and you can orbit, pan, zoom, pick and draw as usual.
+
+A tool you start from its key brings only its own options, floating at the top right: its line of help and the {{ui:Measurements}} box (the box's caption may read {{ui:Distance}} or {{ui:Length}}). {{ui:Paint}} also floats the colors and materials, and {{ui:Lights}} the lamps; with these two the line and box sit at the bottom left.
+
+Press {{key:Shift+W}} again, or {{key:Esc}} when no tool is running, and everything comes back as it was. On a touch screen or a narrow window an {{ui:Exit preview}} button sits in the top left corner. Preview is not saved: the app always opens with its panels.
+
+Preview and {{ui:Presentation view}} are different things, and you can have both on. Preview hides the controls around the view. Presentation view hides the marks inside it, such as guides and the selection highlight. In the Mesh workspace {{key:Shift+W}} works the same; its own panel does not float.
 
 ## Red and cyan 3D view
 

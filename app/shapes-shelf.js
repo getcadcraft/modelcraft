@@ -28,6 +28,9 @@
 import { deckSolid, deckPlan, deckThin } from './shapes-shelf-deck.js';
 import { brickArchSolid, archPlan, BRICK_PIECES, brickCapSolid, brickCapPlan as capPlan } from './shapes-shelf-brick.js';
 import { headSolid, headPlan as headLevels } from './shapes-shelf-head.js';
+import { studBrick, studBrickPlan as studPlan, studFix, STUD_KINDS, STUD_SCALES, piecePlan, studHoles, studUnder, studsOnly } from './shapes-shelf-stud.js';
+import { eggSolid, eggPlan, eggPlain } from './shapes-shelf-egg.js';
+import { houseRoofSolid, houseRoofPlan as roofPlan, houseRoofPitch, ROOF_FORMS } from './shapes-shelf-roof.js';
 
 const TAU = Math.PI * 2;
 const L = (k, def, min = 0.001, max = 1000) => ({ k, def, min, max });
@@ -151,7 +154,7 @@ const defs = [];
  * axis) and `half`: true when the size is measured across the middle (a width is twice the way the handle is from the middle). */
 const DIRS = { width: ['x', 1], size: ['x', 1], run: ['x', 1], depth: ['y', 1], length: ['y', 1], height: ['z', 0], thickness: ['z', 0], radius: ['r', 0] };
 const withDir = (q) => { const d = DIRS[q.k]; return d && !q.dir ? { ...q, dir: d[0], half: !!d[1] } : q; };
-const add = (id, group, params, make) => defs.push({ id, group, params: params.map(withDir), make });
+const add = (id, group, params, make, extra = {}) => defs.push({ ...extra, id, group, params: params.map(withDir), make });
 
 // basic
 add('box', 'basic', [L('width', 1), L('depth', 1), L('height', 1)], (p) => extrude([[-p.width / 2, -p.depth / 2], [p.width / 2, -p.depth / 2], [p.width / 2, p.depth / 2], [-p.width / 2, p.depth / 2]], p.height));
@@ -197,6 +200,54 @@ flat('arrow', [L('width', 1.4), L('height', 0.8), R('shaft', 0.4, 0.1, 0.8)], (p
   const neck = w * 0.1;
   return fit([[-w / 2, h / 2 - s], [neck, h / 2 - s], [neck, 0], [w / 2, h / 2], [neck, h], [neck, h / 2 + s], [-w / 2, h / 2 + s]], w, h);
 });
+
+/* 0.16 MW.1565: an arrow that runs round a circle. The shaft is the band between radius - shaft/2 and radius + shaft/2; a head is
+ * a curved triangle: its base the head width across the middle line, its tip on the middle circle, its sides closing in evenly
+ * along the arc. The sweep is the whole shape, heads included, spread evenly about +x; the box is centred. */
+const CHORD_TOL = 0.00005;   // no chord is further off its curve than 0.05 mm
+const HEAD_STEP = 0.0005;    // a head is at least 0.5 mm wider than the shaft
+const curvedArrowFix = (o) => {
+  o.headw = Math.min(Math.max(o.headw, o.shaft + HEAD_STEP), o.radius * 1.98);   // half the head stays short of the centre
+  o.shaft = Math.min(o.shaft, o.headw - HEAD_STEP);
+  o.headl = Math.min(o.headl, (0.9 * o.radius * (o.sweep * Math.PI) / 180) / (o.heads ? 2 : 1));   // a tenth of the arc stays shaft
+  return o;
+};
+/** Points of a curve round the origin from angle a0 to a1, its distance going evenly from r0 to r1; both ends included. */
+function curve(a0, a1, r0, r1) {
+  const da = Math.abs(a1 - a0), slope = da ? (r1 - r0) / da : 0, r = Math.max(r0, r1);
+  // the sag of a chord over the angle d is at most (r² + 2r'²) / sqrt(r² + r'²) · d² / 8
+  const d = Math.sqrt((8 * CHORD_TOL * Math.hypot(r, slope)) / (r * r + 2 * slope * slope));
+  const n = Math.min(20000, Math.max(8, Math.ceil(da / d)));
+  const at = Array.from({ length: n + 1 }, (_, i) => i / n);
+  // a point at every quarter turn passed, so the box is the true one
+  for (let k = -2; k <= 2; k++) { const u = a1 === a0 ? -1 : ((k * Math.PI) / 2 - a0) / (a1 - a0); if (u > 0 && u < 1 && Math.abs(u * n - Math.round(u * n)) > 1e-3) at.push(u); }
+  return at.sort((x, y) => x - y).map((u) => { const a = a0 + (a1 - a0) * u, q = r0 + (r1 - r0) * u; return [q * Math.cos(a), q * Math.sin(a)]; });
+}
+/** The outline round the circle's centre, counter-clockwise. */
+function curvedArrowLoop(p) {
+  const R0 = p.radius, s = p.shaft / 2, h = p.headw / 2, half = (p.sweep * Math.PI) / 360, head = p.headl / R0;
+  const a0 = p.heads ? -half + head : -half, a1 = half - head;
+  return [
+    ...curve(a0, a1, R0 + s, R0 + s),
+    ...curve(a1, half, R0 + h, R0),                                   // out to the head's outer corner and in to the tip
+    ...curve(half, a1, R0, R0 - h).slice(1),                          // back along the inside of the head
+    ...curve(a1, a0, R0 - s, R0 - s),
+    ...(p.heads ? [...curve(a0, -half, R0 - h, R0), ...curve(-half, a0, R0, R0 + h).slice(1)] : []),
+  ];
+}
+const boxMiddle = (loop) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of loop) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [(x0 + x1) / 2, (y0 + y1) / 2]; };
+/** Where a handle sits, in the shape's own axes: at angle 0, `out` outwards from the middle line, on top. */
+const curvedArrowAt = (p, out) => { const [cx, cy] = boxMiddle(curvedArrowLoop(p)); return [p.radius + out(p) - cx, -cy, p.thickness]; };
+/** The half width of the shape at angle 0 (the shaft, or a head where one head takes most of the sweep). */
+const curvedArrowHalf = (p) => { const half = (p.sweep * Math.PI) / 360, head = p.headl / p.radius, t = (head - half) / head; return t > 0 ? (p.headw / 2) * (1 - t) : p.shaft / 2; };
+const len = (k, def, min, max, more) => ({ k, def, min, max, len: true, exact: true, ...more });
+add('curvedArrow', 'flat', [
+  len('radius', 0.6, 0.002, 1000, { dir: 'r', at: (p) => curvedArrowAt(p, curvedArrowHalf) }),
+  N('sweep', 240, 10, 340),
+  len('shaft', 0.16, 0.0005, 1000, { word: 'shaftwidth' }), len('headw', 0.4, 0.001, 1000, { word: 'headwidth' }), len('headl', 0.36, 0.0005, 1000, { word: 'headlength' }),
+  { ...L('thickness', 0.2), at: (p) => curvedArrowAt(p, () => 0) },
+  { k: 'heads', def: 0, min: 0, max: 1, int: true, choices: ['oneend', 'bothends'] },
+], (p) => { const loop = curvedArrowLoop(p), [cx, cy] = boxMiddle(loop); return { ...extrude(loop.map(([x, y]) => [x - cx, y - cy]), p.thickness), sharp: true }; }, { fix: curvedArrowFix, limits: true });
 flat('cross', [L('size', 1), R('arm', 0.33, 0.1, 0.8)], (p) => {
   const a = (p.size * p.arm) / 2, s = p.size / 2;
   return [[-a, 0], [a, 0], [a, s - a], [s, s - a], [s, s + a], [a, s + a], [a, 2 * s], [-a, 2 * s], [-a, s + a], [-s, s + a], [-s, s - a], [-a, s - a]];
@@ -392,7 +443,28 @@ add('iBeam', 'building', [L('width', 0.3), L('height', 0.5), L('length', 3), R('
 // 0.15 MW.608: 22 more ready shapes (egg … squareFrustum); the plain outlines in the new group "signs"
 const centred = (loop) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of loop) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return loop.map(([x, y]) => [x - (x0 + x1) / 2, y - (y0 + y1) / 2]); };
 const flatIn = (group, id, params, loop) => add(id, group, [...params, L('thickness', 0.2)], (p) => extrude(loop(p), p.thickness));
-add('egg', 'basic', [L('radius', 0.35), L('height', 1)], (p) => revolve(Array.from({ length: 25 }, (_, i) => { const t = -Math.PI / 2 + (Math.PI * i) / 24; return [i === 0 || i === 24 ? 0 : p.radius * Math.cos(t) * (1 - 0.22 * Math.sin(t)), (p.height * (1 + Math.sin(t))) / 2]; }), SEG));
+// 0.16 MW.1719: the egg as a shell, two halves (shapes-shelf-egg.js); the plain egg is the old mesh, point for point
+const eggMesh = (p) => revolve(Array.from({ length: 25 }, (_, i) => { const t = -Math.PI / 2 + (Math.PI * i) / 24; return [i === 0 || i === 24 ? 0 : p.radius * Math.cos(t) * (1 - 0.22 * Math.sin(t)), (p.height * (1 + Math.sin(t))) / 2]; }), SEG);
+const eggFine = (k, def, min, max) => ({ ...M(k, def, min, max), fine: true });
+const eggYes = (k) => C(k, 0, ['no', 'yes']);
+const eggShell = (p) => !!(p.make || p.hollow);
+add('egg', 'basic', [L('radius', 0.35), L('height', 1),
+  { ...C('make', 0, ['whole', 'halves']), word: 'eggmake' },
+  { ...eggYes('hollow'), word: 'egghollow', show: (p) => !p.make },
+  { ...eggFine('wall', 0.0016, 0.0004, 1), show: eggShell },
+  { k: 'split', def: 0, min: 0, max: 0.95, auto: true, word: 'splitheight', show: (p) => !!p.make },
+  { ...C('joint', 0, ['slipfit', 'clickbead', 'thread']), word: 'eggjoint', show: (p) => !!p.make },
+  { ...eggFine('clearance', 0.0002, 0, 0.002), zero: true, word: 'eggclear', show: (p) => !!p.make },
+  { ...C('edge', 0, ['straightedge', 'cracked']), word: 'eggedge', show: (p) => !!p.make },
+  { ...N('teeth', 12, 5, 40), show: (p) => !!(p.make && p.edge) },
+  { ...eggFine('toothd', 0.004, 0.0005, 1), word: 'toothdepth', show: (p) => !!(p.make && p.edge) },
+  { ...eggYes('base'), word: 'flatbase' },
+  { ...R('basew', 0.4, 0.1, 0.9), word: 'basewidth', show: (p) => !!p.base },
+  { ...eggYes('hole'), word: 'stringhole' },
+  { ...eggFine('holed', 0.003, 0.0005, 1), word: 'holediameter', show: (p) => !!p.hole },
+], (p) => (eggPlain(p) || eggPlan(p).problem ? eggMesh(p) : eggSolid(p)), { problem: (p) => eggPlan(p).problem });
+/** The measures of the egg of these sizes, and what is refused (if anything). */
+export const eggPlanOf = (sizes) => eggPlan(clampSizes('egg', sizes));
 add('paraboloid', 'basic', [L('radius', 0.5), L('height', 1)], (p) => revolve([[0, 0], ...Array.from({ length: 16 }, (_, i) => [p.radius * Math.sqrt((i + 1) / 16), (p.height * (i + 1)) / 16]), [0, p.height]], SEG));
 add('halfTube', 'basic', [L('radius', 0.5), R('wall', 0.2, 0.02, 0.9), L('height', 1)], (p) => extrude(centred([...arc(0, 0, p.radius, p.radius, 0, Math.PI, 24), ...arc(0, 0, p.radius * (1 - p.wall), p.radius * (1 - p.wall), Math.PI, 0, 24)]), p.height));
 add('roundWedge', 'basic', [L('width', 1), L('depth', 1), L('height', 1)], (p) => extrudeXZ([[-p.width / 2, 0], [p.width / 2, 0], ...arc(-p.width / 2, 0, p.width, p.height, 0, Math.PI / 2, 16).slice(1)], p.depth));
@@ -482,6 +554,77 @@ add('headForm', 'basic', [
 /** The heights of a head form of these sizes and the way round it at the brow: {neck, flat, browZ, total, round}. */
 export const headFormPlan = (sizes) => headLevels(clampSizes('headForm', sizes));
 
+/* ---------- 0.16 MW.1265: a studded building brick in whole studs and plates (shapes-shelf-stud.js) ---------- */
+
+// `whole`: sizes that are counts. Their handles step by whole ones (Alt does not free them), and a scale or a typed size
+// is turned into the nearest count. `step` is the length of one, `fixed` says the kind decides it.
+const studFactor = (p) => [1, 2, 4][p.bscale] || 1;
+const studStep = (p) => p.pitch * studFactor(p);
+add('studBrick', 'building', [
+  { ...C('kind', 0, STUD_KINDS), word: 'brickkind' },
+  { ...N('nx', 2, 1, 16), word: 'across', dir: 'y', half: true, at: (p) => { const q = studPlan(p); return [0, q.W / 2, q.H / 2]; } },
+  { ...N('ny', 4, 1, 48), word: 'along', dir: 'x', half: true, at: (p) => { const q = studPlan(p); return [q.L / 2, 0, q.H / 2]; } },
+  { ...N('plates', 3, 1, 36), dir: 'z', at: (p) => [0, 0, studPlan(p).H] },
+  { ...F('fit', 0.0001, 0, 0.0005), zero: true, mm: true }, { ...C('bscale', 0, STUD_SCALES), word: 'brickscale' },
+  F('pitch', 0.008, 0.002, 0.05), F('plateh', 0.0032, 0.001, 0.02), F('studd', 0.0048, 0.001, 0.04),
+  F('studh', 0.0017, 0.0005, 0.02), F('swall', 0.0015, 0.0003, 0.01),
+], studBrick, {
+  fix: studFix,
+  whole: {
+    nx: { step: studStep, word: 'studs', fixed: (p) => p.kind === 4 },
+    ny: { step: studStep, word: 'studs', fixed: (p) => p.kind === 4 },
+    plates: { step: (p) => p.plateh * studFactor(p), word: 'plates', fixed: (p) => p.kind === 1 },
+  },
+});
+/** The studs, tubes and outer size of a studded brick of these sizes. */
+export const studBrickPlan = (sizes) => studPlan(clampSizes('studBrick', sizes));
+
+/* ---------- 0.16 MW.1718: stud holes, a brick underside and studs alone, as pieces for one's own shapes ---------- */
+
+// every size is the brick's own: its parameter, with its default and limits; what a piece does not show is the brick's default
+const ofBrick = (k) => defs.find((d) => d.id === 'studBrick').params.find((q) => q.k === k);
+const pieceSizes = (p) => ({ ...defaultSizes('studBrick'), hollow: 0, ...p });
+const piece = (p) => piecePlan(pieceSizes(p));
+const addPiece = (id, keys, make, cutter) => add(id, 'building', keys.map((k) => {
+  if (typeof k !== 'string') return k;
+  if (k === 'nx') return { ...ofBrick(k), at: (p) => { const q = piece(p); return [0, q.W / 2, 0]; } };
+  if (k === 'ny') return { ...ofBrick(k), at: (p) => { const q = piece(p); return [q.L / 2, 0, 0]; } };
+  return ofBrick(k);
+}), (p) => make(pieceSizes(p)), { cutter, whole: { nx: ofBrickWhole('nx'), ny: ofBrickWhole('ny') } });
+const ofBrickWhole = (k) => ({ step: defs.find((d) => d.id === 'studBrick').whole[k].step, word: 'studs' });
+addPiece('studHoles', ['nx', 'ny', 'fit', 'bscale', 'pitch', 'studd', 'studh'], studHoles, true);
+addPiece('studUnder', ['nx', 'ny', { ...F('hollow', 0, 0, 0.1), auto: true }, 'fit', 'bscale', 'pitch', 'studd', 'plateh', 'swall'], studUnder, true);
+// the fit does not change a stud: it travels with the sizes (one kept fit) but has no box
+addPiece('studsOnly', ['nx', 'ny', { k: 'fit', def: 0.0001, min: 0, max: 0.0005, len: true, fine: true, mm: true, zero: true, show: () => false }, 'bscale', 'pitch', 'studd', 'studh'], studsOnly, false);
+/** Is this shelf shape a piece to cut with? */
+export const isCutter = (id) => !!byId.get(id)?.cutter;
+/** The studs, tubes, hole size and depth of a stud piece of these sizes. */
+export const studPiecePlan = (id, sizes) => piece(clampSizes(id, sizes));
+
+
+/* ---------- 0.16 MW.1717: a model house roof in six forms (shapes-shelf-roof.js) ---------- */
+
+// an angle in degrees: typed and shown with a degree sign; `step` is what a handle drag snaps to
+const A = (k, def, min, max) => ({ k, def, min, max, angle: true, step: 1 });
+const roofZ = (p) => p.eaves + roofPlan(p).rise;
+const broken = (p) => p.form === 3 || p.form === 4;
+add('houseRoof', 'building', [
+  C('form', 0, ROOF_FORMS),
+  { ...L('walllength', 1.2, 0.001, 1000), dir: 'x', half: true, at: (p) => [p.walllength / 2 + p.overhang, 0, p.eaves] },
+  { ...L('wallwidth', 0.8, 0.001, 1000), dir: 'y', half: true, at: (p) => [0, p.wallwidth / 2 + p.overhang, p.eaves] },
+  { ...M('overhang', 0.08, 0, 100), zero: true, dir: 'x', at: (p) => [p.walllength / 2 + p.overhang, p.wallwidth / 2 + p.overhang, p.eaves] },
+  { ...A('roofpitch', 35, 5, 75), dir: 'z', at: (p) => [0, roofPlan(p).ridgeY, roofZ(p)], fromDrag: houseRoofPitch },
+  F('eaves', 0.03, 0.0001, 10),
+  { ...A('upperpitch', 20, 5, 75), show: broken },
+  { ...R('breakat', 0.4, 0.1, 0.9), show: broken },
+  { ...R('hipped', 0.4, 0.1, 0.9), show: (p) => p.form === 2 },
+  Y('seat', 0),
+  { ...F('seatdepth', 0.002, 0.0001, 10), show: (p) => !!p.seat },
+  { ...F('seatclear', 0.0002, 0, 1), zero: true, show: (p) => !!p.seat },
+], houseRoofSolid, { problem: (p) => roofPlan(p).problem });
+/** The size over the eaves, the ridge height and what is refused (if anything) of a house roof of these sizes. */
+export const houseRoofPlan = (sizes) => roofPlan(clampSizes('houseRoof', sizes));
+
 /** Stacked square slabs, each smaller than the one under it, as one closed solid (side faces, a ledge at each step). */
 function steppedPyramid(levels, width, height) {
   const pts = [], faces = [], dz = height / levels, inset = width / 2 / levels;
@@ -518,8 +661,26 @@ export function clampSizes(id, sizes = {}) {
     if (q.int) v = Math.round(v);
     out[q.k] = Math.max(q.min, Math.min(q.max, v));
   }
-  return out;
+  return d.fix ? d.fix(out) : out;
 }
+/** The sizes of recipe `id` that are whole counts, {k: {step, word, fixed}}, or null. */
+export const wholeSizes = (id) => byId.get(id)?.whole || null;
+/**
+ * The sizes after the shape is made `f` times as long along its own axes, f = {x, y, z} (a missing axis is 1): each whole
+ * count becomes the nearest whole number, at least one. Other sizes are kept.
+ */
+export function wholeScaled(id, sizes, f) {
+  const d = byId.get(id);
+  if (!d?.whole) return null;
+  const out = clampSizes(id, sizes);
+  for (const q of d.params) {
+    const w = d.whole[q.k], k = w && f[q.dir];
+    if (w && Number.isFinite(k) && !w.fixed?.(out)) out[q.k] = Math.round(out[q.k] * k);
+  }
+  return clampSizes(id, out);
+}
+/** Why recipe `id` refuses these sizes (a code its words are keyed by), or null. */
+export const shapeProblem = (id, sizes) => byId.get(id)?.problem?.(clampSizes(id, sizes)) || null;
 export function makeShape(id, sizes) {
   const d = byId.get(id);
   return d ? d.make(clampSizes(id, sizes)) : null;

@@ -132,8 +132,8 @@ ModelCraft is an early build. This page lists what it does not do yet, so you do
 | Slots or holes in the wall of a vase or pot (drain holes are in the floor only) | [Vase and pot](topic:vase-and-pot) cuts round holes through the floor; cut the wall with a boolean afterwards |
 | Infill patterns and a lattice inside a hollow | [Hollow](topic:print-tools#hollow) leaves it empty; your slicer adds infill to a solid part |
 | Details too small for your nozzle (other than walls) | [Wall thickness](topic:print-tools#wall-thickness) finds thin walls; your slicer's layer preview shows the rest |
-| Your own moulding profiles, a mat as a second piece, and a stand for a [picture frame](topic:picture-frame) | Pick one of the nine profiles; make a mat as a flat plate with [Picture to print](topic:picture-to-print) or a rectangle; fold a stand from a card or print a small foot by hand |
-| A mold with a stepped or curved parting surface, slides and cores, stamp and die sets, or a fill simulation | [Mold from a solid](topic:mold-from-a-solid) makes a two-part mold with a flat parting plane; model the rest with [Solids](topic:solids) |
+| Your own moulding profiles, a mat as a second piece, and a stand for one [picture frame](topic:picture-frame) (two hinged frames stand by themselves) | Pick one of the nine profiles; make a mat as a flat plate with [Picture to print](topic:picture-to-print) or a rectangle; fold a stand from a card or print a small foot by hand |
+| A mold with a stepped or curved parting surface, slides and cores, a fill simulation, or a die with a cutting edge, several stations or metal tooling allowances | [Mold from a solid](topic:mold-from-a-solid) makes a two-part mold with a flat parting plane, or a plain stamp and die; model the rest with [Solids](topic:solids) |
 
 ## Performance
 

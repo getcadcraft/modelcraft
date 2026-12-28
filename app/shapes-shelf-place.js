@@ -18,8 +18,8 @@
  *   middleRate(id, sizes, k)            how far the handle of size k moves away from the middle per unit of that size
  *   loadFromMiddle(storage) / saveFromMiddle(storage, on)   the "From the middle" switch, kept in this browser
  */
-import { Mesh } from './mesh.js';
-import { clampSizes, shapeSizes, makeShape } from './shapes-shelf.js';
+import { Mesh, FL_SHARP } from './mesh.js';
+import { clampSizes, shapeSizes, makeShape, wholeSizes } from './shapes-shelf.js';
 import { mmul, translation } from './vec.js';
 
 export function shapeMesh(solid) {
@@ -27,7 +27,19 @@ export function shapeMesh(solid) {
   const p = new Float64Array(solid.pts.length * 3);
   solid.pts.forEach((q, i) => { p[i * 3] = q[0]; p[i * 3 + 1] = q[1]; p[i * 3 + 2] = q[2]; });
   m._bulk(p, solid.pts.length, new Int32Array(solid.faces.map((f) => f.length)), new Int32Array(solid.faces.flat()));
+  if (solid.sharp) markSharp(m);
   return m;
+}
+/** 0.16 MW.1265: edges between faces more than 30 degrees apart are sharp, so they are not shaded round. */
+function markSharp(m) {
+  const n = [], t = [0, 0, 0];
+  for (let f = 0; f < m.nf; f++) { m.faceNormalRaw(f, t); const l = Math.hypot(t[0], t[1], t[2]) || 1; n.push([t[0] / l, t[1] / l, t[2] / l]); }
+  for (let h = 0; h < m.nh; h++) {
+    const o = m.hTw[h];
+    if (o <= h) continue;
+    const a = n[m.hF[h]], b = n[m.hF[o]];
+    if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < Math.cos(Math.PI / 6)) m.setEdgeFlag(h, FL_SHARP);
+  }
 }
 
 export function meshSig(mesh) {
@@ -87,7 +99,7 @@ export function typedSizes(id, fields, parse) {
 
 const AX = { x: 0, y: 1, z: 2 };
 /** The sizes of recipe `id` that have a direction: [{k, dir, half, param}] in recipe order (the others stay in the panel). */
-export const handleSizes = (id) => (shapeSizes(id) || []).filter((q) => q.dir && !q.int).map((q) => ({ k: q.k, dir: q.dir, half: !!q.half, param: q }));
+export const handleSizes = (id) => { const w = wholeSizes(id) || {}; return (shapeSizes(id) || []).filter((q) => q.dir && (!q.int || w[q.k])).map((q) => ({ k: q.k, dir: q.dir, half: !!q.half, whole: w[q.k] || null, param: q })); };
 /** Where the handle of size `k` sits in the shape's own axes (x across, y deep, z up): at the end of that size. */
 export function handlePoint(id, sizes, k) {
   const h = handleSizes(id).find((q) => q.k === k);
@@ -117,10 +129,23 @@ export function keepMiddle(local, oldMesh, newMesh) {
   const a = meshMiddle(oldMesh), b = meshMiddle(newMesh);
   return mmul(local, translation([a[0] - b[0], a[1] - b[1], a[2] - b[2]]));
 }
+/**
+ * A whole count dragged without "From the middle": the far end of the brick stays where it is, so its studs keep their
+ * places. The shape is centred on its own origin, so the placement moves by half the change along that axis.
+ */
+export function keepFarEnd(local, id, from, to, k) {
+  const h = handleSizes(id).find((q) => q.k === k);
+  if (!h?.whole || h.dir === 'z') return local;
+  const d = [0, 0, 0];
+  d[AX[h.dir]] = ((to[k] - from[k]) * h.whole.step(clampSizes(id, from))) / 2;
+  return mmul(local, translation(d));
+}
 export function middleRate(id, sizes, k) {
   const h = handleSizes(id).find((q) => q.k === k);
   if (!h) return null;
   const i = h.dir === 'r' ? 0 : AX[h.dir];
+  // a whole count: the handle of a size centred on the middle moves half a step per count, the top one too
+  if (h.whole) return h.whole.step(clampSizes(id, sizes)) / 2;
   const at = (v) => {
     const s = clampSizes(id, { ...sizes, [k]: v }), solid = makeShape(id, s);
     if (!solid) return null;
@@ -145,6 +170,18 @@ export function sizeFromDrag(id, k, from, drag, step = 0, rate = null) {
   const h = handleSizes(id).find((q) => q.k === k);
   if (!h) return null;
   const comp = h.dir === 'r' ? drag[0] : drag[AX[h.dir]];
+  // a size that is not a length along its handle (a pitch) says itself what the drag makes of it
+  if (h.param.fromDrag) {
+    let v = h.param.fromDrag(clampSizes(id, from), comp);
+    if (step > 0) v = Math.round(v / h.param.step) * h.param.step;
+    return Math.max(h.param.min, Math.min(h.param.max, v));
+  }
+  if (h.whole) {
+    // whole counts whatever `step` says. Without `rate` the far end (or the ground) stays put and the handle moves one
+    // step of length per count; with it the middle stays put.
+    const v = Math.round(from[k] + (rate ? comp / rate : comp / h.whole.step(clampSizes(id, from))));
+    return Math.max(h.param.min, Math.min(h.param.max, v));
+  }
   let v = from[k] + comp * (rate ? 1 / rate : h.half ? 2 : 1);
   if (step > 0) v = Math.round(v / step) * step;
   return Math.max(h.param.min, Math.min(h.param.max, v));

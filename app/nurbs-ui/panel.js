@@ -16,7 +16,7 @@
  *     collecting(on),                       a command is waiting for picks: the host turns 3D picking on (optional)
  *     pickPoints() → Promise<[[x,y,z] mm]>  points clicked in the view (optional; typed points always work)
  *     save(name, text, type),               a download / save dialog
- *     threedm(file) → { doc, report }, threedmOut(objects, layers) → bytes    a .3dm in and out (optional, MW.947 / MW.948)
+ *     threedm(file) → { doc, report }, threedmOut(objects, userText, layers) → bytes    a .3dm in and out (optional, MW.947 / MW.948)
  *     open(exts) → Promise<{ name, text }>  a file chosen by the person (optional)
  *     base() → the file's base name,  print(text) → the status line,  range() → the curvature range shown (optional)
  *     manifold() → Promise<the mesh engine (manifold-3d)>   for the solid Booleans (0.9 DC.54); loaded on the first Boolean (optional:
@@ -33,15 +33,162 @@
  * Every change goes through the session (one history step); the host listens to session.onChange to redraw and save.
  */
 const GROUPS = [
-  ['nurbs.ui.g.curves', ['curve.points', 'curve.path', 'curve.arc3', 'curve.line', 'curve.cvs', 'curve.formula', 'curve.join', 'curve.split', 'curve.insertKnot', 'curve.removeKnot', 'curve.elevate', 'curve.reduce', 'curve.rebuild', 'curve.match', 'curve.blend', 'curve.tween', 'curve.edges', 'curve.project', 'curve.pull']],
-  ['nurbs.ui.g.surfaces', ['surface.loft', 'surface.planar', 'surface.ruled', 'surface.extrude', 'surface.revolve', 'surface.sweep1', 'surface.sweep2', 'surface.network', 'surface.coons', 'surface.offset', 'surface.extend', 'surface.rebuild', 'surface.insertKnot', 'surface.elevate', 'surface.reverseNormal', 'surface.fair', 'surface.isocurve', 'surface.unroll']],
+  ['nurbs.ui.g.curves', ['curve.points', 'curve.path', 'curve.arc3', 'curve.line', 'curve.cvs', 'curve.formula', 'curve.join', 'curve.split', 'curve.insertKnot', 'curve.removeKnot', 'curve.elevate', 'curve.reduce', 'curve.rebuild', 'curve.match', 'curve.blend', 'curve.tween', 'curve.edges', 'curve.project', 'curve.pull', 'curve.intersect']],
+  ['nurbs.ui.g.surfaces', ['surface.loft', 'surface.planar', 'surface.ruled', 'surface.extrude', 'surface.revolve', 'surface.sweep1', 'surface.sweep2', 'surface.network', 'surface.coons', 'surface.fill_hole', 'surface.points', 'surface.fromNet', 'surface.offset', 'surface.extend', 'surface.rebuild', 'surface.insertKnot', 'surface.elevate', 'surface.reverseNormal', 'surface.fair', 'surface.isocurve', 'surface.unroll']],
   ['nurbs.ui.g.match', ['surface.match', 'surface.blend']],
-  ['nurbs.ui.g.trim', ['surface.trimRect', 'surface.trimCircle', 'surface.trimCurve', 'surface.untrim']],
-  ['nurbs.ui.g.solids', ['solid.box', 'solid.cylinder', 'solid.sphere', 'solid.make', 'solid.union', 'solid.subtract', 'solid.intersect', 'solid.fillet', 'solid.fillet_edges', 'solid.thicken']],
+  ['nurbs.ui.g.trim', ['surface.trimRect', 'surface.trimCircle', 'surface.trimCurve', 'surface.trimSurface', 'surface.untrim']],
+  ['nurbs.ui.g.solids', ['solid.box', 'solid.cylinder', 'solid.sphere', 'sheet.stitch', 'sheet.unstitch', 'solid.make', 'solid.union', 'solid.subtract', 'solid.intersect', 'solid.fillet', 'solid.fillet_edges', 'solid.chamfer_edges', 'surface.fillet_between', 'solid.thicken']],
 ];
 const SCAN_GROUP = ['nurbs.ui.g.scan', ['scan.fit', 'scan.solid']];
 const CAGE_GROUP = ['nurbs.ui.g.cage', ['cage.surfaces']];   // 0.9 D9.8: a host with polygon meshes offers it
 const ON_GROUP = ['nurbs.ui.g.on_surface', ['curve.onSurface', 'curve.offsetSurface']];   // 0.15 MW.755: a host where a surface can be clicked offers it (host.onSurface)
+// MW.1633: English for the words this file may meet before the language files have them (source: words.json, tools/nurbs/lang.mjs)
+const NEW_WORDS = {
+  "nurbs.ui.opt.endkind.G3": "Curvature change (G3)",   // MW.1713
+  "nurbs.ui.loft.G3": "{side}: curvature change matched to the surface edge, largest angle {angle}°, gap {gap} mm, curvature difference {dk} per mm.",   // MW.1713
+  "nurbs.ui.loft.level": "Curvature change difference {dk3} per mm². Reached: {level}.",   // MW.1713
+  "nurbs.ui.loft.reached.G3": "curvature change (G3)",   // MW.1713
+  "nurbs.ui.loft.reached.G2": "curvature (G2)",   // MW.1713
+  "nurbs.ui.loft.reached.G1": "tangent (G1)",   // MW.1713
+  "nurbs.ui.loft.reached.G0": "position only (G0)",   // MW.1713
+  "nurbs.ui.loft.reached.none": "not joined",   // MW.1713
+  "nurbs.cmd.stitch": "Stitch surfaces",   // MW.1723
+  "nurbs.cmd.unstitch": "Unstitch edges",   // MW.1724
+  "nurbs.ui.unstitch.hint": "Pick the two faces that meet at each edge to open, clicking near the edge. A solid becomes a sheet; the faces stay one body.",   // MW.1724
+  "nurbs.ui.unstitch.more": "Ready. Press Make to open these edges, or pick two more faces (edges picked: {n}).",   // MW.1724
+  "nurbs.ui.unstitch.done": "{name}: edges opened: {opened}. The body now has opened edges: {edges}, open border runs: {runs} (an opened edge counts once for each face).",   // MW.1724
+  "nurbs.ui.unstitch.parts": "No shared edge joins its {parts} parts, and they stay one body.",   // MW.1724
+  "nurbs.ui.stitch.reopen": "A picked or shown sheet has opened edges ({n}). Stitch closes them.",   // MW.1724
+  "nurbs.ui.stitch.reclosed": "Opened edges closed: {n}.",   // MW.1724
+  "nurbs.ui.sheet.opened": "opened edges: {n}",   // MW.1724
+  "nurbs.err.unstitch_none": "Pick the two faces that meet at each edge to open. Nothing was changed.",   // MW.1724
+  "nurbs.err.unstitch_loose": "{name} is a loose surface: only an edge between two faces of a sheet or a solid can be opened. Nothing was changed.",   // MW.1724
+  "nurbs.err.unstitch_one_face": "That edge lies inside one face, {name}: an edge to open lies between two faces. Nothing was changed.",   // MW.1724
+  "nurbs.err.unstitch_two": "{a} and {b} are faces of two different bodies. Nothing was changed.",   // MW.1724
+  "nurbs.err.unstitch_no_edge": "{a} and {b} share no edge. Nothing was changed.",   // MW.1724
+  "nurbs.err.unstitch_which": "{a} and {b} share {n} edges: click the faces in the view close to the edge you mean. Nothing was changed.",   // MW.1724
+  "nurbs.err.unstitch_already": "The edge between {a} and {b} is already open. Nothing was changed.",   // MW.1724
+  "nurbs.err.sheet_opened": "The sheet {sheet} has opened edges: {n}. Close them with Stitch surfaces first. Nothing was changed.",   // MW.1724
+  "nurbs.ui.opt.keep_surface": "Keep as surface",   // MW.1723
+  "nurbs.ui.stitch.hint": "Stitch sews every shown surface that is not in a solid, or only the ones you pick. Closed result: a solid, unless Keep as surface is ticked.",   // MW.1723
+  "nurbs.ui.stitch.more": "Ready. Press Make to sew every shown surface, or pick the ones to sew first ({have} picked).",   // MW.1723
+  "nurbs.ui.stitch.sheet_open": "{name}: {faces} surfaces sewn into one sheet, {joined} joined edges, {open} open edges.",   // MW.1723
+  "nurbs.ui.stitch.sheet_closed": "{name}: {faces} surfaces sewn into one closed surface body, {joined} joined edges, {open} open edges.",   // MW.1723
+  "nurbs.ui.stitch.gaps": "It closes only within {tol} mm, which is too loose for a solid, so it is kept as a surface.",   // MW.1723
+  "nurbs.ui.stitch.solid": "{faces} surfaces sewn, {joined} joined edges, {open} open edges: closed, so a solid was made, volume {volume} mm³.",   // MW.1723
+  "nurbs.ui.sheets": "Sheets",   // MW.1723
+  "nurbs.ui.sheet.meta": "{n} surfaces · {state}",   // MW.1723
+  "nurbs.ui.sheet.open": "open",   // MW.1723
+  "nurbs.ui.sheet.closed": "closed",   // MW.1723
+  "nurbs.ui.sheet.face_of": "face of {name}",   // MW.1723
+  "nurbs.ui.sheet.select": "Show this sheet in the view",   // MW.1723
+  "nurbs.ui.sheet.hide": "Hide the sheet",   // MW.1723
+  "nurbs.ui.sheet.show": "Show the sheet",   // MW.1723
+  "nurbs.ui.sheet.rename": "Rename the sheet",   // MW.1723
+  "nurbs.ui.sheet.move": "Move the sheet",   // MW.1723
+  "nurbs.ui.sheet.move_go": "Move",   // MW.1723
+  "nurbs.ui.sheet.ungroup": "Ungroup into loose surfaces",   // MW.1723
+  "nurbs.ui.sheet.delete": "Delete the sheet and its surfaces",   // MW.1723
+  "nurbs.ui.sheet.make_solid": "Make solid",   // MW.1723
+  "nurbs.err.stitch_one": "Stitch needs at least two surfaces. Nothing was changed.",   // MW.1723
+  "nurbs.err.stitch_tol": "The tolerance is a number above 0, up to {max} mm. Nothing was changed.",   // MW.1723
+  "nurbs.err.stitch_alone": "{name} stands alone: the smallest gap to another surface is {gap} mm, and the tolerance is {tol} mm. Nothing was changed.",   // MW.1723
+  "nurbs.err.stitch_touch": "{name} stands alone: it only touches the others at a point or crosses them ({gap} mm, tolerance {tol} mm) and shares no edge. Nothing was changed.",   // MW.1723
+  "nurbs.err.stitch_no_edge": "{name} stands alone: it has no free edge to sew. Nothing was changed.",   // MW.1723
+  "nurbs.err.stitch_groups": "These surfaces make more than one sheet: {name} is {gap} mm from the first group (tolerance {tol} mm). Stitch each group by itself. Nothing was changed.",   // MW.1723
+  "nurbs.err.sheet_part": "Some of these are faces of the sheet {sheet}. Pick the whole sheet, or ungroup it first. Nothing was changed.",   // MW.1723
+  "nurbs.err.no_shell": "That sheet is no longer there.",   // MW.1723
+  "nurbs.err.make_open": "These surfaces do not close a volume: {edges} edges stay open (they must meet within {gap} mm). Stitch surfaces can sew them as a sheet that stays open. Nothing was changed.",   // MW.1723
+  "nurbs.ui.poles.more": "and {n} more",   // MW.1694
+  "nurbs.ui.poles.count": "{n} control points",   // MW.1694
+  "nurbs.ui.poles.block": "{n} control points: rows {r0} to {r1}, columns {c0} to {c1}",   // MW.1694
+  "nurbs.ui.poles.widen_row": "Row",   // MW.1694
+  "nurbs.ui.poles.widen_col": "Column",   // MW.1694
+  "nurbs.ui.poles.widen_grow": "Grow",   // MW.1694
+  "nurbs.ui.poles.widen_all": "All",   // MW.1694
+  "nurbs.ui.poles.widen_row_tip": "Pick the whole rows of the picked points",   // MW.1694
+  "nurbs.ui.poles.widen_col_tip": "Pick the whole columns of the picked points",   // MW.1694
+  "nurbs.ui.poles.widen_grow_tip": "Add the neighbors of every picked point, one step in U and V",   // MW.1694
+  "nurbs.ui.poles.widen_all_tip": "Pick every control point of this surface",   // MW.1694
+  "nurbs.ui.poles.hint_box": "Click a control point or a net line (Shift adds, Ctrl removes). Double-click a point for its row, with Alt its column. Drag a box over several.",   // MW.1694
+  "nurbs.cmd.fillet_between": "Fillet between surfaces",   // MW.1671
+  "nurbs.ui.fb.first": "Click the first surface in the view, on the part to keep.",   // MW.1671
+  "nurbs.ui.fb.second": "Click the second surface in the view, on the part to keep. The ball goes between the two places you click.",   // MW.1671
+  "nurbs.ui.fb.ready": "Ready. The arrows show the side of each surface the ball goes on. The strip is a circular arc.",   // MW.1671
+  "nurbs.ui.fb.opt.radius": "Radius (mm)",   // MW.1671
+  "nurbs.ui.fb.opt.flip_a": "Flip the first side",   // MW.1671
+  "nurbs.ui.fb.opt.flip_b": "Flip the second side",   // MW.1671
+  "nurbs.ui.fb.opt.trim": "Trim",   // MW.1671
+  "nurbs.ui.fb.opt.carry": "Carry on over smooth faces",   // MW.1671
+  "nurbs.ui.fb.opt.one": "One surface",   // MW.1671
+  "nurbs.ui.fb.opt.tol": "Tolerance (mm)",   // MW.1671
+  "nurbs.ui.opt.fbtrim.both": "Both",   // MW.1671
+  "nurbs.ui.opt.fbtrim.a": "First only",   // MW.1671
+  "nurbs.ui.opt.fbtrim.b": "Second only",   // MW.1671
+  "nurbs.ui.opt.fbtrim.none": "None",   // MW.1671
+  "nurbs.ui.fb.name": "Fillet",   // MW.1671
+  "nurbs.ui.fb.done": "Fillet of radius {r} mm: {n} strip surfaces over {a} and {b} faces, {len} mm long. Largest gap {ga} mm to the first and {gb} mm to the second surface, angle {angle}° at the edges (tolerance {tol} mm).",   // MW.1671
+  "nurbs.ui.fb.closed": "The strip closes on itself.",   // MW.1671
+  "nurbs.ui.fb.dropped": "Faces the fillet used up entirely were removed: {n}.",   // MW.1671
+  "nurbs.ui.fb.stop_crease": "It stopped where {name} and {other} meet with a crease of {angle}°.",   // MW.1671
+  "nurbs.ui.fb.stop_tight": "It stopped before {name}, which bends too tightly for this radius: the largest radius that fits is {radius} mm.",   // MW.1671
+  "nurbs.ui.fb.note_carried": "On {name} the cut was carried straight on to the edge past the end of the fillet.",   // MW.1671
+  "nurbs.ui.fb.note_whole": "{name} was left whole: the fillet line does not cut across it.",   // MW.1671
+  "nurbs.ui.fb.one_no": "One surface was not possible within the tolerance, so there is one surface for each pair of faces.",   // MW.1671
+  "nurbs.err.fb_radius": "Type a radius above zero.",   // MW.1671
+  "nurbs.err.fb_same": "The two picks are the same smooth sheet, so there is no corner to round. Pick two surfaces that meet or cross at an angle.",   // MW.1671
+  "nurbs.err.fb_solid": "{name} is a face of a solid. Use Fillet two faces or Fillet several edges for a solid.",   // MW.1671
+  "nurbs.err.fb_none": "A ball of radius {radius} mm cannot touch both surfaces on the chosen sides. Turn a side with Flip the first side or Flip the second side, or use a larger radius.",   // MW.1671
+  "nurbs.err.fb_tight": "{name} bends too tightly for this radius. The largest radius that fits is {radius} mm.",   // MW.1671
+  "nurbs.ui.trim_surf.done_sheets": "The first sheet is trimmed: {a} mm² left (the second is unchanged, {b} mm²). The crossing line is {len} mm long, within {mm} mm of both sheets.",   // MW.1646
+  "nurbs.ui.trim_surf.done_sheets_both": "Both sheets are trimmed: {a} mm² and {b} mm² left. The crossing line is {len} mm long, within {mm} mm of both sheets.",   // MW.1646
+  "nurbs.ui.trim_surf.removed": "Surfaces removed because they lay wholly on the dropped side: {n}.",   // MW.1646
+  "nurbs.err.trim_same_sheet": "The second click is on the same sheet as the first: those surfaces are joined edge to edge. Pick a surface that crosses the first one.",   // MW.1646
+  "nurbs.err.trim_branches": "The crossing line branches or crosses itself, so there is no one side to keep. Nothing was changed.",   // MW.1646
+  "nurbs.err.trim_along_join": "The other sheet runs along the join between {a} and {b} for part of the way, so the cut there is not clear. Move one sheet slightly. Nothing was changed.",   // MW.1646
+  "nurbs.ui.thicken.more": "Ready. Pick more surfaces that join it edge to edge if you like ({have} picked), then press Make.",   // MW.1643
+  "nurbs.ui.solid.thicken_done_sheet": "{what}: {n} surfaces made one solid, thickness measured {least} to {most} mm, volume {volume} mm³; the offset faces are within {off} mm (chord tolerance {tol} mm).",   // MW.1643
+  "nurbs.err.sheet_apart": "{name} does not meet {other} or the surfaces joined to it along an edge. Pick surfaces that join edge to edge. Nothing was changed.",   // MW.1643
+  "nurbs.err.sheet_branch": "Three or more of the picked surfaces meet along one edge of {name}. A sheet can join only two along an edge. Nothing was changed.",   // MW.1643
+  "nurbs.err.sheet_flip": "The picked surfaces cannot all be turned to face one way (at {name}), so there is no one side to thicken towards. Nothing was changed.",   // MW.1643
+  "nurbs.err.thicken_crease": "{a} and {b} meet with a crease of {angle}°. Thicken needs smooth joins (at most {limit}°). Nothing was changed.",   // MW.1643
+  "nurbs.ui.loft.center": "Centerline",
+  "nurbs.ui.loft.center_none": "None",
+  "nurbs.ui.loft.center_pick": "Pick the centerline",
+  "nurbs.ui.loft.center_armed": "Click the curve the loft is to follow, in the view or with Pick in the list.",
+  "nurbs.ui.loft.center_clear": "Clear centerline",
+  "nurbs.ui.loft.center_done": "Follows the centerline: {n} outlines in between, within {mm} mm.",
+  "nurbs.err.center_corner": "The centerline has a corner of {deg} degrees at ({x}, {y}, {z}). Round it, or draw the curve so that it runs on smoothly.",
+  "nurbs.err.center_closed": "A closed curve cannot be the centerline of a loft. Use an open curve.",
+  "nurbs.err.center_miss": "The centerline does not reach section {n}: it has to cross its plane, near the section.",
+  "nurbs.err.center_order": "The centerline reaches the sections out of order, or two at the same place. Pick them in the order the curve passes them.",
+  "nurbs.err.center_tight": "At ({x}, {y}, {z}) the centerline bends with a radius of {r} mm, tighter than the outline is wide on the inside. Use smaller sections or a wider bend.",
+  "nurbs.err.center_point": "The point has to be at the end of the centerline. It is {d} mm from the nearer end.",
+  "nurbs.err.center_is_section": "The centerline is also picked as a section. Pick another curve for one of them.",
+  "nurbs.ui.loft.more": "Ready. Pick more curves in order if you like ({have} picked), then press Make.",
+  "nurbs.ui.loft.point": "Point (x, y, z) mm",
+  "nurbs.ui.loft.point.pick": "Pick a point",
+  "nurbs.ui.loft.point_at": "Point",
+  "nurbs.ui.loft.point_at.start": "At the start",
+  "nurbs.ui.loft.point_at.end": "At the end",
+  "nurbs.ui.loft.tip": "Tip",
+  "nurbs.ui.loft.tip.sharp": "Sharp",
+  "nurbs.ui.loft.tip.rounded": "Rounded",
+  "nurbs.ui.loft.fullness": "Fullness (1 = usual)",
+  "nurbs.ui.loft.round": "{side}: rounded tip.",
+  "nurbs.ui.opt.to_point": "End in a point",
+  "nurbs.err.loft_point_flat": "The point lies in the plane of the section next to it (or on its line). Move the point off it.",
+  "nurbs.err.loft_point_both": "A loft can end in a point at one end only.",
+  "nurbs.err.loft_point_middle": "A point can only be the first or the last section.",
+  "nurbs.err.loft_point_alone": "A loft to a point needs at least one curve section.",
+  "nurbs.err.loft_point_xyz": "The point needs three numbers: x, y, z.",
+  "nurbs.err.loft_point_tip": "The tip is Sharp or Rounded.",
+  "nurbs.err.loft_point_fullness": "Fullness is a number above 0, up to 100.",
+  "nurbs.err.loft_point_cond": "The end that is a point takes no end condition. Set it to Free.",
+  "nurbs.err.sweep_point_closed": "A closed rail has no far end for a point. Pick an open rail or untick End in a point.",
+  "nurbs.err.sweep_point_apart": "To end in a point the two rails must meet at their far ends.",
+  "nurbs.err.rails_meet_end": "The rails meet at their far ends. Tick End in a point.",
+};
 const fmt = (v, d = 4) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d) : '—');
 
 function h(tag, props = {}, ...kids) {
@@ -91,7 +238,9 @@ export const igesHoldsMore = (text) => {
 };
 
 export function mountSurfacesPanel(box, host) {
-  const { t, session: S } = host;
+  const { session: S } = host;
+  // MW.1633: words newer than the app's language files are shown in English until the translation run has written them
+  const t = (k, v) => { const s = host.t(k, v); return s === k && NEW_WORDS[k] ? NEW_WORDS[k].replace(/\{(\w+)\}/g, (m, n) => (v && n in v ? String(v[n]) : m)) : s; };
   S.external = () => (host.edges && S.cmd === 'curve.join' ? host.edges.picks().length : 0);   // MW.739
   const N = S.N;
   const errText = (e) => (e ? t(e.key, e.vars || {}) : '');
@@ -122,10 +271,14 @@ export function mountSurfacesPanel(box, host) {
       try { got = host.edges ? host.edges.get() : null; } catch (e) { error = { key: e && e.code ? e.code : 'nurbs.ui.err.failed', vars: (e && e.vars) || { error: String(e?.message || e) } }; render(); return; }
       S.env.edges = { ...(got || {}), names };
     }
+    if (cmd === 'curve.intersect') S.env.names = { intersect: t('nurbs.ui.intersect.name') };
     if (cmd === 'curve.project' || cmd === 'curve.pull') {   // MW.409: the view's direction (host.viewDir(), optional) and the words a new curve is named with
       S.env.names = { on: t('nurbs.ui.project.on') };
       if (cmd === 'curve.project') { let vd = null; try { vd = host.viewDir ? host.viewDir() : null; } catch { vd = null; } S.env.view = vd; }
     }
+    if (cmd === 'surface.trimSurface') S.env.names = { crossing: t('nurbs.ui.trim_surf.name') };
+    if (cmd === 'surface.fillet_between') S.env.names = { fillet: t('nurbs.ui.fb.name') };   // MW.1671
+    if (cmd === 'surface.extend') S.env.names = { extend: t('nurbs.ui.extend.name') };   // MW.1368: what the added strip is called
     if (cmd === 'curve.onSurface' || cmd === 'curve.offsetSurface') S.env.names = { curve: t('nurbs.ui.onsurf.name'), offset: t('nurbs.ui.onsurf.offset_name') };   // MW.755
     if (def.scan) { const m = host.scan && host.scan.get(); if (!m) { error = { key: 'nurbs.ui.scan.none' }; render(); return; } S.env.scan = m; }
     if (cmd === 'curve.join') {   // MW.739: the host's picked body edges and sketch curves join the same curve
@@ -188,13 +341,37 @@ export function mountSurfacesPanel(box, host) {
       say((rep.method === 'exact' ? t('nurbs.ui.solid.bool_exact', { what: t(def.label), faces: rep.faces, volume: fmt(rep.volume, 2) })   // KRN.1: no triangles went into it
         : t('nurbs.ui.solid.bool_done', { what: t(def.label), faces: rep.faces, volume: fmt(rep.volume, 2), dev: fmt(rep.deviation, 4), res: fmt(Math.max(1e-6, Math.ceil(rep.residual * 1e6) / 1e6), 6), tol: rep.tol }))
         + ' ' + t(rep.closedAgain ? 'nurbs.ui.solid.closes' : 'nurbs.ui.solid.open_again', { n: rep.openAgain ?? 0, volume: fmt(rep.volumeAgain, 2) })
-        + (rep.fillet ? ' ' + t(rep.fillet.radius2 !== rep.fillet.radius ? 'nurbs.ui.solid.fillet_var' : 'nurbs.ui.solid.fillet_done', { r: fmt(rep.fillet.radius, 3), r2: fmt(rep.fillet.radius2, 3), dev: fmt(Math.max(...(rep.fillets || [rep.fillet]).map((x) => x.deviation), 1e-6), 6), angle: fmt(Math.max(...(rep.fillets || [rep.fillet]).map((x) => x.tangent)), 4), n: rep.fillet.stations }) : '')
-        + (rep.fillet && rep.fillet.section ? ' ' + t('nurbs.ui.solid.fillet_section', { section: t('nurbs.ui.opt.section.' + rep.fillet.section).toLowerCase(), rho: rep.fillet.rho != null ? ' ' + t('nurbs.ui.solid.fillet_rho', { rho: fmt(rep.fillet.rho, 3) }) : '', two: rep.fillet.distance2 ? ' ' + t('nurbs.ui.solid.fillet_two', { d1: fmt(rep.fillet.radius, 3), d2: fmt(rep.fillet.distance2, 3) }) : '', curv: fmt(Math.max(...(rep.fillets || [rep.fillet]).map((x) => x.curvature ?? 0)), 4) }) : '')
+        + (rep.fillet && rep.fillet.section === 'chamfer' ? ' ' + t('nurbs.ui.solid.chamfer_done', { n: rep.fillets.length, d: fmt(rep.fillet.radius, 3) }) + cornerLines(rep) : '')
+        + (rep.fillet && rep.fillet.section !== 'chamfer' ? ' ' + t(rep.fillet.radius2 !== rep.fillet.radius ? 'nurbs.ui.solid.fillet_var' : 'nurbs.ui.solid.fillet_done', { r: fmt(rep.fillet.radius, 3), r2: fmt(rep.fillet.radius2, 3), dev: fmt(Math.max(...(rep.fillets || [rep.fillet]).map((x) => x.deviation), 1e-6), 6), angle: fmt(Math.max(...(rep.fillets || [rep.fillet]).map((x) => x.tangent)), 4), n: rep.fillet.stations }) : '')
+        + (rep.fillet && rep.fillet.section && rep.fillet.section !== 'chamfer' ? ' ' + t('nurbs.ui.solid.fillet_section', { section: t('nurbs.ui.opt.section.' + rep.fillet.section).toLowerCase(), rho: rep.fillet.rho != null ? ' ' + t('nurbs.ui.solid.fillet_rho', { rho: fmt(rep.fillet.rho, 3) }) : rep.fillet.weight != null ? ' ' + t('nurbs.ui.solid.fillet_weight', { weight: fmt(rep.fillet.weight, 3) }) : '', two: rep.fillet.distance2 ? ' ' + t('nurbs.ui.solid.fillet_two', { d1: fmt(rep.fillet.radius, 3), d2: fmt(rep.fillet.distance2, 3) }) : '', curv: fmt(Math.max(...(rep.fillets || [rep.fillet]).map((x) => x.curvature ?? 0)), 4) }) : '')
+        + ((held) => (held.length ? ' ' + t('nurbs.ui.solid.fillet_held', { max: fmt(Math.floor(Math.min(...held) * 100 + 1e-6) / 100, 2) }) : ''))((rep.fillet ? rep.fillets || [rep.fillet] : []).map((x) => x.weightHeld).filter((x) => x > 0))   // MW.1525
         + (rep.fillet && rep.fillet.law ? ' ' + (rep.fillet.law.points
           ? t('nurbs.ui.solid.fillet_law', { law: t('nurbs.ui.opt.law.' + rep.fillet.law.law).toLowerCase(), radii: rep.fillet.law.points.map((q) => fmt(q.measured, 3)).join(', ') }) + (rep.fillet.law.taper ? ' ' + t('nurbs.ui.solid.fillet_taper', { mm: fmt(rep.fillet.law.taper, 2) }) : '')
           : t('nurbs.ui.solid.fillet_width', { w: fmt(rep.fillet.law.width, 3), min: fmt(rep.fillet.law.minChord, 4), max: fmt(rep.fillet.law.maxChord, 4) })) : '')
         + (rep.chain ? ' ' + t('nurbs.ui.solid.chain', { n: rep.chain.edges, length: fmt(rep.chain.length, 2), closed: rep.chain.closed ? t('nurbs.ui.solid.chain_closed') : '', points: rep.chain.points.length ? t('nurbs.ui.solid.chain_points', { list: rep.chain.points.map((q) => fmt(q.t * 100, 1) + ' %: ' + fmt(q.radius, 3) + ' → ' + (q.measured == null ? '–' : fmt(q.measured, 3))).join('; ') }) : '', dev: fmt(Math.max(rep.chain.worstDeviation, 1e-6), 6), jump: fmt(rep.chain.worstJump, 4), joints: rep.chain.joints.length }) : '')
-        + (rep.fillets && rep.fillets.length > 1 ? ' ' + t('nurbs.ui.solid.fillet_edges', { n: rep.fillets.length, corners: rep.corners && rep.corners.length ? t('nurbs.ui.solid.fillet_corners', { sphere: rep.corners.filter((c) => c.kind === 'sphere').length, mitre: rep.corners.filter((c) => c.kind === 'mitre').length }) : '' }) : ''));
+        + (rep.fillets && rep.fillets.length > 1 && rep.fillet.section !== 'chamfer' ? ' ' + t('nurbs.ui.solid.fillet_edges', { n: rep.fillets.length, corners: rep.corners && rep.corners.some((c) => c.kind !== 'setback') ? t('nurbs.ui.solid.fillet_corners', { sphere: rep.corners.filter((c) => c.kind === 'sphere').length, mitre: rep.corners.filter((c) => c.kind === 'mitre').length }) : '' }) + cornerLines(rep) : ''));
+      return;
+    }
+    if (rep.kind === 'shorter') { say(t('nurbs.ui.extend.shorter', { mm: fmt(rep.taken, 4) })); return; }   // MW.1624
+    if (rep.kind === 'upTo' || rep.kind === 'upToStrip') {
+      say(t(rep.kind === 'upToStrip' ? 'nurbs.ui.extend.strip_to' : rep.moved < 0 ? 'nurbs.ui.extend.back_to' : 'nurbs.ui.extend.longer_to', { mm: fmt(Math.abs(rep.moved), 4) })
+        + (rep.trimEdge ? ' ' + t('nurbs.ui.extend.trim_edge') : ''));
+      return;
+    }
+    if (rep.kind === 'straight' && rep.meets) {   // MW.1368: how the added strip meets the surface, measured along the edge
+      const m = rep.meets;
+      say(t(m.cls === 'G1' ? 'nurbs.ui.extend.smooth' : m.cls === 'G0' ? 'nurbs.ui.extend.corner' : 'nurbs.ui.extend.apart', { angle: fmt(m.angle, 2), gap: fmt(m.gap, 5) })
+        + (rep.fitError > rep.tol ? ' ' + t('nurbs.ui.extend.fit', { mm: fmt(Math.ceil(rep.fitError * 1e6) / 1e6, 6), tol: rep.tol }) : ''));
+      return;
+    }
+    if (rep.fromNet) {   // MW.1367: what was built, and how close it is to what was asked for
+      const r = rep.fromNet, up = (x) => (x < 1e-9 ? '0' : fmt(Math.ceil(x * 1e6) / 1e6, 6)), m = r.match;   // rounding noise reads as 0; anything real is rounded up
+      say(t('nurbs.ui.from_net.done', { nu: r.nu, nv: r.nv, du: r.du, dv: r.dv, area: fmt(r.area, 4) })
+        + ' ' + (r.through ? t('nurbs.ui.from_net.through', { mm: up(r.deviation) }) : t('nurbs.ui.from_net.control'))
+        + (r.turned ? ' ' + t('nurbs.ui.from_net.turned', { n: r.turned }) : '')
+        + (r.weightsUnused ? ' ' + t('nurbs.ui.from_net.weights_unused') : '')
+        + (m ? ' ' + t('nurbs.ui.from_net.match', { name: m.name, mm: up(m.distance) }) : '')
+        + (r.source === 'table' && !r.through && (!m || m.evened) ? ' ' + t('nurbs.ui.from_net.evened') : ''));
       return;
     }
     if (rep.rebuildSurface) {   // MW.1035: the new size, degree and spans, the size before, and the greatest distance (rounded up, never under)
@@ -217,13 +394,19 @@ export function mountSurfacesPanel(box, host) {
         + (e.holesLeft ? ' ' + t('nurbs.ui.edges.holes_left', { n: e.holesLeft }) : ''));
       return;
     }
-    if (rep.patch) {   // MW.348: Patch: what each of the four edges was asked for and what was measured
-      say(t('nurbs.ui.done', { what: t(def.label) }) + ' ' + rep.patch.map((e) => (e.note === 'no_neighbour'
-        ? t('nurbs.ui.patch.none', { n: e.index, want: t('nurbs.ui.opt.continuity.' + e.want) })
-        : e.neighbour ? t('nurbs.ui.patch.edge', { n: e.index, want: t('nurbs.ui.opt.continuity.' + e.want), got: e.got === 'none' ? '—' : e.got, gap: fmt(e.gap, 5), angle: fmt(e.angle, 4), dk: fmt(e.dk, 6) }) + (e.note === 'short' ? ' ' + t('nurbs.ui.patch.short') : '')
-        : t('nurbs.ui.patch.g0', { n: e.index }))).join(' '));
+    if (rep.scatter) {   // MW.1390: Surface from points: the distances, and which point is furthest (it is lit in the view)
+      const q = rep.scatter, up = (v) => fmt(Math.ceil(v * 1e6) / 1e6, 6);
+      say(t('nurbs.ui.scatter.done', { n: q.points, max: up(q.max), mean: up(q.mean), at: q.at + 1, p: q.furthest.map((v) => fmt(v, 4)).join(', ') })
+        + (q.max > q.tol ? ' ' + t('nurbs.ui.scatter.over', { tol: q.tol }) : ''));
       return;
     }
+    if (cmd === 'surface.coons') { say(patchText(t(def.label), rep)); return; }
+    if (rep.fill) {   // MW.1538: what each edge and the worst seam measure; where the shown surfaces now close, the offer to join them
+      fillOffer = rep.fill.join ? { ids: rep.fill.join, doc: S.doc } : null;
+      say(t('nurbs.ui.done', { what: t(def.label) }) + ' ' + fillLines(rep.fill).join(' '));
+      render(); return;
+    }
+    if (rep.rails) { say(sweepText(t(def.label), rep)); return; }   // MW.1379
     if (rep.planar) {   // 0.13 MW.41: how many faces, their areas, how flat the curves were
       const P = rep.planar;
       say(t('nurbs.ui.planar.done', { n: P.faces, area: P.areas.map((x) => fmt(x, 2)).join(' + '), flat: fmt(P.flatness, 4) }));
@@ -236,14 +419,17 @@ export function mountSurfacesPanel(box, host) {
         + (rep.bulgeClamped ? ' ' + t('nurbs.ui.blend.clamped', { lo: N.match.BLEND_HI_BULGE.min, hi: N.match.BLEND_HI_BULGE.max }) : ''));
       return;
     }
-    if (rep.start && rep.end && (rep.start.kind !== 'free' || rep.end.kind !== 'free')) {   // 0.14 MW.408: how the loft leaves its ends, with what was measured
+    if (rep.start && rep.end && (rep.copies !== undefined || rep.start.kind !== 'free' || rep.end.kind !== 'free')) {   // 0.14 MW.408: how the loft leaves its ends, with what was measured
       const lines = [];
+      if (rep.copies !== undefined) lines.push(t('nurbs.ui.loft.center_done', { n: rep.copies, mm: fmt(Math.max(Math.ceil(rep.deviation * 1e4) / 1e4, 1e-4), 4) }));   // along a centerline
       for (const side of ['start', 'end']) {
         const e = rep[side];
         if (e.kind === 'free') continue;
         const v = { side: t('nurbs.ui.loft.side.' + side), s: fmt(e.strength, 3), x: e.dir ? fmt(e.dir[0], 3) : '', y: e.dir ? fmt(e.dir[1], 3) : '', z: e.dir ? fmt(e.dir[2], 3) : '',
           angle: fmt(e.angle, 4), gap: fmt(e.gap, 5), dk: fmt(e.dk, 6) };
         lines.push(t('nurbs.ui.loft.' + e.kind, v));
+        // MW.1713: the fourth number and the level reached, for every end that meets a surface
+        if (e.level !== undefined) lines.push(t('nurbs.ui.loft.level', { dk3: fmt(e.dk3, 6), level: t('nurbs.ui.loft.reached.' + e.level) }));
       }
       say(t('nurbs.ui.done', { what: t(def.label) }) + ' ' + lines.join(' '));
       return;
@@ -267,6 +453,23 @@ export function mountSurfacesPanel(box, host) {
       say(t('nurbs.ui.iso.done', { n: rep.isocurve.count }) + (rep.isocurve.trimmed ? ' ' + t('nurbs.ui.iso.trimmed') : ''));
       return;
     }
+    if (rep.intersect) say(t('nurbs.ui.intersect.done', { n: rep.intersect.n, mm: fmt(Math.max(rep.intersect.deviation, 1e-6), 6) }) + (rep.intersect.trimmed ? ' ' + t('nurbs.ui.intersect.trimmed') : ''));
+    if (rep.intersect) return;
+    if (rep.trimSurface) {   // 0.16: the line's length on the first surface, how far it is from both, the areas left
+      const q = rep.trimSurface;
+      const word = q.sheets ? (q.both ? 'done_sheets_both' : 'done_sheets') : q.both ? 'done_both' : 'done';   // MW.1646
+      say(t('nurbs.ui.trim_surf.' + word, { len: fmt(q.length, 4), mm: fmt(Math.max(q.dev, 1e-6), 6), a: fmt(q.areaA, 1), b: fmt(q.areaB, 1) })
+        + (q.sheets && q.sheets.removed ? ' ' + t('nurbs.ui.trim_surf.removed', { n: q.sheets.removed }) : '')
+        + (q.carried > 0 ? ' ' + t('nurbs.ui.trim_surf.carried', { mm: fmt(q.carried, 3) }) : '') + (q.kept ? ' ' + t('nurbs.ui.trim_surf.kept') : ''));
+      return;
+    }
+    if (rep.filletBetween) {   // MW.1671: what was measured on the strip, then why it stopped, if it did
+      const q = rep.filletBetween, mm = (x) => fmt(Math.max(x, 1e-6), 6);
+      say([t('nurbs.ui.fb.done', { r: fmt(q.radius, 4), n: q.strips.length, a: q.facesA, b: q.facesB, len: fmt(q.length, 3), ga: mm(q.gapA), gb: mm(q.gapB), angle: fmt(q.angle, 3), tol: q.tol }),
+        q.closed ? t('nurbs.ui.fb.closed') : '', q.dropped ? t('nurbs.ui.fb.dropped', { n: q.dropped }) : '', q.one === false ? t('nurbs.ui.fb.one_no') : '',
+        ...q.stops.map((s) => t('nurbs.ui.fb.stop_' + s.why, s)), ...q.notes.map((s) => t('nurbs.ui.fb.note_' + s.note, s))].filter(Boolean).join(' '));
+      return;
+    }
     if (rep.project) {   // MW.409: pieces, the greatest measured distance from the surface, what was left out and why
       const p = rep.project;
       say(t('nurbs.ui.project.done', { what: t(def.label), n: p.pieces, mm: fmt(Math.max(p.deviation, 1e-6), 6), tol: p.tol }) + (p.silhouette ? ' ' + t('nurbs.ui.project.silhouette') : '') + (p.missed ? ' ' + t('nurbs.ui.project.missed', { n: p.missed }) : '')
@@ -283,13 +486,110 @@ export function mountSurfacesPanel(box, host) {
       say(t('nurbs.ui.tween.done', { n: w.count, how: t('nurbs.ui.opt.match.' + w.match).toLowerCase() }) + (w.reversed ? ' ' + t('nurbs.ui.tween.turned') : '') + (w.deviation > 0 ? ' ' + t('nurbs.ui.tween.dev', { mm: fmt(w.deviation) }) : ''));
       return;
     }
+    if (rep.unstitch) {   // MW.1724
+      say(rep.unstitch.bodies.map((b) => t('nurbs.ui.unstitch.done', { name: b.name || b.id, opened: rep.unstitch.opened, edges: b.edges, runs: b.runs }) + (b.parts > 1 ? ' ' + t('nurbs.ui.unstitch.parts', { parts: b.parts }) : '')).join(' '));
+      return;
+    }
+    if (rep.stitch) {   // MW.1723
+      const x = rep.stitch, v = { name: x.name, faces: x.faces, joined: x.joined, open: x.open };
+      say((x.kind === 'solid' ? t('nurbs.ui.stitch.solid', { ...v, volume: fmt(x.volume, 2) }) : t(x.closed ? 'nurbs.ui.stitch.sheet_closed' : 'nurbs.ui.stitch.sheet_open', v) + (x.gaps ? ' ' + t('nurbs.ui.stitch.gaps', { tol: x.tol }) : '')) + (x.reclosed ? ' ' + t('nurbs.ui.stitch.reclosed', { n: x.reclosed }) : ''));   // MW.1724
+      return;
+    }
+    if (rep.sheet) { say(t('nurbs.ui.solid.thicken_done_sheet', { what: t(def.label), n: rep.sheet, least: fmt(rep.least, 3), most: fmt(rep.most, 3), volume: fmt(rep.volume, 2), off: fmt(Math.max(rep.offset, 1e-6), 6), tol: rep.tol })); return; }   // MW.1643
     if (rep.thickness !== undefined && rep.sides) { say(t('nurbs.ui.solid.thicken_done_two', { what: t(def.label), a: fmt(rep.sides[0], 3), b: fmt(rep.sides[1], 3), volume: fmt(rep.volume, 2), off: fmt(Math.max(rep.offset, 1e-6), 6), tol: rep.tol })); return; }   // MW.771
     if (rep.thickness !== undefined) { say(t('nurbs.ui.solid.thicken_done', { what: t(def.label), t: fmt(rep.thickness, 3), volume: fmt(rep.volume, 2), off: fmt(Math.max(rep.offset, 1e-6), 6), tol: rep.tol })); return; }
     if (rep.closed !== undefined && rep.volume !== undefined) { say(t('nurbs.ui.solid.made', { what: t(def.label), volume: fmt(rep.volume, 2), area: fmt(rep.area, 2), tol: rep.tol })); return; }
     const dev = rep.deviation ?? rep.maxDeviation ?? rep.error;
     say(t('nurbs.ui.done', { what: t(def.label) }) + (Number.isFinite(dev) ? ' ' + t('nurbs.ui.deviation', { mm: fmt(dev) }) : ''));
   };
-  const needText = (n) => t('nurbs.ui.need.' + n.kind, { n: n.n, have: n.have });
+  /** MW.1379: a sweep that meets its neighbours: per rail what was asked and what was measured, and how far the matching moved it. */
+  function sweepText(what, rep) {
+    const lines = rep.rails.map((e) => {
+      const n = e.index, want = t('nurbs.ui.opt.continuity.' + e.want);
+      if (e.note === 'no_neighbour') return t('nurbs.ui.sweep.none', { n, want });
+      if (e.note === 'off_rail') return t('nurbs.ui.sweep.off', { n, want });
+      if (!e.neighbour) return t('nurbs.ui.sweep.g0', { n });
+      return t('nurbs.ui.sweep.rail', { n, want, got: e.got === 'none' ? '—' : e.got, before: fmt(e.gapBefore, 5), gap: fmt(e.gap, 5), angle: fmt(e.angle, 4), dk: fmt(e.dk, 6) }) + (e.note === 'short' ? ' ' + t('nurbs.ui.patch.short') : '');
+    });
+    return t('nurbs.ui.done', { what }) + (Number.isFinite(rep.deviation) ? ' ' + t('nurbs.ui.deviation', { mm: fmt(rep.deviation) }) : '') + ' ' + lines.join(' ')
+      + (rep.moved > 1e-9 ? ' ' + t('nurbs.ui.sweep.moved', { mm: fmt(rep.moved, 4) }) : '');
+  }
+  /** MW.348: Patch: what each edge was asked for and what was measured; MW.1258: the triangle, the crown and the height reached. */
+  function patchText(what, rep) {
+    const edges = rep.patch ? rep.patch.map((e) => (e.note === 'no_neighbour'
+      ? t('nurbs.ui.patch.none', { n: e.index, want: t('nurbs.ui.opt.continuity.' + e.want) })
+      : e.neighbour ? t('nurbs.ui.patch.edge', { n: e.index, want: t('nurbs.ui.opt.continuity.' + e.want), got: e.got === 'none' ? '—' : e.got, gap: fmt(e.gap, 5), angle: fmt(e.angle, 4), dk: fmt(e.dk, 6) }) + (e.note === 'short' ? ' ' + t('nurbs.ui.patch.short') : '')
+      : t('nurbs.ui.patch.g0', { n: e.index }))).join(' ') : '';
+    return t('nurbs.ui.done', { what }) + (edges ? ' ' + edges : Number.isFinite(rep.deviation) ? ' ' + t('nurbs.ui.deviation', { mm: fmt(rep.deviation) }) : '')
+      + (rep.corner ? ' ' + t('nurbs.ui.patch.three_done') : '')
+      + (rep.crown ? ' ' + t('nurbs.ui.patch.crown_done', { crown: fmt(rep.crown, 4), height: fmt(rep.height, 4) }) : '');
+  }
+  // MW.1538: Fill hole: the report (one line per outer edge and one for the worst seam, in the words Patch uses), the live
+  // preview worked out a moment after the picks or numbers change, and the join offered when the shown surfaces close
+  let fillOffer = null, fillShown = null, fillTimer = 0, fillWaiting = null;
+  function fillLines(f) {
+    const word = { position: 'G0', tangent: 'G1', curvature: 'G2' };
+    const lines = f.edges.map((e) => t('nurbs.ui.fill.edge_line', { n: e.index, want: t('nurbs.ui.opt.continuity.' + word[e.match]), gap: fmt(e.gap, 5), angle: e.match === 'position' ? '—' : fmt(e.angle, 4), dk: e.match === 'curvature' ? fmt(e.dk, 6) : '—' })
+      + ' ' + t(e.met ? 'nurbs.ui.fill.met' : 'nurbs.ui.patch.short'));
+    lines.push(t('nurbs.ui.fill.seam', { angle: fmt(f.seam.angle, 4), gap: fmt(f.seam.gap, 5) }) + ' ' + t(f.seam.met ? 'nurbs.ui.fill.met' : 'nurbs.ui.patch.short'));
+    if (f.folded) lines.push(t('nurbs.ui.fill.folded'));
+    lines.push(t('nurbs.ui.fill.confirm'));
+    return lines;
+  }
+  const fillKey = () => JSON.stringify([S.picks, S.opts]);
+  function fillPreview() {
+    if (S.cmd !== 'surface.fill_hole' || S.need()) { fillShown = null; if (S.previewDoc) { S.previewDoc = null; S.onChange('preview'); } return null; }
+    const key = fillKey();
+    if (!fillShown || fillShown.key !== key || fillShown.doc !== S.doc) {
+      // a redraw of the panel must not put the wait off again and again: only new picks or numbers restart it
+      if (!fillWaiting || fillWaiting.key !== key || fillWaiting.doc !== S.doc) {
+      clearTimeout(fillTimer);
+      fillWaiting = { key, doc: S.doc };
+      fillTimer = setTimeout(() => {
+        fillWaiting = null;
+        if (S.cmd !== 'surface.fill_hole' || S.need()) return;
+        const r = S.previewFill();
+        fillShown = { key: fillKey(), doc: S.doc, report: r.report, error: r.error };
+        S.previewDoc = r.doc || null;
+        S.onChange('preview'); render();
+      }, 250);
+      }
+      return h('p', { class: 'nui-note', data: { nurbsFillPreview: 'working' }, text: t('nurbs.ui.fill.working') });
+    }
+    if (fillShown.error) return h('p', { class: 'nui-note', data: { nurbsFillPreview: 'error' }, text: t(fillShown.error.key, fillShown.error.vars) });
+    return h('div', { data: { nurbsFillPreview: 'ok' } }, h('p', { class: 'nui-need', text: t('nurbs.ui.fill.preview') }), ...fillLines(fillShown.report).map((x) => h('p', { class: 'nui-note', text: x })));
+  }
+  function fillCard() {
+    if (!fillOffer || S.cmd || !fillOffer.ids.every((id) => N.doc.item(S.doc, id)) || fillOffer.doc !== S.doc) return null;
+    return h('div', { class: 'nui-card', data: { nurbsFillJoin: '' } },
+      h('p', { class: 'nui-note', text: t('nurbs.ui.fill.closes') }),
+      h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsJoinSolid: '' }, onclick: () => { const r = S.joinFill(fillOffer.ids, t('nurbs.cmd.solid_make')); fillOffer = null; if (!r.ok) error = r.error; else say(t('nurbs.ui.fill.joined')); render(); } }, t('nurbs.ui.fill.join')));
+  }
+  /** The height of a fill: a slider over half the ring's size either way, and the number. */
+  function heightField(id, f, set) {
+    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const p of S.picks) {
+      try { const g = N.tools.pick(S.doc, p.sub ? p.id + '.' + p.sub : p.id); for (const q of N.curve.tessellate(g, { tol: 0.5 }).points) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); } } catch { /* an item that went away */ }
+    }
+    const r = Number.isFinite(hi[0]) ? Math.max(1, Math.round(Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2)) : 10;
+    const box = h('input', { id, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(f.value), data: { nurbsOpt: f.name }, onchange: (e) => set(e.target.value) });
+    const slide = h('input', { type: 'range', min: String(-r), max: String(r), step: 'any', value: String(f.value), 'aria-label': t('nurbs.ui.opt.height'), data: { nurbsFillSlider: '' }, oninput: (e) => { box.value = e.target.value; }, onchange: (e) => set(e.target.value) });
+    return h('span', { class: 'nui-fill-height' }, slide, box);
+  }
+  /** MW.1258: the crown of a surface made by Patch, on its row in the list. */
+  function crownRow(it) {
+    if (!it.patch) return null;
+    const id = 'nui-crown-' + it.id;
+    return h('span', { class: 'nui-crown' }, h('label', { for: id, text: t('nurbs.ui.opt.crown') }),
+      h('input', { id, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(it.patch.crown || 0), data: { nurbsCrown: it.id },
+        onchange: (e) => {
+          const r = S.setCrown(it.id, e.target.value, t('nurbs.cmd.coons'));
+          if (!r.ok) { error = r.error; render(); return; }
+          error = null; say(patchText(t('nurbs.cmd.coons'), { ...r.report, crown: r.report.crown || 0 }));
+        } }));
+  }
+  const moreCurves = () => S.cmd === 'surface.coons' && S.picks.length === 3;   // MW.1258: three curves are enough, a fourth may follow
+  const needText = (n) => t('nurbs.ui.need.' + (n.kind === 'target' && host.targets ? 'target_part' : n.kind), { n: n.n, have: n.have });   // MW.1624: a host with its own faces and planes says so
 
   // MW.424: Curve from formulas: the preview line (samples, control points, the distance to the formulas), recomputed 300 ms after typing stops
   let previewTimer = 0;
@@ -307,13 +607,113 @@ export function mountSurfacesPanel(box, host) {
   }
   /** MW.739: the host's reference points and sketch points, added to the point list from a list (a click in the view snaps to them too). */
   function refSelect() {
-    if (!(S.cmd === 'curve.path' || S.cmd === 'curve.points' || S.cmd === 'curve.arc3' || S.cmd === 'curve.line') || !host.refPoints) return null;
+    if (!(S.cmd === 'curve.path' || S.cmd === 'curve.points' || S.cmd === 'curve.arc3' || S.cmd === 'curve.line' || S.cmd === 'surface.points') || !host.refPoints) return null;
     const list = host.refPoints();
     if (!list.length) return null;
     return h('select', { class: 'select-cc', data: { nurbsRefPoint: '' }, 'aria-label': t('nurbs.ui.points.ref_add'),
       onchange: (e) => { if (e.target.value !== '') S.setPoints([...(S.points || []), list[Number(e.target.value)].p]); } },
       h('option', { value: '', text: t('nurbs.ui.points.ref_add') }), ...list.map((q, i) => h('option', { value: String(i), text: q.label })));
   }
+  /** MW.1330: what was measured at each set-back corner (numbered as the corner rows were). */
+  function cornerLines(rep) {
+    const list = (rep.corners || []).filter((c) => c.edges >= 3).sort((p, q) => p.point[2] - q.point[2] || p.point[1] - q.point[1] || p.point[0] - q.point[0]);
+    const up = (x, d) => fmt(Math.ceil(x * 10 ** d) / 10 ** d, d);   // never under
+    return list.map((c, i) => {
+      if (c.kind !== 'setback') return '';
+      const s = c.setbacks.map((v) => fmt(v, 3)).join(' / ');
+      return ' ' + (c.flat ? t('nurbs.ui.corner.done_flat', { n: i + 1, s })
+        : c.angle == null ? t('nurbs.ui.corner.done_bevel', { n: i + 1, s, gap: up(c.gap, 6) })
+          : t('nurbs.ui.corner.done', { n: i + 1, s, gap: up(c.gap, 6), angle: up(c.angle, 2) }))
+        + (c.folded ? ' ' + t('nurbs.ui.corner.folded') : '');
+    }).join('');
+  }
+  /** MW.1330: Fillet / Chamfer several edges: a row for each corner where three picked edges meet. */
+  function cornerBox() {
+    const list = S.cornerList();
+    if (!list.length) return null;
+    const act = (e) => { error = e; if (e) render(); };
+    const num = (id, label, value, placeholder, data, on) => [h('label', { for: id, text: label }), h('input', { id, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(value), placeholder: String(placeholder), data, onchange: (e) => on(e.target.value) })];
+    const chamfer = S.cmd === 'solid.chamfer_edges';
+    return h('div', { class: 'nui-corners', data: { nurbsCorners: '' } },
+      h('p', { class: 'nui-need', text: t('nurbs.ui.corner.hint') }),
+      ...list.map((c, i) => {
+        const names = c.edges.map((e) => e.name).join('; ');
+        const light = { onpointerenter: () => S.hoverCorner(c.point), onpointerleave: () => S.hoverCorner(null), onfocusin: () => S.hoverCorner(c.point), onfocusout: () => S.hoverCorner(null) };
+        const head = h('label', { for: 'nui-corner-' + i, text: t('nurbs.ui.corner.n', { n: i + 1 }), title: names });
+        if (c.why) return h('div', { class: 'nui-field', data: { nurbsCorner: String(i) }, ...light }, head, h('p', { class: 'nui-note', text: t('nurbs.ui.corner.why_' + c.why, { angle: c.angle }) }));
+        const def = c.edges.map((e) => e.def);
+        return h('div', { class: 'nui-field', data: { nurbsCorner: String(i) }, ...light }, head,
+          h('select', { id: 'nui-corner-' + i, class: 'select-cc', data: { nurbsCornerSet: String(i) }, onchange: (e) => act(S.setCorner(c.key, 'on', e.target.value === 'set')) },
+            h('option', { value: 'asis', selected: !c.on, text: t('nurbs.ui.corner.asis') }), h('option', { value: 'set', selected: c.on, text: t('nurbs.ui.corner.setback') })),
+          c.on ? num('nui-corner-d' + i, t('nurbs.ui.corner.distance'), c.distance, def.every((v) => v === def[0]) ? def[0] : def.join(' / '), { nurbsCornerDistance: String(i) }, (v) => act(S.setCorner(c.key, 'distance', v))) : null,
+          h('details', { class: 'nui-corner-edges', open: c.open, data: { nurbsCornerEdges: String(i) }, ontoggle: (e) => S.setCorner(c.key, 'open', e.target.open) },
+            h('summary', { text: t('nurbs.ui.corner.edges') }),
+            ...c.edges.map((e, k) => h('div', { class: 'nui-field', data: { nurbsCornerEdge: i + '-' + k } },
+              h('p', { class: 'nui-note', text: e.name + ' — ' + t('nurbs.ui.corner.least', { least: fmt(e.least, 2) }) }),
+              ...num('nui-corner-r' + i + '-' + k, t(chamfer ? 'nurbs.ui.corner.edge_distance' : 'nurbs.ui.corner.edge_radius'), e.own, fmt(e.radius, 3), { nurbsEdgeRadius: i + '-' + k }, (v) => act(S.setCorner(c.key, 'radius', v, e.key))),
+              ...(c.on ? num('nui-corner-s' + i + '-' + k, t('nurbs.ui.corner.edge_setback'), e.each, c.distance === '' ? e.def : c.distance, { nurbsEdgeSetback: i + '-' + k }, (v) => act(S.setCorner(c.key, 'each', v, e.key))) : [])))));
+      }));
+  }
+  // 0.16 MW.1496: Shift+click Run (or Shift+Enter in a box of the card) runs the command and starts it again with the same numbers
+  // and nothing picked; Escape leaves it. A host asks for it with `restartable`.
+  let restarted = null;
+  const runKeep = async (again) => {
+    if (!again || !host.restartable) { restarted = null; await runIt(); return; }
+    const cmd = S.cmd, kept = JSON.parse(JSON.stringify(S.opts));
+    for (const k of ['name', 'curve', 'chain', 'points']) delete kept[k];
+    await runIt();
+    if (error || S.cmd !== null || !S.start(cmd)) return;
+    for (const k of Object.keys(kept)) if (k in S.opts) S.opts[k] = kept[k];
+    restarted = cmd;
+    S.onChange('pick');
+  };
+  if (host.restartable) {
+    const onKey = (e) => {
+      if (!root.isConnected) return;
+      if (e.key === 'Escape') { if (restarted && S.cmd === restarted && !S.picks.length) { e.preventDefault(); S.cancel(); } restarted = null; return; }
+      if (e.key !== 'Enter' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const run = root.querySelector('[data-nurbs-run]'), tag = e.target?.tagName;
+      if (!run || run.disabled || tag === 'TEXTAREA' || tag === 'BUTTON' || ((tag === 'INPUT' || tag === 'SELECT') && !root.contains(e.target))) return;
+      e.preventDefault(); e.stopPropagation();
+      if (tag === 'INPUT') e.target.blur();   // the number in the box is set first
+      runKeep(true);
+    };
+    root.ownerDocument.addEventListener('keydown', onKey, true);
+  }
+
+  /** MW.1633: the Loft card's optional point: typed, picked in the view or taken from the host's points; at which end; how the tip is. */
+  function loftPointBox() {
+    if (S.cmd !== 'surface.loft') return null;
+    const p = S.opts.point, act = (e) => { error = e; if (e) render(); }, snake = (x) => x.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+    const sel = (key, options) => h('select', { id: 'nui-loft-' + key, class: 'select-cc', data: { nurbsLoft: key }, onchange: (e) => act(S.setLoftPoint(key, e.target.value)) },
+      ...options.map((o) => h('option', { value: o, selected: o === S.opts[key], text: t('nurbs.ui.loft.' + snake(key) + '.' + o) })));
+    const box = h('input', { id: 'nui-loft-point', class: 'nui-input', type: 'text', value: p ? p.join(', ') : '', placeholder: 'x, y, z', data: { nurbsLoft: 'point' }, onchange: (e) => act(S.setLoftPoint('point', e.target.value)) });
+    const refs = host.refPoints ? host.refPoints() : [];
+    const field = (key, label, input) => h('div', { class: 'nui-field' }, h('label', { for: 'nui-loft-' + key, text: t(label) }), input);
+    return h('div', { class: 'nui-points', data: { nurbsLoftPoint: '' } },
+      field('point', 'nurbs.ui.loft.point', box),
+      refs.length ? h('select', { class: 'select-cc', data: { nurbsLoftRefPoint: '' }, 'aria-label': t('nurbs.ui.points.ref_add'), onchange: (e) => { if (e.target.value !== '') act(S.setLoftPoint('point', refs[Number(e.target.value)].p)); } },
+        h('option', { value: '', text: t('nurbs.ui.points.ref_add') }), ...refs.map((q, i) => h('option', { value: String(i), text: q.label }))) : null,
+      host.pickPoints ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsLoftPick: '' }, disabled: busy,
+        onclick: async () => { busy = true; render(); try { const got = await host.pickPoints(1); if (got && got.length) error = S.setLoftPoint('point', got[0]); } finally { busy = false; render(); } } }, t('nurbs.ui.loft.point.pick')) : null,
+      p ? h('div', { class: 'nui-fields' },
+        field('pointAt', 'nurbs.ui.loft.point_at', sel('pointAt', ['start', 'end'])),
+        field('tip', 'nurbs.ui.loft.tip', sel('tip', ['sharp', 'rounded'])),
+        S.opts.tip === 'rounded' ? field('fullness', 'nurbs.ui.loft.fullness', h('input', { id: 'nui-loft-fullness', class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(S.opts.fullness), data: { nurbsLoft: 'fullness' }, onchange: (e) => act(S.setLoftPoint('fullness', e.target.value)) })) : null) : null);
+  }
+
+  /** Loft's centerline row: its name, Pick the centerline and Clear centerline. */
+  function loftCenterBox() {
+    if (S.cmd !== 'surface.loft') return null;
+    const it = S.opts.centerline ? N.doc.item(S.doc, S.opts.centerline) : null;
+    const set = (v) => { error = S.setLoftCenter(v); if (error) render(); };
+    return h('div', { class: 'nui-points', data: { nurbsLoftCenter: '' } },
+      h('div', { class: 'nui-field' }, h('label', { text: t('nurbs.ui.loft.center') }), ' ', h('span', { data: { nurbsCenterName: '' }, text: it ? it.name || it.id : t('nurbs.ui.loft.center_none') })),
+      S.opts.armCenter ? h('p', { class: 'nui-need', data: { nurbsCenterArmed: '' }, text: t('nurbs.ui.loft.center_armed') }) : null,
+      h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsCenterPick: '' }, 'aria-pressed': S.opts.armCenter ? 'true' : 'false', onclick: () => set('pick') }, t('nurbs.ui.loft.center_pick')),
+      it ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsCenterClear: '' }, onclick: () => set('') }, t('nurbs.ui.loft.center_clear')) : null);
+  }
+
   function commandCard() {
     if (!S.cmd) return null;
     const cmd = N.tools.COMMANDS[S.cmd], n = S.need();
@@ -326,15 +726,17 @@ export function mountSurfacesPanel(box, host) {
         const list = f.kind === 'endmatch' ? ['G0', 'G1', 'G2'].map((o) => [o, t('nurbs.ui.onsurf.match.' + o)])
           : [['', t('nurbs.ui.onsurf.free')], ...S.doc.items.filter((i) => i.kind === 'curve' && i.id !== self).flatMap((i) => ['start', 'end'].map((e) => [i.id + '.' + e, (i.name || i.id) + ' · ' + t('nurbs.ui.sub.' + e)]))];
         input = h('select', { id, class: 'select-cc', data: { nurbsOpt: f.name }, onchange: (e) => set(e.target.value) }, ...list.map(([v, text]) => h('option', { value: v, selected: v === f.value, text })));
-      } else if (f.kind === 'continuity' || f.kind === 'along' || f.kind === 'extent' || f.kind === 'frame' || f.kind === 'dir' || f.kind === 'match' || f.kind === 'method' || f.kind === 'sizeby' || f.kind === 'endkind' || f.kind === 'section' || f.kind === 'size' || f.kind === 'law') {
+      } else if (f.kind === 'height') input = heightField(id, f, set);
+      else if (f.kind === 'continuity' || f.kind === 'along' || f.kind === 'extent' || f.kind === 'frame' || f.kind === 'dir' || f.kind === 'match' || f.kind === 'method' || f.kind === 'sizeby' || f.kind === 'endkind' || f.kind === 'section' || f.kind === 'size' || f.kind === 'fbtrim' || f.kind === 'law' || f.kind === 'netsrc' || f.kind === 'netpts' || f.kind === 'extkind' || f.kind === 'extvary' || f.kind === 'extto' || f.kind === 'extagainst') {
         const iso = S.cmd === 'surface.isocurve';
-        const opts = f.kind === 'continuity' ? S.continuityChoices(f.name) : f.kind === 'frame' ? ['rmf', 'fixed'] : f.kind === 'match' ? ['param', 'length'] : f.kind === 'method' ? ['count', 'tolerance'] : f.kind === 'sizeby' ? ['points', 'spans'] : f.kind === 'section' ? ['circular', 'conic', 'curvature'] : f.kind === 'size' ? ['radius', 'points', 'width'] : f.kind === 'law' ? ['smooth', 'linear'] : f.kind === 'endkind' ? ['free', 'normal', 'direction', 'tangent', 'curvature'] : f.kind === 'along' ? ['x', 'y', 'z', '-x', '-y', '-z', 'view', 'typed'] : f.kind === 'extent' ? ['edge', 'whole', 'beyond'] : iso ? ['u', 'v', 'both'] : ['u', 'v'];
-        const patchEdge = /^continuity[1-4]$/.test(f.name);   // MW.348: Patch: Position / Tangent / Curvature, the edge's curve highlighted while the box has focus
+        const opts = f.kind === 'continuity' ? S.continuityChoices(f.name) : f.kind === 'frame' ? ['rmf', 'fixed'] : f.kind === 'match' ? ['param', 'length'] : f.kind === 'method' ? ['count', 'tolerance'] : f.kind === 'sizeby' ? ['points', 'spans'] : f.kind === 'section' ? ['circular', 'conic', 'curvature', 'tangent'] : f.kind === 'size' ? ['radius', 'points', 'width'] : f.kind === 'law' ? ['smooth', 'linear'] : f.kind === 'fbtrim' ? ['both', 'a', 'b', 'none'] : f.kind === 'netsrc' ? ['curves', 'table', 'flat'] : f.kind === 'netpts' ? ['control', 'surface'] : f.kind === 'extkind' ? ['natural', 'straight'] : f.kind === 'extvary' ? ['linear', 'smooth'] : f.kind === 'extto' ? ['length', 'target'] : f.kind === 'extagainst' ? ['pick', 'x', 'y', 'z'] : f.kind === 'endkind' ? ['free', 'normal', 'direction', 'tangent', 'curvature', 'G3'] : f.kind === 'along' ? ['x', 'y', 'z', '-x', '-y', '-z', 'view', 'typed'] : f.kind === 'extent' ? ['edge', 'whole', 'beyond'] : iso ? ['u', 'v', 'both'] : ['u', 'v'];
+        const patchEdge = /^continuity[1-8]$/.test(f.name);   // MW.348: Patch: Position / Tangent / Curvature, the edge's curve highlighted while the box has focus
         input = h('select', { id, class: 'select-cc', data: { nurbsOpt: f.name }, onchange: (e) => set(e.target.value), onfocus: patchEdge ? () => S.setFocus(f.name) : undefined, onblur: patchEdge ? () => S.setFocus(null) : undefined },
           ...opts.map((o) => h('option', { value: o, selected: o === f.value, disabled: f.kind === 'section' && o === 'circular' && S.opts.distance2 > 0, title: f.kind === 'section' && o === 'circular' && S.opts.distance2 > 0 ? t('nurbs.ui.err.section_two') : undefined, text: f.kind === 'continuity' ? (o === 'same' ? t('nurbs.ui.opt.continuity.same') : patchEdge ? t('nurbs.ui.opt.continuity.' + o) : o) : t(iso ? 'nurbs.ui.iso.dir.' + o : 'nurbs.ui.opt.' + f.kind + '.' + o) })));
       } else if (f.kind === 'bool') input = h('input', { id, type: 'checkbox', checked: !!f.value, data: { nurbsOpt: f.name }, onchange: (e) => set(e.target.checked ? 'true' : 'false') });
       else input = h('input', { id, class: 'nui-input', type: 'text', inputmode: f.kind === 'vec3' || f.kind === 'pair' || f.kind === 'text' ? 'text' : 'decimal', value: Array.isArray(f.value) ? f.value.join(', ') : String(f.value), data: { nurbsOpt: f.name }, 'data-comma': f.name === 't0' || f.name === 't1', 'data-comma-rows': f.kind === 'vec3' || f.kind === 'pair' || f.name === 'names', oninput: S.cmd === 'curve.formula' ? (e) => { S.opts[f.name] = f.kind === 'text' ? e.target.value : S.opts[f.name]; previewSoon(f.kind === 'text' ? null : f.name, e.target.value); } : undefined, onchange: (e) => set(e.target.value), onfocus: f.name === 'radius' || f.name === 'distance2' ? () => S.setFocus(f.name) : undefined, onblur: f.name === 'radius' || f.name === 'distance2' ? () => S.setFocus(null) : undefined });
-      return h('div', { class: 'nui-field' }, h('label', { for: id, text: t(S.cmd === 'surface.rebuild' && (f.name === 'by' || f.name === 'method' || ((f.name === 'nu' || f.name === 'nv') && S.opts.by === 'spans')) ? 'nurbs.ui.opt.rs_' + f.name + (f.name === 'nu' || f.name === 'nv' ? '_spans' : '') : (S.cmd === 'surface.isocurve' ? 'nurbs.ui.iso.opt.' : 'nurbs.ui.opt.') + f.name.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase())) }), input);
+      const sweepRail = f.kind === 'continuity' && (S.cmd === 'surface.sweep1' || S.cmd === 'surface.sweep2') ? (S.cmd === 'surface.sweep1' ? 'nurbs.ui.opt.sweep_rail' : 'nurbs.ui.opt.sweep_' + f.name) : null;   // MW.1379
+      return h('div', { class: 'nui-field' }, h('label', { for: id, text: f.edge ? t('nurbs.ui.fill.edge', { n: f.edge }) : t(sweepRail || (S.cmd === 'surface.rebuild' && (f.name === 'by' || f.name === 'method' || ((f.name === 'nu' || f.name === 'nv') && S.opts.by === 'spans')) ? 'nurbs.ui.opt.rs_' + f.name + (f.name === 'nu' || f.name === 'nv' ? '_spans' : '') : (S.cmd === 'surface.fillet_between' ? 'nurbs.ui.fb.opt.' : S.cmd === 'surface.trimSurface' ? 'nurbs.ui.trim_surf.opt.' : S.cmd === 'surface.isocurve' ? 'nurbs.ui.iso.opt.' : S.cmd === 'surface.fromNet' ? 'nurbs.ui.from_net.opt.' : 'nurbs.ui.opt.') + f.name.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()))) }), input);
     });
     // MW.413: Fillet › Radius at points: a row for each place along the edge (percent, radius) with add and remove; they are drawn on the edge
     const pointList = S.opts.size === 'points' && Array.isArray(S.opts.points) ? h('div', { class: 'nui-pointrows', data: { nurbsPointRows: '' } },
@@ -352,6 +754,7 @@ export function mountSurfacesPanel(box, host) {
       h('label', { class: 'nui-check' }, h('input', { type: 'checkbox', checked: S.chainTick(), data: { nurbsChainTick: '' }, onchange: (e) => S.setChain(e.target.checked) }), ' ', t('nurbs.ui.chain.tick')),
       h('p', { class: 'nui-need', text: t(S.chainTick() ? 'nurbs.ui.chain.on' : 'nurbs.ui.chain.off', { n: runSt.edges, length: fmt(runSt.length, 2), deg: N.blend.CHAIN_DEGREES }) }),
       S.chainTick() ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsJointRows: '' }, title: t('nurbs.ui.chain.joints.tip'), onclick: () => { error = S.jointRows(); render(); } }, t('nurbs.ui.chain.joints')) : null) : null;
+    const corners = cornerBox();
     // MW.545: Swap sides (a round with two distances): the radius box and the second distance trade numbers; the picked faces keep their order
     const swapBtn = 'distance2' in S.opts ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsSwapSides: '' }, disabled: !(S.opts.distance2 > 0), title: t('nurbs.ui.swap_sides.tip'),
       onclick: () => { error = S.swapSides(); if (error) render(); } }, h('i', { class: 'bi bi-arrow-left-right', 'aria-hidden': 'true' }), ' ', t('nurbs.ui.swap_sides')) : null;
@@ -377,7 +780,18 @@ export function mountSurfacesPanel(box, host) {
     // a textarea takes its text from the property, not the attribute: points picked or added from the list show in the box
     const area = pts && pts.querySelector('textarea');
     if (area) area.value = (S.points || []).map((p) => p.join(', ')).join('\n');
-    const picks = S.picks.length ? h('ol', { class: 'nui-picks', data: { nurbsPicks: '' } }, ...S.picks.map((p) => h('li', { text: (N.doc.item(S.doc, p.id)?.name || p.id) + (p.sub ? ' · ' + t('nurbs.ui.sub.' + p.sub) : '') }))) : null;
+    // MW.1367: Surface from a net: the table, chosen as a file or typed; what is in the box is what gets built
+    const netBoxes = S.cmd === 'surface.fromNet' && S.opts.source === 'table' ? h('div', { class: 'nui-points', data: { nurbsNetTable: '' } },
+      h('label', { for: 'nui-net-text', text: t('nurbs.ui.from_net.table') }),
+      h('textarea', { id: 'nui-net-text', class: 'nui-input', rows: 6, data: { nurbsNetText: '' }, placeholder: 'row,column,weight,x,y,z\n0,0,1,0,0,0\n0,1,1,0,30,0', oninput: (e) => { S.netText = e.target.value; } }),
+      host.open ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsNetOpen: '' }, onclick: async () => {
+        const f = await host.open(['.csv', '.tsv', '.txt']);
+        if (!f || S.cmd !== 'surface.fromNet') return;
+        if (f.text.length > 2e7) { error = { key: 'nurbs.err.too_big' }; render(); return; }
+        S.netText = f.text; error = null; render(); say(t('nurbs.ui.from_net.loaded', { file: f.name }));
+      } }, t('nurbs.ui.from_net.choose')) : null) : null;
+    if (netBoxes) netBoxes.querySelector('textarea').value = S.netText || '';
+    const picks = S.picks.length ? h('ol', { class: 'nui-picks', data: { nurbsPicks: '' } }, ...S.picks.map((p) => h('li', { text: (p.name || N.doc.item(S.doc, p.id)?.name || p.id) + (p.sub ? ' · ' + t('nurbs.ui.sub.' + p.sub) : '') }))) : null;
     // MW.259: Curve from edges also lists what is picked on the host's bodies
     const isEdges = S.cmd === 'curve.edges';
     const bodyPicks = (isEdges || S.cmd === 'curve.join') && host.edges ? host.edges.picks() : [];
@@ -386,19 +800,34 @@ export function mountSurfacesPanel(box, host) {
     const nothing = isEdges && !S.picks.length && !bodyPicks.length;
     const needLine = isEdges ? t(host.edges ? 'nurbs.ui.edges.need_body' : 'nurbs.ui.edges.need', { have: S.picks.length + bodyPicks.length })
       : onSurf ? t(n ? 'nurbs.ui.need.on_surface' : 'nurbs.ui.onsurf.ready', { have: (S.points || []).length })
-      : n ? needText(n) : S.extra() ? t('nurbs.ui.need.more_' + S.extra(), { have: S.picks.length + (S.cmd === 'curve.join' ? bodyPicks.length : 0) }) : t('nurbs.ui.ready');
+      : S.cmd === 'surface.fillet_between' ? t('nurbs.ui.fb.' + (!n ? 'ready' : n.have === 0 ? 'first' : 'second'))   // MW.1671
+      : S.cmd === 'surface.trimSurface' && n ? t('nurbs.ui.trim_surf.' + (n.have === 0 ? 'first' : S.opts.both ? 'second' : 'cutter'))   // the click also says which side stays
+      : n ? needText(n) : S.cmd === 'surface.coons' && S.picks.length === 3 ? t('nurbs.ui.patch.three_ready') : S.cmd === 'surface.fromNet' ? t(S.opts.source === 'curves' ? 'nurbs.ui.from_net.more' : S.opts.source === 'table' ? 'nurbs.ui.from_net.table_hint' : 'nurbs.ui.from_net.flat_hint', { have: S.picks.length })
+      : S.cmd === 'surface.fill_hole' ? t('nurbs.ui.fill.count', { n: S.picks.length })
+      : S.cmd === 'surface.loft' ? t('nurbs.ui.loft.more', { have: S.picks.filter((q) => !q.sub).length })   // MW.1633
+      : S.cmd === 'solid.thicken' ? t('nurbs.ui.thicken.more', { have: S.picks.length })   // MW.1643
+      : S.cmd === 'sheet.stitch' ? t('nurbs.ui.stitch.more', { have: S.picks.length })   // MW.1723
+      : S.cmd === 'sheet.unstitch' ? t('nurbs.ui.unstitch.more', { n: S.picks.length / 2 })   // MW.1724
+      : S.extra() ? t('nurbs.ui.need.more_' + S.extra(), { have: S.picks.length + (S.cmd === 'curve.join' ? bodyPicks.length : 0) }) : t('nurbs.ui.ready');
     return h('div', { class: 'nui-card', data: { nurbsCmd: S.cmd } },
       h('h3', { class: 'nui-h', text: t(cmd.label) }),
       h('p', { class: 'nui-need', data: { nurbsNeed: nothing ? 'edges' : n ? n.kind : 'ready' }, text: needLine }),
+      S.cmd === 'sheet.stitch' ? h('p', { class: 'nui-note', data: { nurbsStitchHint: '' }, text: t('nurbs.ui.stitch.hint') }) : null,   // MW.1723
+      S.cmd === 'sheet.stitch' && openedToStitch() ? h('p', { class: 'nui-note', data: { nurbsStitchReopen: '' }, text: t('nurbs.ui.stitch.reopen', { n: openedToStitch() }) }) : null,   // MW.1724
+      S.cmd === 'sheet.unstitch' ? h('p', { class: 'nui-note', data: { nurbsUnstitchHint: '' }, text: t('nurbs.ui.unstitch.hint') }) : null,   // MW.1724
       S.cmd === 'curve.formula' ? h('p', { class: 'nui-note', text: t('nurbs.ui.formula.hint') }) : null,
+      S.cmd === 'surface.extend' && S.opts.to === 'length' && S.opts.kind === 'natural' ? h('p', { class: 'nui-note', data: { nurbsExtendHint: '' }, text: t('nurbs.ui.extend.hint_length') }) : null,   // MW.1624
+      S.cmd === 'surface.extend' && S.opts.to === 'target' && host.targets ? host.targets.row(h) : null,
+      S.cmd === 'surface.points' ? h('p', { class: 'nui-note', text: t('nurbs.ui.scatter.hint') }) : null,
       S.cmd === 'curve.join' && host.edges ? h('p', { class: 'nui-note', text: t('nurbs.ui.join.hint') }) : null,
       onSurf ? h('p', { class: 'nui-note', text: t('nurbs.ui.onsurf.hint') }) : null,
       S.cmd === 'curve.offsetSurface' ? h('p', { class: 'nui-note', text: t('nurbs.ui.onsurf.offset_hint') }) : null,
       onSurf && (S.points || []).length ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsOnDrop: '' }, onclick: () => host.onSurface.drop() }, t('nurbs.ui.onsurf.drop')) : null,
-      picks, edgeList, sketchSel(), pts, fields.length ? h('div', { class: 'nui-fields' }, ...fields) : null, chainBox, swapBtn, pointList,
+      picks, loftCenterBox(), loftPointBox(), edgeList, sketchSel(), pts, fields.length ? h('div', { class: 'nui-fields' }, ...fields) : null, netBoxes, chainBox, corners, swapBtn, pointList,
       S.cmd === 'curve.formula' ? h('p', { class: 'nui-note', data: { nurbsPreview: 'ok' }, text: previewLine().text }) : null,
+      fillPreview(),
       h('div', { class: 'nui-row' },
-        h('button', { type: 'button', class: 'btn-plot btn-sm-cc', data: { nurbsRun: '' }, disabled: !!n || busy || nothing, onclick: runIt }, t('nurbs.ui.run')),
+        h('button', { type: 'button', class: 'btn-plot btn-sm-cc', data: { nurbsRun: '' }, disabled: !!n || busy || nothing, onclick: (e) => runKeep(e.shiftKey) }, t('nurbs.ui.run')),
         S.picks.length ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', onclick: () => S.unpick() }, t('nurbs.ui.back')) : null,
         h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsCancel: '' }, onclick: () => { error = null; S.cancel(); } }, t('nurbs.ui.cancel'))));
   }
@@ -443,17 +872,28 @@ export function mountSurfacesPanel(box, host) {
     if (!r.ok) { error = r.error; render(); return; }
     error = null; say(poleLine(r.report));
   }
+  /** MW.1694: "40 control points: rows 2 to 5, columns 0 to 9" when the pick is a full block, else the count. */
+  function poleSummary(list) {
+    const rows = [...new Set(list.map((q) => q[0]))].sort((a, b) => a - b), cols = [...new Set(list.map((q) => q[1]))].sort((a, b) => a - b);
+    const run = (a) => a[a.length - 1] - a[0] === a.length - 1;
+    return rows.length * cols.length === list.length && run(rows) && run(cols)
+      ? t('nurbs.ui.poles.block', { n: list.length, r0: rows[0], r1: rows[rows.length - 1], c0: cols[0], c1: cols[cols.length - 1] })
+      : t('nurbs.ui.poles.count', { n: list.length });
+  }
   function poleSection(it) {
+    S.poleTarget = it.id;   // MW.1694: the surface a box drag picks from when no point is picked yet
     if (!host.poles) return null;
     const p = S.poles && S.poles.id === it.id ? S.poles : null;
     const head = h('h4', { class: 'nui-h', text: t('nurbs.ui.poles.title') });
     if (!netOn(it.id) && !host.view.cvs) return h('div', { data: { nurbsPoles: 'off' } }, head, h('p', { class: 'nui-note', text: t('nurbs.ui.poles.show') }));
     return h('div', { class: 'nui-points', data: { nurbsPoles: String(p ? p.list.length : 0) } }, head,
-      h('p', { class: 'nui-note', text: t(p ? 'nurbs.ui.poles.picked' : 'nurbs.ui.poles.hint', { n: p ? p.list.length : 0 }) }),
+      h('p', { class: 'nui-note', text: t(p ? 'nurbs.ui.poles.picked' : 'nurbs.ui.poles.hint_box', { n: p ? p.list.length : 0 }) }),
+      p && p.list.length > 12 ? h('p', { class: 'nui-note', data: { nurbsPoleSummary: '' }, text: poleSummary(p.list) }) : null,   // MW.1694
       p ? h('table', { class: 'nui-edges', data: { nurbsPoleTable: '' } },
         h('thead', {}, h('tr', {}, ...[t('nurbs.ui.poles.row'), t('nurbs.ui.poles.col'), 'x', 'y', 'z', t('nurbs.ui.poles.weight')].map((x) => h('th', { scope: 'col', text: x })))),
-        h('tbody', {}, ...p.list.map(([i, j]) => h('tr', { data: { nurbsPole: i + ',' + j } },
+        h('tbody', {}, ...p.list.slice(0, 12).map(([i, j]) => h('tr', { data: { nurbsPole: i + ',' + j } },
           ...[i, j, ...it.surface.cvs[i][j].map((x) => fmt(x, 6)), fmt(it.surface.w ? it.surface.w[i][j] : 1, 6)].map((x) => h('td', { class: 'tabular', text: String(x) })))))) : null,
+      p && p.list.length > 12 ? h('p', { class: 'nui-note', data: { nurbsPoleMore: '' }, text: t('nurbs.ui.poles.more', { n: p.list.length - 12 }) }) : null,
       p ? h('div', { class: 'nui-fields' },
         h('label', { for: 'nui-move-dir', text: t('nurbs.ui.poles.dir') }),
         h('select', { id: 'nui-move-dir', class: 'select-cc', data: { nurbsMoveDir: '' }, onchange: (e) => { move.dir = e.target.value; } },
@@ -462,17 +902,45 @@ export function mountSurfacesPanel(box, host) {
         h('input', { id: 'nui-move-dist', class: 'nui-input', type: 'text', inputmode: 'decimal', value: move.dist, data: { nurbsMoveDist: '' }, oninput: (e) => { move.dist = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); move.dist = e.target.value; runMove(); } } })) : null,
       p ? h('div', { class: 'nui-row' },
         h('button', { type: 'button', class: 'btn-plot btn-sm-cc', data: { nurbsMove: '' }, onclick: runMove }, t('nurbs.ui.poles.move')),
-        h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsMoveClear: '' }, onclick: () => S.clearPoles() }, t('nurbs.ui.poles.clear'))) : null);
+        h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsMoveClear: '' }, onclick: () => S.clearPoles() }, t('nurbs.ui.poles.clear')),
+        ...['row', 'col', 'grow', 'all'].map((k) => h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPoleWiden: k }, title: t('nurbs.ui.poles.widen_' + k + '_tip'),   // MW.1694
+          disabled: S.poleWiden(k).length === p.list.length, onclick: () => S.widenPoles(k) }, t('nurbs.ui.poles.widen_' + k)))) : null);
+  }
+
+  // MW.1749: the control point moves kept on the shown surface: change a distance, delete a move, or bake them all in. A host may give
+  // the distance box (host.keptBox, e.g. one that takes a formula).
+  function keptChange(r, label) {
+    if (r.error) { error = r.error; render(); return; }
+    error = null;
+    S.push(r.doc, label);
+    if (r.stale) say(t('nurbs.ui.kept.stale')); else render();
+  }
+  function keptSection(it) {
+    const list = it.moves?.list;
+    if (!list) return null;
+    const set = (m) => (d) => keptChange(N.moves.setDistance(S.doc, it.id, m.id, d, N.tools.movedNet), t('nurbs.ui.kept.undo_change'));
+    const row = (m, k) => {
+      const words = t('nurbs.ui.kept.move', { n: k + 1, p: m.poles.length, dir: m.dir.toUpperCase() });
+      const given = host.keptBox?.(m, set(m), words);
+      const box = given ? given.box : h('input', { id: 'nui-kept-' + m.id, class: 'nui-input', type: 'text', inputmode: 'decimal', value: fmt(m.distance, 6),
+        onchange: (e) => { const s = String(e.target.value).trim(), d = Number(s.replace(',', '.')); if (!s || !Number.isFinite(d)) { error = { key: 'nurbs.err.pole_value' }; render(); return; } set(m)(d); } });
+      box.dataset.nurbsKeptDistance = m.id;
+      return [h('label', { for: box.id, text: given ? given.label : words }),
+        h('div', { class: 'nui-row', data: { nurbsKeptMove: m.id } }, box,
+          h('button', { type: 'button', class: 'btn-line btn-sm-cc', 'aria-label': t('nurbs.ui.kept.delete_n', { n: k + 1 }), data: { nurbsKeptDelete: m.id }, onclick: () => keptChange(N.moves.remove(S.doc, it.id, m.id, N.tools.movedNet), t('nurbs.ui.kept.undo_delete')) }, t('nurbs.ui.kept.delete')))];
+    };
+    return h('div', { class: 'nui-kept', data: { nurbsKept: String(list.length) } },
+      h('h4', { class: 'nui-h', text: t('nurbs.ui.kept.title') }),
+      h('p', { class: 'nui-note', text: t('nurbs.ui.kept.hint') }),
+      h('div', { class: 'nui-fields' }, ...list.flatMap(row)),
+      h('div', { class: 'nui-row' }, h('button', { type: 'button', class: 'btn-line btn-sm-cc', title: t('nurbs.ui.kept.bake_hint'), data: { nurbsKeptBake: '' }, onclick: () => keptChange({ doc: N.moves.bake(S.doc, it.id) }, t('nurbs.ui.kept.undo_bake')) }, t('nurbs.ui.kept.bake'))));
   }
 
   // 0.14 MW.349: Control net. The ticks and the Show all box live in the view (host.view.net), the numbers and the check here.
-  const net = { sel: null, tol: 0.001, check: null };
+  const net = host.netState || { sel: null, tol: 0.001, check: null };   // MW.1749: a host that keeps it keeps the chosen surface
   const netView = (patch) => host.setView({ ...host.view, net: { on: [], all: false, ...(host.view.net || {}), tol: net.tol, ...patch } });
   const netOn = (id) => !!(host.view.net && (host.view.net.all || (host.view.net.on || []).includes(id)));
-  function netCsv(sf) {
-    const c = N.analysis.controlNet(sf);
-    return ['row,column,weight,x,y,z', ...c.points.map((p) => [p.i, p.j, p.w, p.x, p.y, p.z].join(','))].join('\n') + '\n';
-  }
+  const netCsv = (sf) => N.analysis.netTable(sf);   // MW.1367: the writer sits with its reader
   function netLine(label, ref) {
     return h('li', { class: 'nui-net-line', data: { nurbsNetLine: ref.kind } }, h('button', { type: 'button', class: 'btn-line btn-sm-cc', onclick: () => { netView({ focus: ref }); host.zoomTo?.(netBox(ref)); } }, label));
   }
@@ -531,29 +999,35 @@ export function mountSurfacesPanel(box, host) {
         } }, t('nurbs.ui.net.remove')),
         h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsNetCsv: '' }, onclick: () => { host.save((host.base() || 'surface') + '-' + (it.name || it.id) + '-net.csv', netCsv(it.surface), 'text/csv'); say(t('nurbs.ui.net.saved', { n: c.points.length })); } }, t('nurbs.ui.net.csv'))),
       poleSection(it),
+      keptSection(it),   // MW.1749
       ...lists);
   }
 
   function itemRows() {
     if (!S.doc.items.length) return h('p', { class: 'nui-note', data: { nurbsEmpty: '' }, text: t('nurbs.ui.empty') });
     const n = S.cmd ? S.need() : null;
-    const want = n && n.kind !== 'points' ? n.kind : (S.cmd && !n ? (S.extra() || (S.cmd === 'curve.project' || S.cmd === 'curve.pull' ? 'any' : null)) : null);   // curve | surface | edge | end (solid: the Solids list)
+    const arm = S.cmd === 'surface.loft' && S.opts.armCenter;
+    const want = arm ? 'curve' : n && n.kind !== 'points' ? n.kind : (S.cmd && !n ? (S.extra() || (moreCurves() ? 'curve' : null) || (S.cmd === 'surface.fill_hole' ? 'ring' : null) || (S.cmd === 'curve.project' || S.cmd === 'curve.pull' ? 'any' : null)) : null);   // curve | surface | edge | end (solid: the Solids list)
     const itemRow = (it, grouped) => {
       const row = N.tools.panel({ ...S.doc, items: [it], links: [] }).items[0];
       const deg = Array.isArray(row.degree) ? row.degree.join(' × ') : row.degree, cvs = Array.isArray(row.cvs) ? row.cvs.join(' × ') : row.cvs;
       const pickBtns = [];
-      if (want === 'edge' && it.kind === 'surface') for (const e of N.surface.EDGES) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id + '.' + e }, onclick: () => S.pick({ id: it.id, sub: e }) }, t('nurbs.ui.sub.' + e)));
+      if (want === 'ring' && it.kind === 'curve') pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id }, disabled: S.picks.some((p) => p.id === it.id), onclick: () => S.pick({ id: it.id }) }, t('nurbs.ui.pick')));   // MW.1538: a loose curve
+      if ((want === 'edge' || want === 'ring') && it.kind === 'surface') for (const e of N.surface.EDGES) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id + '.' + e }, onclick: () => S.pick({ id: it.id, sub: e }) }, t('nurbs.ui.sub.' + e)));
+      else if (want === 'target') { if (it.id !== S.picks[0]?.id) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id }, onclick: () => S.pick({ id: it.id }) }, t('nurbs.ui.pick'))); }   // MW.1624
       else if (want === 'end' && it.kind === 'curve') for (const e of ['start', 'end']) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id + '.' + e }, onclick: () => S.pick({ id: it.id, sub: e }) }, t('nurbs.ui.sub.' + e)));
-      else if (want && (want === it.kind || (want === 'any' && (it.kind === 'curve' || it.kind === 'surface')))) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id }, disabled: S.picks.some((p) => p.id === it.id) && !(S.cmd === 'solid.fillet_edges' && !(S.picks.length % 2 === 1 && S.picks.at(-1).id === it.id)), onclick: () => S.pick({ id: it.id }) }, t('nurbs.ui.pick')));   // Fillet several edges: a face may be in several pairs
+      else if (S.cmd === 'surface.trimSurface' && (!S.picks.length || S.opts.both)) { /* the side is wanted: click the surface in the view */ }
+      else if (want && (want === it.kind || (want === 'any' && (it.kind === 'curve' || it.kind === 'surface')))) pickBtns.push(h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: it.id }, disabled: !arm && S.picks.some((p) => p.id === it.id) && !((S.cmd === 'solid.fillet_edges' || S.cmd === 'solid.chamfer_edges') && !(S.picks.length % 2 === 1 && S.picks.at(-1).id === it.id)) && S.cmd !== 'sheet.unstitch', onclick: () => S.pick({ id: it.id }) }, t('nurbs.ui.pick')));   // Fillet several edges: a face may be in several pairs
       const off = !it.hidden && N.doc.layerHidden(S.doc, it.layer);   // MW.1742: not shown because its layer is off
       return h('li', { class: 'nui-item' + (grouped ? ' nui-inlayer' : ''), data: { nurbsItem: it.id, kind: it.kind }, ondblclick: it.formula ? () => { error = null; S.editFormula(it.id); } : undefined, title: it.formula ? t('nurbs.ui.formula.edit') : undefined },
         h('span', { class: 'nui-name', text: it.name || it.id, title: it.id }),
-        h('span', { class: 'nui-meta', text: t('nurbs.ui.kind.' + it.kind) + ' · ' + t('nurbs.panel.degree') + ' ' + deg + ' · ' + t('nurbs.panel.cvs') + ' ' + cvs + (row.rational ? ' · ' + t('nurbs.panel.rational') : '') + (it.formula ? ' · ' + t('nurbs.ui.formula.from') : '') + (it.trim ? ' · ' + t('nurbs.ui.trimmed', { holes: it.trim.holes.length }) : '') + (N.solid.solidOf(S.doc, it.id) ? ' · ' + t('nurbs.ui.solid.face_of', { name: N.solid.solidOf(S.doc, it.id).name || N.solid.solidOf(S.doc, it.id).id }) : '') + (off ? ' · ' + t('nurbs.ui.layer.off') : '') }),
+        h('span', { class: 'nui-meta', text: t('nurbs.ui.kind.' + it.kind) + ' · ' + t('nurbs.panel.degree') + ' ' + deg + ' · ' + t('nurbs.panel.cvs') + ' ' + cvs + (row.rational ? ' · ' + t('nurbs.panel.rational') : '') + (it.formula ? ' · ' + t('nurbs.ui.formula.from') : '') + (it.trim ? ' · ' + t('nurbs.ui.trimmed', { holes: it.trim.holes.length }) : '') + (N.solid.shellWith(S.doc, it.id) ? ' · ' + t('nurbs.ui.sheet.face_of', { name: N.solid.shellWith(S.doc, it.id).name || N.solid.shellWith(S.doc, it.id).id }) : '') + (N.solid.solidOf(S.doc, it.id) ? ' · ' + t('nurbs.ui.solid.face_of', { name: N.solid.solidOf(S.doc, it.id).name || N.solid.solidOf(S.doc, it.id).id }) : '') + (off ? ' · ' + t('nurbs.ui.layer.off') : '') }),
         h('span', { class: 'nui-acts' }, ...pickBtns,
           it.formula ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsFormulaEdit: it.id }, onclick: () => { error = null; S.editFormula(it.id); } }, t('nurbs.ui.formula.edit')) : null,
           h('button', { type: 'button', class: 'nui-icon', title: t(it.hidden ? 'nurbs.ui.show' : 'nurbs.ui.hide'), 'aria-label': t(it.hidden ? 'nurbs.ui.show' : 'nurbs.ui.hide'), data: { nurbsHide: it.id }, onclick: () => S.setHidden(it.id, !it.hidden, t('nurbs.ui.hide')) }, h('i', { class: 'bi ' + (it.hidden ? 'bi-eye-slash' : 'bi-eye'), 'aria-hidden': 'true' })),
           h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.rename'), 'aria-label': t('nurbs.ui.rename'), onclick: () => { const v = window.prompt(t('nurbs.ui.rename'), it.name || ''); if (v != null) S.rename(it.id, v, t('nurbs.ui.rename')); } }, h('i', { class: 'bi bi-pencil', 'aria-hidden': 'true' })),
-          h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.delete'), 'aria-label': t('nurbs.ui.delete'), data: { nurbsDelete: it.id }, onclick: () => S.remove(it.id, t('nurbs.ui.delete')) }, h('i', { class: 'bi bi-trash', 'aria-hidden': 'true' }))));
+          h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.delete'), 'aria-label': t('nurbs.ui.delete'), data: { nurbsDelete: it.id }, onclick: () => S.remove(it.id, t('nurbs.ui.delete')) }, h('i', { class: 'bi bi-trash', 'aria-hidden': 'true' }))),
+        crownRow(it));
     };
     return h('ul', { class: 'nui-list nui-items', data: { nurbsItems: '' } }, ...(S.doc.layers ? layerRows(itemRow) : S.doc.items.map((it) => itemRow(it, false))));
   }
@@ -591,7 +1065,7 @@ export function mountSurfacesPanel(box, host) {
   function solidRows() {
     const list = N.solid.solids(S.doc);
     if (!list.length) return h('p', { class: 'nui-note', data: { nurbsNoSolids: '' }, text: t('nurbs.ui.solid.none') });
-    const n = S.cmd ? S.need() : null, want = n && n.kind === 'solid';
+    const n = S.cmd ? S.need() : null, want = n && (n.kind === 'solid' || n.kind === 'target');
     const eye = (b) => {   // MW.1742: closed when every face of the solid is hidden itself
       const faces = b.faces.map((id) => N.doc.item(S.doc, id)).filter(Boolean), shut = faces.length > 0 && faces.every((f) => f.hidden);
       return h('button', { type: 'button', class: 'nui-icon', title: t(shut ? 'nurbs.ui.show' : 'nurbs.ui.hide'), 'aria-label': t(shut ? 'nurbs.ui.show' : 'nurbs.ui.hide'), data: { nurbsSolidHide: b.id }, onclick: () => S.setSolidHidden(b.id, !shut, t('nurbs.ui.hide')) }, h('i', { class: 'bi ' + (shut ? 'bi-eye-slash' : 'bi-eye'), 'aria-hidden': 'true' }));
@@ -606,6 +1080,35 @@ export function mountSurfacesPanel(box, host) {
         eye(b),
         h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.solid.ungroup'), 'aria-label': t('nurbs.ui.solid.ungroup'), data: { nurbsUngroup: b.id }, onclick: () => S.removeSolid(b.id, {}, t('nurbs.ui.solid.ungroup')) }, h('i', { class: 'bi bi-box-arrow-up', 'aria-hidden': 'true' })),
         h('button', { type: 'button', class: 'nui-icon', title: t('nurbs.ui.solid.delete'), 'aria-label': t('nurbs.ui.solid.delete'), data: { nurbsSolidDelete: b.id }, onclick: () => S.removeSolid(b.id, { faces: true }, t('nurbs.ui.solid.delete')) }, h('i', { class: 'bi bi-trash', 'aria-hidden': 'true' }))))));
+  }
+
+  /** MW.1723: the stitched sheets, one row each: shown, hidden, renamed, moved, ungrouped and deleted as one. */
+  let moving = null;   // the sheet whose Move boxes are open
+  /** MW.1724: the opened edges of the sheets a Stitch would sew now. */
+  function openedToStitch() {
+    const mine = (b) => (S.picks.length ? b.faces.some((f) => S.picks.some((p) => p.id === f)) : b.faces.some((f) => !N.doc.item(S.doc, f)?.hidden));
+    return N.solid.shells(S.doc).filter(mine).reduce((n, b) => n + (b.open?.length || 0), 0);
+  }
+  function sheetRows() {
+    const list = N.solid.shells(S.doc);
+    if (!list.length) return null;
+    const icon = (key, data, name, onclick) => h('button', { type: 'button', class: 'nui-icon', title: t(key), 'aria-label': t(key), data, onclick }, h('i', { class: 'bi ' + name, 'aria-hidden': 'true' }));
+    return h('ul', { class: 'nui-list nui-items', data: { nurbsSheets: '' } }, ...list.map((b) => {
+      const hidden = b.faces.every((f) => N.doc.item(S.doc, f)?.hidden);
+      const boxes = moving === b.id ? ['x', 'y', 'z'].map((a) => h('input', { type: 'number', step: 'any', value: '0', class: 'nui-input', 'aria-label': a.toUpperCase() + ' (mm)', title: a.toUpperCase() + ' (mm)', data: { nurbsSheetMoveBy: a } })) : null;
+      return h('li', { class: 'nui-item', data: { nurbsSheet: b.id, closed: String(b.closed) } },
+        h('button', { type: 'button', class: 'nui-name' + (S.sel === b.id ? ' is-on' : ''), 'aria-pressed': String(S.sel === b.id), title: t('nurbs.ui.sheet.select'), data: { nurbsSheetSelect: b.id }, onclick: () => { if (!S.cmd) { S.select(b.id); render(); } else if (S.extra() === 'surface' && S.cmd !== 'sheet.unstitch') S.pick({ id: b.faces.find((f) => !S.picks.some((p) => p.id === f)) }); } }, b.name || b.id),
+        h('span', { class: 'nui-meta', text: t('nurbs.ui.sheet.meta', { n: b.faces.length, state: t(b.closed ? 'nurbs.ui.sheet.closed' : 'nurbs.ui.sheet.open') }) + (b.open?.length ? ' · ' + t('nurbs.ui.sheet.opened', { n: b.open.length }) : '') }),   // MW.1724
+        h('span', { class: 'nui-acts' },
+          S.cmd && S.cmd !== 'sheet.unstitch' && S.extra() === 'surface' ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPick: b.id }, disabled: b.faces.every((f) => S.picks.some((p) => p.id === f)), onclick: () => S.pick({ id: b.faces.find((f) => !S.picks.some((p) => p.id === f)) }) }, t('nurbs.ui.pick')) : null,
+          b.closed ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsSheetSolid: b.id }, onclick: () => { error = null; const r = S.makeSolid(b.id, t('nurbs.ui.sheet.make_solid')); if (!r.ok) error = r.error; else say(t('nurbs.ui.solid.made', { what: t('nurbs.ui.sheet.make_solid'), volume: fmt(r.report.volume, 2), area: fmt(r.report.area, 2), tol: r.report.tol })); render(); } }, t('nurbs.ui.sheet.make_solid')) : null,
+          icon(hidden ? 'nurbs.ui.sheet.show' : 'nurbs.ui.sheet.hide', { nurbsSheetHide: b.id }, hidden ? 'bi-eye-slash' : 'bi-eye', () => S.hideSheet(b.id, !hidden, t('nurbs.ui.hide'))),
+          icon('nurbs.ui.sheet.rename', { nurbsSheetRename: b.id }, 'bi-pencil', () => { const v = window.prompt(t('nurbs.ui.rename'), b.name || ''); if (v != null) S.renameSheet(b.id, v, t('nurbs.ui.rename')); }),
+          icon('nurbs.ui.sheet.move', { nurbsSheetMove: b.id }, 'bi-arrows-move', () => { moving = moving === b.id ? null : b.id; render(); }),
+          icon('nurbs.ui.sheet.ungroup', { nurbsSheetUngroup: b.id }, 'bi-box-arrow-up', () => S.removeSheet(b.id, {}, t('nurbs.ui.solid.ungroup'))),
+          icon('nurbs.ui.sheet.delete', { nurbsSheetDelete: b.id }, 'bi-trash', () => S.removeSheet(b.id, { faces: true }, t('nurbs.ui.delete')))),
+        boxes ? h('span', { class: 'nui-crown' }, ...boxes, h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsSheetMoveGo: b.id }, onclick: () => { const by = boxes.map((i) => Number(i.value)); moving = null; if (!S.moveSheet(b.id, by, t('nurbs.ui.sheet.move'))) render(); } }, t('nurbs.ui.sheet.move_go'))) : null);
+    }));
   }
 
   /** The last scan fit: one row per face, the fit error measured against the scan (mesh to surface). */
@@ -638,7 +1141,7 @@ export function mountSurfacesPanel(box, host) {
         h('td', { text: name(e.a) + ' ' + e.edgeA + ' · ' + name(e.b) + ' ' + e.edgeB }), h('td', { text: e.want }), h('td', { text: e.got === 'none' ? '—' : e.got }),
         h('td', { class: 'tabular', text: fmt(e.gap) }), h('td', { class: 'tabular', text: fmt(e.angle, 3) }), h('td', { class: 'tabular', text: fmt(e.dk, 5) })))));
   }
-  const rank = (c) => ({ none: -1, G0: 0, G1: 1, G2: 2 }[c] ?? -1);
+  const rank = (c) => ({ none: -1, G0: 0, G1: 1, G2: 2, G3: 3 }[c] ?? -1);
 
   async function importFile() {
     if (!host.open) return;
@@ -669,8 +1172,8 @@ export function mountSurfacesPanel(box, host) {
   async function export3dm() {
     const file = host.base() + '.3dm';
     try {
-      const { objects, layers, report } = N.to3dm.to3dm(S.doc);
-      host.save(file, await host.threedmOut(objects, layers), 'application/octet-stream');
+      const { objects, layers, report, userText } = N.to3dm.to3dm(S.doc);
+      host.save(file, await host.threedmOut(objects, userText, layers), 'application/octet-stream');   // MW.1340 user text, MW.1742 layers
       say(t('nurbs.ui.3dm.saved', { file, surfaces: report.surfaces + report.breps - report.solids, curves: report.curves, solids: report.solids }));
     } catch (e) { error = { key: 'nurbs.ui.err.failed', vars: { error: String(e?.message || e) } }; render(); }
   }
@@ -733,13 +1236,15 @@ export function mountSurfacesPanel(box, host) {
           onclick: () => { error = null; if (S.cmd === id) S.cancel(); else S.start(id); } }, t(N.tools.COMMANDS[id].label))),
           g === 'nurbs.ui.g.surfaces' && host.scan ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsUnfold: '' }, title: t('nurbs.ui.unfold.tip'), onclick: unfoldBody }, t('nurbs.ui.unfold.title')) : null))),
       commandCard(),
+      fillCard(),
       netCard(),
       error ? h('p', { class: 'nui-error', role: 'alert', data: { nurbsError: error.key }, text: errText(error) }) : null,
       note && !error ? h('p', { class: 'nui-note', 'aria-live': 'polite', text: note }) : null,
       scanTable(), unrollCard(),
       h('h3', { class: 'nui-h', text: t('nurbs.ui.items') }), itemRows(),
+      N.solid.shells(S.doc).length ? h('h3', { class: 'nui-h', text: t('nurbs.ui.sheets') }) : null, sheetRows(),
       h('h3', { class: 'nui-h', text: t('nurbs.ui.solids') }), solidRows(),
-      h('h3', { class: 'nui-h', text: t('nurbs.panel.edges') }), edgeTable(), h('p', { class: 'nui-note', text: t('nurbs.panel.note') }),
+      h('h3', { class: 'nui-h', text: t('nurbs.panel.edges') }), edgeTable(), h('p', { class: 'nui-note', text: t('nurbs.panel.note', { n: 33 }) }),
       h('div', { class: 'nui-row' },
         h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsExport: 'step' }, onclick: () => exportAs('step') }, t('nurbs.ui.export.step')),
         h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsExport: 'iges' }, onclick: () => exportAs('iges') }, t('nurbs.ui.export.iges')),
@@ -747,7 +1252,7 @@ export function mountSurfacesPanel(box, host) {
         h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsExport: 'ccnurbs' }, onclick: () => exportAs('ccnurbs') }, t('nurbs.ui.export.ccnurbs')),
         host.open ? h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsImport: '' }, onclick: importFile }, t('nurbs.ui.import')) : null)].filter((x) => x != null));
     const need = S.cmd ? S.need() : null;
-    host.collecting?.(!!(S.cmd && ((need && need.kind !== 'points') || (!need && S.extra()))));
+    host.collecting?.(!!(S.cmd && ((need && need.kind !== 'points') || (!need && (S.extra() || moreCurves())))));
   }
   render();
   /** MW.772: an arrow was dragged in the view: the result line (or why it did not move). */

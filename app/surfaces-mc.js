@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import * as N from './nurbs/index.js';
 import { Session } from './nurbs-ui/session.js';
-import { NurbsDisplay, polePress } from './nurbs-ui/display.js';
+import { NurbsDisplay, polePress, boxPress } from './nurbs-ui/display.js';
 import { mountSurfacesPanel } from './nurbs-ui/panel.js';
 import { pointWords } from './decimal-comma.js';   // MW.1746
 import { Tool, registerTool } from './tools.js';
@@ -45,6 +45,7 @@ class NurbsPointsTool extends Tool {
     if (ev.count >= 2 || (last && Math.hypot(r.p[0] - last[0], r.p[1] - last[1], r.p[2] - last[2]) < 1e-9)) { this.finish(); return; }
     this.pts.push(r.p.slice());
     this.busy = true;   // the page's Enter calls finish() on a busy tool
+    if (this.arg.max && this.pts.length >= this.arg.max) { this.finish(); return; }   // MW.1633: one point wanted: one click
     this.h.tip(this.hint);
   }
   snap(ev, opts) { return this.T.snap(ev, opts); }
@@ -63,7 +64,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   // panel's solid commands run through the kernel contract (the add-on's surfaces.js): Booleans by the registry's pick(), fillets with
   // corner blends, chamfers and shells by the smlib engine. The panel (nurbs-ui) is not changed: it is handed a cc-nurbs namespace whose
   // tools.run and command table ask the add-on first; while the add-on is off both pass straight through to cc-nurbs.
-  const xs = () => { try { const X = globalThis.ccExactSolids; return X && X.on && X.surfaces ? X : null; } catch { return null; } };
+  const xs = () => { try { const X = globalThis.ccExactSolids; return X && X.on && X.surfaces && localStorage.getItem('cc.solid.engine') !== 'mesh' ? X : null; } catch { return null; } };
   const xsHooks = { status: (text) => { setTimeout(() => print(text), 0); }, picks: () => session.picks };
   const NK = { ...N, tools: { ...N.tools,
     get COMMANDS() { const X = xs(); return X ? X.surfaces.commands(N) : N.tools.COMMANDS; },
@@ -93,7 +94,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   const shown = () => over.getClientRects().length > 0 && box.getClientRects().length > 0;   // the handle and picks only while the panel shows
   function draw(doc = null) {
     const picks = session.cmd ? session.picks : [];
-    display.draw(doc || session.doc, { ...viewOpts, poles: session.cmd ? null : session.poles, picks, tol: 0.05, marks: session.marks(), sides: session.sides() });
+    display.draw(doc || session.fillView || session.doc, { ...viewOpts, poles: session.cmd ? null : session.poles, picks, tol: 0.05, marks: session.marks(), sides: session.sides() });
     display.fitHandle(poleProject);
     display.view(cam.eye.slice());
     view.invalidate();
@@ -111,13 +112,24 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   const onDown = (ev) => {
     if (ev.button === 0 && !session.cmd && tools.name === 'select' && shown() && polePress(ev, {
       session, display, project: poleProject, at: pointerAt, label: t('nurbs.cmd.move_poles'), hold: () => {}, preview: (doc) => { draw(doc); }, moved: (r) => panel.poleMoved(r) })) return;
+    // MW.1694: with nothing else waiting for the press, a drag from here boxes control points; a click without a drag stays the tool's
+    if (ev.button === 0 && !session.cmd && !collecting && tools.name === 'select' && !tools.tool.busy && shown()) boxPress(ev, {
+      session, display, project: poleProject, at: pointerAt, box: over, listed: () => !!tools.tool.h.clarifyOpen?.(),
+      takeover: () => { const T = tools.tool; T.start = null; T.ld = null; T.busy = false; T.h.overlay(null); } });
     if (!collecting || ev.button !== 0 || tools.name === 'nurbspts') return;
     const r = over.getBoundingClientRect(), x = (ev.clientX - r.left) * (cam.w / r.width), y = (ev.clientY - r.top) * (cam.h / r.height);
     const q = cam.ray(x, y);
     ray.set(new THREE.Vector3(...q.o), new THREE.Vector3(...q.d));
     ray.params.Line = { threshold: cam.pixelSize(cam.target) * 6 };
-    const hit = display.pick(ray);
-    if (!hit) return;
+    const hit = display.pick(ray, { skip: session.pickSkip });
+    if (!hit) {   // MW.1624: Up to, a click on a body of the model: it is a mesh, so say what to do with it
+      if (!session.wantsTarget) return;
+      const meshes = [];
+      view.root.traverse((o) => { if (o.isMesh && o.visible) meshes.push(o); });
+      view.root.updateMatrixWorld(true);
+      if (ray.intersectObjects(meshes, false).length) { ev.stopPropagation(); ev.preventDefault(); print(t('nurbs.err.extend_mesh')); }
+      return;
+    }
     ev.stopPropagation(); ev.preventDefault();
     if (!session.pick(hit) && !session.pick({ id: hit.id })) print(t('nurbs.ui.pick.miss'));
   };
@@ -129,14 +141,14 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     setView: (v) => { viewOpts = { mode: ['shaded', 'zebra', 'curvature'].includes(v.mode) ? v.mode : 'shaded', cvs: !!v.cvs, comb: !!v.comb, iso: [0, 4, 8, 16, 32].includes(v.iso) ? v.iso : 0, net: v.net && typeof v.net === 'object' ? v.net : null }; draw(); panel?.refresh(); },   // 0.13 ORS4.37: the curvature comb and the isocurves
     viewDir: () => { const d = [cam.target[0] - cam.eye[0], cam.target[1] - cam.eye[1], cam.target[2] - cam.eye[2]]; return d.some((x) => x) ? d : null; },   // 0.14 MW.409: Project curve along the view
     collecting: (on) => { if (on !== collecting) { collecting = on; if (on) print(t('nurbs.ui.pick.hint')); } },
-    pickPoints: () => new Promise((resolve) => {
-      tools.set('nurbspts', { hint: (n) => t('nurbs.ui.points.hint', { n }), done: (pts) => resolve(pts ? pts.map((p) => p.map((v) => Math.round(v * MM * 1e6) / 1e6)) : null) });
+    pickPoints: (max = 0) => new Promise((resolve) => {
+      tools.set('nurbspts', { max, hint: (n) => t(session.cmd === 'surface.points' ? 'nurbs.ui.scatter.pick_hint' : 'nurbs.ui.points.hint', { n }), done: (pts) => resolve(pts ? pts.map((p) => p.map((v) => Math.round(v * MM * 1e6) / 1e6)) : null) });
       over.focus({ preventScroll: true });
     }),
     save, open, base, print, range: () => display.range(), combReport: () => display.combReport(),
     exact: async (file) => { const [X, C] = await Promise.all([import('./convert/exact.js'), import('./convert/cue.js')]); return X.exactFromEngine(file, { cue: () => C.openCue({ t: tx, module: X.exactKind(file.name) === 'step' ? 'step' : 'iges' }) }); },   // MW.1210: an IGES or STEP file our own readers cannot take whole is read with exact surfaces (conversion engine, then our STEP reader)
     threedm: async (file) => (await import('./exact-3dm.js')).exactFrom3dm(N, file),   // MW.947: Import takes a .3dm's curves and surfaces
-    threedmOut: async (objects, layers) => (await import('./io/3dm/write.js')).write3dm({ application: 'ModelCraft', objects, layers }),   // MW.948 (layers: MW.1742)
+    threedmOut: async (objects, userText, layers) => (await import('./io/3dm/write.js')).write3dm({ application: 'ModelCraft', objects, userText, layers }),   // MW.948 (layers: MW.1742)
     cloud: (map, tol) => { display.setCloud(map, tol); view.invalidate(); },   // the scan fit's deviation map (0.9 round 2)
     cage: cage ? { get: cage } : null,   // 0.9 D9.8: SubD cage to exact surfaces (the selected mesh's quads, mm)
     scan: scan ? { get: scan } : null,   // 0.9 SU.1082: Fit surfaces to the selected mesh (mm)

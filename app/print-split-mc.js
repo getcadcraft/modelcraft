@@ -18,6 +18,7 @@ export function placePieces(model, path, iids, pieces, { label, name = 'Piece', 
   const out = [];
   model.change(label, (m) => {
     const d = m.context(path).def;
+    const of = d.insts.get(iids[0])?.colorSplit || null;   // 0.16 MW.1426: the parts of a color piece stay pieces of that split
     const taken = new Set([...m.defs.values()].map((x) => x.name));
     for (const p of pieces) {
       const local = p.tris.map((tri) => tri.map(toLocal));
@@ -29,6 +30,7 @@ export function placePieces(model, path, iids, pieces, { label, name = 'Piece', 
       const inst = d.insts.get(iid);
       if (color) inst.color = color;
       if (tag) inst.tag = tag;
+      if (of) inst.colorSplit = structuredClone(of);
       out.push({ iid, number: p.number, solid: !!r.def, why: r.why });
     }
     for (const id of iids) d.insts.delete(id);

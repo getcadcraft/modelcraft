@@ -41,7 +41,7 @@
  * (p' = R·p + t; checked on the corpus: with rows read as axes, rotated walls stop meeting their neighbours), w is the
  * homogeneous divisor (SketchUp writes 0.5 for "scale × 2"). We return column-major 4×4 (m[12..14] = translation).
  */
-import { SkpError, LIMITS, okNum } from './util.js';
+import { SkpError, LIMITS, okNum, linearDim } from './util.js';
 import { msg } from './messages.js';
 import { openZip } from './zip.js';
 
@@ -61,7 +61,9 @@ const T = {
   COMPS: 0x8c13, GROUPS: 0x8d13, GROUP: 0x4c1d, IMAGES: 0x9013, IMAGE: 0x401f, INST: 0x6419,
   INST_NAME: 0x6519, INST_M: 0x6619, INST_DEF: 0x6719,
   CURVES: 0x9713, CURVES2: 0x9613, GUIDE_LINES: 0x9113, GUIDE_LINE: 0x6942, GUIDE_POINTS: 0x9213, GUIDE_POINT: 0x6c42,
-  ANNOTATIONS: 0x9913,
+  ANNOTATIONS: 0x9913, DIM_LINEAR: 0xcc5b, DIM_HEAD: 0xd859, DIM_TEXT: 0xd959, DIM_A: 0xcd5b, DIM_B: 0xce5b,
+  CONN: 0x0852, CONN_KIND: 0x0952, CONN_POINT: 0x0a52, CONN_PATH1: 0x0b52, CONN_PATH2: 0x0c52, PATH: 0xfc53, PATH_REFS: 0xfe53,
+  DIM_NORMAL: 0xcf5b, DIM_XAXIS: 0xd05b, DIM_MODE: 0xd15b, DIM_OFFSET: 0xd25b,
 };
 // Entity-list children that are bookkeeping, not drawing elements.
 const QUIET = new Set([T.INFO, 0x8e13, 0x9b13, 0x9e13, 0x9f13, 0xa013, T.CURVES, T.CURVES2]);
@@ -395,6 +397,7 @@ export async function readVff(bytes, header, opts = {}) {
     root: model.root,
     thumbnail,
     units,
+    unread: model.unread,
     notes: notes.list(),
   };
 }
@@ -467,7 +470,7 @@ function readModelDat(md, notes, progress, checkAbort) {
   }
 
   // Definitions: index 0 = the model, then each 7C15 in file order.
-  const ctx = { tlv, md, notes, matIds, layerIds, vertices: 0 };
+  const ctx = { tlv, md, notes, matIds, layerIds, vertices: 0, unread: 0 };
   const defs = [];
   const defIdToIndex = new Map();
   const pending = [];           // [def, rawInstances]
@@ -498,7 +501,7 @@ function readModelDat(md, notes, progress, checkAbort) {
 
   // Instances point at definition ids; resolve them now every definition is known.
   for (const [def, got] of pending) {
-    Object.assign(def, { faces: got.faces, edges: got.edges, soft: got.soft });
+    Object.assign(def, { faces: got.faces, edges: got.edges, soft: got.soft, annotations: got.annotations });
     for (const inst of got.insts) {
       const di = defIdToIndex.get(inst.defId);
       if (di === undefined) { notes.add('ccskp.note.inst_missing_def'); continue; }
@@ -508,7 +511,7 @@ function readModelDat(md, notes, progress, checkAbort) {
     }
   }
   checkNesting(defs);
-  return { materials, layers, defs, root: 0 };
+  return { materials, layers, defs, root: 0, unread: { annotations: ctx.unread } };
 }
 
 /** Instances must not contain themselves; nesting ≤ LIMITS.depth. Iterative (no recursion a file can drive). */
@@ -576,6 +579,38 @@ function readPlacement(ctx, box) {
   return m;
 }
 
+/**
+ * One linear dimension record (cc5b; README § Dimensions and texts): d859 {d007 the entity, d959 typed text},
+ * cd5b / ce5b the two connections {0852 {0952 kind, 0a52 point, 0b52/0c52 > fc53 > fe53 paths}}, cf5b plane normal,
+ * d05b x axis, d15b mode, d25b offset. Only free points with empty paths have been seen in a file; anything else,
+ * or a record that does not fit, returns null and is counted as not read. Walks a fixed depth, never recurses.
+ */
+function readDim(ctx, s, e) {
+  const { tlv, md, layerIds } = ctx;
+  const kid = (box, tag) => (box ? tlv.find(box[0], box[1], tag, true) : null);
+  const me = [s, e];
+  const triple = (r) => (r && r[1] - r[0] === 24 ? [tlv.f64(r[0]), tlv.f64(r[0] + 8), tlv.f64(r[0] + 16)] : null);
+  const end = (tag) => {
+    const c = kid(kid(me, tag), T.CONN), kind = kid(c, T.CONN_KIND);
+    if (!kind || kind[1] - kind[0] !== 4 || tlv.uint(kind[0], kind[1]) !== 1) return null;
+    for (const pt of [T.CONN_PATH1, T.CONN_PATH2]) {
+      const refs = kid(kid(kid(c, pt), T.PATH), T.PATH_REFS);
+      if (!refs || refs[1] !== refs[0]) return null;
+    }
+    return triple(kid(c, T.CONN_POINT));
+  };
+  const head = kid(me, T.DIM_HEAD), typed = kid(head, T.DIM_TEXT), mode = kid(me, T.DIM_MODE), off = kid(me, T.DIM_OFFSET);
+  const a = end(T.DIM_A), b = end(T.DIM_B), n = triple(kid(me, T.DIM_NORMAL)), x = triple(kid(me, T.DIM_XAXIS));
+  if (!a || !b || !n || !x || !mode || mode[1] - mode[0] !== 4 || !off || off[1] - off[0] !== 8) return null;
+  const out = linearDim(a, b, n, x, tlv.uint(mode[0], mode[1]), tlv.f64(off[0]), typed ? tlv.text(typed[0], typed[1]) : '');
+  if (!out) return null;
+  const info = kid(head, T.INFO), tagRef = kid(info, T.LAYER_REF), flags = kid(info, T.FLAGS);
+  out.aRef = null; out.bRef = null;
+  out.layer = (tagRef && tagRef[1] > tagRef[0] && layerIds.get(tlv.uint(tagRef[0], tagRef[1]))) || 0;
+  out.hidden = !!(flags && flags[1] > flags[0] && md[flags[0]] & FLAG_HIDDEN);
+  return out;
+}
+
 /** One entity list (8813) → { faces, edges (loose), soft, insts (defId unresolved) }. */
 function readEntities(ctx, s, e) {
   const { tlv, md, notes } = ctx;
@@ -583,6 +618,7 @@ function readEntities(ctx, s, e) {
   const edges = new Map();       // id → { a, b, layer, flags }
   const rawFaces = [];
   const insts = [];
+  const annotations = [];
   const unknown = new Map();
 
   const instance = (a, z) => {
@@ -681,8 +717,12 @@ function readEntities(ctx, s, e) {
       notes.add(t === T.GUIDE_LINES ? 'ccskp.note.guide_lines' : 'ccskp.note.guide_points', n);
     } else if (t === T.ANNOTATIONS) {
       let n = 0;
-      tlv.eachLoose(a, z, () => { n++; });
+      tlv.eachLoose(a, z, (t2, p, q) => {
+        const dim = t2 === T.DIM_LINEAR ? readDim(ctx, p, q) : null;
+        if (dim) annotations.push(dim); else n++;
+      });
       notes.add('ccskp.note.annotations', n);
+      ctx.unread += n;
     } else if (!QUIET.has(t)) unknown.set(t, (unknown.get(t) || 0) + 1);
   });
   for (const [t, n] of unknown) notes.add('ccskp.note.other_lists', n, { record: tagHex(t) });
@@ -747,5 +787,5 @@ function readEntities(ctx, s, e) {
     }
   }
   if (missing) notes.add('ccskp.note.edge_missing_end', missing);
-  return { faces, edges: loose, soft, insts };
+  return { faces, edges: loose, soft, insts, annotations };
 }

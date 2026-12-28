@@ -44,13 +44,18 @@ import { NodeEditor } from './shading/editor.js';
 import { NODE_TYPES, CATEGORIES, defaultValues, defaultParams } from './shading/nodes.js';
 import { MaterialTable } from './shading/doc.js';
 import { newGraph, outputNode } from './shading/graph.js';
+import { INSIDE_PRESETS, needsBody } from './shading/inside.js';
+import { formatLength, parseLength } from './units.js';
 import { READY, readyGraph } from './shading/ready.js';
 import { decodeImage } from './shading/images.js';
+import { has } from './i18n.js';
 import { gpuBaker } from './shading/bake-gpu.js';
-import { MATERIALS, CATEGORIES as MAT_CATS, material as libMat, planarUV } from './render/materials.js';
+import { MATERIALS, CATEGORIES as MAT_CATS, material as libMat, planarUV, uvStretch } from './render/materials.js';
 import { swatchPixels } from './render/three-mats.js';
 import { isMaterialPaint, toBase64, faceTris } from './model.js';
-import { startVisit, fileName, guideLines, bytesOf, sniff, WATCH_MS, LIMIT_ONE } from './shading/outside.js';   // pictures edited in another program
+import { startVisit, startFolderVisit, fileName, guideLines, bytesOf, sniff, WATCH_MS, LIMIT_ONE } from './shading/outside.js';   // pictures edited in another program
+import { picturesOf } from './shading/pictures.js';   // MW.1416: every picture of the selected objects
+import { getHost } from './host.js';
 import { imageKeys } from './shading/images.js';
 import { listMaterials, loadMaterial, graphFor, sourceOf } from './shading/library.js';
 import { pickMaps, textureSetGraph } from './shading/texset.js';
@@ -83,7 +88,7 @@ export function attachShading(o) {
 }
 
 const G = (cmd, icon) => ({ cmd: 'shading-' + cmd, icon, labelKey: 'shading.cmd.' + cmd, titleKey: 'shading.cmd.' + cmd + '.title' });
-const st = { box: null, editor: null, id: null, host: null, gpu: null, gpuTimer: 0, empty: null, lib: { state: 'idle', items: [], open: false }, drop: null };
+const st = { box: null, editor: null, id: null, host: null, gpu: null, gpuTimer: 0, empty: null, lib: { state: 'idle', items: [], open: false }, drop: null, folder: null };
 const DRAG_TYPE = 'application/x-cadcraft-material';
 const NEEDS_MAT = new Set(['duplicate', 'delete', 'paint', 'add', 'frame']);
 st.brush = { radius: 12, color: '#3a6ea5', strength: 0.8, hardness: 0.5 };
@@ -122,9 +127,22 @@ export const SHADING_WS = registerWorkspace({
   },
 });
 
+// MW.1585: English until the language files carry these keys (a translation run writes them)
+const EN = {
+  'shading.param.stretch_x': 'Stretch X', 'shading.param.stretch_y': 'Stretch Y', 'shading.param.stretch_z': 'Stretch Z',
+  'shading.param.stretch_link': 'Keep the three stretches equal', 'shading.param.stretch_z.off': 'UV placing has only two directions: Stretch X and Y work, Z does nothing.',
+  'shading.panel.stretch': 'The picture is stretched X {x}, Y {y}, Z {z} along the object\u2019s own axes.',
+  'shading.panel.stretch_uv': 'The picture is stretched X {x} (across) and Y {y} (up).',
+  'shading.mx.stretch_note': 'Stretch X {x}, Y {y}, Z {z} is not written for box or triplanar placing.',
+};
+const en = (t, key, vars) => (has(key) ? t(key, vars) : EN[key].replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m)));
+const stretched = (b) => !!b.stretch && b.stretch.some((v, i) => v !== 1 && (i < 2 || b.mapping !== 0));
+/** The size one tile covers on a UV-placed face, stretch included (painting works in these units). */
+const paintTile = (m) => { const s = uvStretch(m); return s ? [m.size[0] * s[0], m.size[1] * s[1]] : m.size; };
+
 const words = (t) => ({
   node: (x) => t('shading.node.' + x), input: (x) => t('shading.in.' + x), output: (x) => t('shading.out.' + x),
-  param: (x) => t('shading.param.' + x), option: (x) => t('shading.opt.' + x), cat: (x) => t('shading.cat.' + x),
+  param: (x) => (x.startsWith('stretch_') ? en(t, 'shading.param.' + x) : t('shading.param.' + x)), off: (x) => en(t, 'shading.param.' + x + '.off'), option: (x) => t('shading.opt.' + x), cat: (x) => t('shading.cat.' + x),
 });
 
 function enter(host) {
@@ -174,6 +192,7 @@ function enter(host) {
 }
 function exit(host) {
   finishOutside(host, true);
+  finishOutsideAll(host, true);
   clearTimeout(st.gpuTimer);
   st.drop?.(); st.drop = null;
   st.editor?.destroy(); st.editor = null;
@@ -423,7 +442,7 @@ export function exportMaterialX(host, id, flavor = 'open_pbr') {
   const base = ident(m.graph.name || id), te = new TextEncoder();
   if (!files.length) host.download(te.encode(xml), base + '.mtlx', 'application/xml');
   else host.download(zipStored([{ name: base + '.mtlx', data: te.encode(xml) }, ...files]), base + '.zip', 'application/zip');
-  host.print(host.t('shading.mx.exported', { file: base + (files.length ? '.zip' : '.mtlx'), n: files.length }) + (notes.some((x) => x.startsWith('mapping:')) ? ' ' + host.t('shading.mx.mapping_note') : ''));
+  host.print(host.t('shading.mx.exported', { file: base + (files.length ? '.zip' : '.mtlx'), n: files.length }) + (notes.some((x) => x.startsWith('mapping:')) ? ' ' + host.t('shading.mx.mapping_note') : '') + (notes.some((x) => x.startsWith('mapping:') && x.includes(':stretch ')) ? ' ' + en(host.t, 'shading.mx.stretch_note', { x: String(full.stretch[0]), y: String(full.stretch[1]), z: String(full.stretch[2]) }) : ''));
   return true;
 }
 
@@ -623,10 +642,66 @@ async function command(name, host) {
   }
 }
 
+/** What the open material is like inside its body: tint by distance, fog, and light from behind through thin parts. */
+function insidePanel(host, box, m) {
+  const { t, el } = host, I = m.inside || null, through = needsBody(I);
+  const put = (fn) => {
+    const next = { tint: null, tintDepth: 0.05, fog: 0, fogColor: '#d0d0d0', glow: 0, glowDepth: 0.01, ...(materials.get(m.id).inside || {}) };
+    fn(next);
+    materials.setInside(m.id, next); onEdit(); host.renderPanel();
+  };
+  const units = host.model.units;
+  const len = (id, value, zero, apply) => {
+    const i = el('input', { type: 'text', className: 'mc-input', id, spellcheck: false, value: zero && !(value > 0) ? '0' : formatLength(value, units) });
+    i.addEventListener('change', () => {
+      const v = zero && Number(i.value.trim()) === 0 ? 0 : parseLength(i.value, units);
+      if (v === null || !Number.isFinite(v) || v < 0 || (!zero && !(v > 0))) { host.print(t('app.soft.err.number')); host.renderPanel(); return; }
+      apply(v);
+    });
+    return i;
+  };
+  const color = (id, value, apply) => { const i = el('input', { type: 'color', id, value }); i.addEventListener('change', () => apply(i.value)); return i; };
+  const row = (id, key, input) => [el('label', { for: id, className: 'k' }, t(key)), el('span', { className: 'v' }, input)];
+  const see = el('input', { type: 'checkbox', checked: !!I && I.tint !== null, dataset: { insideThrough: '' }, onchange: (e) => put((n) => { n.tint = e.target.checked ? '#ffffff' : null; }) });
+  const glow = el('input', { type: 'range', id: 'mc-inside-glow', min: '0', max: '1', step: '0.05', value: String(I ? I.glow : 0), disabled: through });
+  glow.value = String(I ? I.glow : 0);
+  glow.addEventListener('change', () => put((n) => { n.glow = Number(glow.value); }));
+  const rows = [];
+  if (I && I.tint !== null) rows.push(...row('mc-inside-tint', 'shading.inside.tint', color('mc-inside-tint', I.tint, (v) => put((n) => { n.tint = v; }))),
+    ...row('mc-inside-depth', 'shading.inside.depth', len('mc-inside-depth', I.tintDepth, false, (v) => put((n) => { n.tintDepth = v; }))));
+  rows.push(...row('mc-inside-fog', 'shading.inside.fog', len('mc-inside-fog', I ? I.fog : 0, true, (v) => put((n) => { n.fog = v; }))));
+  if (I && I.fog > 0) rows.push(...row('mc-inside-fogcolor', 'shading.inside.fog_color', color('mc-inside-fogcolor', I.fogColor, (v) => put((n) => { n.fogColor = v; }))));
+  rows.push(...row('mc-inside-glow', 'shading.inside.glow', glow));
+  if (I && I.glow > 0 && !through) rows.push(...row('mc-inside-glowdepth', 'shading.inside.glow_depth', len('mc-inside-glowdepth', I.glowDepth, false, (v) => put((n) => { n.glowDepth = v; }))));
+  box.append(el('section', { className: 'mc-inside', dataset: { shadingInside: m.id } },
+    el('h3', { className: 'mc-h' }, t('shading.inside.h')),
+    el('label', { className: 'mc-check' }, see, t('shading.inside.through')),
+    el('div', { className: 'mc-props mc-mod-props' }, ...rows),
+    el('p', { className: 'mc-note', dataset: { shadingInsideNote: '' } }, t(through ? 'shading.inside.note_through' : 'shading.inside.note'))));
+}
+
+/** New materials with an inside, ready to paint on. */
+function insidePresets(host, box) {
+  const { t, el } = host;
+  const sel = el('select', { className: 'mc-select', id: 'mc-shading-inside', dataset: { shadingInsidePreset: '' } },
+    el('option', { value: '' }, t('shading.panel.copy_choose')), ...INSIDE_PRESETS.map((p) => el('option', { value: p.id }, t('shading.inside.preset.' + p.id))));
+  sel.addEventListener('change', () => {
+    const p = INSIDE_PRESETS.find((x) => x.id === sel.value);
+    if (!p) return;
+    const name = t('shading.inside.preset.' + p.id), g = newGraph(name);
+    Object.assign(outputNode(g).values, p.values);
+    const id = materials.create(name, g);
+    materials.setInside(id, p.inside);
+    onEdit(); open(host, id); host.print(t('shading.made', { name }));
+  });
+  box.append(el('label', { for: 'mc-shading-inside' }, t('shading.inside.new')), sel);
+}
+
 /** The panel: the file's materials, the one being edited, a copy of a library material, what the path tracer averages. */
 function panel(host, box) {
   const { t, el } = host;
   if (st.visit) box.append(outsideBar(host));
+  if (st.folder) box.append(folderBar(host));
   const list = el('div', { className: 'mc-shading-list', role: 'radiogroup', 'aria-label': t('shading.panel.mine'), dataset: { shadingList: '' } });
   for (const m of materials.list()) {
     const sw = el('span', { className: 'mc-swatch is-mat', 'aria-hidden': 'true' });
@@ -657,8 +732,12 @@ function panel(host, box) {
       box.append(el('p', { className: 'mc-note', dataset: { shadingGeo: '' } }, t('shading.panel.geo', { values: b.geo.axes.map(value).join(', ') })));
       if (b.geo.dropped) box.append(el('p', { className: 'mc-note', dataset: { shadingGeoMany: '' } }, t('shading.panel.geo_many', { n: String(b.geo.dropped) })));
     } else box.append(el('p', { className: 'mc-note' }, t('shading.panel.tile', { w: String(b.size[0]), h: String(b.size[1]), mapping: t('shading.opt.' + ['uv', 'box', 'triplanar'][b.mapping]) })));
+    if (stretched(b)) box.append(el('p', { className: 'mc-note', dataset: { shadingStretch: '' } }, en(t, b.mapping === 0 ? 'shading.panel.stretch_uv' : 'shading.panel.stretch', { x: String(b.stretch[0]), y: String(b.stretch[1]), z: String(b.stretch[2]) })));
+    insidePanel(host, box, m);
   }
   facePanel(host, box);
+  selectionPanel(host, box);
+  insidePresets(host, box);
   // an editable copy of a library material
   const sel = el('select', { className: 'mc-select', id: 'mc-shading-lib', dataset: { shadingLib: '' } }, el('option', { value: '' }, t('shading.panel.copy_choose')));
   sel.append(el('optgroup', { label: t('shading.panel.ready') }, READY.map((k) => el('option', { value: 'ready:' + k }, t('shading.ready.' + k)))));
@@ -718,8 +797,9 @@ export function surfaceAt(h, ev) {
   const m = mid && materials.has(mid) ? libMat(mid) : null;
   let tuv = null;
   if (m) {
-    if (def.mesh) tuv = uv;
-    else { const w = planarUV(pL, nL); tuv = [w[0] / m.size[0], w[1] / m.size[1]]; }
+    const ts = paintTile(m), sk = uvStretch(m) || [1, 1];   // MW.1585
+    if (def.mesh) tuv = uv && [uv[0] / sk[0], uv[1] / sk[1]];
+    else { const w = planarUV(pL, nL); tuv = [w[0] / ts[0], w[1] / ts[1]]; }
   }
   return { hit, path, def, pL, nL, paint: p, material: m ? mid : null, tuv, mesh: tmesh, face: tface };
 }
@@ -838,7 +918,7 @@ function undoStroke(host) {
 async function openPicture(host, id) {
   const t = host.t, r = await paintTarget(host, id);
   if (!r.key) { host.print(t('shading.tp.why.' + r.why)); return null; }
-  if (st.visit && r.key === st.visit.key) { host.print(t('shading.outside.no_paint')); return null; }
+  if ((st.visit && r.key === st.visit.key) || st.folder?.keys.has(r.key)) { host.print(t('shading.outside.no_paint')); return null; }
   if (!materials.images.get(r.key)) await materials.prepare(id);
   const im = materials.images.get(r.key);
   if (!im) { host.print(t('shading.picture.bad')); return null; }
@@ -866,11 +946,11 @@ function surfaceTriangles(h, path, material) {
     for (let i = 0; i < T.n; i++) {
       if (M.fFl[T.face[i]] & 4 || !wears(M.facePaint(T.face[i]) || around)) continue;
       const hs = [0, 1, 2].map((k) => T.tri[i * 3 + k]);
-      out.push({ p: hs.map((c) => { const v = hV[c] * 3; return apply(ctx.m, [P[v], P[v + 1], P[v + 2]]); }), t: hs.map((c) => [U[c * 2], U[c * 2 + 1]]) });
+      out.push({ p: hs.map((c) => { const v = hV[c] * 3; return apply(ctx.m, [P[v], P[v + 1], P[v + 2]]); }), t: hs.map((c) => { const sk = uvStretch(material) || [1, 1]; return [U[c * 2] / sk[0], U[c * 2 + 1] / sk[1]]; }) });
     }
     return out;
   }
-  const size = libMat(material).size;
+  const size = paintTile(libMat(material));
   for (const f of def.faces.values()) {
     if (!wears(f.color || around)) continue;
     for (const tri of faceTris(def, f)) {
@@ -1362,13 +1442,15 @@ function pictureChanged(host, key, pixels) {
   materials.images.set(key, pixels);
   st.strokes = st.strokes.filter((s) => s.key !== key);
   materials.touchImage(key);
+  host.view.textures?.forgetImage?.(key.slice(4));   // MW.1416: faces painted with the picture itself are drawn anew
+  host.view.builtFor = null;
   onEdit();
   host.view.invalidate();
 }
 
 export async function startOutside(host, id) {
   const { t } = host;
-  if (st.visit || st.visitStarting) { host.print(t('shading.outside.one')); return false; }
+  if (st.visit || st.visitStarting || st.folder) { host.print(t(st.folder ? 'shading.outside.all.open' : 'shading.outside.one')); return false; }
   const record = model?.images.get(id), key = 'img:' + id;
   if (!record) return false;
   let file = fileName(record.name), handle = null;
@@ -1507,6 +1589,191 @@ function outsideBar(host) {
   return bar;
 }
 
+// MW.1416: every picture of the selected objects, out through a folder and back in one visit (shading/outside.js FolderVisit)
+const selectionPictures = (host) => picturesOf(model, host.sel, {
+  path: host.path, graphOf: (id) => (materials.has(id) ? materials.get(id).graph : null),
+  libraryTexture: (id) => !!(libMat(id)?.tex || libMat(id)?.node),
+});
+
+/** A file of a picked folder as the handle a visit watches. The desktop's folder has no handles: its time comes from stat, and
+ *  where there is none the contents are compared. */
+async function folderFile(files, dir, name) {
+  if (dir.handle) return dir.handle.getFileHandle(name);
+  const sep = dir.path.includes('\\') && !dir.path.includes('/') ? '\\' : '/';
+  return { name, getFile: async () => {
+    const u = new Uint8Array(await dir.read(name));
+    const s = files.desktop?.stat ? await files.desktop.stat(dir.path.replace(/[\\/]$/, '') + sep + name).catch(() => null) : null;
+    let mark = s?.mtime ?? null;
+    if (mark === null) { mark = 0; for (let i = 0; i < u.length; i++) mark = (Math.imul(mark, 31) + u[i]) >>> 0; }
+    return { lastModified: mark, size: u.length, arrayBuffer: async () => u.slice().buffer };
+  } };
+}
+
+export async function startOutsideAll(host) {
+  const { t } = host;
+  if (st.visit || st.visitStarting || st.folder) { host.print(t(st.folder ? 'shading.outside.all.open' : 'shading.outside.one')); return false; }
+  const found = selectionPictures(host);
+  if (!found.pictures.length) return false;
+  st.visitStarting = true;
+  try {
+    const files = getHost({ app: 'modelcraft' });
+    let dir = null, taken = [];
+    // the folder window needs the click, so it is asked first
+    try { dir = await files.pickFolder({ write: true, id: 'modelcraft-pictures', title: t('shading.outside.all.folder_title') }); } catch (e) { dir = null; }
+    if (dir) { try { taken = await dir.list({ depth: 0 }); } catch (e) { taken = []; } }
+    const items = [];
+    for (const { id } of found.pictures) {
+      const record = model?.images.get(id), key = 'img:' + id;
+      if (!record) continue;
+      try { if (!materials.images.get(key)) materials.images.set(key, await decodeImage(record.mime, record.data)); } catch (e) { /* startFolderVisit names it */ }
+      items.push({ id, record, pixels: materials.images.get(key) });
+    }
+    const visit = await startFolderVisit({
+      items, taken, decode: decodeFull, encode64: toBase64,
+      put: (id, pixels) => pictureChanged(host, 'img:' + id, pixels),
+      others: (id) => { let n = 0; for (const [k, im] of model.images) if (k !== id) n += im.data.length; return n; },
+    });
+    for (const name of visit.failed) host.print(t('shading.outside.failed', { file: name }));
+    if (!visit.items.length) return false;
+    if (dir) {
+      for (const item of visit.items) {
+        try {
+          await dir.write(item.file, await pngOf(item.record.mime, item.visit.bytes()));
+          await visit.watch(item, await folderFile(files, dir, item.file));
+        } catch (e) { item.handle = null; host.print(t('shading.outside.all.no_write', { file: item.file })); }
+      }
+    }
+    st.folder = { visit, dir: dir ? dir.name : null, keys: new Set(visit.items.map((i) => 'img:' + i.id)), others: new Map(found.pictures.map((p) => [p.id, p.others])), library: found.library, timer: 0, wake: null };
+    st.folder.wake = () => { if (document.visibilityState !== 'hidden') lookFolder(host); };
+    window.addEventListener('focus', st.folder.wake);
+    document.addEventListener('visibilitychange', st.folder.wake);
+    st.folder.timer = setTimeout(() => lookFolder(host), WATCH_MS);
+    host.print(t(dir ? 'shading.outside.all.written' : 'shading.outside.all.no_folder', { n: String(visit.items.length), folder: dir?.name || '' }));
+    host.renderPanel();
+    document.querySelector('[data-shading-folder-bar]')?.scrollIntoView({ block: 'nearest' });
+    return true;
+  } catch (e) {
+    host.print(t('shading.outside.all.failed'));
+    return false;
+  } finally { st.visitStarting = false; }
+}
+
+/** The file was closed under the visit (New, Open). */
+const folderGone = (F) => !model || F.visit.items.some((i) => model.images.get(i.id) !== i.record);
+function stopFolder() {
+  const F = st.folder;
+  if (!F) return null;
+  clearTimeout(F.timer);
+  window.removeEventListener('focus', F.wake);
+  document.removeEventListener('visibilitychange', F.wake);
+  st.folder = null;
+  return F;
+}
+const LIMIT_MB = () => String(Math.floor((LIMIT_ONE * 0.75) / 1e6));
+function toldFolder(host, F, changes) {
+  if (st.folder !== F || !changes.length) return;
+  for (const { item, r } of changes) host.print(host.t(r.state === 'taken' ? 'shading.outside.all.back' : 'shading.outside.' + r.state, { file: item.file, mb: LIMIT_MB() }));
+  host.renderPanel();
+}
+async function lookFolder(host, reload = false) {
+  const F = st.folder;
+  if (!F || F.looking) return;
+  clearTimeout(F.timer);
+  if (folderGone(F)) { stopFolder(); F.visit.ended = true; host.print(host.t('shading.outside.closed')); host.renderPanel(); return; }
+  F.looking = true;
+  try { toldFolder(host, F, await (reload ? F.visit.reload() : F.visit.poll())); } catch (e) { /* the next look */ }
+  F.looking = false;
+  if (st.folder === F) F.timer = setTimeout(() => lookFolder(host), WATCH_MS);
+}
+/** Edited files dropped on the list or chosen: each goes to the picture of its name. */
+export async function handOutsideAll(host, list) {
+  const F = st.folder;
+  if (!F) return;
+  for (const file of [...list]) {
+    const item = F.visit.match(file.name);
+    if (!item) { host.print(host.t('shading.outside.all.no_match', { file: file.name })); continue; }
+    if (file.size > LIMIT_ONE) { item.state = 'too_big'; host.print(host.t('shading.outside.too_big', { mb: LIMIT_MB() })); host.renderPanel(); continue; }
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); } catch (e) { bytes = new Uint8Array(0); }
+    if (st.folder !== F || folderGone(F)) return;
+    const got = await F.visit.take(file.name, bytes);
+    if (got) toldFolder(host, F, [got]);
+  }
+}
+export function finishOutsideAll(host, leaving = false) {
+  const F = stopFolder();
+  if (!F) return false;
+  const { t } = host;
+  if (folderGone(F)) { F.visit.ended = true; return false; }
+  const step = F.visit.finish();
+  if (!step) host.print(t('shading.outside.all.unchanged'));
+  else {
+    const swap = () => { step.swap(); host.renderPanel(); }, n = String(step.count);
+    const kept = host.model.sideStep(t('shading.outside.all.undo_label', { n }), swap, swap);
+    host.print(t(!kept ? 'shading.outside.all.no_undo' : leaving ? 'shading.outside.all.left' : 'shading.outside.all.finished', { n }));
+    host.changed?.();
+  }
+  if (!leaving) host.renderPanel();
+  return !!step;
+}
+export function cancelOutsideAll(host) {
+  const F = stopFolder();
+  if (!F) return;
+  if (!folderGone(F)) F.visit.cancel();
+  host.print(host.t('shading.outside.all.cancelled'));
+  host.renderPanel();
+}
+async function downloadPicture(host, item) {
+  try { host.download(await pngOf(item.record.mime, bytesOf(item.record.data)), item.file, 'image/png'); }
+  catch (e) { host.print(host.t('shading.outside.failed', { file: item.file })); }
+}
+
+/** The list at the top of the panel while the selection's pictures are out. */
+function folderBar(host) {
+  const { t, el } = host, F = st.folder;
+  const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-cc btn-xs-cc', dataset: data, onclick }, t(key));
+  const rows = F.visit.items.map((item) => {
+    const size = item.now || item.size, n = F.others.get(item.id) || 0, changed = item.visit.changed;
+    const bad = item.state === 'vanished' || item.state === 'not_picture' || item.state === 'too_big';
+    return el('li', { className: 'mc-outside-pic' + (changed ? ' is-changed' : ''), dataset: { shadingFolderRow: item.id, changed: changed ? '1' : '0', state: item.state || 'none' } },
+      el('div', { className: 'mc-outside-row' }, el('span', { dataset: { shadingFolderName: '' } }, item.file),
+        item.handle ? null : btn('shading.outside.all.download', { shadingFolderDownload: item.id }, () => downloadPicture(host, item))),
+      el('p', { className: 'mc-note' }, t('shading.outside.all.size', { w: String(size.w), h: String(size.h) }),
+        changed ? el('strong', { dataset: { shadingFolderChanged: '' } }, ' • ' + t('shading.outside.all.changed')) : null,
+        n ? el('span', { dataset: { shadingFolderOthers: String(n) } }, ' • ' + t('shading.outside.all.others', { n })) : null),
+      bad ? el('p', { className: 'mc-outside-msg is-bad', role: 'status' }, t('shading.outside.' + item.state, { file: item.file, mb: LIMIT_MB() })) : null);
+  });
+  const watching = F.visit.items.some((i) => i.handle);
+  const pick = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', multiple: true, hidden: true, dataset: { shadingFolderFiles: '' } });
+  pick.addEventListener('change', () => { const f = [...(pick.files || [])]; pick.value = ''; handOutsideAll(host, f); });
+  const bar = el('div', { className: 'mc-outside', role: 'region', 'aria-label': t('shading.outside.all.bar'), dataset: { shadingFolderBar: watching ? 'watch' : 'download' } },
+    el('h3', { className: 'mc-h' }, t('shading.outside.all.bar')),
+    el('p', { className: 'mc-note' }, watching ? t('shading.outside.all.watching', { folder: F.dir }) : t('shading.outside.all.downloads')),
+    el('ul', { className: 'mc-outside-list' }, rows),
+    F.library ? el('p', { className: 'mc-note', dataset: { shadingFolderLibrary: String(F.library) } }, t('shading.outside.all.library', { n: F.library })) : null,
+    el('div', { className: 'mc-outside-drop', dataset: { shadingFolderDrop: '' } },
+      el('span', {}, t(watching ? 'shading.outside.all.drop_too' : 'shading.outside.all.drop')),
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', onclick: () => pick.click() }, t('shading.outside.all.choose')), pick),
+    el('div', { className: 'mc-shading-acts' },
+      watching ? btn('shading.outside.reload', { shadingFolderReload: '' }, () => lookFolder(host, true)) : null,
+      btn('shading.outside.finish', { shadingFolderFinish: '' }, () => finishOutsideAll(host), 'btn-plot'),
+      btn('app.btn.cancel', { shadingFolderCancel: '' }, () => cancelOutsideAll(host))),
+    el('p', { className: 'mc-note' }, t('shading.outside.all.how')));
+  bar.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; } });
+  bar.addEventListener('drop', (e) => { const f = e.dataTransfer?.files; if (!f?.length) return; e.preventDefault(); e.stopPropagation(); handOutsideAll(host, [...f]); });
+  return bar;
+}
+
+/** With objects (or faces) selected that show pictures of the file: edit all of them outside. */
+function selectionPanel(host, box) {
+  const { t, el } = host;
+  if (st.folder || !model || !host.sel.some((s) => s.t === 'i' || s.t === 'f')) return;
+  const found = selectionPictures(host);
+  if (!found.pictures.length) return;
+  box.append(el('h3', { className: 'mc-h' }, t('shading.outside.all.h', { n: found.pictures.length })),
+    el('div', { className: 'mc-shading-acts' }, el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!st.visit, title: st.visit ? t('shading.outside.one') : '', dataset: { shadingOutsideAll: '' }, onclick: () => startOutsideAll(host) }, t('shading.outside.all.edit'))));
+}
+
 /** The open material's pictures, each with Edit outside. */
 function picturesPanel(host, box, m) {
   const { t, el } = host;
@@ -1516,7 +1783,7 @@ function picturesPanel(host, box, m) {
   for (const id of ids) {
     const name = model.images.get(id).name || id;
     box.append(el('div', { className: 'mc-outside-row', dataset: { shadingOutsideRow: id } }, el('span', {}, name),
-      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!st.visit, 'aria-label': t('shading.outside.edit_of', { name }), dataset: { shadingOutside: id }, onclick: () => startOutside(host, id) }, t('shading.outside.edit'))));
+      el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!(st.visit || st.folder), title: st.folder ? t('shading.outside.all.open') : '', 'aria-label': t('shading.outside.edit_of', { name }), dataset: { shadingOutside: id }, onclick: () => startOutside(host, id) }, t('shading.outside.edit'))));
   }
 }
 
@@ -1555,14 +1822,14 @@ export function pickedFace(host) {
       if (!f || !wears(f.color || around)) continue;
       const tri = faceTris(def, f)[0];
       if (!tri) continue;
-      const [a, b, c] = tri.map((v) => def.verts.get(v)), n = norm(cross(sub(b, a), sub(c, a))), size = libMat(material).size;
+      const [a, b, c] = tri.map((v) => def.verts.get(v)), n = norm(cross(sub(b, a), sub(c, a))), size = paintTile(libMat(material));
       for (const loop of f.loops) loops.push(loop.map((v) => { const uv = planarUV(def.verts.get(v), n); return [uv[0] / size[0], uv[1] / size[1]]; }));
     } else if (s.t === 'i') {
       const inst = def.insts.get(s.id), md = inst && host.model.def(inst.def);
       if (!md?.mesh) continue;
       const M = md.shown || md.mesh, U = M.attrArray('uv');
       if (!U) continue;
-      for (let f = 0; f < M.nf && loops.length <= 4000; f++) if (!(M.fFl[f] & 1) && wears(M.facePaint(f) || inst.color || around)) loops.push(M.faceCorners(f).map((h) => [U[h * 2], U[h * 2 + 1]]));
+      for (let f = 0; f < M.nf && loops.length <= 4000; f++) if (!(M.fFl[f] & 1) && wears(M.facePaint(f) || inst.color || around)) { const sk = uvStretch(M.facePaint(f) || inst.color || around) || [1, 1]; loops.push(M.faceCorners(f).map((h) => [U[h * 2] / sk[0], U[h * 2 + 1] / sk[1]])); }
     }
   }
   if (!material || !loops.length) return null;
@@ -1588,6 +1855,6 @@ function facePanel(host, box) {
   box.append(el('h3', { className: 'mc-h' }, t('shading.outside.face', { name })));
   if (!p.picture) { box.append(el('p', { className: 'mc-note', dataset: { shadingFaceNone: '' } }, t('shading.outside.face_none'))); return; }
   box.append(el('div', { className: 'mc-shading-acts', dataset: { shadingFace: p.picture } },
-    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!st.visit, dataset: { shadingFaceEdit: '' }, onclick: () => startOutside(host, p.picture) }, t('shading.outside.edit')),
+    el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', disabled: !!(st.visit || st.folder), title: st.folder ? t('shading.outside.all.open') : '', dataset: { shadingFaceEdit: '' }, onclick: () => startOutside(host, p.picture) }, t('shading.outside.edit')),
     el('button', { type: 'button', className: 'btn-line btn-sm-cc btn-xs-cc', dataset: { shadingFaceGuide: '' }, onclick: () => saveGuide(host) }, t('shading.outside.guide'))));
 }

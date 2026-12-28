@@ -25,10 +25,12 @@ export async function mountNodesMc({ parent, view, docData, t, bake = null, stat
   const store = docData.forAddon('nodes');
   // the solid nodes (0.9 SU.747c) run the Booleans on ModelCraft's own manifold-3d, handed over once; a failed load leaves them saying the engine is missing
   try { N.nodesSolid.setEngine(await import('./solids.js').then((L) => L.manifold())); } catch { /* i18n-ignore: no engine, the nodes say so */ }
+  let engineUrl = null;   // MW.1421: the workers load the same engine from this address (an import map does not reach them)
+  try { engineUrl = import.meta.resolve('manifold-3d'); } catch { /* i18n-ignore: no address, the Booleans stay on the page */ }
   const pad = new PadDetector();
   const w = openNodesWindow({
     isSwipe: (e) => pad.isSwipe(e),   // D7.56
-    parent, E, N, THREE, scene: view.scene, scale: 0.001, t, problemsId: 'modelcraft.nodes',
+    parent, E, N, THREE, scene: view.scene, scale: 0.001, t, problemsId: 'modelcraft.nodes', engineUrl,
     store: { get: () => store.data('graph'), set: (json) => store.setData('graph', json.nodes.length ? json : null) },
     redraw: () => view.invalidate(),
     // drag handles for the selected node: the overlay canvas takes the pointer, the camera (metres, z up) does the maths

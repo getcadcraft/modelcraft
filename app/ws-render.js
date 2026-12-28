@@ -39,10 +39,11 @@ function enter(host) {
   return true;
 }
 async function start(host) {
-  const [{ createIpr }, { mcScene }] = await Promise.all([import('./render/ipr.js'), import('./render-mc.js')]);
+  const [{ createIpr }, { mcScene }, { speciesFor }] = await Promise.all([import('./render/ipr.js'), import('./render-mc.js'), import('./detail-swap.js')]);
+  const species = await speciesFor(host.model);
   ipr = createIpr({
     stage: host.stage,
-    scene: (s) => mcScene(host.model, host.cam, host.view.style, s, { colorShow: host.view.colorShow }),
+    scene: (s) => mcScene(host.model, host.cam, host.view.style, s, { colorShow: host.view.colorShow, detail: true, species }),
     camera: (aspect) => camSpec(host, aspect),
     version: () => host.model.version,
     cameraKey: () => JSON.stringify(host.cam.toJSON()),

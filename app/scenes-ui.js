@@ -148,9 +148,10 @@ export function mountScenes(ctx) {
       ST.timeline.fromScenes();   // WALK: the scenes, in order, as the camera's path
     }
     ST.timeline.stop();
-    const [{ openVideoDialog }, { mcScene }] = await Promise.all([import('./render/video-ui.js'), import('./render-mc.js')]);
+    const [{ openVideoDialog }, { mcScene }, { speciesFor }] = await Promise.all([import('./render/video-ui.js'), import('./render-mc.js'), import('./detail-swap.js')]);
+    const species = await speciesFor(model);
     openVideoDialog({
-      scene: (s) => mcScene(model, cam, view.style, s, { anim: ST.timeline.anim, colorShow: view.colorShow }),
+      scene: (s) => mcScene(model, cam, view.style, s, { anim: ST.timeline.anim, colorShow: view.colorShow, detail: true, species }),
       length: () => ST.timeline.anim.length,
       fps: ST.timeline.anim.fps,
       viewSize: () => ({ w: ui.gl.clientWidth, h: ui.gl.clientHeight }),

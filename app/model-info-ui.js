@@ -60,16 +60,19 @@ export function openModelInfo(ctx) {
   precSel.value = fmt.precision !== undefined && [...precSel.options].some((o) => o.value === String(fmt.precision)) ? String(fmt.precision) : '';
   const dimSize = numIn('miDimSize', 8, 32, 1, fmt.dimSize ?? 12);
   const txtH = el('input', { type: 'text', className: 'mc-input', value: fmt.textHeight ? formatLength(fmt.textHeight, model.units) : '', placeholder: t('mi.fmt.default'), autocomplete: 'off', dataset: { miTextH: '', comma: '' } });   // MW.1746: data-comma reads 2,5
+  const behind = el('select', { className: 'mc-select', dataset: { miDimBehind: '' } });   // MW.1168
+  behind.append(el('option', { value: '' }, t('mi.fmt.dimcover_show')), el('option', { value: 'hide' }, t('mi.fmt.dimcover_hide')));
+  behind.value = fmt.dimBehind === 'hide' ? 'hide' : '';
   const saveFormat = () => {
     const precision = precSel.value === '' ? undefined : Number(precSel.value);
     const size = Number(dimSize.value);
     const h = txtH.value.trim() === '' ? undefined : parseLength(txtH.value, model.units);
-    ctx.setFormat(cleanFormat({ precision, dimSize: Number.isInteger(size) && size !== 12 ? size : undefined, textHeight: h ?? undefined }));
+    ctx.setFormat(cleanFormat({ precision, dimSize: Number.isInteger(size) && size !== 12 ? size : undefined, textHeight: h ?? undefined, dimBehind: behind.value || undefined }));
     const f = ctx.getFormat() || {};
     dimSize.value = String(f.dimSize ?? 12); txtH.value = f.textHeight ? formatLength(f.textHeight, model.units) : '';
   };
-  for (const x of [precSel, dimSize, txtH]) x.addEventListener('change', saveFormat);
-  pane.format = [el('div', { className: 'mc-props' }, ...field('mc-mi-prec', t('mi.fmt.precision'), precSel), ...field('mc-mi-dimsize', t('mi.fmt.dimsize'), dimSize), ...field('mc-mi-texth', t('mi.fmt.texth'), txtH)),
+  for (const x of [precSel, dimSize, txtH, behind]) x.addEventListener('change', saveFormat);
+  pane.format = [el('div', { className: 'mc-props' }, ...field('mc-mi-prec', t('mi.fmt.precision'), precSel), ...field('mc-mi-dimsize', t('mi.fmt.dimsize'), dimSize), ...field('mc-mi-texth', t('mi.fmt.texth'), txtH), ...field('mc-mi-dimbehind', t('mi.fmt.dimcover'), behind)),
     el('p', { className: 'mc-note' }, t('mi.fmt.hint'))];
   // Location
   const sun = view.style.sun || {};

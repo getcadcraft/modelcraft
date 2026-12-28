@@ -4,13 +4,17 @@
  * mountImport(ctx) is called once by init(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { uw } from './mesh-unit-words.js';   // 0.16 MW.1714
 import { keepOriginal } from './convert/original.js';
 import { el } from './ui-util.js';
 import { importDXF, importDWG, importDAE, addDrawingExtras } from './io.js';
 import { Model } from './model.js';
 import { ident } from './vec.js';
-import { decodePartsAsync } from './textin.js';
 import * as i18n from './i18n.js';
+import { busy } from './app-busy.js';
+import { sizeText } from './restore-mc.js';
+import { painted, orStopped, throwIfStopped, stoppedError } from './open-stop.js';
+import { carded } from './open-read.js';   // 0.16: the other formats read off the page, with Stop
 import { engineExtensions, extensionOf } from './convert/host.js';
 
 // 0.14 CVT.1: CAD formats read by the conversion engine (engine-import.js, loaded on the first such file)
@@ -22,28 +26,45 @@ export function mountImport(ctx) {
   const { model, host, tools, print, dynamicNote, hideHint, afterHistory, ctxDef, zoomExtents, fileHost, bytesOf, ask, download } = ctx;
 
   /**
-   * 0.11 PERF.7: a glTF or OBJ is read, welded and built into meshes in the page's worker pool (import-job.js), and only grafted
-   * into the model here: the page thread no longer holds for seconds on a big file. null = do it on the page as before (no
+   * 0.11 PERF.7: a glTF, OBJ, STL or PLY is read, welded and built into meshes in the page's worker pool (import-job.js), and only
+   * grafted into the model here: the page thread no longer holds for seconds on a big file. null = do it on the page as before (no
    * workers, a Draco file, a job that failed for another reason than the file, or ?import=page, which tests use for "before").
+   * The read runs under the shared card: Stop ends the worker (pool.js) and throws `openStopped`, which must never reach the page
+   * import below (it could not be stopped). The last step, placing, holds the page, so Stop goes first.
    */
   async function importInWorker(kind, file, companions, name, label) {
     if (/[?&]import=page(&|$)/.test(location.search) || typeof Worker !== 'function') return null;
-    let pool;
-    try { pool = await (await import('./compute/runtime.js')).pagePool({ sceneBytes: file.size || 0 }); } catch { return null; }
-    let meshoptUrl = null;
-    try { meshoptUrl = import.meta.resolve('meshopt-decoder'); } catch { /* no import map entry: meshopt files are refused, as on the page without one */ }
-    const bytes = (await bytesOf(file)).buffer;
-    const comp = [];
-    for (const f of companions) comp.push({ name: f.name, bytes: (await bytesOf(f)).buffer });
-    let pkg;
-    try {
-      pkg = await pool.run(new URL('./import-job.js', import.meta.url).href, 'importJob', { kind, bytes, companions: comp, name, lang: i18n.catalog(), meshoptUrl },
-        { priority: 5, transfer: [bytes, ...comp.map((c) => c.bytes)] });
-    } catch (e) { console.warn('import in the worker failed, importing on the page', e); return null; }
-    if (!pkg || pkg.pageOnly) return null;
-    if (pkg.fail) throw new Error(pkg.fail);
-    const { graftImport } = await import('./import-job.js');
-    return model.change(label, (m) => { const x = graftImport(m, pkg); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+    // a small file waits longer for its card: a worker that has just been replaced takes a moment to load, and the card must not flash
+    const small = companions.reduce((n, f) => n + (f.size || 0), file.size || 0) < 1048576;
+    return busy({ title: ctx.t('mc.open.h', { file: file.name }), detail: file.size ? sizeText(file.size) : '', delayMs: small ? 1500 : 300 }, async (job) => {
+      job.stage(ctx.t('mc.open.reading'));
+      let pool;
+      try { pool = await (await import('./compute/runtime.js')).pagePool({ sceneBytes: file.size || 0 }); } catch { return null; }
+      let meshoptUrl = null;
+      try { meshoptUrl = import.meta.resolve('meshopt-decoder'); } catch { /* no import map entry: meshopt files are refused, as on the page without one */ }
+      const whole = async (f) => { const u = await orStopped(job, bytesOf(f)); return u.byteOffset === 0 && u.byteLength === u.buffer.byteLength ? u.buffer : u.slice().buffer; };
+      const bytes = await whole(file);
+      const comp = [];
+      for (const f of companions) comp.push({ name: f.name, bytes: await whole(f) });
+      let pkg;
+      try {
+        pkg = await pool.run(new URL('./import-job.js', import.meta.url).href, 'importJob', { kind, bytes, companions: comp, name, lang: i18n.catalog(), meshoptUrl },
+          { priority: 5, transfer: [bytes, ...comp.map((c) => c.bytes)], signal: job.signal });
+      } catch (e) {
+        if (job.signal.aborted || (e && e.code === 'cancelled')) throw stoppedError();   // before the page fallback: a stopped read never starts a second one
+        console.warn('import in the worker failed, importing on the page', e); return null;
+      }
+      throwIfStopped(job);
+      if (!pkg || pkg.pageOnly) return null;
+      if (pkg.fail) throw new Error(pkg.fail);
+      const { graftImport } = await import('./import-job.js');
+      await painted();   // a Stop pressed in this last moment still counts
+      throwIfStopped(job);
+      job.canStop(false);
+      job.stage(ctx.t('mc.open.placing'));
+      await painted();
+      return model.change(label, (m) => { const x = graftImport(m, pkg); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+    });
   }
 
   /** 0.8 EG.60 (round 3): Organize › Furnish a room… — the selected floor face furnished by the shared planner (furnish-mc.js over lib/furnish)
@@ -173,6 +194,7 @@ export function mountImport(ctx) {
       if ((file.size || 0) > 300 * 1048576) throw new Error(ctx.t('app.import.toobig'));
       tools.escape();
       let r, engine = null;
+      const readOff = (kind) => carded(ctx.t, file, kind, { companions, bytesOf });   // 0.16: the card "Opening <file>" with Stop
       if (ENGINE_EXTS.has(ext)) {
         // 0.14 CVT.1: the conversion engine reads it and hands over STEP; the same STEP import as below
         const E = await import('./engine-import.js');
@@ -194,14 +216,11 @@ export function mountImport(ctx) {
         // site plans: lines, polylines with bulges, circles, arcs and blocks → edges on the ground
         let read, dwgModel = null;   // dwgModel: 0.5 DB.11 (its dynamic blocks are listed after the import)
         if (ext === 'dxf') {
-          const text = await file.text();
-          read = (m, opts) => importDXF(m, text, name, opts);
+          const { plan } = await readOff('dxf');
+          read = (m, opts) => importDXF(m, plan, name, opts);
         } else {
-          const bytes = await bytesOf(file);
           print(ctx.t('app.import.reading', { file: file.name }));
-          const { readDWG } = await import('./dwg-reader.js');
-          await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the status paint: reading takes a moment on big files
-          const dwg = await readDWG(bytes);
+          const dwg = (await readOff('dwg')).dwg;
           dwgModel = dwg;
           read = (m, opts) => importDWG(m, dwg, name, opts);
         }
@@ -254,22 +273,32 @@ export function mountImport(ctx) {
         else print(ctx.t('app.import.site', { file: file.name, edges: R.edges }) + (R.faces ? ' ' + ctx.t('app.import.site.faces', { n: R.faces }) : '') + (R.texts && !R.labels ? ' ' + ctx.t('app.import.site.texts', { n: R.texts }) : '') + drawNote + ' ' + ctx.t('app.import.site.group') + ctx.skipped(R) + solidsNote + dynamicNote(dwgModel));
       } else if (ext === 'skp') {
         // SketchUp: our own reader (cc-skp, ./skp/), loaded on the first .skp
-        const bytes = await bytesOf(file);
         print(ctx.t('app.import.skp.reading', { file: file.name }));
-        const [{ readSkp }, { importSKP }] = await Promise.all([import('./skp/read.js'), import('./skp-import.js')]);
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-        const skp = await readSkp(bytes);
-        r = model.change(ctx.t('app.undo.import_skp'), (m) => { const x = importSKP(m, skp, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        const { skp } = await readOff('skp');
+        const { importSKP } = await import('./skp-import.js');
+        r = model.change(ctx.t('app.undo.import_skp'), (m) => { const x = importSKP(m, skp, name); const iid = m.place(m.context(host.path).def, x.def.id, ident()); x.annotate([...host.path, iid]); return x; }, [model.context(host.path).def.id]);
         const rep = r.report;
+        const un = rep.unread;
         print(ctx.t('app.import.skp.done', { file: file.name, version: rep.version, faces: rep.faces, n: rep.components })
           + (rep.tags ? ' ' + ctx.t('app.import.skp.tags', { n: rep.tags }) : '')
           + (rep.hidden ? ' ' + ctx.t('app.import.skp.hidden', { n: rep.hidden }) : '')
           + (rep.untagged ? ' ' + ctx.t('app.import.skp.untagged', { n: rep.untagged }) : '')
           + (rep.texturedKept ? ' ' + ctx.t('app.import.skp.textures_kept', { n: rep.texturedKept }) : '')
-          + (rep.textured > (rep.texturedKept || 0) ? ' ' + ctx.t('app.import.skp.textures', { n: rep.textured - (rep.texturedKept || 0) }) : '') + ctx.skipped(rep));
+          + (rep.textured > (rep.texturedKept || 0) ? ' ' + ctx.t('app.import.skp.textures', { n: rep.textured - (rep.texturedKept || 0) }) : '')
+          + (rep.dims ? ' ' + ctx.t('app.import.skp.dims_in', { n: rep.dims }) + ' ' + ctx.t('app.import.skp.confirm') : '')
+          + (rep.texts ? ' ' + ctx.t('app.import.skp.texts_in', { n: rep.texts }) : '')
+          + (rep.typed ? ' ' + ctx.t('app.import.skp.dims_typed', { n: rep.typed }) : '')
+          + (rep.oneWay ? ' ' + ctx.t('app.import.skp.dims_one_way', { n: rep.oneWay }) : '')
+          + (rep.onFace ? ' ' + ctx.t('app.import.skp.texts_face', { n: rep.onFace }) : '')
+          + (rep.annoHidden ? ' ' + ctx.t('app.import.skp.anno_hidden', { n: rep.annoHidden }) : '')
+          + (rep.annoLeft ? ' ' + ctx.t('app.import.skp.anno_left', { n: rep.annoLeft }) : '')
+          + (un.dims ? ' ' + ctx.t('app.import.skp.dims_not', { n: un.dims }) : '')
+          + (un.texts ? ' ' + ctx.t('app.import.skp.texts_not', { n: un.texts }) : '')
+          + (un.annotations ? ' ' + ctx.t('app.import.skp.annos_not', { n: un.annotations }) : '')
+          + ctx.skipped(rep));
       } else if (ext === 'dae') {
-        const text = file.size > 32 * 1048576 ? await decodePartsAsync(file) : await file.text();   // 0.10 PERF.20: a big Collada file is read in parts
-        r = model.change(ctx.t('app.undo.import_dae'), (m) => { const x = importDAE(m, text, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        const { doc } = await readOff('dae');
+        r = model.change(ctx.t('app.undo.import_dae'), (m) => { const x = importDAE(m, doc, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const rep = r.report;
         const conv = [rep.up !== 'Z_UP' && ctx.t('app.import.dae.up', { axis: rep.up === 'Y_UP' ? 'Y' : 'X' }), rep.meter !== 1 && ctx.t('app.import.dae.unit', { m: rep.meter })].filter(Boolean);
         print((rep.components ? ctx.t('app.import.dae.comps', { file: file.name, faces: rep.faces, n: rep.components }) : ctx.t('app.import.dae', { file: file.name, n: rep.faces }))
@@ -277,21 +306,16 @@ export function mountImport(ctx) {
       } else if (ext === 'usd' || ext === 'usda' || ext === 'usdc' || ext === 'usdz') {
         // 0.7 XF.2 (usd-modelcraft.js on cc-usd): any USD scene in as groups, meshes, components, lamps and cameras;
         // layers it refers to come from the files dropped with it
-        const bytes = await bytesOf(file);
+        const { scene } = await readOff('usd');
         const { importUsd } = await import('./usd-modelcraft.js');
-        const byName = new Map();
-        for (const f of companions) byName.set(f.name.toLowerCase(), await bytesOf(f));
-        const read = (n) => byName.get(String(n).split(/[\\/]/).pop().toLowerCase()) || null;
-        r = model.change(ctx.t('usd.undo.import'), (m) => { const x = importUsd(m, bytes, name, { read, fileName: file.name }); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+        r = model.change(ctx.t('usd.undo.import'), (m) => { const x = importUsd(m, scene, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         print(ctx.t('usd.imported', { name: file.name, meshes: r.report.meshes, materials: r.report.materials }) + (r.report.notes.length ? ' ' + ctx.t('usd.note.notes', { notes: r.report.notes.slice(0, 3).join(' ') }) : ''));
       } else if (ext === 'sc' || ext === 'solidcraft') {
         // 0.12 (owner 2026-11-28): a SolidCraft design as shapes, one group per body; cc-sc (io/sc/) is PartCraft's reader, loaded on the first .sc
-        const bytes = await bytesOf(file);
         print(ctx.t('io.import.sc.reading', { file: file.name }));
         const SC = await import('./io/sc-import.js');
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
         let design;
-        try { design = await SC.readScFile(bytes); } catch (err) { await fileHost.recent.refused(file); throw err && err.code ? new Error(i18n.has(err.code) ? ctx.t(err.code, err.vars) : err.code) : err; }
+        try { design = (await readOff('sc')).design; } catch (err) { if (err?.openStopped) throw err; await fileHost.recent.refused(file); throw err && err.code ? new Error(i18n.has(err.code) ? ctx.t(err.code, err.vars) : err.code) : err; }
         if (!design.bodies.length) {
           const why = design.cache.why && i18n.has(design.cache.why.key) ? ' (' + ctx.t(design.cache.why.key, design.cache.why.vars || {}).replace(/\.$/, '') + ').' : '.';
           print(ctx.t('io.import.sc.nosolids', { file: file.name, why }));
@@ -300,8 +324,12 @@ export function mountImport(ctx) {
         const pool = SC.scWorkerRun();
         let results;
         try {
-          results = await SC.buildBodies(design, { run: pool ? pool.run : undefined, lanes: pool ? pool.lanes : 1,
-            onBody: async (i, res, done) => { print(ctx.t('io.import.sc.working', { done, n: design.bodies.length })); if (!pool) await new Promise((r) => setTimeout(r, 0)); } });
+          // 0.16: building the bodies is part of the open: the same card, with Stop (the pool is closed, nothing arrives later)
+          results = await busy({ title: ctx.t('mc.open.h', { file: file.name }), delayMs: (file.size || 0) < 1048576 ? 1500 : 300 }, async (job) => {
+            job.stage(ctx.t('io.import.sc.working', { done: 0, n: design.bodies.length }));
+            return orStopped(job, SC.buildBodies(design, { run: pool ? pool.run : undefined, lanes: pool ? pool.lanes : 1,
+              onBody: async (i, res, done) => { if (job.signal.aborted) return; job.stage(ctx.t('io.import.sc.working', { done, n: design.bodies.length })); if (!pool) await new Promise((r) => setTimeout(r, 0)); } }));
+          });
         } finally { if (pool) pool.close(); }
         r = model.change(ctx.t('app.undo.import_sc'), (m) => { const x = SC.importSc(m, design, results, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const R = r.report;
@@ -310,73 +338,63 @@ export function mountImport(ctx) {
           + (R.notes.length ? ' ' + ctx.t('io.import.sc.notes', { notes: R.notes.slice(0, 3).join(' ') }) : '') + ctx.skipped(R) + ' ' + ctx.t('io.import.sc.stays'));
       } else if (ext === 'step' || ext === 'stp') {
         // 0.7 D7.26 (session part-08): STEP through cc-step (io/step/), every solid as triangles where the file places it
-        const bytes = await bytesOf(file);
         print(ctx.t('app.import.reading', { file: file.name }));
-        const { readStepFile, importStep } = await import('./io/step-import.js');
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        const { importStep } = await import('./io/step-import.js');
         let read;
-        try { read = readStepFile(bytes); } catch (err) { throw err && err.code ? new Error(ctx.t(err.code, err.vars)) : err; }
+        try { read = (await readOff('step')).read; } catch (err) { throw err && err.code ? new Error(ctx.t(err.code, err.vars)) : err; }
         r = model.change(ctx.t('app.undo.import_step'), (m) => { const x = importStep(m, read, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const R = r.report;
         print(ctx.t('io.import.step', { file: file.name, schema: R.schema, n: R.solids, faces: R.faces }) + (R.notes.length ? ' ' + ctx.t('io.import.step_notes', { notes: R.notes.slice(0, 3).join(' ') }) : '') + ctx.skipped(R));
       } else if (ext === 'unitypackage') {
         // 0.14 CVT.3 (lane B): a Unity asset package: its FBX models, laid out in a grid (4 m apart), one group
-        const { unpackUnity } = await import('./io/meshfmt/read-unity.js');
         print(ctx.t('app.import.reading', { file: file.name }));
-        const pkg = await unpackUnity(await bytesOf(file));
-        const fbx = pkg.models.filter((a) => /\.fbx$/i.test(a.path)).slice(0, 40);
-        if (!fbx.length) throw new Error(ctx.t('io.import.unity_none', { file: file.name }));
-        const [{ parseFbx }, { readFbxScene, importFbx }] = await Promise.all([import('./io/fbx-parse.js'), import('./io/fbx-import.js')]);
-        const got = [];
-        for (const a of fbx) { try { got.push([a, await readFbxScene(parseFbx(a.bytes), { resolve: async () => null })]); } catch { /* a model that cannot be read is left out */ } }
+        const pkg = await readOff('unity');
+        const got = pkg.got;
         if (!got.length) throw new Error(ctx.t('io.import.unity_none', { file: file.name }));
+        const { importFbx } = await import('./io/fbx-import.js');
         const cols = Math.ceil(Math.sqrt(got.length));
         r = model.change(ctx.t('app.undo.import_scene', { format: 'Unity' }), (m) => {
           const top = m.newDef('group', name); let faces = 0;
           got.forEach(([a, sc], i) => { const x = importFbx(m, sc, a.path.split('/').pop().replace(/\.[^.]+$/, '')); const mm = ident(); mm[12] = (i % cols) * 4; mm[13] = Math.floor(i / cols) * 4; m.place(top, x.def.id, mm); faces += x.report.faces; });
           m.place(m.context(host.path).def, top.id, ident()); return { def: top, report: { faces, meshes: got.length, skipped: {} } };
         }, [model.context(host.path).def.id]);
-        print(ctx.t('io.import.unity', { file: file.name, n: got.length, faces: r.report.faces, of: pkg.models.length, other: pkg.assets.length - pkg.models.length }));
+        print(ctx.t('io.import.unity', { file: file.name, n: got.length, faces: r.report.faces, of: pkg.models, other: pkg.assets - pkg.models }));
       } else if ((ext === 'scad' || ext === 'csg') && (r = await (await import('./component-scad-mc.js')).importScad({ model, host, file, companions, name, bytesOf, print, ctx }))) {
         // MW.1101: a .scad script becomes ONE component whose values are fields (component-scad-mc.js); a script too big for that is read below as before
       } else if (SCENE_EXTS.has(ext)) {
         // 0.14 CVT.3 (lane B): the shared mesh / scene readers (io/meshfmt/), one group, an object each
-        const bytes = await bytesOf(file);
         print(ctx.t('app.import.reading', { file: file.name }));
-        const { readScene, importScene } = await import('./io/meshfmt-import.js');
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-        const scene = await readScene(file.name, bytes);
+        const { scene } = await readOff('scene');
+        const { importScene } = await import('./io/meshfmt-import.js');
         r = model.change(ctx.t('app.undo.import_scene', { format: ext.toUpperCase() }), (m) => { const x = importScene(m, scene, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const R = r.report;
         print(ctx.t(R.points ? 'io.import.scene_points' : 'io.import.scene', { file: file.name, faces: R.faces, n: R.meshes, points: R.points, shown: R.shownPoints }) + (R.colours ? ' ' + ctx.t('io.import.colours', { n: R.colours }) : '') + ctx.skipped(R));
       } else if (ext === '3dm') {
         // 0.7 SU.810 (session 3dm): cc-3dm (io/3dm/) — meshes, polysurfaces (saved render meshes, else tessellated), curves, blocks, layers
-        const bytes = await bytesOf(file);
         print(ctx.t('ccdm.app.reading', { file: file.name }));
-        const { read3dmFile, import3dm, importMessage } = await import('./io/3dm-import.js');
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-        const scene = read3dmFile(bytes);
+        const { scene } = await readOff('3dm');
+        const { import3dm, importMessage } = await import('./io/3dm-import.js');
         const s3 = scene.report;
         // MW.947: a file with curves or surfaces can come in as they are (the Surfaces panel) instead of as meshes
         if (s3.curves || s3.surfaces.cached || Object.keys(s3.surfaces.ours).length || Object.keys(s3.surfaces.notRead).length) {
           const how = await ask({ title: ctx.t('ccdm.app.exact.h', { file: file.name }), text: ctx.t('ccdm.app.exact.text'), focus: 'mesh', buttons: [['cancel', ctx.t('app.btn.cancel'), 'btn-line'], ['exact', ctx.t('ccdm.app.exact.go'), 'btn-line'], ['mesh', ctx.t('ccdm.app.exact.mesh'), 'btn-plot']] });
-          if (how === 'exact') { await openExact3dm(file, bytes); return; }
+          if (how === 'exact') { await openExact3dm(file, await bytesOf(file)); return; }
           if (how !== 'mesh') return;
         }
         r = model.change(ctx.t('ccdm.app.undo'), (m) => { const x = import3dm(m, scene, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         print(importMessage(file.name, r.report) + ctx.skipped(r.report));
       } else if (ext === 'nas' || ext === 'bdf' || ext === 'dat') {
         // NASTRAN bulk data meshes (io/nastran-io.js): millimeters, Z up
-        const bytes = await bytesOf(file);
         const { importBdf } = await import('./io/nastran-io.js');
         try {
-          r = model.change(ctx.t('nas.undo.import'), (m) => { const x = importBdf(m, bytes, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
+          const { mesh } = await readOff('nas');
+          r = model.change(ctx.t('nas.undo.import'), (m) => { const x = importBdf(m, mesh, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         } catch (err) { if (err?.code) throw new Error(ctx.t(err.code, err.vars)); throw err; }
         print(ctx.t('nas.opened', { file: file.name, nodes: r.report.nodes, elements: r.report.elements, faces: r.report.faces })
           + (r.report.coordSystems ? ' ' + ctx.t('nas.note.cp', { n: r.report.coordSystems }) : '') + ctx.skipped(r.report));
       } else if (ext === 'obj' || ext === 'ply' || ext === 'stl' || ext === 'abc' || ext === 'fbx') {
         // 0.7 XF.3 (io/): OBJ + MTL with textures (found among the files dropped with it), PLY and STL with colour, Alembic caches
-        const bytes = ext === 'obj' ? null : await bytesOf(file);   // an OBJ is read by the worker (PERF.7), or below when it cannot
+        // OBJ, PLY and STL are read by the worker (PERF.7), or below when it cannot
         const ctxId = model.context(host.path).def.id;
         const into = (label, build) => model.change(label, (m) => { const x = build(m); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [ctxId]);
         if (ext === 'obj') {
@@ -390,28 +408,33 @@ export function mountImport(ctx) {
           }
           print(ctx.t('io.import.obj', { file: file.name, faces: r.report.faces, n: r.report.objects }) + (r.report.textures ? ' ' + ctx.t('io.import.textures', { n: r.report.textures }) : '') + ctx.skipped(r.report));
         } else if (ext === 'ply') {
-          const { readPly, importPly } = await import('./io/ply.js');
-          const ply = readPly(bytes);
-          r = into(ctx.t('app.undo.import_ply'), (m) => importPly(m, ply, name));
+          r = await importInWorker('ply', file, companions, name, ctx.t('app.undo.import_ply'));
+          if (!r) {
+            const { readPly, importPly } = await import('./io/ply.js');
+            const ply = readPly(await bytesOf(file));
+            r = into(ctx.t('app.undo.import_ply'), (m) => importPly(m, ply, name));
+          }
           print((r.report.faces ? ctx.t('io.import.ply', { file: file.name, faces: r.report.faces }) : ctx.t('io.import.none', { file: file.name })) + (r.report.colours ? ' ' + ctx.t('io.import.colours', { n: r.report.colours }) : '') + ctx.skipped(r.report));
         } else if (ext === 'stl') {
-          const { readStl, importStl } = await import('./io/stl.js');
-          const stl = readStl(bytes);
-          r = into(ctx.t('app.undo.import_stl'), (m) => importStl(m, stl, name, { unit: 'mm' }));
-          print(ctx.t('io.import.stl', { file: file.name, faces: r.report.faces, unit: ctx.t('app.import.units.mm') }) + (r.report.colours ? ' ' + ctx.t('io.import.colours', { n: r.report.colours }) : '') + ctx.skipped(r.report));
+          r = await importInWorker('stl', file, companions, name, ctx.t('app.undo.import_stl'));
+          if (!r) {
+            const { readStl, importStl } = await import('./io/stl.js');
+            const stl = readStl(await bytesOf(file));
+            r = into(ctx.t('app.undo.import_stl'), (m) => importStl(m, stl, name, { unit: stl.unit || 'mm' }));
+          }
+          print(ctx.t('io.import.stl', { file: file.name, faces: r.report.faces, unit: r.report.unit === 'm' || r.report.unit === 'in' ? uw('mw1714.name.' + r.report.unit) : ctx.t('app.import.units.mm') }) + (r.report.colours ? ' ' + ctx.t('io.import.colours', { n: r.report.colours }) : '') + ctx.skipped(r.report));
         } else if (ext === 'fbx') {
           // 0.7 XF.6: our own clean-room FBX reader (docs/spikes/fbx-reader.md); textures it names come from the files dropped with it
-          const [{ parseFbx }, { readFbxScene, importFbx }] = await Promise.all([import('./io/fbx-parse.js'), import('./io/fbx-import.js')]);
-          const byName = new Map(companions.map((f) => [f.name.toLowerCase(), f]));
-          const scene = await readFbxScene(parseFbx(bytes), { resolve: async (u) => { const f = byName.get(String(u).toLowerCase()); return f ? bytesOf(f) : null; } });
+          const { scene } = await readOff('fbx');
+          const { importFbx } = await import('./io/fbx-import.js');
           r = into(ctx.t('app.undo.import_fbx'), (m) => importFbx(m, scene, name));
           const R = r.report;
           print(ctx.t('io.import.fbx', { file: file.name, faces: R.faces, n: R.meshes }) + (R.textures ? ' ' + ctx.t('io.import.textures', { n: R.textures }) : '')
             + (R.lights ? ' ' + ctx.t('io.import.lights', { n: R.lights }) : '') + (R.cameras ? ' ' + ctx.t('io.import.cameras', { n: R.cameras }) : '')
             + (R.bones || R.animations ? ' ' + ctx.t('io.import.fbx.animation', { bones: R.bones, animations: R.animations }) : '') + ctx.skipped(R));
         } else {
-          const { readAbc, importAbc } = await import('./io/abc.js');
-          const abc = readAbc(bytes);
+          const { abc } = await readOff('abc');
+          const { importAbc } = await import('./io/abc.js');
           r = into(ctx.t('app.undo.import_abc'), (m) => importAbc(m, abc, name));
           print(ctx.t('io.import.abc', { file: file.name, faces: r.report.faces, n: r.report.meshes }) + (abc.samples > 1 ? ' ' + ctx.t('io.import.abc.frames', { n: abc.samples }) : '') + ctx.skipped(r.report));
         }
@@ -435,7 +458,7 @@ export function mountImport(ctx) {
       hideHint();
       zoomExtents();
       if (engine) await engine.E.showReport(file, engine, { t: ctx.t, ask, download });
-    } catch (err) { print(err && err.cancelled ? ctx.t('convert.cue.stopped') : ctx.t('app.import.failed', { file: file.name, error: err.message })); }
+    } catch (err) { print(err && err.openStopped ? ctx.t('mc.open.stopped', { file: file.name }) : err && err.cancelled ? ctx.t('convert.cue.stopped') : ctx.t('app.import.failed', { file: file.name, error: err.message })); }
   }
 
   return { furnishSelected, importSketchPhoto, importFile };

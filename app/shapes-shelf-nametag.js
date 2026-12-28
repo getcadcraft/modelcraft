@@ -12,10 +12,16 @@
  *                                             tol = the simplify distance as a share of the drawing's height; left = parts left out
  *   logoCross(M, logo, height)              → CrossSection, lower-left at 0,0, `height` tall (the caller deletes it)
  *   tagLayout(nameBox, logoBox, side)       → {w, h, name:[x,y], logo:[x,y]}: the plate and where the lower-left corners go
- *   tagPieces(M, {name, letter, logo, logoHeight, side}) → {w, h, plate, ring, name, logo, missing}: plate and ring are
- *                                             shelf recipes {shape, sizes, at}; name and logo are placed CrossSections or null
+ *   tagPieces(M, {name, letter, logo, logoHeight, side, cable, ring}) → {w, h, lift, top, plate, ring, body, name, logo, missing}:
+ *                                             plate and ring are shelf recipes {shape, sizes, at}; name and logo are placed
+ *                                             CrossSections or null. cable = {diameter (m), grip (%)} makes a cable label
+ *                                             (0.16 MW.1570): plate is null and body is one solid {pts, faces, sharp} of the plate
+ *                                             (square corners) with a clip under it; the tag is lifted so the clip stands on z = 0.
+ *                                             ring: false leaves the cord ring out.
+ *   cableProblem(diameter, grip, plateWidth) → '' | 'small' | 'big' | 'mouth' | 'grip' | 'narrow'
+ *   cableSection(diameter, grip, across)     → {loop, lift, bore, mouth, center}: the end view, [across, up] in metres
  *
- * Errors: Error('logo.type' | 'big' | 'pixels' | 'bad' | 'detail' | 'empty' | 'wide').
+ * Errors: Error('logo.type' | 'big' | 'pixels' | 'bad' | 'detail' | 'empty' | 'wide'), Error('cable.<cableProblem code>').
  */
 import { readSvg, xmlTree, boundsOf, bezAt, ellAt } from './svgread.js';
 import { readScan, pngSize, jpegSize, isPng, isJpeg, toGrey, otsu } from './raster/index.js';
@@ -229,7 +235,66 @@ export function tagLayout(name, logo, side = 'left') {
   };
 }
 
-export function tagPieces(M, { name = '', letter = TAG_SIZES[0].def, logo = null, logoHeight = TAG_SIZES[2].def, side = 'left' } = {}) {
+/* ---------- the cable label (0.16 MW.1570): a C clip under the plate ---------- */
+
+export const CABLE = { min: 0.002, max: 0.015, def: 0.005, play: 0.0002, wall: 0.0016, margin: 0.004, mouth: 0.001 };
+export const GRIP = { min: 5, max: 40, def: 20 };
+const SEG = 96, LIP_SEG = 12;
+
+export function cableProblem(diameter, grip, plateWidth = Infinity) {
+  const e = 1e-9;
+  if (!(diameter >= CABLE.min - e)) return 'small';
+  if (!(diameter <= CABLE.max + e)) return 'big';
+  if (!(diameter * (1 - grip / 100) >= CABLE.mouth - e)) return 'mouth';
+  if (!(grip >= GRIP.min && grip <= GRIP.max)) return 'grip';
+  return plateWidth >= diameter + CABLE.play + 2 * CABLE.wall + CABLE.margin - e ? '' : 'narrow';
+}
+
+/**
+ * The end view of plate and clip as one counter-clockwise loop of [across, up]. The clip is a C: bore = cable + 0.2 mm,
+ * wall 1.6 mm, sunk half a wall into the underside of the plate so the two are one piece, its mouth facing down with two
+ * round lips (radius half the wall) whose narrowest gap is the cable less the grip.
+ */
+export function cableSection(diameter, grip, across) {
+  const t = CABLE.wall, bore = diameter + CABLE.play, mouth = diameter * (1 - grip / 100);
+  const r = bore / 2, R = r + t, mid = r + t / 2, lip = t / 2;
+  const th = Math.asin((mouth / 2 + lip) / mid);      // from straight down to the middle of a lip
+  const zc = -(R - t / 2), top = 0.003;               // centre below the plate's underside (z = 0 here)
+  const join = Math.acos(zc / R);                     // where the outside of the C meets the underside
+  const on = (rad, phi, s) => [s * rad * Math.sin(phi), zc - rad * Math.cos(phi)];
+  const arc = (rad, a, b, s) => {
+    const n = Math.max(2, Math.ceil((Math.abs(b - a) / (2 * Math.PI)) * SEG));
+    return Array.from({ length: n + 1 }, (_, i) => on(rad, a + ((b - a) * i) / n, s));
+  };
+  // one lip, from the outside (α = 0) round the end of the wall to the inside (α = π); α = th is its lowest point
+  const lipArc = (s) => {
+    const c = on(mid, th, s), out = [s * Math.sin(th), -Math.cos(th)], to = [-s * Math.cos(th), -Math.sin(th)];
+    const at = [...new Set([...Array.from({ length: LIP_SEG + 1 }, (_, i) => (Math.PI * i) / LIP_SEG), th])].sort((a, b) => a - b);
+    return at.map((a) => [c[0] + lip * (Math.cos(a) * out[0] + Math.sin(a) * to[0]), c[1] + lip * (Math.cos(a) * out[1] + Math.sin(a) * to[1])]);
+  };
+  const clip = [
+    ...arc(R, join, th, -1),
+    ...lipArc(-1).slice(1, -1),
+    ...arc(r, th, Math.PI, -1),
+    ...arc(r, Math.PI, th, 1).slice(1),
+    ...lipArc(1).reverse().slice(1, -1),
+    ...arc(R, th, join, 1),
+  ];
+  const lift = -Math.min(...clip.map((q) => q[1]));
+  const loop = [[-across / 2, 0], ...clip, [across / 2, 0], [across / 2, top], [-across / 2, top]].map(([u, z]) => [u, z + lift]);
+  return { loop, lift, bore, mouth, center: zc + lift };
+}
+
+/** The loop pushed along the tag: along x when the plate is wider than tall, else along y; the ends are flat. */
+function cableBody(loop, w, h) {
+  const along = w >= h ? w : h, n = loop.length, pts = [];
+  for (const x of [-along / 2, along / 2]) for (const [u, z] of loop) pts.push(w >= h ? [x, u, z] : [0 - u, x, z]);
+  const faces = [Array.from({ length: n }, (_, i) => n - 1 - i), Array.from({ length: n }, (_, i) => n + i)];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; faces.push([i, j, n + j, n + i]); }
+  return { pts, faces, sharp: true };
+}
+
+export function tagPieces(M, { name = '', letter = TAG_SIZES[0].def, logo = null, logoHeight = TAG_SIZES[2].def, side = 'left', cable = null, ring = true } = {}) {
   const text = String(name).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
   const moved = (cs, at) => { const b = cs.bounds(); return cs.translate([at[0] - b.min[0], at[1] - b.min[1]]); };
   const box = (cs) => { const b = cs.bounds(); return { w: b.max[0] - b.min[0], h: b.max[1] - b.min[1] }; };
@@ -238,13 +303,21 @@ export function tagPieces(M, { name = '', letter = TAG_SIZES[0].def, logo = null
     if (text) { nameCs = textOutlines(M, text, { height: letter }); if (nameCs.isEmpty()) { nameCs.delete?.(); nameCs = null; } }
     if (logo) logoCs = logoCross(M, logo, logoHeight);
     const lay = tagLayout(nameCs && box(nameCs), logoCs && box(logoCs), side);
+    let section = null;
+    if (cable) {
+      const across = Math.min(lay.w, lay.h), bad = cableProblem(cable.diameter, cable.grip, across);
+      if (bad) throw new Error('cable.' + bad);
+      section = cableSection(cable.diameter, cable.grip, across);
+    }
+    const lift = section ? section.lift : 0;
     const out = {
+      lift, section, body: section && cableBody(section.loop, lay.w, lay.h),
       w: lay.w, h: lay.h, missing: text ? textStrokes(text).missing : 0,
       // the corners stay at most 10 mm round, so a grown plate never cuts into what is on it
-      plate: { shape: 'roundedRect', sizes: { width: lay.w, height: lay.h, corner: Math.min(0.2, 0.01 / Math.min(lay.w, lay.h)), thickness: PLATE.t }, at: [0, -lay.h / 2, 0] },
+      plate: section ? null : { shape: 'roundedRect', sizes: { width: lay.w, height: lay.h, corner: Math.min(0.2, 0.01 / Math.min(lay.w, lay.h)), thickness: PLATE.t }, at: [0, -lay.h / 2, 0] },
       // the ring stays at the left end and overlaps the plate by 1 mm, so the printed tag is in one piece
-      ring: { shape: 'ring', sizes: { size: 0.016, wall: 0.4, thickness: PLATE.t }, at: [-lay.w / 2 - 0.007, 0, 0] },
-      top: PLATE.t,
+      ring: ring ? { shape: 'ring', sizes: { size: 0.016, wall: 0.4, thickness: PLATE.t }, at: [-lay.w / 2 - 0.007, 0, lift] } : null,
+      top: lift + PLATE.t,
       name: nameCs && moved(nameCs, lay.name),
       logo: logoCs && moved(logoCs, lay.logo),
     };

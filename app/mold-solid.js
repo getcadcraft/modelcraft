@@ -12,6 +12,8 @@
  *                                              point against the half that must release them, split at the plane dir·p = s
  *   sectionArea(tris, dir, s)                → area of the cut of the closed solid by the plane dir·p = s
  *   bestPlane(tris, dir, {samples})          → s: the largest cross-section along dir (nearest the middle when equal)
+ *   stampAndDie(M, tris, o)                  → a stamp and its die (0.16 MW.1172): see the function; with stampStep, stampGrid
+ *                                              (the triangle count of a step) and stampUndercuts(tris, dir)
  *   makeMold(M, tris, o)                     → {ok, lower, upper, stats, notes} | {ok: false, code}; lower/upper are triangles
  *       o: dir [x,y,z] (pull, default up), s (plane, default bestPlane), wall, shrink (percent), key 'cone'|'round'|'none',
  *          keyR, keyH, gap, pourD, vent 'top'|'local'|'none' (or points: [[x,y,z] …] model coordinates), ventD,
@@ -406,4 +408,280 @@ export function keepSolid(model, tris, name, { sharpDeg = 30 } = {}) {
   if (!info.closed || !(Math.abs(info.volume - Math.abs(want)) <= Math.abs(want) * 1e-4 + 1e-15)) { model.defs.delete(d.id); return null; }
   softenEdges(d, [...d.edges.keys()], sharpDeg);
   return d;
+}
+
+// ---------------------------------------------------------------- a stamp and its die (0.16 MW.1172)
+
+export const STAMP_DEFAULTS = Object.freeze({
+  dir: [0, 0, 1], sheet: 0.001, wall: 0.01, base: 0.005, step: 0, key: 'cone', keyR: 0.003, keyH: 0.0045, gap: 0.0003,
+  grip: 'none', layout: 'open', maxTris: 600000,
+});
+
+/** The sampling step when none is typed: 0.4 mm, or the longest side of the solid / 300 if that is larger. */
+export function stampStep(trisIn) {
+  const B = bounds(plain(trisIn));
+  return Math.max(0.0004, Math.max(B.hi[0] - B.lo[0], B.hi[1] - B.lo[1], B.hi[2] - B.lo[2]) / 300);
+}
+
+const gridCount = (w, d, step) => {
+  const nx = Math.max(1, Math.ceil(w / step - 1e-9)), ny = Math.max(1, Math.ceil(d / step - 1e-9));
+  return { nx, ny, triangles: 2 * (2 * nx * ny + 6 * (nx + ny)) };   // two blocks: a face, four walls, a back
+};
+
+/**
+ * The grid a step gives, without building anything: {nx, ny, triangles, fit}. `fit` is null when the count is within
+ * `maxTris`, else the smallest step (in steps of 0.01 mm) that is.
+ */
+export function stampGrid(trisIn, dir, wall, step, maxTris = STAMP_DEFAULTS.maxTris) {
+  const src = plain(trisIn), B0 = bounds(src), F = pullFrame(dir, B0.lo.map((v, k) => (v + B0.hi[k]) / 2));
+  const B = bounds(src.map((t) => t.map((p) => toF(F, p))));
+  const w = B.hi[0] - B.lo[0] + 2 * wall, d = B.hi[1] - B.lo[1] + 2 * wall;
+  const g = gridCount(w, d, step);
+  let fit = null;
+  if (g.triangles > maxTris) {
+    let s = Math.ceil(Math.sqrt(4 * w * d / maxTris) * 1e5) / 1e5;
+    while (gridCount(w, d, s).triangles > maxTris) s = Math.round((s + 1e-5) * 1e5) / 1e5;
+    fit = s;
+  }
+  return { ...g, fit };
+}
+
+/** Triangles in a frame sorted into square cells of the plane across the press, for heights and rays. */
+function cellsOf(q, B, size) {
+  const nx = Math.max(1, Math.ceil((B.hi[0] - B.lo[0]) / size)), ny = Math.max(1, Math.ceil((B.hi[1] - B.lo[1]) / size));
+  const at = (x, y) => [Math.min(nx - 1, Math.max(0, Math.floor((x - B.lo[0]) / size))), Math.min(ny - 1, Math.max(0, Math.floor((y - B.lo[1]) / size)))];
+  const cells = Array.from({ length: nx * ny }, () => []);
+  for (const t of q) {
+    const [i0, j0] = at(Math.min(t[0][0], t[1][0], t[2][0]), Math.min(t[0][1], t[1][1], t[2][1]));
+    const [i1, j1] = at(Math.max(t[0][0], t[1][0], t[2][0]), Math.max(t[0][1], t[1][1], t[2][1]));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) cells[j * nx + i].push(t);
+  }
+  return (x, y) => { const [i, j] = at(x, y); return cells[j * nx + i]; };
+}
+
+/**
+ * The faces a press from +dir cannot reach: those turned away from it, and those with more of the solid above them. The flat
+ * faces at the lowest level are the base: they stand on the die and are not counted.
+ *   → {area (unreached), total (all faces but the base), share (0…1), pieces [{tri, red}]}   (tris in model coordinates)
+ */
+export function stampUndercuts(trisIn, dir) {
+  const src = plain(trisIn), B0 = bounds(src), F = pullFrame(dir, B0.lo.map((v, k) => (v + B0.hi[k]) / 2));
+  const q = src.map((t) => t.map((p) => toF(F, p))), B = bounds(q);
+  const long = Math.max(B.hi[0] - B.lo[0], B.hi[1] - B.lo[1], B.hi[2] - B.lo[2]) || 1;
+  const near = cellsOf(q, B, long / 60);
+  const covered = (x, y, z) => near(x, y).some(([a, b, c]) => {
+    const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(det) < 1e-18) return false;
+    const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det, l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det, l3 = 1 - l1 - l2;
+    return l1 >= -1e-9 && l2 >= -1e-9 && l3 >= -1e-9 && l1 * a[2] + l2 * b[2] + l3 * c[2] > z + long * 1e-6;
+  });
+  // long triangles are halved until a side is at most 1/30 of the solid, so a partly shaded face is shown in part
+  const pieces = [], maxEdge = long / 30;
+  let budget = 8000 - q.length, area = 0, total = 0;
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+  const visit = (t) => {
+    const l = [0, 1, 2].map((i) => Math.hypot(...sub(t[(i + 1) % 3], t[i])));
+    const i = l.indexOf(Math.max(...l));
+    if (l[i] > maxEdge && budget > 0) {
+      budget--;
+      const a = t[i], b = t[(i + 1) % 3], c = t[(i + 2) % 3], m = mid(a, b);
+      visit([a, m, c]); visit([m, b, c]);
+      return;
+    }
+    const n = cross(sub(t[1], t[0]), sub(t[2], t[0])), a2 = Math.hypot(n[0], n[1], n[2]);
+    if (a2 < 1e-24) return;
+    const nw = n[2] / a2, base = nw < -0.999 && t.every((p) => p[2] <= B.lo[2] + long * 1e-6);
+    let red = false;
+    if (!base) {
+      red = nw < -EPS_N;
+      if (!red) {   // stand just off the face, outside the solid, and look back at the press
+        const e = long * 2e-6;
+        red = covered((t[0][0] + t[1][0] + t[2][0]) / 3 + n[0] / a2 * e, (t[0][1] + t[1][1] + t[2][1]) / 3 + n[1] / a2 * e, (t[0][2] + t[1][2] + t[2][2]) / 3 + n[2] / a2 * e);
+      }
+      total += a2 / 2;
+      if (red) area += a2 / 2;
+    }
+    pieces.push({ tri: t.map((p) => fromF(F, p)), red });
+  };
+  q.forEach(visit);
+  return { area, total, share: total > 0 ? area / total : 0, pieces };
+}
+
+/** Heights at the grid nodes: the highest point of the solid above each node, `rim` where it is missed. */
+function heightField(q, nx, ny, x0, y0, dx, dy, rim) {
+  const W = nx + 1, h = new Float64Array(W * (ny + 1)).fill(-Infinity), eps = 1e-9;
+  for (const [a, b, c] of q) {
+    const det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(det) < 1e-18) continue;   // standing on edge: its top edge belongs to a neighbor
+    const i0 = Math.max(0, Math.ceil((Math.min(a[0], b[0], c[0]) - x0) / dx - 1e-6)), i1 = Math.min(nx, Math.floor((Math.max(a[0], b[0], c[0]) - x0) / dx + 1e-6));
+    const j0 = Math.max(0, Math.ceil((Math.min(a[1], b[1], c[1]) - y0) / dy - 1e-6)), j1 = Math.min(ny, Math.floor((Math.max(a[1], b[1], c[1]) - y0) / dy + 1e-6));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = x0 + i * dx, y = y0 + j * dy;
+      const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / det, l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / det, l3 = 1 - l1 - l2;
+      if (l1 < -eps || l2 < -eps || l3 < -eps) continue;
+      const z = l1 * a[2] + l2 * b[2] + l3 * c[2];
+      if (z > h[j * W + i]) h[j * W + i] = z;
+    }
+  }
+  for (let k = 0; k < h.length; k++) if (h[k] === -Infinity || h[k] < rim) h[k] = rim;
+  return h;
+}
+
+/** The field moved off by `g` square to itself (a ball of radius g rolled over it): at each node the highest h + √(g² − r²). */
+function rollBall(h, nx, ny, dx, dy, g) {
+  if (!(g > 0)) return h.slice();
+  const W = nx + 1, off = [];
+  const ri = Math.floor(g / dx + 1e-9), rj = Math.floor(g / dy + 1e-9);
+  for (let j = -rj; j <= rj; j++) for (let i = -ri; i <= ri; i++) {
+    const r2 = (i * dx) ** 2 + (j * dy) ** 2;
+    if (r2 <= g * g * (1 + 1e-9)) off.push([i, j, Math.sqrt(Math.max(0, g * g - r2))]);
+  }
+  off.sort((a, b) => b[2] - a[2]);
+  let top = -Infinity;
+  for (const v of h) if (v > top) top = v;
+  const s = new Float64Array(h.length);
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    let best = -Infinity;
+    for (const [di, dj, lift] of off) {
+      if (top + lift <= best) break;   // nothing further out can be higher
+      const a = i + di, b = j + dj;
+      if (a < 0 || b < 0 || a > nx || b > ny) continue;
+      const v = h[b * W + a] + lift;
+      if (v > best) best = v;
+    }
+    s[j * W + i] = best;
+  }
+  return s;
+}
+
+/**
+ * A closed block between a height field and a flat back below it: two triangles a cell (split along `diag`), four walls and a
+ * fan for the back. `over`: the block lies above the field instead (the back at the top), in the same cells.
+ */
+function fieldBlock(f, nx, ny, x0, y0, dx, dy, back, diag, over) {
+  const W = nx + 1, out = [];
+  const P = (i, j) => [x0 + i * dx, y0 + j * dy, f[j * W + i]], B = (i, j) => [x0 + i * dx, y0 + j * dy, back];
+  const add = (a, b, c) => out.push(over ? [a, c, b] : [a, b, c]);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+    if (diag[j * nx + i]) { add(a, b, c); add(a, c, d); } else { add(a, b, d); add(b, c, d); }
+  }
+  const mid = [x0 + nx * dx / 2, y0 + ny * dy / 2, back];
+  const rim = [];   // the outline, counter-clockwise seen from +z
+  for (let i = 0; i < nx; i++) rim.push([i, 0]);
+  for (let j = 0; j < ny; j++) rim.push([nx, j]);
+  for (let i = nx; i > 0; i--) rim.push([i, ny]);
+  for (let j = ny; j > 0; j--) rim.push([0, j]);
+  for (let k = 0; k < rim.length; k++) {
+    const p = rim[k], q = rim[(k + 1) % rim.length];
+    add(B(...p), B(...q), P(...q)); add(B(...p), P(...q), P(...p));
+    add(mid, B(...q), B(...p));
+  }
+  return out;
+}
+
+/**
+ * A stamp and its die: two blocks that press a sheet `sheet` thick into the top of the solid, seen from +dir.
+ *   → {ok, die, stamp, notes, stats: {step, nx, ny, triangles, undercutShare, gap (the sheet), keys, keysWanted, dieBack,
+ *      stampBack, size}, field: {h, s, nx, ny, x0, y0, dx, dy}, frame} | {ok: false, code, step?}
+ *   o: STAMP_DEFAULTS; sheet: the space between the two faces, square to them; gap: between peg and socket; layout 'open'
+ *      (the stamp turned over beside the die, both backs at one level) | 'place' (closed, as they meet)
+ *   codes: open · bad · detail (more than maxTris triangles; `step` is one that fits) · pegs (no room for them)
+ */
+export function stampAndDie(M, trisIn, opts = {}) {
+  const o = { ...STAMP_DEFAULTS, ...opts };
+  const src = plain(trisIn);
+  if (!src.length || !(o.sheet >= 0) || !(o.wall > 0) || !(o.base > 0) || !(o.step >= 0) || !(o.gap >= 0) || (o.key !== 'none' && !(o.keyR > 0 && o.keyH > 0))) return { ok: false, code: 'bad' };
+  const w = unit(o.dir), B0 = bounds(src), c0 = B0.lo.map((v, k) => (v + B0.hi[k]) / 2);
+  const F = pullFrame(w, c0), q = src.map((t) => t.map((p) => toF(F, p))), B = bounds(q);
+  const step = o.step || stampStep(src);
+  const count = stampGrid(src, w, o.wall, step, o.maxTris);
+  if (count.fit !== null) return { ok: false, code: 'detail', step: count.fit, triangles: count.triangles };
+  const made = [], track = (m) => { made.push(m); return m; };
+  try {
+    const solid = toManifold(M, q);
+    if (!solid) return { ok: false, code: 'open' };
+    track(solid);
+    const { nx, ny } = count, W = nx + 1;
+    const x0 = B.lo[0] - o.wall, y0 = B.lo[1] - o.wall, x1 = B.hi[0] + o.wall, y1 = B.hi[1] + o.wall;
+    const dx = (x1 - x0) / nx, dy = (y1 - y0) / ny, rim = B.lo[2], dieBack = rim - o.base;
+    const h = heightField(q, nx, ny, x0, y0, dx, dy, rim);
+    const s = rollBall(h, nx, ny, dx, dy, o.sheet);
+    let sTop = -Infinity;
+    for (const v of s) if (v > sTop) sTop = v;
+    const stampBack = sTop + o.base;
+    // each cell split along the diagonal that climbs less, the same in both blocks, so the faces never cross
+    const diag = new Uint8Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) diag[j * nx + i] = Math.abs(h[j * W + i] - h[(j + 1) * W + i + 1]) <= Math.abs(h[j * W + i + 1] - h[(j + 1) * W + i]) ? 1 : 0;
+    let die = fieldBlock(h, nx, ny, x0, y0, dx, dy, dieBack, diag, false);
+    let stamp = fieldBlock(s, nx, ny, x0, y0, dx, dy, stampBack, diag, true);
+    const notes = [];
+    let keys = 0, wanted = 0, dieM = null, stampM = null;
+    const solidOf = (tris) => { const m = toManifold(M, tris); if (!m) throw new Error('block'); return track(m); };
+    // ---- pegs on the die's rim, sockets in the stamp, at the corners where both faces are the flat rim
+    if (o.key !== 'none') {
+      const kr = o.keyR, gap = o.gap, kh = o.keyH, z1 = rim + o.sheet, reach = kr + gap;
+      const inset = reach + Math.min(0.0005, o.wall * 0.1);
+      const flat = (x, y) => {
+        if (x - reach < x0 || x + reach > x1 || y - reach < y0 || y + reach > y1 || z1 + kh + gap > stampBack - 1e-4) return false;
+        const far = reach + Math.hypot(dx, dy);
+        for (let j = Math.max(0, Math.floor((y - far - y0) / dy)); j <= Math.min(ny, Math.ceil((y + far - y0) / dy)); j++) {
+          for (let i = Math.max(0, Math.floor((x - far - x0) / dx)); i <= Math.min(nx, Math.ceil((x + far - x0) / dx)); i++) {
+            if (Math.hypot(x0 + i * dx - x, y0 + j * dy - y) <= far && (h[j * W + i] > rim + 1e-9 || s[j * W + i] > z1 + 1e-9)) return false;
+          }
+        }
+        return true;
+      };
+      const taper = (r, hh) => (o.key === 'round' ? cylZ(M, r, r, z1, z1 + hh, 24) : cylZ(M, r, r * 0.5 + (r - kr) * 0.5, z1, z1 + hh, 24));
+      const root = Math.min(kr, o.base * 0.8);   // a peg's root stays inside the die's base
+      const peg = (r, hh, x, y) => M.Manifold.union([cylZ(M, r, r, rim - root, z1 + 1e-6, 24), taper(r, hh)]).translate([x, y, 0]);
+      const pegs = [], socks = [];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        wanted++;
+        const x = sx < 0 ? x0 + inset : x1 - inset, y = sy < 0 ? y0 + inset : y1 - inset;
+        if (!flat(x, y)) continue;
+        pegs.push(track(peg(kr, kh, x, y)));
+        socks.push(track(peg(reach, kh + gap, x, y)));
+        keys++;
+      }
+      if (keys < 2) return { ok: false, code: 'pegs' };
+      if (keys < wanted) notes.push('keys-fewer');
+      dieM = track(M.Manifold.union([solidOf(die), ...pegs]));
+      stampM = track(solidOf(stamp).subtract(track(M.Manifold.union(socks))));
+    }
+    // ---- a bar across the stamp's back, out past two sides, flush with the back so it still lies flat on the bed
+    let bar = 0;
+    if (o.grip === 'bar') {
+      bar = 0.012;
+      const t = Math.min(o.base, 0.008), half = Math.min(0.02, (y1 - y0) * 0.4) / 2, cy = (y0 + y1) / 2;
+      stampM = track(M.Manifold.union([stampM || solidOf(stamp), track(box(M, [x0 - bar, cy - half, stampBack - t], [x1 + bar, cy + half, stampBack]))]));
+    }
+    // the booleans can leave slivers thinner than the 1 µm grid, which rounding would fold: collapse them first
+    const tidy = (m) => (m.simplify ? trisOf(track(m.simplify(1.5e-6))) : trisOf(m));
+    if (dieM) die = tidy(dieM);
+    if (stampM) stamp = tidy(stampM);
+    // lay open: the stamp turned over about a line along v, beside the die, its back at the level of the die's
+    if (o.layout === 'open') {
+      const shift = x1 - x0 + 2 * bar + 0.005, mx = x0 + x1, mz = dieBack + stampBack;
+      stamp = stamp.map((t) => t.map((p) => [mx - p[0] + shift, p[1], mz - p[2]]));
+    }
+    const c = F.c.map(grid);
+    const back = (tris) => tris.map((t) => t.map((p) => fromF(F, p).map(grid)));
+    // the booleans' result is welded once more on the 1 µm grid, as the mold does it
+    const clean = (tris, boolean) => {
+      const world = back(tris);
+      if (!boolean) return world;
+      const man = toManifold(M, world.map((t) => t.map((p) => [p[0] - c[0], p[1] - c[1], p[2] - c[2]])));
+      if (!man) return world;
+      const out = trisOf(man).map((t) => t.map((p) => [grid(p[0] + c[0]), grid(p[1] + c[1]), grid(p[2] + c[2])]));
+      man.delete?.();
+      return out.length ? out : world;
+    };
+    const uc = stampUndercuts(src, w);
+    return {
+      ok: true, die: clean(die, !!dieM), stamp: clean(stamp, !!stampM), dieFrame: die, stampFrame: stamp, notes, frame: F,
+      stats: { step, nx, ny, triangles: die.length + stamp.length, undercutShare: uc.share, gap: o.sheet, keys, keysWanted: o.key === 'none' ? 0 : wanted, dieBack, stampBack, size: [x1 - x0, y1 - y0] },
+      field: { h, s, nx, ny, x0, y0, dx, dy },
+    };
+  } catch { return { ok: false, code: 'failed' }; } finally { for (const m of made) m.delete?.(); }
 }

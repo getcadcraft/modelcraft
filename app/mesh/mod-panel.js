@@ -13,9 +13,13 @@
  * view / render / Apply buttons are left out (the stack is one thing, not a mesh with passes), and the add list is `types`.
  */
 import { MOD_TYPES, newMod } from './modifiers.js';
-import { PATTERNS, PERIOD, height, levelsFor } from './relief.js';
+import { PATTERNS, PERIOD, height, levelsFor, edgeLengths } from './relief.js';
+import { heightField, sampleField, materialData, materialHeights, placementPaints, isMat } from './relief-material.js';   // MW.1787
+import { material } from '../render/materials.js';
+import { roofWords } from './rooftile-words.js';
 import { PATTERN_KINDS, FACE_LIMIT } from './pattern-skin.js';
 import { toBase64 } from '../model.js';
+import { savedDefaults, saveDefaults, clearDefaults, startMod } from './mod-defaults.js';
 import { pointed, says } from '../decimal-comma.js';   // MW.1746
 
 // 0.8 GH.2 scale: a factor for each axis, written like the other vectors
@@ -46,7 +50,7 @@ const FIELDS = {
   deform: [['kind', 'select', ['twist', 'bend', 'taper', 'stretch']], ['axis', 'select', ['x', 'y', 'z']], ['angle', 'num', [-3600, 3600]], ['factor', 'num', [-0.95, 100]], ['lo', 'num', [0, 1]], ['hi', 'num', [0, 1]], ['lockA', 'bool'], ['lockB', 'bool']],
   shrinkwrap: [['target', 'object'], ['offset', 'len']],
   pattern: [['kind', 'select', PATTERN_KINDS], ['thickness', 'len'], ['section', 'select', ['round', 'square']], ['detail', 'int', [6, 12]], ['join', 'bool'], ['outline', 'bool'], ['coplanar', 'num', [0, 90]], ['wall', 'len'], ['hole', 'len'], ['dual', 'bool'], ['ball', 'len'], ['struts', 'bool']],
-  relief: [['pattern', 'select', PATTERNS], ['size', 'len'], ['depth', 'len'], ['sharp', 'num', [0, 1]], ['angle', 'num', [-3600, 3600]], ['lay', 'select', ['box', 'uv', 'ball']], ['seed', 'int', [0, 1e6]], ['mask', 'object'], ['maskSide', 'select', ['inside', 'outside']], ['maskFade', 'len', [0, 1e4]], ['part', 'bool'], ['partColor', 'color']],
+  relief: [['pattern', 'select', PATTERNS], ['size', 'len'], ['depth', 'len'], ['sharp', 'num', [0, 1]], ['angle', 'num', [-3600, 3600]], ['lay', 'select', ['box', 'uv', 'ball', 'slope']], ['seed', 'int', [0, 1e6]], ['mask', 'object'], ['maskSide', 'select', ['inside', 'outside']], ['maskFade', 'len', [0, 1e4]], ['part', 'bool'], ['partColor', 'color']],
 };
 // 0.14 MW.212: a group's or component's array has two modes of its own (group-mods.js): a row, or around an axis
 const GROUP_MODE = ['mode', 'select', ['linear', 'radial']], COUNT = ['count', 'int', [1, 1000]];
@@ -59,7 +63,7 @@ const GROUP_MIRROR = [['x', 'bool'], ['y', 'bool'], ['z', 'bool']];
 /** Which settings matter for an array in its mode. */
 const SHOWS = { decimate: (p, k) => k === 'mode' || k === (p.mode === 'count' ? 'count' : 'ratio'), pattern: (p, k) => ({ wireframe: ['kind', 'thickness', 'section', 'detail', 'join', 'outline', 'coplanar'], perforated: ['kind', 'thickness', 'detail', 'coplanar', 'wall', 'hole'], honeycomb: ['kind', 'thickness', 'coplanar', 'wall', 'dual'],
     balls: ['kind', 'ball', 'struts', 'detail', ...(p.struts ? ['thickness', 'section', 'join', 'outline', 'coplanar'] : [])] }[p.kind] || []).includes(k),
-  relief: (p, k) => (k === 'seed' ? p.pattern === 'cells' || p.pattern === 'woodgrain' : k === 'maskSide' || k === 'maskFade' ? !!p.mask : k === 'partColor' ? !!p.part : true), deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
+  relief: (p, k) => (k === 'seed' ? p.pattern === 'cells' || p.pattern === 'woodgrain' : k === 'maskSide' || k === 'maskFade' ? !!p.mask : k === 'partColor' ? !!p.part : k === 'sharp' ? p.pattern !== 'rooftiles' : p.pattern === 'material' && (k === 'size' || k === 'angle' || k === 'lay') ? false : true), deform: (p, k) => (k === 'angle' ? p.kind === 'twist' || p.kind === 'bend' : k === 'factor' ? p.kind === 'taper' || p.kind === 'stretch' : true),
   array: (p, k) => (p.mode === 'radial' ? ['mode', 'count', 'axis', 'angle', 'merge', 'dist'] : p.mode === 'curve' ? ['mode', 'count', 'rel', 'abs', 'curve', 'merge', 'dist'] : ['mode', 'count', 'rel', 'abs', 'merge', 'dist']).includes(k) };
 
 /** Things a modifier can refer to: placed definitions other than def (objects), curves in them, lattice cages. */
@@ -99,16 +103,105 @@ function reliefPreview(ctx, p) {
   const g = cv.getContext?.('2d');
   if (!g) return cv;
   const image = p.pattern === 'picture' ? ctx.picture?.(p.image) || null : null;
+  const field = p.pattern === 'material' ? heightField(materialData(ctx.model, ctx.def, p.material).paint) : null;   // MW.1787
   const span = p.pattern === 'picture' ? (image ? Math.max(1, image.h / image.w) : 1) : p.pattern === 'cells' ? 5 : PERIOD[p.pattern][0] * 3;
   const rad = (p.angle * Math.PI) / 180, c = Math.cos(rad), s = Math.sin(rad), px = g.createImageData(S, S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const a = ((x + 0.5) / S) * span, b = ((S - y - 0.5) / S) * span;
-    const h = p.pattern === 'picture' && !image ? 0.5 : height(p.pattern, a * c + b * s, b * c - a * s, { sharp: p.sharp, seed: p.seed, image });
+    const shaped = field ? sampleField(field, (x + 0.5) / S, (S - y - 0.5) / S) : 0.5;
+    const h = p.pattern === 'material' ? (p.sharp > 0 && field ? Math.min(1, Math.max(0, (shaped - 0.5) / (1 - 0.95 * p.sharp) + 0.5)) : shaped) : p.pattern === 'picture' && !image ? 0.5 : height(p.pattern, a * c + b * s, b * c - a * s, { sharp: p.sharp, seed: p.seed, image });
     const k = (y * S + x) * 4, grey = Math.round(40 + 200 * (p.depth < 0 ? 1 - h : h));
     px.data[k] = grey; px.data[k + 1] = grey; px.data[k + 2] = grey; px.data[k + 3] = 255;
   }
   g.putImageData(px, 0, 0);
   return cv;
+}
+// MW.1381: the line under Save as default stays while the panel is drawn again for the same settings
+let defaultSaid = null;
+/** Save as default / Reset defaults: what new Reliefs start from in this browser. Neither touches the model. */
+function reliefDefaults(ctx, m, i) {
+  const { el, t, def } = ctx;
+  const here = (params) => def.id + '/' + i + '/' + JSON.stringify(params);
+  const note = el('p', { className: 'mc-note', role: 'status', dataset: { reliefDefaultNote: '' } });
+  const show = (line, key) => { line.textContent = key ? t(key) : ''; line.hidden = !key; };
+  // A value still being typed is taken first. The button keeps the focus where it was, so that taking it (which draws the
+  // panel again) cannot swallow the press; what is shown is then written to whichever panel is on screen.
+  const press = (run) => () => {
+    const typed = document.activeElement;
+    if (typed?.matches?.('.mc-mod-props input[type=text]')) typed.blur();
+    const params = def.mods[i]?.params || m.params, key = run(params) ? null : 'app.mod.relief.default_failed';
+    return { params, key };
+  };
+  const tell = (params, key) => {
+    defaultSaid = { here: here(params), key };
+    const live = [...document.querySelectorAll('[data-mods="' + def.id + '"]')];
+    for (const panel of live.length ? live : [box]) {
+      for (const b of panel.querySelectorAll('[data-relief-reset]')) b.disabled = !savedDefaults('relief');
+      const line = panel.querySelector('[data-relief-save="' + i + '"]')?.parentElement.querySelector('[data-relief-default-note]');
+      if (line) show(line, key);
+    }
+  };
+  const button = (name, data, run, saidKey, more) => el('button', { type: 'button', className: 'mc-linkbtn', title: t('app.mod.relief.' + name + '.title'), dataset: data, onmousedown: (e) => e.preventDefault(), onclick: () => {
+    const { params, key } = press(run)();
+    tell(params, key || saidKey);
+  }, ...more }, t('app.mod.relief.' + name));
+  const box = el('div', { className: 'mc-relief-default' },
+    button('save_default', { reliefSave: String(i) }, (params) => saveDefaults('relief', params), 'app.mod.relief.default_saved'),
+    button('reset_default', { reliefReset: String(i) }, () => clearDefaults('relief'), 'app.mod.relief.default_reset', { disabled: !savedDefaults('relief') }),
+    note);
+  box.style.cssText = 'display:flex;flex-wrap:wrap;column-gap:1rem';
+  note.style.flexBasis = '100%';
+  show(note, defaultSaid?.here === here(m.params) ? defaultSaid.key : null);
+  return box;
+}
+/** MW.1787: a paint's name, as the panel writes it. */
+function paintName(t, paint) {
+  if (!isMat(paint)) return t('app.mod.relief.material_none');
+  const m = material(paint.slice(4));
+  return m.node ? m.name || paint.slice(4) : t('render.mat.' + paint.slice(4));
+}
+/** MW.1787: the materials this mesh is shown with (the placement's and its faces') that have a height picture. */
+function heightPaints(model, def) {
+  if (!def.mesh) return [];
+  return [...new Set([...placementPaints(model, def), ...def.mesh.paints])].filter((p) => heightField(p));
+}
+/** MW.1787: should Relief from the material be offered in one step for this mesh? → the paint it starts from, or ''. */
+export function materialReliefPaint(model, def, paint = '') {
+  if (!def?.mesh || def.mods.length >= 26 || def.mods.some((m) => m.type === 'relief' && m.params.pattern === 'material')) return '';
+  const all = heightPaints(model, def);
+  return all.includes(paint) ? paint : all[0] || '';
+}
+/**
+ * MW.1787: Relief from the material in one step: into the stack `list` of `def`, the Subdivision (keeping the shape) the
+ * material's detail asks for, then the Relief.
+ */
+export function addMaterialRelief(list, model, def, paint) {
+  const relief = startMod('relief');
+  Object.assign(relief.params, { pattern: 'material', material: isMat(paint) ? paint : '', sharp: 0, part: false, depth: Math.abs(relief.params.depth) || 0.0005 });
+  const s = def.shown, data = materialData(model, def, relief.params.material);
+  const { detail } = materialHeights(s, data, new Float64Array(s.nv));
+  let corners = 0;
+  for (let f = 0; f < s.nf; f++) if (!s.faceDead(f)) corners += s.faceSize(f);
+  const longest = edgeLengths(s).longest;
+  let left = detail > 0 && longest > detail / 32 ? levelsFor(longest, 'material', detail, corners) : 0;
+  while (left > 0 && list.length < 31) {
+    const sub = newMod('subsurf'), n = Math.min(left, 6);
+    Object.assign(sub.params, { flat: true, limit: false, levels: n, renderLevels: n });
+    list.push(sub); left -= n;
+  }
+  list.push(relief);
+}
+/** MW.1787: under a Relief From the material: which material, Refresh, and what there is nothing to raise from. */
+function reliefMaterial(ctx, m, i, set) {
+  const { el, t, def, model } = ctx, p = m.params, data = materialData(model, def, p.material);
+  const names = [...new Set([data.paint, ...def.mesh.paints.filter(isMat)].filter((x, k) => k === 0 || isMat(x)))].map((x) => paintName(t, x));
+  const out = [el('p', { className: 'mc-note', dataset: { reliefMaterial: data.paint } }, t('app.mod.relief.material', { name: names.join(', ') })),
+    el('button', { type: 'button', className: 'mc-linkbtn', title: t('app.mod.relief.material_refresh.title'), dataset: { reliefRefresh: String(i) }, onclick: () => {
+      const now = ctx.paint?.() || '';
+      set(t('app.mod.undo.change'), (L) => { L[i].params.material = isMat(now) ? now : ''; });
+    } }, t('app.mod.relief.material_refresh'))];
+  if (m.on && ctx.info?.[i]?.material && !ctx.info[i].material.found) out.push(el('p', { className: 'mc-note', dataset: { reliefNoHeight: '' } }, t('app.mod.relief.no_height')));
+  return out;
 }
 /** What a Relief shows under its settings: the preview, its picture, "too coarse" with the way out, the triangles. */
 function reliefExtra(ctx, m, i, set) {
@@ -125,6 +218,7 @@ function reliefExtra(ctx, m, i, set) {
     const name = p.image ? ctx.model.images.get(p.image)?.name || p.image : t('app.mod.relief.no_picture');
     box.append(el('p', { className: 'mc-note' }, name), el('button', { type: 'button', className: 'mc-linkbtn', onclick: () => file.click() }, t('app.mod.relief.choose')), file);
   }
+  if (p.pattern === 'material') box.append(...reliefMaterial(ctx, m, i, set));
   const info = ctx.info?.[i];
   if (m.on && p.mask && info?.mask) box.append(el('p', { className: 'mc-note', dataset: { reliefMask: info.mask } }, t('app.mod.relief.mask_' + info.mask)));
   if (m.on && info?.coarse) {
@@ -133,7 +227,7 @@ function reliefExtra(ctx, m, i, set) {
         let corners = 0;
         const s = def.shown;
         for (let f = 0; f < s.nf; f++) if (!s.faceDead(f)) corners += s.faceSize(f);
-        const levels = levelsFor(info.longest, p.pattern, p.size, corners);
+        const levels = levelsFor(info.longest, p.pattern, p.pattern === 'material' ? info.material.detail : p.size, corners);
         set(t('app.mod.undo.add'), (L) => {
           // a Subdivision holds 6 levels: the flat one right above takes what it can, new ones the rest
           let left = levels, at = i;
@@ -156,6 +250,7 @@ function reliefExtra(ctx, m, i, set) {
     if (info.ball.adjust > 0.05) box.append(el('p', { className: 'mc-note', dataset: { reliefBallSize: '' } }, t('app.mod.relief.ball_size', { pct: Math.round(info.ball.adjust * 100) })));
   }
   box.append(el('p', { className: 'mc-note', dataset: { reliefTris: String(trianglesOf(def.shown)) } }, t('app.mod.relief.tris', { n: trianglesOf(def.shown).toLocaleString() })));
+  box.append(reliefDefaults(ctx, m, i));
   return box;
 }
 
@@ -196,7 +291,7 @@ function patternExtra(ctx, m, i, set) {
 }
 
 export function modPanel(ctx) {
-  const { def, el, t } = ctx;
+  const { def, el } = ctx, t = roofWords(ctx.t);
   const G = ctx.group || null;
   const mods = G ? G.list(def) : def.mods;
   const box = el('section', { className: 'mc-mods', dataset: { mods: def.id } }, el('h3', { className: 'mc-h' }, t('app.mod.h')));
@@ -204,7 +299,7 @@ export function modPanel(ctx) {
   const cand = candidates(ctx.model, def, t);
   const add = el('select', { className: 'mc-select', id: 'mc-mod-add', dataset: { modAdd: '' }, 'aria-label': t('app.mod.add') },
     el('option', { value: '' }, t('app.mod.add')), ...(G ? G.types : MOD_TYPES).map((k) => el('option', { value: k }, t('app.mod.type.' + k))));
-  add.addEventListener('change', () => { const k = add.value; if (!k) return; set(t('app.mod.undo.add'), (L) => { L.push(newMod(k)); }); });
+  add.addEventListener('change', () => { const k = add.value; if (!k) return; set(t('app.mod.undo.add'), (L) => { L.push(startMod(k)); }); });
   if (mods.length >= 32) add.disabled = true;
   if (G) box.append(add);   // 0.15 FX.1104: a group's or component's stack: Add sits under the head, in view however long the stack is
   mods.forEach((m, i) => {
@@ -227,6 +322,10 @@ export function modPanel(ctx) {
       if (kind === 'vec' || kind === 'lenvec') label.textContent = says(label.textContent);   // MW.1746
       const put = (v) => set(t('app.mod.undo.change'), (L) => {
         L[i].params[k] = v;
+        // MW.1699: roof tiles have a downhill; from three sides they would climb one side of a roof. The person can set it back.
+        if (m.type === 'relief' && k === 'pattern' && v === 'rooftiles' && L[i].params.lay === 'box') L[i].params.lay = 'slope';
+        // MW.1787: the paint of this placement is kept, for a mesh whose placements differ
+        if (m.type === 'relief' && k === 'pattern' && v === 'material') { const now = ctx.paint?.() || ''; L[i].params.material = isMat(now) ? now : ''; }
         if (m.type === 'deform' && k === 'kind') L[i].params.factor = v === 'stretch' ? 0 : 1;
         // MW.812: going over to a count starts from the triangles shown now, so nothing moves until a number is typed
         if (m.type === 'decimate' && k === 'mode' && v === 'count' && ctx.info?.[i]?.decimate) L[i].params.count = Math.max(4, ctx.info[i].decimate.got);
@@ -276,6 +375,8 @@ export function modPanel(ctx) {
     box.append(el('div', { className: 'mc-mod', dataset: { modType: m.type } }, head, props, extraRow, m.type === 'relief' && !G ? reliefExtra(ctx, m, i, set) : null, m.type === 'pattern' && !G ? patternExtra(ctx, m, i, set) : null));
   });
   if (!G) box.append(add);   // a mesh's panel: the list is added to at the end
+  const fromMaterial = G ? '' : materialReliefPaint(ctx.model, def, ctx.paint?.() || '');   // MW.1787
+  if (fromMaterial) box.append(el('button', { type: 'button', className: 'mc-linkbtn', title: t('app.mod.relief.from_material.title'), dataset: { reliefFromMaterial: '' }, onclick: () => set(t('app.mod.undo.add'), (L) => addMaterialRelief(L, ctx.model, def, fromMaterial)) }, t('app.mod.relief.from_material')));
   if (G?.actions?.length) box.append(el('div', { className: 'mc-actions' }, ...G.actions));
   if (!mods.length) box.append(el('p', { className: 'mc-note' }, t('app.mod.none')));
   else if (G) box.append(el('p', { className: 'mc-note' }, t('app.gmod.note')));

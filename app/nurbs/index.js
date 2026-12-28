@@ -7,16 +7,21 @@
 export * as basis from './basis.js';
 export * as curve from './curve.js';
 export * as fit from './fit.js';
+export * as scatter from './scatter.js';
 export * as surface from './surface.js';
 export * as construct from './construct.js';
 export * as continuity from './continuity.js';
 export * as match from './match.js';
 export * as analysis from './analysis.js';
 export * as doc from './doc.js';
+export * as moves from './moves.js';   // MW.1749: control point moves kept on their surface
 export * as step from './step.js';
 export * as iges from './iges.js';
 export * as trim from './trim.js';
+export * as mutual from './mutual.js';   // 0.16: two surfaces trimmed against each other
 export * as solid from './solid.js';
+export * as sheet from './sheet.js';   // MW.1643, MW.1646: several surfaces joined edge to edge
+export * as filletsheet from './filletsheet.js';   // MW.1671: a fillet between two surfaces, carried on over smooth joins
 export * as analytic from './analytic.js';   // 0.12 KRN.1 phase 1: exact solids (analytic records, exact topology, exact Booleans)
 export * as brep from './brep.js';
 export * as heal from './heal.js';   // MW.1187: heal faces and wires, with a report
@@ -28,6 +33,7 @@ export * as reverse from './reverse.js';
 export * as blend from './blend.js';
 export * as nodesSolid from './nodes-solid.js';
 export * as loftends from './loftends.js';   // 0.14 MW.408: loft end conditions
+export * as loftcenter from './loftcenter.js';   // a loft that follows a centerline
 export * as project from './project.js';   // 0.14 MW.409: project / pull a curve onto a surface
 export * as onSurface from './onsurface.js';   // MW.755: curves drawn on a surface
 export * as unroll from './unroll.js';

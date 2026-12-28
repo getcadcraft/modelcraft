@@ -20,7 +20,22 @@ ModelCraft's model is in meters with Z (blue) up. Every format below is converte
 
 A file saved by a newer ModelCraft than yours is refused: "This model was saved by a newer ModelCraft (file version …). Update ModelCraft to open it." A file that is not a ModelCraft model says "This file is not a ModelCraft model (it is not JSON)." or "This is not a ModelCraft file we can open: …".
 
+### The checksum in a saved file (lab build)
+
+Every `.modelcraft` file saved here carries one line with a checksum of its own content (SHA-256). It tells whether the file is still exactly as it was written: whole, and not changed.
+
+The line is the first one after the opening `{`: `"checksum": "sha256:…",`. Older versions of ModelCraft ignore it.
+
+- When you open a file whose line does not fit its content, a message says that it was changed or cut short after it was saved. The file opens as it is.
+- A file without the line (saved by an older version or by another program) opens without a message.
+- The line is renewed at every save, so a file you edit here and save again is whole again.
+- The sum is over the bytes of the file. A tool that rewrites the file, also one that only changes the line ends (CR LF and LF), makes it read as changed.
+- It finds accidents: a broken download, a cut copy, a stray edit. It does not say who saved the file, and anyone who changes a file can write a new line.
+- To check files without opening them, use `cadcraft verify` from the CadCraft command-line package for shells: it prints match, changed, no checksum or not readable for each file.
+
 ## USD (.usd, .usda, .usdc, .usdz)
+
+Saved as `.usdz`, the file is Y up (viewers on phones); `.usda` and `.usdc` are Z up, unless you choose otherwise in {{ui:Save as}}.
 
 Open, import, and {{ui:Save as}} or {{ui:Export}} › {{ui:USD (.usda, .usdc, .usdz)…}}. A USD file ModelCraft saved opens again with nothing lost; other programs' USD files open as meshes, groups, components, lamps and cameras. See [Save, open and export USD](topic:usd).
 
@@ -37,7 +52,7 @@ Import and export. The best format for trading models with other 3D modelers.
 
 Import and export.
 
-- **Import:** drop the `.obj` together with its `.mtl` and texture pictures (or import the `.obj` alone: it comes in with no materials, and the status bar names the `.mtl` it wanted). Read as meters with Y up. Each object (`o`, else `g`) becomes a [mesh](topic:meshes), its faces kept as they are (quads stay quads). Texture coordinates, normals and per-vertex colors are kept. A material's color picture (`map_Kd`, PNG, JPEG or WebP) comes in as a texture, with its scale and offset options; otherwise its color (`Kd`). Edges where the file's normals break are hard; with no normals, the file's smoothing groups decide. Other maps (bump, normal), points, lines and curves are counted and left out. OBJ has no unit, so a model made in millimeters or inches arrives at the wrong size: scale it after import (see [Rotate and scale](topic:rotate-scale#fix-an-import-that-came-in-the-wrong-size)).
+- **Import:** drop the `.obj` together with its `.mtl` and texture pictures (or import the `.obj` alone: it comes in with no materials, and the status bar names the `.mtl` it wanted). Read as meters with Y up. Each object (`o`, else `g`) becomes a [mesh](topic:meshes), its faces kept as they are (quads stay quads). Texture coordinates, normals and per-vertex colors are kept. A material's color picture (`map_Kd`, PNG, JPEG or WebP) comes in as a texture, with its scale and offset options; otherwise its color (`Kd`). Edges where the file's normals break are hard; with no normals, the file's smoothing groups decide. Other maps (bump, normal), points, lines and curves are counted and left out. OBJ has no unit, so a model made in millimeters or inches arrives at the wrong size (except an OBJ from PartCraft or ModelCraft, which names its unit in a comment and comes in at its true size): scale it after import (see [Rotate and scale](topic:rotate-scale#fix-an-import-that-came-in-the-wrong-size)).
 - **Export:** meters, Y up, world coordinates. One object per group placement; components are written out in full at every placement. Meshes keep their own faces, texture coordinates and normals; faces joined by [soft edges](topic:soften) get a normal per corner. When the model has colors, a `.mtl` downloads beside the `.obj`. When it has imported textures, the `.obj`, the `.mtl` and the pictures download together as one `.zip`.
 - **Limit:** 2 million vertices or faces; 64 MB of text.
 
@@ -61,8 +76,8 @@ Import and export, glTF 2.0.
 
 Import and export.
 
-- **Import:** binary or ASCII. STL has no unit: it is read as **millimeters**, the way printers and ModelCraft's own export write it. Corners at the same point are joined, so a closed part comes in as a closed [mesh](topic:meshes). Colors in the file (the VisCAM / SolidView and the Materialize conventions) paint the faces.
-- **Export,** for 3D printing: binary STL, **millimeters**, Z up. Triangles only: groups and loose edges are left out. Painted faces carry their color in the VisCAM / SolidView convention, which other programs ignore if they don't read it. Export closed solids for a clean print.
+- **Import:** binary or ASCII. STL has no unit: it is read as **millimeters**, the way printers and ModelCraft's own export write it; a PartCraft or ModelCraft STL whose header names meters or inches is read in that unit. Corners at the same point are joined, so a closed part comes in as a closed [mesh](topic:meshes). Colors in the file (the VisCAM / SolidView and the Materialize conventions) paint the faces.
+- **Export,** for 3D printing: binary STL, **millimeters** (unless you choose another [unit](topic:formats#the-unit-of-mesh-files-and-gltf-text)), Z up. Triangles only: groups and loose edges are left out. Painted faces carry their color in the VisCAM / SolidView convention, which other programs ignore if they don't read it. Export closed solids for a clean print.
 
 ## NASTRAN mesh (.nas, .bdf)
 
@@ -135,13 +150,21 @@ Open and save. A text script of shapes, read by script-based modelers.
 Open and save. Two plain-text mesh formats that many viewers, 3D printing programs and other modelers read.
 
 - **Open:** {{ui:Import}} (or drop the file on the view). VRML 97 and VRML 1.0 ascii (`.wrl`, also `.wrz`) and AMF (`.amf`, plain or zipped) come in as one group with one mesh for each object or shape, in its color. VRML numbers are meters unless the file says another unit in its second line (ours do); AMF names its unit. VRML is Y up and comes in Z up. A VRML 1.0 file is read in file order, as the format says: a Separator keeps what is inside it (moves, turns, colors) from the shapes after it, a Group does not. Not read from a VRML 1.0 file, and said in the import report: textures, lines, points, lights, cameras and Inline files; normals are computed.
-- **Save:** {{ui:Export}} › {{ui:VRML, for viewers and other 3D programs (.wrl)}} or {{ui:AMF, for 3D printing and other 3D programs (.amf)}}. One shape (VRML) or object (AMF) for each top-level group or component, and one more, named Model, for faces drawn loose in the model. Each has its main paint color, the color that covers most of its surface: **a face painted another color keeps the main color in these files**. VRML is written in meters, Y up (the VRML standard); AMF in millimeters, as plain XML (not zipped). Hidden items are written too, as in OBJ.
+- **Save:** {{ui:Export}} › {{ui:VRML, for viewers and other 3D programs (.wrl)}} or {{ui:AMF, for 3D printing and other 3D programs (.amf)}}. One shape (VRML) or object (AMF) for each top-level group or component, and one more, named Model, for faces drawn loose in the model. Each has its main paint color, the color that covers most of its surface: **a face painted another color keeps the main color in these files**. VRML is written in meters, Y up (the VRML standard); AMF in millimeters, as plain XML (not zipped), both unless you choose another [unit](topic:formats#the-unit-of-mesh-files-and-gltf-text). Hidden items are written too, as in OBJ.
 - With nothing to write (an empty model, or only edges) the status line says so and no file is made.
 - Not written: normals, textures and materials other than the color.
 
 ### Which way is up in the files
 
 The Export menu has {{ui:Up axis}} with {{ui:As each format expects}}, {{ui:Y up}} and {{ui:Z up}}. It applies to OBJ, STL, PLY, VRML, AMF and Collada (.dae); the two FBX entries keep their own axes and GLB is always Y up. The model is Z up. As each format expects writes today's files: STL, PLY, AMF and Collada stand on Z, OBJ and VRML stand on Y. The choice only turns the file (never a mirror, so sizes, volume and the way out of every face stay), is kept in this browser, and the status line says which axis the file has.
+
+### The unit of mesh files, and glTF text
+
+The Export menu has {{ui:Unit}} with {{ui:As each format expects}}, {{ui:Millimeters}}, {{ui:Meters}} and {{ui:Inches}}. It applies to STL, OBJ, VRML and AMF. As each format expects writes today's files: STL and AMF in millimeters, OBJ and VRML in meters. The file of the 3D printing check stays in millimeters. STL and OBJ have no standard unit: ModelCraft writes it into the STL header or the OBJ comment and reads it back; other programs ignore it.
+
+- {{ui:glTF unit}} is for GLB and glTF text: {{ui:Meters (standard)}} or {{ui:Millimeters}}. The glTF unit is the meter: other programs will read millimeter numbers as meters, 1000 times larger. A millimeter file carries a note in `asset.extras`.
+- {{ui:Export}} › {{ui:glTF text, one self-contained file (.gltf)}} writes the same content as the `.glb` (materials, colors, textures, lamps) as readable text with the data inside it, with nothing beside it.
+- Both choices are kept in this browser.
 
 ## FBX (.fbx)
 
@@ -247,6 +270,10 @@ Import as lines on the ground (hatches and 3D faces as faces); export as describ
 - **Left out, and counted in the status bar:** images placed in the model. Text, dimensions, guides, section planes, scenes and styles are not read.
 - **Units:** SketchUp files are in inches inside; ModelCraft converts them, so sizes come out right in any unit.
 - **Saving `.skp`** is not built. To take a model back to SketchUp, export Collada (`.dae`).
+
+## Animated GIF (.gif) and MP4
+
+GIF in: [Trace a moving picture](topic:trace-a-moving-picture) reads an animated GIF, every frame with its delay. GIF and MP4 out: the same tool saves your drawings as a flipbook.
 
 ## Not supported
 

@@ -16,7 +16,7 @@ import { PERMISSION as KINDS_PERMISSION, makeComponentsApi } from './component-k
 import { HATCHES_PERMISSION, LOCATION_PERMISSION, makeHatchesApi, addLocationApi } from './addon-hatches-mc.js';   // 0.16 MW.1103: api.hatches, api.model.location
 
 export const GRANTS_KEY = 'modelcraft.addonToolGrants';
-export const ADDON_API = '1.7';   // 1.6 (MW.599): api.tools.add / granted · 1.7 (MW.507): api.model.pickPoint
+export const ADDON_API = '1.9';   // 1.9 (MW.1402): a tool may answer with a card · 1.6 (MW.599): api.tools.add / granted · 1.7 (MW.507): api.model.pickPoint · 1.8 (MW.1382): api.model.crs, toCrs, fromCrs
 
 /**
  * The undo steps made since `top` (the newest step before an edit tool ran) become one, labelled `label`. Left alone when `top` has

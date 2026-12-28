@@ -4,7 +4,7 @@
 import { el } from './ui-util.js';
 import { apply } from './vec.js';
 import { formatLength, parseLength } from './units.js';
-import { moveTo, pivotIn, setPivotFrom, turnAbout } from './pivot.js';
+import { moveTo, ownPivots, pivotIn, setPivotFrom, turnAbout } from './pivot.js';
 
 const XYZ = ['X', 'Y', 'Z'];
 let turnAxis = 2;   // the axis last used with Turn (blue first), kept while the panel is redrawn
@@ -87,10 +87,26 @@ export function pivotRows({ model, host, mnt, print, afterHistory, ui }, { props
 /** The cross at the pivot of the one selected group or component: drawn with the view's own marks; it takes no clicks. */
 export function mountPivotCross({ view, model, host }) {
   const before = view.drawExtra;
+  /** The faint crosses of turning points that were set, for placements that are not selected: never in a picture, never picked. */
+  const drawMarks = (g, project, c) => {
+    view.pivotMarks = [];   // tests read where they were drawn
+    if (view.toPicture || host.pivotMarks?.() === false) return;
+    const picked = new Set(host.sel.filter((s) => s.t === 'i').map((s) => s.id));
+    g.save(); g.setLineDash([]); g.lineCap = 'round'; g.lineWidth = 1.25; g.strokeStyle = c.ink2; g.globalAlpha = 0.55;
+    g.beginPath();
+    for (const { iid, at } of ownPivots(model, model.context(host.path))) {
+      const s = !picked.has(iid) && project(at);
+      if (!s) continue;
+      view.pivotMarks.push({ iid, x: s[0], y: s[1] });
+      g.moveTo(s[0] - 6, s[1]); g.lineTo(s[0] + 6, s[1]); g.moveTo(s[0], s[1] - 6); g.lineTo(s[0], s[1] + 6);
+    }
+    g.stroke(); g.restore();
+  };
   let box = null;   // the definition's box, kept while the model stays as it is
   view.drawExtra = (g, project, c) => {
     before?.(g, project, c);
     view.pivotCross = null;
+    drawMarks(g, project, c);
     const o = host.overlayState;
     if (view.toPicture || host.sel.length !== 1 || host.sel[0].t !== 'i' || (o && (o.lines || o.poly || o.grips || o.rect || o.lasso))) return;   // a tool's own marks take the overlay
     const ctx = model.context(host.path), inst = ctx?.def.insts.get(host.sel[0].id), d = inst && model.def(inst.def);

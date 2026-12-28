@@ -314,15 +314,20 @@ export function at(r, a, b) {
   if (r.kind === 'plane') return V.add(r.o, V.comb(r.x, a, r.y, b));
   if (r.kind === 'cylinder') return V.add(r.o, V.comb(e3(r, a), r.r, r.z, b));
   if (r.kind === 'cone') return V.add(r.o, V.comb(r.z, b * Math.cos(r.a), e3(r, a), b * Math.sin(r.a)));
+  if (r.kind === 'torus' && r.tube) return V.add(r.o, V.comb(e3(r, -b), r.R + r.r * Math.cos(a), r.z, r.r * Math.sin(a)));
   if (r.kind === 'torus') return V.add(r.o, V.comb(e3(r, a), r.R + r.r * Math.cos(b), r.z, r.r * Math.sin(b)));
   return V.add(r.o, V.comb(e3(r, a), r.r * Math.cos(b), r.z, r.r * Math.sin(b)));
 }
+// A torus's TUBE chart (r.tube, s-3329: a face between two circles that go round the tube, a bent pipe's wall): the turned angle is
+// φ (round the tube) and the other coordinate is −θ, kept within π of r.pc. (φ, −θ) is laid the same way round as (θ, φ), so a
+// face is laid out on it by the same rules. Only brep.js's layout makes such a record; it is never kept in a solid's topology.
 export function chart(r, p) {
   const q = V.sub(p, r.o);
   if (r.kind === 'plane') return [V.dot(q, r.x), V.dot(q, r.y)];
   const h = V.dot(q, r.z), qx = V.dot(q, r.x), qy = V.dot(q, r.y), th = Math.atan2(qy, qx);
   if (r.kind === 'cylinder') return [th, h];
   if (r.kind === 'cone') return [th, h * Math.cos(r.a) + Math.hypot(qx, qy) * Math.sin(r.a)];
+  if (r.kind === 'torus' && r.tube) { const pc = r.pc || 0; return [Math.atan2(h, Math.hypot(qx, qy) - r.R), pc + wrapPi(-th - pc)]; }
   if (r.kind === 'torus') { const pc = r.pc || 0; return [th, pc + wrapPi(Math.atan2(h, Math.hypot(qx, qy) - r.R) - pc)]; }
   return [th, Math.atan2(h, Math.hypot(qx, qy))];
 }
@@ -682,6 +687,10 @@ function profileHits(P, Q, eps) {
 function offAxis(r, q) { const w = V.sub(q, r.o), h = V.dot(w, r.z), foot = V.add(r.o, V.mul(r.z, h)); return { h, foot, rho: V.dist(q, foot) }; }
 const parallel = (a, b) => V.len(V.cross(a, b)) < ANG;
 
+/* A TOUCH (0.17, s-3329): two surfaces that meet along a curve WITHOUT crossing there (a plane lying on a cylinder's ruling or on a
+ * torus's top circle, two parallel cylinders tangent along a ruling) have no intersection curve: neither cuts the other, each stays on
+ * one side. intersectSS answers { curves: [], touch: 1 } for those; a Boolean then leaves both faces whole (a wall of zero thickness
+ * along the touch) and decides in / out away from the touch only (exact.js). Surfaces that CROSS at a singular point stay refused. */
 export function intersectSS(s1, s2, eps) {
   const same = sameSurface(s1, s2, eps);
   if (same) return { same };
@@ -706,7 +715,7 @@ export function intersectSS(s1, s2, eps) {
       const h0 = V.dot(V.sub(s1.o, s2.o), n) / (Math.abs(cz) > 0.5 ? cz : 1);
       if (sz < ANG) {   // square to the axis: two circles about it
         if (Math.abs(h0) >= s2.r + eps) return { curves: [] };
-        if (Math.abs(Math.abs(h0) - s2.r) <= eps) refuse('tangent', { pair: k });
+        if (Math.abs(Math.abs(h0) - s2.r) <= eps) return { curves: [], touch: 1 };   // the plane lies on the tube's top or bottom circle: a touch, no crossing (see intersectSS's note)
         const w = Math.sqrt(s2.r * s2.r - h0 * h0), c = V.add(s2.o, V.mul(s2.z, h0));
         if (s2.R - w <= eps) refuse('tangent', { pair: k });
         return { curves: [circle(c, s2.x, s2.y, s2.R + w), circle(c, s2.x, s2.y, s2.R - w)] };
@@ -715,6 +724,8 @@ export function intersectSS(s1, s2, eps) {
         const u = V.norm(V.cross(n, s2.z));
         return { curves: [circle(V.add(s2.o, V.mul(u, s2.R)), u, s2.z, s2.r), circle(V.sub(s2.o, V.mul(u, s2.R)), V.mul(u, -1), s2.z, s2.r)] };
       }
+      // clear of the torus altogether (its centre circle reaches R·sz towards the plane, the tube r more), or touching it in one point: no curve
+      if (Math.abs(V.dot(V.sub(s2.o, s1.o), n)) - s2.R * sz >= s2.r - eps) return { curves: [] };
       return refuse('pair_' + k);   // a quartic (spiric) section, or Villarceau's circles: not built
     }
     if (s2.kind === 'cylinder') {
@@ -722,7 +733,7 @@ export function intersectSS(s1, s2, eps) {
       if (Math.abs(cz) < ANG) {   // the axis runs along the plane: two rulings, one (tangent: refused) or none
         const dd = V.dot(V.sub(s2.o, s1.o), n);
         if (Math.abs(dd) > s2.r + eps) return { curves: [] };
-        if (Math.abs(Math.abs(dd) - s2.r) <= eps) refuse('tangent', { pair: k });
+        if (Math.abs(Math.abs(dd) - s2.r) <= eps) return { curves: [], touch: 1 };   // the plane touches the cylinder along one ruling and stays on one side of it
         const foot = V.sub(s2.o, V.mul(n, dd)), w = V.norm(V.cross(s2.z, n)), off = Math.sqrt(s2.r * s2.r - dd * dd);
         return { curves: [line(V.add(foot, V.mul(w, off)), s2.z), line(V.sub(foot, V.mul(w, off)), s2.z)] };
       }
@@ -777,7 +788,7 @@ export function intersectSS(s1, s2, eps) {
     const q = V.sub(s2.o, s1.o), w = V.sub(q, V.mul(s1.z, V.dot(q, s1.z))), D = V.len(w);
     if (D <= eps) return { curves: [] };   // one axis, different radii
     if (D > s1.r + s2.r + eps || D < Math.abs(s1.r - s2.r) - eps) return { curves: [] };
-    if (Math.abs(D - s1.r - s2.r) <= eps || Math.abs(D - Math.abs(s1.r - s2.r)) <= eps) refuse('tangent', { pair: k });
+    if (Math.abs(D - s1.r - s2.r) <= eps || Math.abs(D - Math.abs(s1.r - s2.r)) <= eps) return { curves: [], touch: 1 };   // parallel cylinders that touch along one ruling (from outside, or one inside the other)
     const x = (D * D + s1.r * s1.r - s2.r * s2.r) / (2 * D), h = Math.sqrt(Math.max(0, s1.r * s1.r - x * x)), u = V.mul(w, 1 / D), t = V.cross(s1.z, u);
     const m = V.add(s1.o, V.mul(u, x));
     return { curves: [line(V.add(m, V.mul(t, h)), s1.z), line(V.sub(m, V.mul(t, h)), s1.z)] };
@@ -1092,6 +1103,11 @@ export function planePatch(rec, [x0, x1, y0, y1]) {
 }
 /** The patch θa…θb (at most one turn) × w0…w1 of a cylinder (w = h), cone (w = s ≥ 0) or sphere (w = φ). */
 export function revPatch(rec, [ta, tb, w0, w1]) {
+  if (rec.kind === 'torus' && rec.tube) {
+    // the tube chart: φ = ta … tb round the tube (u), θ = −w1 … −w0 round the axis (v)
+    const X = e3(rec, -w1), surface = K.revolve(C.arc(V.add(rec.o, V.mul(X, rec.R)), X, rec.z, rec.r, ta, tb), rec.o, rec.z, w1 - w0).surface;
+    return { surface, map: { type: 'sph', swap: true, ath: { sweep: tb - ta, n: (surface.cvs.length - 1) / 2, dom: [0, 1] }, th0: ta, dir: 1, aph: { sweep: w1 - w0, n: (surface.cvs[0].length - 1) / 2, dom: [0, 1] }, ph0: w1, sig: -1 } };
+  }
   const sweep = tb - ta, X = e3(rec, ta), Y = V.cross(rec.z, X);
   let surface, map;
   if (rec.kind === 'cylinder') {

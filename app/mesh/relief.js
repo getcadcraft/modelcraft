@@ -11,19 +11,25 @@
  *   coarseLimit(pattern, size)                    the mean edge length above which the mesh is too coarse for the pattern
  *   levelsFor(longest, pattern, size, corners)    levels of flat subdivision that make the mesh fine enough (1…8)
  *   relief(mesh, params, image, weights) → {mesh, edge, longest, noUV}      params: modifiers.js MODS.relief
+ *        pattern 'material' (MW.1787): `image` is relief-material.js materialData; lay, size, angle and seed are not used;
+ *        adds {material: {found, detail (metres, the smaller side of the finest tile drawn)}}
  *        weights(mesh) → 0…1 per vertex, multiplied into the depth (a mask, mask.js); left out: all of the surface
  *
  * Lays: 'box' projects along red, green and blue from the mesh's bounds and blends the three by the normal (a picture reads
  * the right way round from outside on every side); 'uv' follows the mesh's UVs, scaled by their average size on the surface;
  * 'ball' maps each vertex by its direction from the middle of the bounds onto the six faces of a cube round the middle, each
- * face warped (equal steps of angle) so equal areas of the ball get nearly equal areas of pattern: one size from pole to pole.
+ * face warped (equal steps of angle) so equal areas of the ball get nearly equal areas of pattern: one size from pole to pole;
+ * 'slope' runs the pattern down the slope of every face (slopeHeights, below).
  */
 import { vertexNormals } from './ops.js';
 import { Mesh } from '../mesh.js';
+import { materialHeights } from './relief-material.js';   // MW.1787
 
-export const PATTERNS = ['grooves', 'knurl', 'honeycomb', 'bumps', 'cells', 'bricks', 'woodgrain', 'picture'];
+export const PATTERNS = ['grooves', 'knurl', 'honeycomb', 'bumps', 'cells', 'bricks', 'woodgrain', 'rooftiles', 'picture', 'material'];
 const R3 = Math.sqrt(3), CELLS = 8;   // the cell pattern repeats after 8 cells each way
-export const PERIOD = { grooves: [1, 1], knurl: [1, 1], honeycomb: [1, R3], bumps: [1, 1], cells: [CELLS, CELLS], bricks: [1, 2 / 3], picture: [1, 1], woodgrain: [4, 1] };
+// MW.1699 roof tiles: a course is COURSE tile widths long; LAP is the part of it over which the step drops to the next course
+const COURSE = 1.4, LAP = 0.04;
+export const PERIOD = { grooves: [1, 1], knurl: [1, 1], honeycomb: [1, R3], bumps: [1, 1], cells: [CELLS, CELLS], bricks: [1, 2 / 3], picture: [1, 1], material: [1, 1], woodgrain: [4, 1], rooftiles: [1, COURSE] };
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const frac = (x) => x - Math.floor(x);
@@ -112,6 +118,13 @@ const BASE = {
     return clamp01((d - 0.02) / 0.04);
   },
   woodgrain: grain,
+  rooftiles(u, v) {
+    // MW.1699: S-shaped tiles 1 wide. Across (u): a wide shallow pan (lowest at 0.32) then a narrower raised roll (crest at 0.82).
+    // Down (v is up, as everywhere): each course is a wedge highest at its lower end, stepping down onto the course below.
+    // Courses are not moved sideways, so the rolls run unbroken. The step is a third of the roll's height.
+    const s = 0.5 - 0.5 * Math.cos(TAU * (u - 0.32)), f = frac(-v / COURSE);
+    return 0.75 * s * s + 0.25 * (f < 1 - LAP ? f / (1 - LAP) : (1 - f) / LAP);
+  },
 };
 
 export function height(pattern, u, v, { sharp = 0, seed = 1, image = null } = {}) {
@@ -119,7 +132,8 @@ export function height(pattern, u, v, { sharp = 0, seed = 1, image = null } = {}
   if (pattern === 'picture') h = image ? samplePicture(image, u, v) : 0;
   else h = (BASE[pattern] || BASE.grooves)(u, v, seed);
   // sharper = the slopes take less of the height's range: flat tops and bottoms, steep sides
-  return sharp > 0 ? clamp01((h - 0.5) / (1 - 0.95 * sharp) + 0.5) : clamp01(h);
+  // roof tiles keep their S and their lap whatever the sharpness: clipping it would turn the roll into a flat bar
+  return sharp > 0 && pattern !== 'rooftiles' ? clamp01((h - 0.5) / (1 - 0.95 * sharp) + 0.5) : clamp01(h);
 }
 
 export function edgeLengths(m) {
@@ -136,7 +150,7 @@ export function edgeLengths(m) {
 
 // the mesh must be finer than the narrowest thing in the pattern: mortar and honeycomb walls are thin, and a picture carries
 // its detail inside one copy. [too coarse above size / a, subdivide to size / b]
-const FINE = { picture: [32, 64], bricks: [8, 12], honeycomb: [4, 8], woodgrain: [10, 16] };
+const FINE = { material: [32, 64], picture: [32, 64], bricks: [8, 12], honeycomb: [4, 8], woodgrain: [10, 16], rooftiles: [8, 10] };
 export const coarseLimit = (pattern, size) => size / (FINE[pattern]?.[0] || 2);
 
 export function levelsFor(longest, pattern, size, corners) {
@@ -184,6 +198,56 @@ function uvScale(m, uv) {
   return a2 > 0 ? Math.sqrt(a3 / a2) : 0;
 }
 
+const LEVEL = Math.cos((5 * Math.PI) / 180);
+
+/**
+ * MW.1699, the lay Down the slope. Every face has its own frame: s runs downhill in the face (straight down with the part along
+ * the face's normal taken out), a = n × s runs level across it, so a length along s is a true length whatever the pitch. v is
+ * counted up from the lowest point of the mesh measured along s (roof tiles: a lap edge sits there, so the lowest course is
+ * whole) and u from the middle of the mesh measured along a (roof tiles: the same cut at both verges). A face level within
+ * 5° has no downhill: plan view. A vertex takes the mean over its faces, the ones that look up counting most, so an eave or a
+ * verge follows the roof and not the end face under it. H gets the heights; `at` turns by Angle.
+ */
+function slopeHeights(m, b, pattern, size, at, H) {
+  const P = m.P, W = new Float64Array(m.nv), live = [], n = [0, 0, 0], cs = [], seen = new Map();
+  for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) live.push(v * 3);
+  const extent = (x, y, z) => {
+    let lo = Infinity, hi = -Infinity;
+    for (const i of live) { const d = P[i] * x + P[i + 1] * y + P[i + 2] * z; if (d < lo) lo = d; if (d > hi) hi = d; }
+    return [lo, hi];
+  };
+  const tiles = pattern === 'rooftiles';
+  for (let f = 0; f < m.nf; f++) {
+    if (m.faceDead(f)) continue;
+    m.faceNormalRaw(f, n);
+    const len = Math.hypot(n[0], n[1], n[2]);
+    if (!(len > 0)) continue;
+    const nx = n[0] / len, ny = n[1] / len, nz = n[2] / len;
+    let F = null;
+    if (Math.abs(nz) < LEVEL) {
+      const h = Math.hypot(nx, ny), sx = (nz * nx) / h, sy = (nz * ny) / h, sz = -h;   // unit: |(0, 0, -1) + nz·n| = h
+      const ax = ny * sz - nz * sy, ay = nz * sx - nx * sz, az = nx * sy - ny * sx;
+      // faces that look the same way (to half a degree) share where their courses start
+      const key = Math.round(Math.atan2(ny, nx) * 115) + '/' + Math.round(Math.asin(nz) * 115);
+      let e = seen.get(key);
+      if (!e) {
+        const [lo, hi] = extent(ax, ay, az), eave = extent(sx, sy, sz)[1];
+        const mid = (lo + hi) / 2, odd = Math.floor((hi - lo) / size + 1e-6) % 2;
+        e = { eave: eave - (tiles ? (1 - LAP) * COURSE * size : 0), mid: mid - (tiles ? (odd * size) / 2 : 0) };
+        seen.set(key, e);
+      }
+      F = { ax, ay, az, sx, sy, sz, eave: e.eave, mid: e.mid };
+    }
+    const up = Math.max(0, nz) ** 8 + 1e-9;
+    for (const c of m.faceCorners(f, cs)) {
+      const v = m.hV[c], x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+      H[v] += up * (F ? at(x * F.ax + y * F.ay + z * F.az - F.mid, F.eave - (x * F.sx + y * F.sy + z * F.sz)) : at(x - b.min[0], y - b.min[1]));
+      W[v] += up;
+    }
+  }
+  for (let v = 0; v < m.nv; v++) if (W[v] > 0) H[v] /= W[v];
+}
+
 /** Smallest height (0…1, after the mask) that belongs to the part. */
 export const PART_MIN = 0.05;
 /**
@@ -227,13 +291,18 @@ export function relief(mesh, p, image = null, weights = null) {
   let sz = p.size;   // the ball lay may adjust it so that a whole number of periods fits across a face
   const at = (a, c) => height(p.pattern, (a * cos + c * sin) / sz, (c * cos - a * sin) / sz, opts);   // a, c in metres
   const N = vertexNormals(m), P = m.P, H = new Float64Array(m.nv);
-  if (p.lay === 'uv') {
+  if (p.pattern === 'material') {   // MW.1787: each face from its own material, where the material is drawn
+    out.material = materialHeights(m, image, H, { sharp: p.sharp, write: !p.part });
+    if (!out.material.found) return out;
+  } else if (p.lay === 'uv') {
     const uv = m.attrArray('uv'), s = uv ? uvScale(m, uv) : 0;
     if (!(s > 0)) { out.noUV = true; return out; }
     // a vertex on a seam has several places in the UVs: it moves once, by their average
     const count = new Int32Array(m.nv);
     for (let h = 0; h < m.nh; h++) { if (m.heDead(h)) continue; const v = m.hV[h]; H[v] += at(uv[h * 2] * s, uv[h * 2 + 1] * s); count[v]++; }
     for (let v = 0; v < m.nv; v++) if (count[v]) H[v] /= count[v];
+  } else if (p.lay === 'slope') {
+    slopeHeights(m, b, p.pattern, sz, at, H);
   } else if (p.lay === 'ball') {
     const bp = ballPlan(m, b, p.size);
     out.ball = { adjust: bp.adjust, far: bp.far, periods: bp.periods };

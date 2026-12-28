@@ -77,10 +77,11 @@ Sets are saved in the ModelCraft file with the mesh. They follow their elements 
 |---|---|
 | {{ui:Extrude}} | Pulls the selected faces out along their normal, with new side faces (or makes faces from open border edges). Type the distance |
 | {{ui:Inset}} | A band inside the selected faces' outline; press {{key:I}} again for each face on its own |
-| {{ui:Bevel}} | Cuts the selected edges (or, {{key:Ctrl}}+{{key:Shift}}+{{key:B}}, vertices) at a width; the wheel or the plus and minus keys add segments for a rounded edge |
+| {{ui:Bevel}} | (To round or chamfer the edges of a solid that is not a mesh, use [Round corner](topic:solids#round-corner).) Cuts the selected edges (or, {{key:Ctrl}}+{{key:Shift}}+{{key:B}}, vertices) at a width; the wheel or the plus and minus keys add segments for a rounded edge |
 | {{ui:Loop cut}} | Point at an edge: new loops across the ring of four-sided faces; the wheel sets how many; click to cut |
 | {{ui:Knife}} | Click points on edges or corners; {{key:Enter}} cuts straight across the faces between them, as you see them |
-| {{ui:Bisect}} | Draw a line on screen: the selected faces (or all) are cut along it |
+| {{ui:Bisect}} | Draw a line on screen: the selected faces (or all) are cut along it. It adds edges only; to take a part away use Plane cut |
+| **Plane cut** | Cuts the mesh right through with a plane and keeps one side, the other or both. See [below](topic:mesh-edit#plane-cut) |
 | {{ui:Spin}} | Turns the selected faces or open edges round the blue axis in steps (the wheel sets them); a full turn closes |
 | {{ui:Subdivide}} | Cuts the selected edges in two; whole faces become a grid |
 | {{ui:Merge}} | The selected vertices become one, at their center |
@@ -93,6 +94,27 @@ Sets are saved in the ModelCraft file with the mesh. They follow their elements 
 | {{ui:Separate}} | Separate selection: the selected faces leave this mesh and become a mesh object of their own, in the same place, with their paint, UVs and modifiers. The rest stays. At least one face must stay behind. Faces taken from a hole become a hole too. See [Meshes](topic:meshes) |
 
 Each is one undo step. Texture coordinates, colors and weights follow onto the new faces and vertices.
+
+## Plane cut
+
+**Plane cut** (beside {{ui:Bisect}}) cuts a mesh through with a flat plane. (In the lab. A worked example with pictures: [Cut a mesh with a plane](topic:plane-cut).) With faces selected it cuts only those; with none selected it cuts the whole mesh. With several mesh objects selected (and none being edited) it cuts each of them with the same plane, in one undo step.
+
+**Set the plane** in one of four ways:
+
+- **Two clicks** across the view: the plane runs along the line you draw, as you see it.
+- **A flat face**: click a flat face of any object and the plane takes its place.
+- **Three points**: click three points on the plane (they snap to corners and edges).
+- **Typed**: choose the axis X, Y or Z and type a distance, then **Set plane**, or press **Through the middle**.
+
+The plane shows as a see-through sheet with an arrow. Drag the sheet, or type a length in the value box, to move it along the arrow. Type angles and press **Turn** to tilt it; **Flip the arrow** swaps the two sides.
+
+**Keep** chooses what stays: **This side** (where the arrow points), **Other side** or **Both (two objects)**. Clicking the mesh on either side of the sheet picks that side. The part that will be removed is tinted. With Both, the object keeps its name and the second one is named after it with (2), in the same place, group and tag.
+
+**Close the cut** covers the opening with flat faces; it starts ticked for a closed mesh and clear for an open one. An outline with a hole in it (a tube cut across) is closed with a ring of triangles. Where the mesh was already open, the opening cannot be closed, and the status line says how many were left. The new faces take the paint of the faces beside them.
+
+{{key:Enter}} or **Cut** applies it, as one undo step. {{key:Esc}} or **Cancel** leaves the mesh as it was. A plane that misses, or only touches the mesh, changes nothing.
+
+**Modifiers.** The cut is made on the mesh before its modifiers, and each half keeps them. A cut that would come back mirrored by a Mirror modifier asks to apply the modifiers first. Meshes with a lattice, a deform or a recipe are refused, for the same reasons as [Separate](topic:meshes).
 
 ## Remesh
 

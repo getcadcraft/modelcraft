@@ -3,14 +3,18 @@ title: Split a big model for printing
 summary: Cut a model too big for your printer into pieces that fit the bed, with pegs, keys, dovetails, dowel or magnet holes, jigsaw tabs or interlocking teeth and the joint's number on both faces, and download every piece and an assembly sheet in one zip.
 section: tasks
 order: 104
-keywords: 3d print, teeth, interlocking teeth, finger joint, sawtooth, box joint, jigsaw, puzzle, interlocking tabs, split, slant, slanted cut, angled cut, oblique, splitter, cut, too big, bed size, build volume, pieces, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, licence, license, usb key, dongle
+keywords: 3d print, teeth, interlocking teeth, finger joint, sawtooth, box joint, jigsaw, puzzle, interlocking tabs, split, slant, slanted cut, angled cut, oblique, splitter, cut, too big, bed size, build volume, pieces, parts, connectors, pegs, keys, dovetail, dowel, magnet, clearance, tolerance, part numbers, assembly, exploded view, zip, stl, 3mf, licence, license, usb key, dongle, snap fins, snap fit, click together, no glue
 ---
 
 When a model is bigger than your printer's bed, **Split for printing** cuts it into pieces that fit, adds connectors so the pieces line up when you put them together, and engraves the same number on both faces of every joint. Open {{ui:Export}} › {{ui:Check for 3D printing (STL or 3MF)…}}; the dialog's **Print tools** line has {{ui:Split for printing}}. It opens as a card over the view.
 
+To cut a painted model into one piece per color instead, see [Split by color](topic:paint-colors#split-by-color).
+
 It works on what prints: the selection, or everything shown when nothing is selected. What prints must be a closed solid; if the check finds holes, use [Repair](topic:print-tools#repair) first.
 
 It runs in ModelCraft, on your computer: no license server, no USB key, nothing uploaded.
+
+Splitting for printing adds connectors and makes print files. To cut one mesh once with any plane, without connectors, use Plane cut in the Mesh workspace: see [Editing meshes](topic:mesh-edit#plane-cut).
 
 ## How to cut
 
@@ -54,6 +58,23 @@ When a joint has no room for a connector (a thin wall, a small touching area), t
 **When a joint stays flat.** If the joint is too short for two teeth at least as wide as the **least wall** (2 mm to start), it gets no teeth, the card says "no room for a connector here" and the cut is flat: glue it. Near another cut the teeth stop short, so two sets of teeth never meet at a corner. Teeth take the whole joint, so **Connectors by hand** is off for them, and a **slanted cut** is refused in words: set the slant to 0.
 
 **Several cuts.** Parallel cuts all get teeth. When the cuts run in two directions the teeth slide along the direction both cuts share (up through a flat plate). When they run in three, only the cuts of the first direction get teeth, the others stay flat, and the card says so.
+
+## Snap fins
+
+(0.16, in the lab.) Pick **Snap fins** and each joint gets pairs of thin springy fins that click into a slot, so the halves hold without glue. One piece carries the fins, each with a rounded bump on its outer face near the tip and a chamfered tip. The other has a slot with a matching dimple in each wall. Push the halves **straight together**: the fins bend toward each other going in, and the bumps click into the dimples.
+
+- **Fin length** (8 mm to start), from the cut face to the tip.
+- **Fin thickness** (1.2 mm) and **Fin width** (5 mm).
+- **Hold** (0.4 mm): the height of the bump. A bigger hold grips harder and bends the fins further.
+- **Gap between the fins** (1.6 mm): the room the fins bend into. It must be at least twice the hold plus 0.2 mm, or the fins would touch before the bumps are through; the window says so and will not split.
+- **Clearance** (0.2 mm): the room on every side of the fins in the slot. A hold no bigger than the clearance will not click, and the window says so.
+- **Pairs per joint** (2): how many pairs of fins go on each joint.
+
+**Strain.** The line under the numbers says how far each fin bends and the strain at its root, for example "Each fin bends 0.4 mm: strain 1.5 %". It is that of a straight cantilever: 150 × thickness × bend ÷ distance², with the distance measured from the cut to the middle of the bump, and the whole hold taken as the bend. It is an estimate: the real part depends on the material and how it was printed. When it passes the **Strain limit** (2 % to start) the window and the result say "Fins bend more than the limit"; the split still runs. Brittle print plastics take about 1 to 2 %, tough ones about 3 to 5 %, flexible ones far more: check the data for the material you print. To lower the strain, make the fins longer or thinner, or the hold smaller.
+
+**Which way to print.** A fin standing on a cut face prints across its layers and is weak there. Keep the fins at least 1.2 mm thick, or turn the piece in your slicer so the fins lie along the layers.
+
+**Where they go.** A face too small for the slot with the least wall round it gets no fins, and the card says so: glue that joint. The cut must be straight: a **slanted cut** is refused in words, so set the slant to 0. **Connectors by hand** works as for the other kinds.
 
 ## Part numbers
 

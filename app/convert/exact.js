@@ -27,11 +27,12 @@ export const exactKind = (name) => { const m = /\.([a-z0-9]+)$/i.exec(String(nam
 const fail = (code, vars) => { const e = new Error(code); e.code = code; if (vars) e.vars = vars; throw e; };
 
 /** What the STEP text holds that the reader did not bring in: faces by the kind of surface they sit on, against the surfaces read. */
-function leftOut(text, doc) {
+function leftOut(text, doc, found = null) {
   const E = N.step.parseP21(text);
   const faces = [];
   for (const e of E.values()) if (e.type === 'ADVANCED_FACE' || e.type === 'FACE_SURFACE') faces.push(e);
-  const read = doc.items.filter((i) => i.kind === 'surface').length;
+  // (the reader's own count: an assembly's placed copies are more patches than the file has faces)
+  const read = found && found.faces ? found.faces.read : doc.items.filter((i) => i.kind === 'surface').length;
   const short = Math.max(0, faces.length - read);
   if (!short) return { total: faces.length, left: [] };
   const kinds = new Map();
@@ -62,6 +63,10 @@ function withinLimits(doc, left) {
   return d;
 }
 
+// 2026-12-22 (s-3233): a STEP assembly names each part's solid once and places it as often as it is used; the solids are put where
+// the file places them, one copy for each place. 0.17: the reader does that itself (lib/nurbs/step.js readStep, `report.placed` /
+// `report.unplaced`), for every caller; a place that cannot be applied exactly is counted in `left`, and that copy stays out.
+
 /** @param {{ name: string, size?: number, bytes?: Function, arrayBuffer?: Function }} file  a File or a host file */
 export async function exactFromEngine(file, { cue = null, client = null, signal = null } = {}) {
   // `cue` may be a function that makes the busy cue: it is called only when the engine is needed (a STEP our own reader takes shows none), and closed here
@@ -77,7 +82,8 @@ async function exactRun(file, { cue, getCue, client, signal }) {
   let text = null, via = 'own', module = kind;
   if (kind === 'step') text = new TextDecoder().decode(bytes);
   let doc = null;
-  if (text !== null) { try { doc = N.step.readStep(text); } catch (e) { if (e && e.code === 'nurbs.err.step_not') fail('nurbs.ui.exact.err.read', { why: e.code }); doc = null; } if (doc && !doc.items.length) doc = null; }
+  const found = {};
+  if (text !== null) { try { doc = N.step.readStep(text, found); } catch (e) { if (e && e.code === 'nurbs.err.step_not') fail('nurbs.ui.exact.err.read', { why: e.code }); doc = null; } if (doc && !doc.items.length) doc = null; }
   if (!doc) {
     let got;
     const c = cue || (getCue && getCue());
@@ -89,12 +95,13 @@ async function exactRun(file, { cue, getCue, client, signal }) {
     via = 'engine'; module = got.module;
     await (c && c.paint && c.paint());
     text = new TextDecoder().decode(got.stepBytes);
-    try { doc = N.step.readStep(text); } catch (e) { fail('nurbs.ui.exact.err.read', { why: String((e && e.code) || e).slice(0, 200) }); }
+    try { doc = N.step.readStep(text, found); } catch (e) { fail('nurbs.ui.exact.err.read', { why: String((e && e.code) || e).slice(0, 200) }); }
   }
   if (!doc.items.length) fail('nurbs.ui.exact.err.none');
-  const lo = leftOut(text, doc);
-  text = null;   // the file's text is not kept
+  const lo = leftOut(text, doc, found);
   const left = lo.left.slice();
+  if (found.unplaced) left.push({ kind: 'unread', n: found.unplaced });
+  text = null;   // the file's text is not kept
   doc = withinLimits(doc, left);
   // a group of faces the reader could not give exact topology (a face of it was left out, or the faces do not close) is not called a solid: its faces stay loose
   const closes = (b) => { try { return !!N.solid.sew(N.solid.facesOf(doc, b.id).map((i) => ({ surface: i.surface, trim: i.trim || null }))).closed; } catch { return false; } };

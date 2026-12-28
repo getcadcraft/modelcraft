@@ -180,7 +180,7 @@ export function mountPrintCheck(ctx) {
       lookRows.length ? el('ul', { className: 'mc-print-warnings', dataset: { printWarnings: '' } }, ...lookRows.map(row)) : null,
       facts,
       plain.fix && !parts.length && plain.verdict !== 'empty' ? el('p', { className: 'mc-note' }, ctx.t('app.print3d.fixhint')) : null,
-      rep.triangles ? el('p', { className: 'mc-prep-tools', dataset: { prepTools: '' } }, el('span', {}, ctx.t('app.ptool.lead')), ...['supports', 'walls', 'hollow', 'repair', 'split'].map((k) => el('button', { type: 'button', className: 'mc-linkbtn', dataset: { key: 'tool:' + k } }, ctx.t(k === 'split' ? 'sx.split.open' : 'app.ptool.' + k + '.open')))) : null);   // 0.7 LC.21 print-07; 'split' 0.8 SU.929 sx-split
+      rep.triangles ? el('p', { className: 'mc-prep-tools', dataset: { prepTools: '' } }, el('span', {}, ctx.t('app.ptool.lead')), ...['supports', 'walls', 'hollow', 'repair', 'split', 'colorsplit'].map((k) => el('button', { type: 'button', className: 'mc-linkbtn', dataset: { key: 'tool:' + k } }, ctx.t(k === 'split' ? 'sx.split.open' : 'app.ptool.' + k + '.open')))) : null);   // 0.7 LC.21 print-07; 'split' 0.8 SU.929 sx-split
     // FX.641: save the report: a text file, or the browser's print window (Save as PDF there). Neither button closes the dialog.
     if (plain.verdict !== 'empty') {
       const when = new Date().toLocaleString(i18n.locale() === 'en-XA' ? 'en' : i18n.locale(), { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });   // dateStyle can't take a time zone name

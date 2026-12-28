@@ -42,7 +42,7 @@ export function anchorPoint(box, kind = 'center') {
 }
 
 /** Scale the selection by fs = [fx, fy, fz] about `anchor` (the open group's coordinates): one undo step. */
-export function scaleSelection(model, path, sel, fs, anchor, label) {
+export function scaleSelection(model, path, sel, fs, anchor, label, bricks = []) {
   const todo = live(sel);
   if (!todo.length) return 0;
   if (!fs.every((f) => f > 0 && Number.isFinite(f))) throw new Error('scale factors must be above 0');   // i18n-ignore: callers check first
@@ -50,6 +50,6 @@ export function scaleSelection(model, path, sel, fs, anchor, label) {
   const S = [fs[0], 0, 0, 0, 0, fs[1], 0, 0, 0, 0, fs[2], 0, 0, 0, 0, 1];
   const m4 = mmul(translation(a), mmul(S, translation([-a[0], -a[1], -a[2]])));
   const ctx = model.context(path);
-  model.change(label, (m) => scaleSel(m, m.context(path).def, todo, m4), zoneScope(model, ctx.def, todo));
+  model.change(label, (m) => { bricks.push(...scaleSel(m, m.context(path).def, todo, m4)); }, zoneScope(model, ctx.def, todo));
   return todo.length;
 }

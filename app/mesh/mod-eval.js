@@ -20,6 +20,7 @@
  */
 import { Mesh } from '../mesh.js';
 import { evaluate, cleanMods, refsOf } from './modifiers.js';
+import { materialData, signature as materialSignature } from './relief-material.js';   // MW.1787
 import { JOIN_LIMIT, estimate as patternEstimate } from './pattern-skin.js';
 /** MW.300: a Pattern of struts or balls that is to be joined into one shape (the page's mesh boolean does it, not the pool). */
 const joinsPieces = (m) => m.type === 'pattern' && m.params.join && (m.params.kind === 'wireframe' || m.params.kind === 'balls');
@@ -258,7 +259,7 @@ export class ModEval {
   }
   keyOf(def, render = false) {
     const refs = refsOf(def.mods);
-    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (def.grow ? ':' + growKey(def.grow) : '') + (def.soft ? ':' + (this.softDrag === def.id ? 'd' : '') + JSON.stringify(def.soft) + (this.bases.get(def.id)?.mesh.uid || '') : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.some((r) => r.kind !== 'picture') ? ':' + this.model.version : '') + refs.map((r) => (r.kind === 'picture' ? ':' + (this.picture(r.ref) ? 'p' : '-') : '')).join('') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
+    return def.mesh.uid + ':' + def.mesh.v + ':' + JSON.stringify(def.mods) + (def.curve ? ':' + JSON.stringify(this.curveOf(def)) : '') + (def.grow ? ':' + growKey(def.grow) : '') + (def.soft ? ':' + (this.softDrag === def.id ? 'd' : '') + JSON.stringify(def.soft) + (this.bases.get(def.id)?.mesh.uid || '') : '') + (render ? ':r' : ':' + this.faceBudget) + (refs.some((r) => r.kind !== 'picture' && r.kind !== 'material') ? ':' + this.model.version : '') + refs.map((r) => (r.kind === 'picture' ? ':' + (this.picture(r.ref) ? 'p' : '-') : r.kind === 'material' ? ':' + materialSignature(this.model, def, r.ref) : '')).join('') + (MESH_HOOKS.deformKey ? ':' + (MESH_HOOKS.deformKey(def) || '') : '');
   }
   /** A new view budget (the machine's tier is known): what shows is worked out again. */
   setBudget(faces) { if (faces > 0 && faces !== this.faceBudget) { this.faceBudget = faces; this.onReady(); } }
@@ -272,6 +273,7 @@ export class ModEval {
     try {
       for (const r of refsOf(def.mods)) {
         if (r.kind === 'picture') { const image = this.picture(r.ref); add(r.index, image ? { image } : { loading: this.pictures.get(r.ref) === 'loading' }); continue; }
+        if (r.kind === 'material') { add(r.index, { material: materialData(this.model, def, r.ref) }); continue; }   // MW.1787
         const d = resolveRef(this.model, def, r); if (d) add(r.index, d);
       }
     } finally { if (first) this.resolving.delete(def.id); }

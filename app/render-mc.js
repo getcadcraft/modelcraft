@@ -28,14 +28,15 @@
  * displacement scale (MT.1); push/pull faces are not displaced. Decals (MT.6, decals-mc.js) are items of their own on their placement,
  * wearing their material.
  */
+import { plantOf, detailParts, colorsKey, fitMatrix } from './detail-swap.js';   // plants are drawn detailed
 import { boxFaces } from './section-box.js';   // 0.14 MW.317
 import * as THREE from 'three';
-import { faceTris, faceNormal, faceArea, smoothNormals, isMaterialPaint, isImagePaint, imageId, imageUV } from './model.js';
+import { faceTris, faceNormal, faceArea, smoothNormals, isMaterialPaint, isImagePaint, imageId, imageUV, solidProblems } from './model.js';
 import { Camera } from './camera.js';
 import { sunPosition } from './sun.js';
 import { invert, dot, mmul, IDENT } from './vec.js';
 import { colorKey } from './render/looks.js';
-import { material, planarUV } from './render/materials.js';
+import { material, planarUV, boxStretch, uvTile } from './render/materials.js';
 import { MAPPING } from './render/pt-spec.js';
 import { colorView } from './mesh/paint.js';   // MW.1145: the painted corner colors the 3D view shows
 import { cameraAt, propsAt } from './render/anim.js';
@@ -57,11 +58,20 @@ function keyOf(f, paint) {
   return colorKey(p) || 'default';
 }
 
+/** Does this look's material need a closed body (light passes through it, fog) or take its thickness (glow)? */
+const hasInside = (look) => look.startsWith('mat:') && !!material(look.slice(4))?.inside;
+/** A body with no hole: an open one renders its material as without an inside (Entity info says so). */
+export function bodyClosed(def) {
+  if (def.mesh) return def.rendered.info().closed;
+  const p = solidProblems(def);
+  return !p.holes.length && !p.extra.length;
+}
+
 /** A material's tile size in metres (node materials: their output's; library: the texture's), [1, 1] otherwise. */
 function tileOf(key) {
   const m = key.startsWith('mat:') ? material(key.slice(4)) : null;
   if (!m) return [1, 1];
-  if (m.node) { const s = m.size; return Array.isArray(s) ? s : [1, 1]; }
+  if (m.node) { const s = m.size; return Array.isArray(s) ? uvTile(key, s) : [1, 1]; }   // MW.1585
   return (m.tex && m.tex.size) || [1, 1];
 }
 /** A node material's displacement: {h (Float32 size²), size, scale, mapping, tile} | null. */
@@ -70,7 +80,7 @@ function displacementOf(key) {
   if (!m || !m.node) return null;
   const b = m.bake(512);
   if (!b.height || !(b.displacementScale > 0)) return null;
-  return { h: b.height, n: 512, scale: b.displacementScale, mapping: b.mapping, tile: b.size };
+  return { h: b.height, n: 512, scale: b.displacementScale, mapping: b.mapping, tile: b.size, stretch: b.stretch || [1, 1, 1] };
 }
 function heightAt(D, u, v) {   // bilinear, wrapping, texel centres (as the kernels read layers)
   const fx = (u - Math.floor(u)) * D.n - 0.5, fy = (v - Math.floor(v)) * D.n - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
@@ -89,12 +99,14 @@ function buildMeshDef(def, paint, show = 'over') {
   // per-vertex normals (corner normals averaged) for displacement, so a vertex shared by faces moves once
   let vn = null;
   const disp = new Map();
+  // MW.1787: a Relief From the material already stands the material's height up as shape: it is not raised a second time here
+  const raised = (def.mods || []).some((m) => m.on && m.render && m.type === 'relief' && m.params.pattern === 'material' && m.params.depth);
   for (let i = 0; i < T.n; i++) {
     const f = T.face[i], fp = vc && vc.white(f) ? '#ffffff' : R.facePaint(f) || paint, k = isMaterialPaint(fp) ? (material(fp.slice(4)) ? fp : 'default') : isImagePaint(fp) ? 'img:' + imageId(fp) : colorKey(fp) || 'default';
     let b = by.get(k);
     if (!b) {
-      b = { pos: [], nor: [], uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null, uv1: maps ? [] : null, pc: vc ? [] : null, tile: tileOf(k), own: k.startsWith('img:') ? fp : null };
-      if (!disp.has(k)) disp.set(k, displacementOf(k));
+      b = { pos: [], nor: [], stretch: boxStretch(k), uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null, uv1: maps ? [] : null, pc: vc ? [] : null, tile: tileOf(k), own: k.startsWith('img:') ? fp : null };
+      if (!disp.has(k)) disp.set(k, raised ? null : displacementOf(k));
       by.set(k, b);
     }
     R.faceNormal(f, fn);
@@ -107,16 +119,17 @@ function buildMeshDef(def, paint, show = 'over') {
       const h = T.tri[i * 3 + q], v = hV[h] * 3;
       let p = [P[v], P[v + 1], P[v + 2]];
       let w = null;
-      if (b.uv) w = uvA ? [uvA[h * 2] * (b.own ? 1 : b.tile[0]), uvA[h * 2 + 1] * (b.own ? 1 : b.tile[1])] : b.own ? imageUV(b.own, p) : planarUV(p, fn);
+      if (b.uv) w = uvA ? [uvA[h * 2] * (b.own ? 1 : b.tile[0]), uvA[h * 2 + 1] * (b.own ? 1 : b.tile[1])] : b.own ? imageUV(b.own, p) : planarUV(p, fn, undefined, b.stretch);
+      if (w && !b.own && def.texScale && def.texScale !== 1) w = [w[0] / def.texScale, w[1] / def.texScale];   // MW.1787: Material scale on a mesh too
       if (D) {
         const l = Math.hypot(vn[v], vn[v + 1], vn[v + 2]) || 1, n = [vn[v] / l, vn[v + 1] / l, vn[v + 2] / l];
         let tu, tv;
-        if (D.mapping === MAPPING.UV) { tu = w[0] / D.tile[0]; tv = w[1] / D.tile[1]; }
+        if (D.mapping === MAPPING.UV) { tu = w[0] / (D.tile[0] * D.stretch[0]); tv = w[1] / (D.tile[1] * D.stretch[1]); }   // MW.1585
         else {
           // box: the vertex normal's main axis (Z is up, RENDER-SPEC § 6.6)
           const ax = Math.abs(n[1]) > Math.abs(n[0]) ? (Math.abs(n[2]) > Math.abs(n[1]) ? 2 : 1) : Math.abs(n[2]) > Math.abs(n[0]) ? 2 : 0;
           const [iu, iv] = ax === 2 ? [0, 1] : [3 - ax - 2, 2];
-          tu = p[iu] / D.tile[0]; tv = p[iv] / D.tile[1];
+          tu = p[iu] / D.stretch[iu] / D.tile[0]; tv = p[iv] / D.stretch[iv] / D.tile[1];
         }
         const d = heightAt(D, tu, tv) * D.scale;
         p = [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d];
@@ -136,7 +149,7 @@ function buildMeshDef(def, paint, show = 'over') {
     if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     if (b.uv1) g.setAttribute('uv1', new THREE.Float32BufferAttribute(b.uv1, 2));
     if (b.pc) g.setAttribute('paintcolor', new THREE.Float32BufferAttribute(b.pc, 3));
-    meshes.push({ look, geometry: g, ...(b.uv1 ? { maps } : {}) });
+    meshes.push({ look, geometry: g, ...(b.uv1 ? { maps } : {}), ...(hasInside(look) && !bodyClosed(def) ? { open: true } : {}) });
   }
   const ep = [];
   for (const e of def.grow ? [] : def.edges.values()) {   // a grown object (grow/) shows no outlines
@@ -158,12 +171,12 @@ function buildDef(def, paint, show) {
     if (f.hidden) continue;
     const n = faceNormal(def, f), k = keyOf(f, paint);
     let b = by.get(k);
-    if (!b) { b = { pos: [], nor: [], uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null }; by.set(k, b); }
+    if (!b) { b = { pos: [], nor: [], stretch: boxStretch(k), uv: k.startsWith('mat:') || k.startsWith('img:') ? [] : null }; by.set(k, b); }
     const own = k.startsWith('img:') ? (f.color || paint) : null;   // the image's placement rides in the paint
     for (const tri of faceTris(def, f)) for (const v of tri) {
       const p = def.verts.get(v), q = smooth.get(fid + '|' + v) || n;
       b.pos.push(p[0], p[1], p[2]); b.nor.push(q[0], q[1], q[2]);
-      if (b.uv) { let w = own ? imageUV(own, p) : planarUV(p, n); if (!own && def.texScale && def.texScale !== 1) w = [w[0] / def.texScale, w[1] / def.texScale]; b.uv.push(w[0], w[1]); }   // image: its own placement; material: metres along the face
+      if (b.uv) { let w = own ? imageUV(own, p) : planarUV(p, n, undefined, b.stretch); if (!own && def.texScale && def.texScale !== 1) w = [w[0] / def.texScale, w[1] / def.texScale]; b.uv.push(w[0], w[1]); }   // image: its own placement; material: metres along the face
     }
   }
   const meshes = [];
@@ -173,7 +186,7 @@ function buildDef(def, paint, show) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
     if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-    meshes.push({ look, geometry: g });
+    meshes.push({ look, geometry: g, ...(hasInside(look) && !bodyClosed(def) ? { open: true } : {}) });
   }
   const ep = [];
   for (const e of def.edges.values()) {
@@ -229,7 +242,7 @@ function walkPosed(model, poses, cb) {
   const off = model.hiddenTags();
   const go = (def, m, path, color, depth) => {
     if (depth > 32) return;
-    cb(def, m, path, color);
+    if (cb(def, m, path, color) === false) return;
     for (const [iid, inst] of def.insts) {
       if (inst.hidden || (inst.tag && off.has(inst.tag))) continue;
       const d = model.defs.get(inst.def);
@@ -268,12 +281,60 @@ function scanDots(settings, planes, eye, extra) {
   return { parts, drawn: scans.reduce((a, s) => a + s.positions.length / 3, 0), total: scans.reduce((a, s) => a + (s.count || s.positions.length / 3), 0) };
 }
 
-export function mcScene(model, cam, style, settings, { anim = null, extra = null, colorShow = 'over' } = {}) {
+/** Triangles of distinct detailed plants one picture may hold, and of all placed ones where nothing can be shared (a section cut). */
+const PLANT_UNIQUE_TRIS = 2.5e6, PLANT_CUT_TRIS = 5e6;
+
+/**
+ * The detailed plants of one picture: (component, placement) → [{geometry, look, name}] in the component's own space, or null
+ * to draw the component as it is. Placements share geometry; three seeds, so a row of one tree is not a row of copies.
+ */
+function plantDrawer(model, species, geos, cut, stage) {
+  const found = new Map(), built = new Map();
+  let unique = 0, placed = 0;
+  return (def, path) => {
+    let f = found.get(def.id);
+    if (f === undefined) { const p = plantOf(model, def, species, stage); found.set(def.id, (f = p && { ...p, m: fitMatrix(p), key: p.slug + '|' + colorsKey(p) })); }
+    if (!f) return null;
+    let h = 0;
+    for (const c of path.join('/')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const seed = 1 + (h % 3);
+    let b = built.get(f.key + '|' + seed);
+    if (!b) {
+      if (unique >= PLANT_UNIQUE_TRIS) b = built.get(f.key + '|1') || built.get(f.key + '|2') || built.get(f.key + '|3');
+      else {
+        b = { tris: 0, meshes: detailParts(f, seed).map((x) => {
+          const flat = new THREE.BufferGeometry(), I = x.indices, P = x.positions, pos = new Float32Array(I.length * 3);
+          for (let i = 0; i < I.length; i++) { pos[i * 3] = P[I[i] * 3]; pos[i * 3 + 1] = P[I[i] * 3 + 1]; pos[i * 3 + 2] = P[I[i] * 3 + 2]; }
+          flat.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+          flat.computeVertexNormals();   // not indexed: each triangle's own normal
+          geos.push(flat);
+          return { geometry: flat, look: x.color, name: x.name };
+        }) };
+        for (const x of b.meshes) b.tris += x.geometry.attributes.position.count / 3;
+        unique += b.tris;
+        built.set(f.key + '|' + seed, b);
+      }
+    }
+    if (!b || (cut && (placed += b.tris) > PLANT_CUT_TRIS)) return null;
+    return { meshes: b.meshes, m: f.m };
+  };
+}
+
+export function mcScene(model, cam, style, settings, { anim = null, extra = null, colorShow = 'over', detail = false, species = null } = {}) {
   const built = new Map(), geos = [];
   const items = [], visitOf = [], defOf = [];
   let visit = 0;
   const furs = [];   // {item, def}: coats, grown again when a video frame poses their mesh
+  const fitOf = [], swapped = new Set();   // detailed plants: an item's own matrix inside its placement; the placements drawn so
+  const plants = detail ? plantDrawer(model, species, geos, !!((model.activeBox && model.activeBox()) || (model.activeCut && model.activeCut())), settings?.planting) : null;
   walkPosed(model, anim ? new Map(objectPoses(model, anim, 0, propsAt(anim, 0, null, modelReadVar(model))).map((p) => [p.key, p.m])) : null, (def, m, path, paint) => {
+    const plant = plants && plants(def, path);
+    if (plant) {
+      swapped.add(path.join('/'));
+      for (const x of plant.meshes) { fitOf[items.length] = plant.m; items.push({ geometry: x.geometry, matrix: mmul(m, plant.m), look: x.look, part: def.name }); visitOf.push(visit); defOf.push(null); }
+      visit++;
+      return false;
+    }
     const k = def.id + '|' + (paint || '');
     let b = built.get(k);
     if (!b) {
@@ -282,7 +343,7 @@ export function mcScene(model, cam, style, settings, { anim = null, extra = null
       for (const x of b.meshes) geos.push(x.geometry);
       if (b.edges) geos.push(b.edges);
     }
-    for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look, ...(x.maps ? { maps: x.maps } : {}), ...(def.name ? { part: def.name } : {}) }); visitOf.push(visit); defOf.push(def.id); }   // `part`: the group's name (LiveFile: click a part)
+    for (const x of b.meshes) { items.push({ geometry: x.geometry, matrix: m, look: x.look, ...(x.maps ? { maps: x.maps } : {}), ...(x.open ? { open: true } : {}), ...(def.name ? { part: def.name } : {}) }); visitOf.push(visit); defOf.push(def.id); }   // `part`: the group's name (LiveFile: click a part)
     if (b.edges) { items.push({ geometry: b.edges, matrix: m, lines: true }); visitOf.push(visit); defOf.push(def.id); }
     const coat = furOf(def);
     if (coat?.n) {
@@ -353,8 +414,8 @@ export function mcScene(model, cam, style, settings, { anim = null, extra = null
       const poses = anim ? objectPoses(model, anim, t, propsAt(anim, t, null, readVar)) : [];   // AN.3: constraints too
       if (poses.length) {
         const ms = [];
-        walkPosed(model, new Map(poses.map((p) => [p.key, p.m])), (def, m) => { ms.push(m); });
-        out.matrices = visitOf.map((v) => ms[v] || null);
+        walkPosed(model, new Map(poses.map((p) => [p.key, p.m])), (def, m, path) => { ms.push(m); if (swapped.has(path.join('/'))) return false; });
+        out.matrices = visitOf.map((v, i) => (ms[v] && fitOf[i] ? mmul(ms[v], fitOf[i]) : ms[v] || null));
       }
       if (deformer) {
         shapesAt(t);

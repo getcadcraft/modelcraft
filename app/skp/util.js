@@ -64,3 +64,24 @@ export const ident = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 /** Finite and within ±1e9 inches — anything else is a damaged file. */
 export const okNum = (x) => Number.isFinite(x) && Math.abs(x) < 1e9;
+
+/**
+ * A linear dimension as both readers hand it on, from what both layouts hold: the two measured points, the plane
+ * (normal n, x axis), how it measures (mode 0 = point to point, 1 = along x, 2 = along n × x) and the offset. The
+ * dimension line lies from the points towards n × (measured direction). `along` is set only when the dimension
+ * measures one direction and that differs from the distance between the points. Null when the values do not fit.
+ */
+export function linearDim(a, b, n, x, mode, offset, text) {
+  const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const unit = (v) => v.every(okNum) && Math.abs(Math.hypot(...v) - 1) < 1e-6;
+  if (!a.every(okNum) || !b.every(okNum) || !(mode >= 0 && mode <= 2) || !okNum(offset) || !unit(n) || !unit(x) || Math.abs(dot(n, x)) > 1e-6) return null;
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = Math.hypot(...d);
+  if (!(len > 1e-9)) return null;
+  const along = mode === 0 ? d.map((c) => c / len) : mode === 1 ? x : cross(n, x);
+  const side = cross(n, along), sl = Math.hypot(...side);
+  if (!(sl > 1e-6)) return null;
+  const out = { kind: 'dim', a: a.slice(), b: b.slice(), off: side.map((c) => (c / sl) * offset), text: text || '' };
+  if (mode !== 0 && Math.abs(Math.abs(dot(d, along)) - len) > 1e-3) out.along = along.slice();
+  return out;
+}

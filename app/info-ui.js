@@ -16,6 +16,7 @@ import './mesh/mod-panel.js';
 import './infer.js';
 import * as i18n from "./i18n.js";
 import { mountInfoSections } from './info-sections-ui.js';
+import { finishesBox } from './finishes-ui.js';   // LAB PROOF: docs/LIBRARY-FINISHES-SPEC.md
 import { classPicker } from './building-class-ui.js';   // 0.14 MW.313
 
 export function mountInfo(mnt) {
@@ -83,7 +84,7 @@ export function mountInfo(mnt) {
 
   mountPivotCross({ view, model, host });   // MW.1014: the cross at the selected object's turning point
   const { infoModel, infoCurve, infoMany, INFO_ONE } = mountInfoSections({
-    setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, attrsBox, mnt,
+    setInfoTitle, model, unhideEverything, host, tools, syncTool, ui, divideAsk, curveObjectFrom, scheduleInfo, meshInfo, explodeSel, groupModCtx, convertToMesh, cam, eraseSelection, syncSectionMenu, afterHistory, print, makeGroup, solidCheck, softenRow, tagPicker, partRules, stretchDialog, attrsBox, mnt, root, view, focusView,
   });
 
   function renderInfo() {
@@ -116,7 +117,7 @@ export function mountInfo(mnt) {
       inp.addEventListener('change', () => {
         const L = parseLength(inp.value, u);
         if (L === null || !(L > 0)) { const c = calcLength(inp.value, u); print(c && !c.ok ? c.message : mnt.t('app.len.bad')); inp.value = formatLength(meters, u); return; }
-        try { fn(L); print(mnt.t('app.len.set', { what: label, len: formatLength(L, u) })); if (!inp.dataset.mcTab) ui.over.focus({ preventScroll: true }); } catch (err) { print(mnt.t('app.failed', { error: err.message })); inp.value = formatLength(meters, u); }
+        try { const said = fn(L); print(said?.line || mnt.t('app.len.set', { what: label, len: formatLength(L, u) })); if (!inp.dataset.mcTab) ui.over.focus({ preventScroll: true }); } catch (err) { print(mnt.t('app.failed', { error: err.message })); inp.value = formatLength(meters, u); }
         afterHistory();
       });
       // Tab / Shift+Tab: commit, then stay in the panel on the next (previous) size box; the panel is redrawn after a commit, so focus it again then
@@ -151,6 +152,7 @@ export function mountInfo(mnt) {
     const one = sel.length === 1 && Object.hasOwn(INFO_ONE, sel[0].t) ? INFO_ONE[sel[0].t] : null;
     if (one) one(P); else infoMany(P, { nF, nE, nI, nG, nD });
     void rows;
+    if (sel.length === 1 && sel[0].t === 'i') { const fb = finishesBox({ model, host, parent: def, iid: sel[0].id, afterHistory, scheduleInfo, print }); if (fb) notes.unshift(fb); }
     if (nI > 1 && nI === sel.length && host.meshParts.takes(sel.map((s) => s.id), true)) btn(mnt.t('app.mesh.parts.combine'), () => host.meshParts.combine());   // 0.15
     // 0.15 FX.1104: a placement with a modifier stack shows the stack first (its head, Add and the first modifier are in view without scrolling, in the
     // classic layout and in PRO-cad1's short Entity info palette); the identity rows follow it
@@ -600,6 +602,21 @@ export function mountInfo(mnt) {
       isSolid: (iid) => L.isSolid(model, def(), iid), tris: (iid) => PS.placementTris(model, def(), iid), nameOf,
       apply: (o) => {
         const base = o.name.replace(/\s*#\d+$/, '');
+        if (o.stamp) {   // 0.16 MW.1172: a stamp and its die, kept as meshes (dense surfaces); both closed by construction
+          const ids = [];
+          model.change(mnt.t('mold.stamp.undo'), (m) => {
+            const d = m.context(host.path).def;
+            for (const [part, tris] of [['mold.stamp.name.die', o.r.die], ['mold.stamp.name.stamp', o.r.stamp]]) {
+              const nd = m.newMeshDef(PS.meshFromTris(tris, { sharpDeg: 30 }), m.uniqueName(mnt.t(part, { name: base })));
+              ids.push(m.place(d, nd.id, V3.translation([0, 0, 0])));
+            }
+            m.purge?.();
+          });
+          host.setSel(ids.map((id) => ({ t: 'i', id })));
+          scheduleInfo(); view.invalidate(); focusView();
+          print(mnt.t('mold.stamp.done', { percent: (o.r.stats.undercutShare * 100).toFixed(1) }) + (o.r.notes.includes('keys-fewer') ? ' ' + mnt.t('mold.stamp.fewer', { keys: o.r.stats.keys }) : ''));
+          return { ids };
+        }
         const parts = o.frame ? [[mnt.t('mold.name.frame', { name: base }), o.r.tris]] : [[mnt.t('mold.name.lower', { name: base }), o.r.lower], [mnt.t('mold.name.upper', { name: base }), o.r.upper]];
         const ids = [];
         let failed = false;
@@ -838,36 +855,24 @@ export function mountInfo(mnt) {
       done: (r) => { focusView(); if (r) { scheduleInfo(); view.invalidate(); print(mnt.t('vase.done', { n: r.n })); } } });
   }
   // ---- 0.14 MW.463: Picture frame… (picture-frame-solid.js, picture-frame-dialog.js) ----
-  async function pictureFrameDialog() {
+  async function pictureFrameDialog(edit = false) {
     closeMenus(); tools.escape();
-    const [{ openPictureFrameDialog }, PS, FS, V3] = await Promise.all([import('./picture-frame-dialog.js'), import('./print-solid.js'), import('./picture-frame-solid.js'), import('./vec.js')]);
-    openPictureFrameDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print, solidsLib: mnt.solidsLib,
-      cutTris: (M, keep, cutters) => PS.booleanTris(M, [keep], [cutters], 'subtract'),
-      joinTris: (M, list) => PS.booleanTris(M, list, [], 'union'),
-      placeParts: async (parts) => {
-        let solids = 0;
-        model.change(mnt.t('frame.undo'), (m) => {
-          const d = m.context(host.path).def;
-          for (const pt of parts) {
-            const tris = pt.tris.map((tr) => tr.map((p) => [(p[0] + (pt.dx || 0)) / 1000, (p[1] + (pt.dy || 0)) / 1000, (p[2] + (pt.dz || 0)) / 1000]));
-            const r = PS.solidFromTris(m, tris, pt.name, { max: FS.GROUP_MAX_TRIS });
-            let nd = r.def; if (nd) solids++;
-            if (!nd) nd = m.newMeshDef(PS.meshFromTris(tris, { sharpDeg: 30 }), pt.name);
-            m.place(d, nd.id, V3.translation([0, 0, 0]));
-          }
-          m.purge?.();
-        });
-        return { solid: solids === parts.length, n: parts.length };
-      },
-      done: (r) => { focusView(); if (r) { scheduleInfo(); view.invalidate(); print(mnt.t('frame.done', { n: r.n })); } } });
+    const MC = await import('./picture-frame-mc.js');
+    const env = { mnt, model, host, print, afterHistory, scheduleInfo, view, focusView, root };
+    if (!edit) { MC.openPictureFrame(env); return; }
+    const sel = host.sel;
+    if (sel.length === 1 && sel[0].t === 'i') MC.editFrame(env, sel[0].id);
   }
   // ---- 0.13 MW.102: Grid bin and baseplate… (grid-bin-solid.js, grid-bin-dialog.js) ----
-  async function gridBinDialog() {
+  mnt.editGridBin = (iid) => gridBinDialog(iid);   // MW.1705: the Edit bin… button of Entity info
+  async function gridBinDialog(editId = null) {
     closeMenus(); tools.escape();
     const [{ openGridBinDialog }, PS, GS, V3, PP, T3] = await Promise.all([import('./grid-bin-dialog.js'), import('./print-solid.js'), import('./grid-bin-solid.js'), import('./vec.js'), import('./plate-pieces-mc.js'), import('./text3d.js')]);
     let M = null;
     try { print(mnt.t('gridbin.loading')); const L = await mnt.solidsLib(); M = await L.manifold(); } catch (e) { print(mnt.t('gridbin.err.lib', { error: e.message })); focusView(); return; }
-    openGridBinDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print,
+    const was = () => { const i = editId && model.context(host.path).def.insts.get(editId); return i ? { inst: i, def: model.def(i.def) } : null; };
+    if (editId && !was()?.def?.gridBin) { focusView(); return; }
+    openGridBinDialog({ root, t: mnt.t, units: model.units, formatLength, parseLength, say: print, edit: editId ? structuredClone(was().def.gridBin) : null,
       cutTris: (keep, cutters) => PS.booleanTris(M, [keep], [cutters], 'subtract'),
       joinTris: (list) => PS.booleanTris(M, list, [], 'union'),
       letterTris: (text, height, weight) => {   // one line of the app's own letters, z 0 to 1, for a bin's label plate
@@ -885,6 +890,21 @@ export function mountInfo(mnt) {
           parts = parts.map((pt, i) => (lay.shift[i] ? { ...pt, dx: lay.shift[i][0], dy: lay.shift[i][1], dz: lay.shift[i][2] } : { ...pt, dx: (pt.dx || 0) + (lay.bed[0] + 60) * (lay.count + 1), dy: pt.dy || 0, dz: 0 }));
           PP.keep(docData, lay);
         }
+        if (editId) {   // MW.1705: the same placement gets the new bin, one undo step
+          const W = await import('./grid-bin-words.js');
+          model.change(W.binWord('gridbin.edit.undo'), (m) => {
+            const inst = m.context(host.path).def.insts.get(editId), pt = parts[0];
+            if (!inst) return;
+            const old = m.def(inst.def), tris = pt.tris.map((tr) => tr.map((p) => p.map((v) => v / 1000)));
+            const r = PS.solidFromTris(m, tris, old.name, { max: GS.GROUP_MAX_TRIS });
+            let nd = r.def; if (nd) solids++;
+            if (!nd) nd = m.newMeshDef(PS.meshFromTris(tris, { sharpDeg: 30 }), old.name);
+            nd.gridBin = structuredClone(pt.keepBin);
+            inst.def = nd.id;
+            m.purge?.();
+          });
+          return { solid: solids === 1, n: 1, lay: null, edited: true };
+        }
         model.change(mnt.t('gridbin.undo'), (m) => {
           const d = m.context(host.path).def;
           for (const pt of parts) {
@@ -893,6 +913,7 @@ export function mountInfo(mnt) {
             let nd = r.def; if (nd) solids++;
             if (!nd) nd = m.newMeshDef(PS.meshFromTris(tris, { sharpDeg: 30 }), pt.name);
             if (pt.label) nd.gridLabel = structuredClone(pt.label);   // a label plate keeps its text, to be changed later (grid-label-ui.js)
+            if (pt.keepBin) nd.gridBin = structuredClone(pt.keepBin);   // MW.1705: a bin keeps its settings, to be changed later
             m.place(d, nd.id, V3.translation([0, 0, 0]));
           }
           m.purge?.();
@@ -903,6 +924,7 @@ export function mountInfo(mnt) {
         focusView();
         if (!r) return;
         scheduleInfo(); view.invalidate();
+        if (r.edited) { import('./grid-bin-words.js').then((W) => print(W.binWord('gridbin.edit.done'))); return; }
         const L = r.lay, n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(document.documentElement.lang || 'en'), msg = [mnt.t('gridbin.done', { n: r.n })];
         if (L) {   // 0.14 MW.474
           msg.push(mnt.t('ppp.done', { n: new Set(L.plan.plate.filter((x) => x !== null)).size, from: L.first + 1, w: n1(L.bed[0]), d: n1(L.bed[1]), own: mnt.t('ppp.bed.' + L.from) }));
@@ -913,6 +935,11 @@ export function mountInfo(mnt) {
         print(msg.join(' '));
         if (L) setTimeout(() => print(msg.join(' ')), 400);   // the first-model hint rewrites the line after a change: say it again
       } });
+  }
+  // ---- 0.16 MW.1532: Tool tray… (tool-tray-mc.js) ----
+  async function toolTrayDialog() {
+    closeMenus(); tools.escape();
+    (await import('./tool-tray-mc.js')).openToolTray({ mnt, model, host, print, afterHistory, scheduleInfo, view, focusView, root });
   }
   // ---- 3D text (0.4 M11): a dialog, then the text as a component that lies on the face you click ----
   let textLast = { text: '', height: null, depth: 0 };
@@ -958,5 +985,5 @@ export function mountInfo(mnt) {
     print(mnt.t('app.text3d.where'));
   }
 
-  return { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, text3dDialog };
+  return { problemList, renderInfo, askText, printView, placeStarter, terrainFromSelection, terrainGridDialog, storeysDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, text3dDialog };
 }

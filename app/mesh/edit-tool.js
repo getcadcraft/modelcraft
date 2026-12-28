@@ -25,11 +25,12 @@ import { surfaceNear, projectVerts } from './remesh.js';
 import { strokePick, applyPick } from './paint-select.js';   // 0.14: Paint select
 import { lassoPick, thin } from './lasso-select.js';   // 0.14: Lasso select
 import * as SETS from './sets.js';   // 0.14: named selection sets
+import { PlaneCut } from './plane-cut-tool.js';   // MW.1703
 
 export const COMMANDS = [
   'mode-vert', 'mode-edge', 'mode-face', 'select-all', 'select-none', 'select-invert', 'select-linked', 'select-more', 'select-less',
   'select-loop', 'select-ring', 'select-sharp', 'paint-select', 'lasso-select', 'take-set', 'grab', 'rotate', 'scale', 'extrude', 'extrude-individual', 'inset', 'bevel',
-  'bevel-verts', 'loopcut', 'knife', 'bisect', 'edge-slide', 'vertex-slide', 'merge', 'merge-distance', 'dissolve', 'delete',
+  'bevel-verts', 'loopcut', 'knife', 'bisect', 'plane-cut', 'edge-slide', 'vertex-slide', 'merge', 'merge-distance', 'dissolve', 'delete',
   'fill', 'grid-fill', 'bridge', 'subdivide', 'spin', 'flip', 'smooth', 'prop-toggle', 'crease', 'crease-clear', 'separate',
 ];
 const sels = new WeakMap();   // mesh → its selection, kept while the mesh lives (going back to it keeps what was selected)
@@ -225,6 +226,17 @@ export class MeshEditTool extends Tool {
     return true;
   }
 
+  /** MW.1703: Plane cut on the mesh being edited: the selected faces, or all of it. */
+  startPlaneCut() {
+    const faces = () => { const f = this.sel.faces(); return f.length && f.length < this.mesh.faceCount ? [...f] : null; };
+    this.op = new PlaneCut(this, {
+      parentPath: this.path.slice(0, -1), iids: [this.path[this.path.length - 1]], faces,
+      done: () => { this.sel.fit(); this.sel.clear(); this.hover = null; this.pk = null; this.selChanged(); this.h.settle?.(); },
+    });
+    this.h.tip(this.hint);
+    return true;
+  }
+
   // ---- keys and typed values ----
   key(k, ev) { return this.op?.key?.(k, ev) || false; }
   relock() { if (this.op && this.lastEv) this.op.move(this.lastEv); }
@@ -312,7 +324,8 @@ export class MeshEditTool extends Tool {
 
   // ---- commands ----
   command(name, ev = this.lastEv || { x: 0, y: 0 }) {
-    if (this.op && !['prop-toggle'].includes(name)) this.op.confirm?.();
+    // a Plane cut left open is dropped, not applied, when another command is taken
+    if (this.op && !['prop-toggle'].includes(name)) { if (this.op.kind === 'planecut') this.op.cancel(); else this.op.confirm?.(); }
     this._selBefore = this.selSnapshot();   // what Adjust last starts again from
     const me = this.mesh;
     if (!me) return false;
@@ -362,6 +375,7 @@ export class MeshEditTool extends Tool {
       case 'loopcut': this.op = new LoopCutOp(this); this.h.tip(this.hint); return true;
       case 'knife': this.op = new KnifeOp(this); this.h.tip(this.hint); return true;
       case 'bisect': this.op = new BisectOp(this); this.h.tip(this.hint); return true;
+      case 'plane-cut': return this.startPlaneCut();
       case 'edge-slide': return this.startSlide(ev, false);
       case 'vertex-slide': return this.startSlide(ev, true);
       case 'spin': return this.startSpin(ev);
