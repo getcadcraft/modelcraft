@@ -45,7 +45,8 @@ export function openChannelDialog(ctx) {
   if (!set.ok) { ctx.say?.(set.message); ctx.done(null); return null; }
   const fl = (mm) => ctx.formatLength(mm / 1000, units);
   const down = (mm) => fl(Math.floor(mm * 10) / 10);   // a limit that is offered must itself work: round down
-  const mmTris = ctx.tris(set.solid).map((tri) => tri.map((p) => [p[0] * 1000, p[1] * 1000, p[2] * 1000]));
+  const src = ctx.tris(set.solid), mmTris = src.map((tri) => tri.map((p) => [p[0] * 1000, p[1] * 1000, p[2] * 1000]));
+  mmTris.ids = src.ids;
   const ends = set.ends.map((p) => [p[0] * 1000, p[1] * 1000, p[2] * 1000]);
   const input = (key, mm) => el('input', { type: 'text', className: 'mc-input', value: fl(mm), autocomplete: 'off', inputMode: 'decimal', dataset: { chn: key }, 'aria-label': t('chn.' + key) });
   const diameter = input('diameter', 6), wall = input('wall', 2), bend = input('bend', 15);

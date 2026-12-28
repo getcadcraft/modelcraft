@@ -88,12 +88,13 @@ function toManifold(M, tris, o) {
     if (i === undefined) { i = verts.length / 3; key.set(k, i); verts.push(q[0], q[1], q[2]); }
     return i;
   };
-  for (const tri of tris) {
+  const fid = [];   // MW.1741: tris.ids keep two paints on one flat side apart
+  tris.forEach((tri, k) => {
     const a = vid(tri[0]), b = vid(tri[1]), c = vid(tri[2]);
-    if (a !== b && b !== c && a !== c) idx.push(a, b, c);
-  }
+    if (a !== b && b !== c && a !== c) { idx.push(a, b, c); if (tris.ids) fid.push(tris.ids[k]); }
+  });
   if (!idx.length) return null;
-  const mesh = new M.Mesh({ numProp: 3, vertProperties: new Float32Array(verts), triVerts: new Uint32Array(idx) });
+  const mesh = new M.Mesh({ numProp: 3, vertProperties: new Float32Array(verts), triVerts: new Uint32Array(idx), ...(tris.ids ? { faceID: new Uint32Array(fid) } : {}) });
   mesh.merge();
   let man;
   try { man = new M.Manifold(mesh); } catch { return null; }   // the constructor throws on an open or crossed mesh
@@ -112,6 +113,7 @@ export function flexiLinks(M, tris, opts = {}) {
   if (!tris.length) return { ok: false, code: 'not-solid' };
 
   const tt = tris.map((t) => t.map(TO[axis]));
+  tt.ids = tris.ids;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const tri of tt) for (const p of tri) for (let k = 0; k < 3; k++) { if (p[k] < lo[k]) lo[k] = p[k]; if (p[k] > hi[k]) hi[k] = p[k]; }
   const o = lo.map((v, k) => Math.round(((v + hi[k]) / 2) * 1000) / 1000);   // near the middle, on the 1 µm grid (32-bit vertices)

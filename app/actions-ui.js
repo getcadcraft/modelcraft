@@ -296,8 +296,15 @@ export function mountActions(ctx) {
       runSolid(op, picked, []);
       return;
     }
-    // Subtract: the piece to take away, then the piece to cut (SketchUp's order)
-    pickTwo('app.solid.sub.hint1', 'app.solid.sub.hint2', (cutter, target) => runSolid('subtract', [target], [cutter]));
+    // Subtract: the piece to take away, then the piece to cut (SketchUp's order). Two or more selected first are all taken
+    // away (MW.1741); a click on one of them takes the others from it
+    if (picked.length < 2) { pickTwo('app.solid.sub.hint1', 'app.solid.sub.hint2', (cutter, target) => runSolid('subtract', [target], [cutter])); return; }
+    host.setSel([]);
+    setTool('pick', {
+      hint: () => ctx.t('app.solid.sub.hint.many', { n: picked.length }),
+      picked: () => picked.map((id) => ({ t: 'i', id })),
+      pick: (s) => { runSolid('subtract', [s.id], picked); return true; },
+    });
   }
   // ---- 0.15 MW.893: Stretch… (stretch-solid.js, stretch-dialog.js): a solid made longer or shorter between two cuts square to an axis ----
   let stretchLines = null, stretchDraws = false;
@@ -365,7 +372,8 @@ export function mountActions(ctx) {
     try {
       const r = M.L.solidOp(M.m, model, host.path, op, keep, cut, op === 'split' && splitKeep !== null ? { keepCutter: splitKeep } : {});
       host.setSel(r.iids.map((id) => ({ t: 'i', id })));
-      print(ctx.t('app.solid.done.' + op + (op === 'shell' && r.pieces > 1 ? '.apart' : ''), { volume: formatVolume(r.volume, model.units), n: op === 'split' ? r.iids.length : r.pieces }));
+      const which = op === 'shell' && r.pieces > 1 ? '.apart' : r.missed ? '.missed' : '';
+      print(ctx.t('app.solid.done.' + op + which, { volume: formatVolume(r.volume, model.units), n: op === 'split' ? r.iids.length : r.missed || r.pieces }));
     } catch (err) { print(err.message); }
     afterHistory();
   }

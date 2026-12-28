@@ -6,7 +6,8 @@
  * a time on copies; mesh/mod-job.js runs it in compute's pool, the page keeps the results (mesh/mod-eval.js).
  *
  *   MOD_TYPES, MODS[type].defaults, cleanMods(list) (untrusted: types, numbers, references checked, at most 32)
- *   refsOf(mods) → the other objects a stack needs ({index, kind: 'object' | 'mask' | 'curve' | 'lattice' | 'picture', ref})
+ *   refsOf(mods) → the other objects a stack needs ({index, kind: 'object' | 'mask' | 'curve' | 'lattice' | 'picture', ref,
+ *     paint: its paint is needed too})
  *   applyMod(mesh, mod, {render, ref, manifold}) → Mesh         (a new mesh; `ref` = the resolved data for the modifier)
  *   evaluate(mesh, mods, {render, refs, manifold, upTo, budget}) → {mesh, notes, info[i] ({level}: a lowered view level)}
  *
@@ -25,11 +26,12 @@
  * References are to other definitions in the model ('d12'; a curve: 'd12/curve:7'); the page resolves them into this
  * mesh's own space (resolveRef in mod-eval.js) and passes plain arrays in `refs`.
  */
-import { Mesh, FL_SHARP } from '../mesh.js';
+import { Mesh, FL_SHARP, LIMITS } from '../mesh.js';
 import * as O from './ops.js';
 import { wallGuard } from './decimate-guard.js';
 import { subdivide, limitPositions } from './subdiv.js';
 import { BoxTree } from '../bvh.js';
+import { faceTable, joinSolids, facing, overlay, mend, planeKey, uvMap, uvAt, mapPaint, shownUV } from '../solid-union.js';
 import { PATTERNS, relief, coarseLimit } from './relief.js';
 import { maskSolid, maskWeights } from './mask.js';
 import { PATTERN_KINDS, pattern as patternSkin } from './pattern-skin.js';
@@ -98,7 +100,7 @@ export function refsOf(mods) {
   mods.forEach((m, i) => {
     if (!m.on) return;
     const p = m.params;
-    if (m.type === 'boolean' && p.target) out.push({ index: i, kind: 'object', ref: p.target });
+    if (m.type === 'boolean' && p.target) out.push({ index: i, kind: 'object', ref: p.target, paint: true });   // MW.1741
     if (m.type === 'shrinkwrap' && p.target) out.push({ index: i, kind: 'object', ref: p.target });
     if (m.type === 'relief' && p.mask) out.push({ index: i, kind: 'mask', ref: p.mask });
     if (m.type === 'lattice' && p.cage) out.push({ index: i, kind: 'lattice', ref: p.cage });
@@ -158,22 +160,154 @@ export function combine(parts) {
 const bounds = (m) => m.bounds() || { min: [0, 0, 0], max: [0, 0, 0] };
 /** A copy with its normals per vertex (for moving along them). */
 const vnormals = (m) => O.vertexNormals(m);
-/** A mesh from triangles (positions, indices), sharp where faces bend more than `deg`. */
-function fromTris(pos, tri, deg = 30) {
+/** A mesh from triangles (positions, indices), sharp where faces bend more than `deg`; `paint`: each triangle's, when painted. */
+function fromTris(pos, tri, deg = 30, paint = null, maps = null) {
   const pts = [], faces = [];
   for (let i = 0; i < pos.length / 3; i++) pts.push([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
   for (let i = 0; i < tri.length; i += 3) faces.push([tri[i], tri[i + 1], tri[i + 2]]);
-  const m = Mesh.fromLists(pts, faces);
-  O.mergeByDistance(m, 1e-9, null);
+  const paints = paint && [...new Set(paint.filter(Boolean))];
+  // the corner UVs of a mesh that keeps them (MW.1741)
+  const uv = maps?.some(Boolean) ? [{ name: 'uv', domain: 'corner', size: 2, data: Float32Array.from(faces.flatMap((f, i) => f.flatMap((v) => (maps[i] ? uvAt(maps[i], pts[v]) : [0, 0])))) }] : [];
+  const make = () => (paint ? Mesh.fromArrays({ nv: pts.length, nf: faces.length, p: pos, fc: new Int32Array(faces.length).fill(3), fi: Int32Array.from(tri), fm: paint.map((c) => (c ? paints.indexOf(c) : -1)), paints, attrs: uv })
+    : Mesh.fromLists(pts, faces));
+  let m = make();
+  // corners at one place become one; where a cut face would not allow that (parts touching along a line), they stay as they are
+  if (!paint) O.mergeByDistance(m, 1e-9, null);
+  else try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); }
   const lim = Math.cos((deg * Math.PI) / 180), A = [0, 0, 0], B = [0, 0, 0];
   for (let h = 0; h < m.nh; h++) { const t = m.hTw[h]; if (m.heDead(h) || t < h) continue; m.faceNormal(m.hF[h], A); m.faceNormal(m.hF[t], B); if (dot(A, B) < lim) { m.hFl[h] |= FL_SHARP; m.hFl[t] |= FL_SHARP; } }
   return m;
 }
-function trianglesOf(m) {
+function trianglesOf(m, withUVs = false) {
   const T = m.triangulate({ hidden: true }), pos = new Float64Array(m.nv * 3), tri = new Uint32Array(T.n * 3);
   pos.set(m.P.subarray(0, m.nv * 3));
   for (let i = 0; i < T.n * 3; i++) tri[i] = m.hV[T.tri[i]];
-  return { pos, tri };
+  const paint = Array.from({ length: T.n }, (_, i) => m.facePaint(T.face[i]) ?? undefined), layer = !!m.attrArray('uv');
+  // for a Boolean (MW.1741): how each triangle's own UVs lie on it, worked out when first asked for
+  let made;
+  const uv = () => (withUVs && layer ? paint.map((_, i) => {
+    const corners = [0, 1, 2].map((k) => T.tri[3 * i + k]);
+    return uvMap(corners.map((h) => m.pos(m.hV[h])), corners.map((h) => m.uv(h))) ?? undefined;
+  }) : []);
+  return { pos, tri, paint, layer, get uv() { return (made ||= uv()); } };
+}
+
+/**
+ * MW.1741: union, difference or intersection of two triangle soups {pos, tri, paint, uv, parts} through manifold, each face
+ * keeping its paint. `own`: the paint the modified object's placement shows.
+ */
+function boolMesh({ Manifold, Mesh: MMesh }, op, a, b, own = undefined) {
+  const made = [], keep = (x) => { made.push(x); return x; };
+  // a mesh with UVs keeps them, on every face, where something shows by them: a painted face, or a picture or material on the
+  // whole object. On one without UVs, a picture the cutter's UVs placed takes them into its paint
+  const anyPaint = a.paint.some(Boolean) || !!b.paint?.some(Boolean);
+  const layer = !!a.layer && (anyPaint || /^(img|mat):/.test(own || ''));
+  if (!layer && anyPaint && b.uv?.some(Boolean)) {
+    const moved = b.paint.map((c, i) => (b.uv[i] ? mapPaint(c, b.uv[i]) : c));
+    if (new Set([...a.paint, ...moved].filter(Boolean)).size <= LIMITS.paints) b = { ...b, paint: moved };
+  }
+  const table = faceTable(), maps = [], painted = layer || anyPaint;
+  // manifold's corners are 32-bit floats: with paint, it sees the two round their common middle, as the solid tools do
+  const o = [0, 0, 0];
+  if (painted) {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const t of [a, b]) for (let i = 0; i < t.pos.length; i++) { const k = i % 3; if (t.pos[i] < lo[k]) lo[k] = t.pos[i]; if (t.pos[i] > hi[k]) hi[k] = t.pos[i]; }
+    for (let k = 0; k < 3; k++) o[k] = lo[k] <= hi[k] ? (lo[k] + hi[k]) / 2 : 0;
+  }
+  // how the UVs of a result lie on a triangle: by its mesh's own, else as the view shows its paint without any, faced as the
+  // result has it (a cutter's faces are turned round where they become the faces of a cut)
+  const mapOf = (t, side, i, tri) => {
+    if (!layer) return undefined;
+    if (t.uv?.[i]) return t.uv[i];
+    const pts = side === 'b' && op === 'difference' ? [tri[0], tri[2], tri[1]] : tri;
+    return uvMap(pts, shownUV(t.paint?.[i] || own, pts)) ?? undefined;
+  };
+  /** Triangles from..to of a soup, with corners of their own numbering. */
+  const solid = (t, side, from = 0, to = t.tri.length / 3) => {
+    if (!painted && !(t.parts?.length > 1)) return { pos: t.pos, tv: t.tri, tris: null, paint: null, faceID: null };   // as it came
+    const at = new Map(), pos = [];
+    const tv = Uint32Array.from(t.tri.subarray(3 * from, 3 * to), (v) => { let i = at.get(v); if (i === undefined) { i = at.size; at.set(v, i); pos.push(t.pos[3 * v], t.pos[3 * v + 1], t.pos[3 * v + 2]); } return i; });
+    const tris = Array.from({ length: to - from }, (_, i) => [0, 1, 2].map((k) => pos.slice(3 * tv[3 * i + k], 3 * tv[3 * i + k] + 3)));
+    if (!painted) return { pos, tv, tris, paint: null, faceID: null };
+    const paint = tris.map((_, i) => t.paint?.[from + i]);
+    // one number for each plane, paint and picture mapping: handed back on the result
+    const faceID = Uint32Array.from(tris, (tri, i) => {
+      const map = mapOf(t, side, from + i, tri), id = table.id(side + planeKey(tri) + (map ? ':' + map.map((x) => Math.round(x * 1e4)) : ''), paint[i]);
+      maps[id] = map;
+      return id;
+    });
+    return { pos, tv, tris, paint, faceID };
+  };
+  const make = (x, turned = false) => {
+    const triVerts = turned ? Uint32Array.from(x.tv, (_, k) => x.tv[k - (k % 3) + [0, 2, 1][k % 3]]) : x.tv;
+    const mesh = new MMesh({ numProp: 3, vertProperties: Float32Array.from(x.pos, (v, k) => v - o[k % 3]), triVerts, ...(x.faceID ? { faceID: x.faceID } : {}) });
+    mesh.merge();   // the cutter's triangles come with corners of their own
+    return keep(new Manifold(mesh));
+  };
+  /** A manifold as triangles, with the number each carries; V: its corners, one array each, that its triangles share. */
+  const read = (man) => {
+    const g = man.getMesh(), np = g.numProp;
+    const V = Array.from({ length: g.vertProperties.length / np }, (_, v) => [0, 1, 2].map((k) => g.vertProperties[v * np + k] + o[k]));
+    return { g, V, tris: Array.from({ length: g.triVerts.length / 3 }, (_, i) => [0, 1, 2].map((k) => V[g.triVerts[3 * i + k]])), ids: painted ? Array.from(g.faceID) : null };
+  };
+  // where a face of a result lies on one of `on`, facing the same way, it shows that one's paint and mapping, the first of
+  // `on` first: manifold shares a patch where solids lie on each other between them as it likes
+  const look = (i) => (maps[i] ? table.get(i).paint + ':' + maps[i].map((x) => Math.round(x * 1e4)) : table.get(i).paint ?? '');
+  const paintedBy = (body, on) => {
+    const ids = on.flatMap((x) => Array.from(x.ids));
+    const r = overlay(body.tris, body.ids.map(look), { tris: on.flatMap((x) => x.tris), paint: ids.map(look) });
+    return r ? { tris: r.tris, ids: r.from.map((f, i) => (r.by[i] < 0 ? body.ids[f] : ids[r.by[i]])) } : body;
+  };
+  // a group cutter is several solids: each is taken on its own and joined, as the solid tools do
+  const whole = (t, side) => {
+    const one = () => { const x = solid(t, side); return { man: make(x), face: { tris: x.tris, ids: x.faceID } }; };
+    if (!(t.parts?.length > 1)) return one();
+    try {
+      const solids = t.parts.map((end, i) => solid(t, side, i ? t.parts[i - 1] : 0, end));
+      const man = joinSolids({ Manifold }, solids, make, keep);
+      const faces = painted ? facing(solids.map((x) => ({ tris: x.tris, paint: x.faceID }))).map((f) => ({ tris: f.tris, ids: f.paint })) : [];
+      return { man, face: painted ? paintedBy(read(man), faces) : null };
+    } catch { return one(); }   // the pieces close only together
+  };
+  try {
+    const A = whole(a, 'a'), B = whole(b, 'b');
+    const R = keep(op === 'union' ? Manifold.union(A.man, B.man) : op === 'intersect' ? Manifold.intersection(A.man, B.man) : Manifold.difference(A.man, B.man));
+    if (!painted) {
+      const { vertProperties: v, numProp: np, triVerts } = R.getMesh(), pos = new Float64Array((v.length / np) * 3);
+      for (let i = 0; i < pos.length / 3; i++) pos.set([v[i * np], v[i * np + 1], v[i * np + 2]], 3 * i);
+      return fromTris(pos, triVerts);
+    }
+    // the mesh's own faces first; then the cutter's, turned round where they are the faces of a cut
+    const cutter = op === 'difference' ? { tris: B.face.tris.map(([p0, p1, p2]) => [p0, p2, p1]), ids: B.face.ids } : B.face;
+    const raw = read(R);
+    // manifold's corners keep their numbers, also where a face was cut up for its paint, so parts that only touch stay apart
+    // as manifold made them; only the corners the cutting added are new
+    const build = ({ tris, ids }) => {
+      const index = new Map(raw.V.map((p, i) => [p, i])), pts = raw.V.slice(), added = new Map();
+      const num = (p) => {
+        let i = index.get(p);
+        if (i === undefined) { const k = p.join(); i = added.get(k); if (i === undefined) { i = pts.length; pts.push(p); added.set(k, i); } }
+        return i;
+      };
+      const triVerts = Uint32Array.from(tris.flatMap((tri) => tri.map(num)));
+      const pos = new Float64Array(3 * pts.length);
+      pts.forEach((p, i) => pos.set(p, 3 * i));
+      let paint = ids && ids.map((i) => table.get(i).paint);
+      // a mesh holds only so many paints: past that, pictures give way to their average colour
+      if (paint && new Set(paint.filter(Boolean)).size > LIMITS.paints) paint = paint.map((c) => (c?.startsWith('img:') ? c.slice(c.lastIndexOf('|') + 1) || undefined : c));
+      return fromTris(pos, triVerts, 30, paint, ids && layer ? ids.map((i) => maps[i]) : null);
+    };
+    // cut up where faces lie on each other. Manifold's own triangles of no area can then leave the shape open: those are
+    // mended first, and where even that does not close it, the faces stay as manifold made them
+    const cut = build(paintedBy(raw, [A.face, cutter]));
+    if (cut.info().closed) return cut;
+    const fixed = mend(raw.tris);
+    if (fixed) {
+      const again = build(paintedBy({ tris: fixed.tris, ids: fixed.from.map((i) => raw.ids[i]) }, [A.face, cutter]));
+      if (again.info().closed) return again;
+    }
+    return build(raw);
+  } finally { for (const x of new Set(made)) x.delete?.(); }
 }
 
 // ---- value noise (seeded, smooth): for Displace ----
@@ -518,18 +652,7 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
     }
     case 'boolean': {
       if (!ref?.tris || !manifold) { notes.push(manifold ? 'boolean_target' : 'boolean_later'); return mesh.clone(); }
-      const a = trianglesOf(mesh), b = ref.tris;
-      try {
-        const { Manifold, Mesh: MMesh } = manifold;
-        const mk = (t) => new Manifold(new MMesh({ numProp: 3, vertProperties: Float32Array.from(t.pos), triVerts: Uint32Array.from(t.tri) }));
-        const A = mk(a), Bm = mk(b);
-        const R = p.op === 'union' ? Manifold.union(A, Bm) : p.op === 'intersect' ? Manifold.intersection(A, Bm) : Manifold.difference(A, Bm);
-        const g = R.getMesh(), np = g.numProp, pos = new Float64Array((g.vertProperties.length / np) * 3);
-        for (let i = 0; i < pos.length / 3; i++) { pos[i * 3] = g.vertProperties[i * np]; pos[i * 3 + 1] = g.vertProperties[i * np + 1]; pos[i * 3 + 2] = g.vertProperties[i * np + 2]; }
-        const out = fromTris(pos, g.triVerts);
-        A.delete?.(); Bm.delete?.(); R.delete?.();
-        return out;
-      } catch (e) { notes.push('boolean_not_solid'); return mesh.clone(); }
+      try { return boolMesh(manifold, p.op, trianglesOf(mesh, true), ref.tris, ref.own); } catch (e) { notes.push('boolean_not_solid'); return mesh.clone(); }
     }
     case 'displace': {
       const m = mesh.clone(), N = vnormals(m), k = p.dir === 'normal' ? -1 : AX[p.dir];

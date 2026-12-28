@@ -29,8 +29,10 @@ import { softMesh, meshOfSkin } from '../soft/soft-mesh.js';
 import { cleanSoft, FINENESS } from '../soft/field.js';
 import { growMesh, cleanGrow } from '../grow/grow-mesh.js';
 import { effectiveCurve } from './inflate.js';
-import { apply, invert, mmul, ident } from '../vec.js';
+import { apply, invert, mmul, ident, det3 } from '../vec.js';
 import { faceTris, curveInfo, MESH_HOOKS } from '../model.js';
+import { movePaint } from '../solid-paint.js';
+import { uvMap } from '../solid-union.js';
 
 export { cleanMods, cleanCurve, cleanSoft, cleanGrow };
 // a recipe is replaced, never written into, so its number stands for its contents (a recipe may hold many surface triangles)
@@ -43,53 +45,79 @@ const INLINE_FACES = 40000;   // up to this many faces (in times out) a stack ru
 /** Faces per mesh the view takes before Subdivision's adaptive level comes down, by compute's real-time level (probe.js TIER_DEFAULTS). */
 export const VIEW_FACES = { high: 4000000, medium: 1000000, low: 300000 };
 
-/** The first placement of definition id: its world matrix (null when it is placed nowhere). */
 const now = () => globalThis.performance?.now() ?? Date.now();
-export function worldOf(model, id) {
+/** The first placement of definition id: {m: its world matrix, color: the paint it shows} (null when it is placed nowhere). */
+function placeOf(model, id) {
   let found = null;
-  model.walk((d, m) => { if (!found && d.id === id) { found = m; return false; } return undefined; });
+  model.walk((d, m, path, color) => { if (!found && d.id === id) { found = { m, color }; return false; } return undefined; });
   return found;
 }
+/** The first placement of definition id: its world matrix (null when it is placed nowhere). */
+export const worldOf = (model, id) => placeOf(model, id)?.m ?? null;
 /**
  * Triangles of a definition (what shows: a mesh with its modifiers, a group's faces and what is placed in it), in `into`'s space.
  * `parts`: the triangle count at the end of each mesh, for who must tell them apart (a mask); `skip` leaves one definition out.
+ * With `painted`, which a Boolean asks for (MW.1741), mirrored ones are wound outwards and there is more for each triangle:
+ * `paint`, what it shows (its face's paint, else the nearest placement's, from `color`), and `uv`, the picture mapping of
+ * a mesh's own corner UVs.
  */
-function trisOf(model, def, toLocal, skip = null) {
-  const pos = [], tri = [], parts = [];
+function trisOf(model, def, toLocal, skip = null, painted = false, color = null) {
+  const pos = [], tri = [], parts = [], paint = [], uv = [];
   const end = () => { if (tri.length / 3 > (parts.at(-1) || 0)) parts.push(tri.length / 3); };
-  model.walk((d, m) => {
+  const corner = (at) => at.map((v) => [pos[3 * v], pos[3 * v + 1], pos[3 * v + 2]]);
+  const add = (at, c, own) => { tri.push(...at); paint.push(c); uv.push(own); };
+  model.walk((d, m, path, col) => {
     if (skip && d === skip) return false;
-    const M = mmul(toLocal, m);
+    const M = mmul(toLocal, m), flip = painted && det3(M) < 0;
+    const shows = (c) => { const x = c || col; return x ? movePaint(x, M) : undefined; };
     if (d.mesh) {
       const s = d.shown, T = s.triangulate(), base = pos.length / 3, map = new Int32Array(s.nv).fill(-1);
       let k = 0;
       for (let v = 0; v < s.nv; v++) if (!s.vertDead(v)) { map[v] = base + k++; const q = apply(M, [s.P[v * 3], s.P[v * 3 + 1], s.P[v * 3 + 2]]); pos.push(q[0], q[1], q[2]); }
-      for (let i = 0; i < T.n * 3; i++) tri.push(map[s.hV[T.tri[i]]]);
+      if (!painted) {
+        for (let i = 0; i < T.n * 3; i++) tri.push(map[s.hV[T.tri[i]]]);
+        end();
+        return;
+      }
+      const mapped = s.attrArray('uv');
+      for (let i = 0; i < T.n; i++) {
+        const corners = [0, 1, 2].map((k) => T.tri[3 * i + k]), c = shows(s.facePaint(T.face[i]));
+        if (flip) corners.reverse();
+        const at = corners.map((h) => map[s.hV[h]]);
+        add(at, c, mapped && c?.startsWith('img:') ? uvMap(corner(at), corners.map((h) => s.uv(h))) ?? undefined : undefined);
+      }
       end();
       return;
     }
     // push/pull faces through the kernel's own triangles (holes handled there)
     for (const f of d.faces.values()) {
       if (f.hidden) continue;
-      for (const t of faceTris(d, f)) { const b = pos.length / 3; for (const v of t) { const q = apply(M, d.verts.get(v)); pos.push(q[0], q[1], q[2]); } tri.push(b, b + 1, b + 2); }
+      const c = painted ? shows(f.color) : undefined;
+      for (const t of faceTris(d, f)) {
+        const b = pos.length / 3;
+        for (const v of t) { const q = apply(M, d.verts.get(v)); pos.push(q[0], q[1], q[2]); }
+        if (painted) add([b, flip ? b + 2 : b + 1, flip ? b + 1 : b + 2], c);
+        else tri.push(b, b + 1, b + 2);
+      }
     }
     end();
-  }, def, ident());
-  return { pos: Float64Array.from(pos), tri: Uint32Array.from(tri), parts };
+  }, def, ident(), [], 0, color);   // the placement's own paint shows where nothing inside has one
+  return { pos: Float64Array.from(pos), tri: Uint32Array.from(tri), parts, paint, uv };
 }
 
 /** A reference of the stack of `def` resolved into def's own space. */
 export function resolveRef(model, def, r) {
-  const meW = worldOf(model, def.id);
-  if (!meW) return null;
-  const toLocal = invert(meW);
+  const me = placeOf(model, def.id);
+  if (!me) return null;
+  const toLocal = invert(me.m);
   const [id, curve] = r.ref.split('/');
   const target = model.def(id);
   if (!target || target === def) return null;
-  const tW = worldOf(model, id);
-  if (!tW) return null;
-  const M = mmul(toLocal, tW);
-  if (r.kind === 'object') return { tris: trisOf(model, target, M) };
+  const at = placeOf(model, id);
+  if (!at) return null;
+  const M = mmul(toLocal, at.m);
+  // with its paint, a Boolean also asks what the object's own placement shows: the cut faces left unpainted take that
+  if (r.kind === 'object') return { tris: trisOf(model, target, M, null, r.paint, at.color), own: r.paint ? me.color : undefined };
   if (r.kind === 'mask') return { mask: trisOf(model, target, M, def) };   // MW.843: never the object itself
   if (r.kind === 'curve') {
     const ci = curve ? curveInfo(target, curve) : null;

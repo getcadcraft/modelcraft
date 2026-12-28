@@ -419,7 +419,7 @@ export function mountInfo(mnt) {
   async function woodJointDialog() {
     closeMenus(); tools.escape();
     const sel = host.sel.filter((s) => s.t === 'i' || s.t === 'f' || s.t === 'e');
-    const [{ openWoodJointDialog }, W, PS, V3] = await Promise.all([import('./wood-joint-dialog.js'), import('./wood-joint.js'), import('./print-solid.js'), import('./vec.js')]);
+    const [{ openWoodJointDialog }, W, PS, V3, SP] = await Promise.all([import('./wood-joint-dialog.js'), import('./wood-joint.js'), import('./print-solid.js'), import('./vec.js'), import('./solid-paint.js')]);
     const L = await mnt.solidsLib().catch(() => null);
     let M = null;
     if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
@@ -433,12 +433,17 @@ export function mountInfo(mnt) {
         try {
           model.change(mnt.t('wj.undo'), (m) => {
             const d = m.context(host.path).def;
-            [[o.ids[0], o.a], [o.ids[1], o.b]].forEach(([iid, tris]) => {
+            const was = new Map(o.ids.map((iid) => { const i = d.insts.get(iid); return [iid, SP.solidBodies(m, m.def(i.def), i.m, null, undefined, null, false, i.color)]; }));   // each board's paint
+            [[o.ids[0], o.a], [o.ids[1], o.b]].forEach(([iid, found]) => {
               const inst = d.insts.get(iid);
               const base = (m.def(inst.def)?.name || mnt.t('app.solid.a_solid')).replace(/\s*#\d+$/, '');
-              const r = PS.solidFromTris(m, tris, m.uniqueName(base));
+              const build = (tris) => PS.solidFromTris(m, tris, m.uniqueName(base), { paint: SP.carryPaint(tris, was.get(iid)) });
+              const cut = SP.cutByPaint(found, was.get(iid));   // MW.1741: the paint runs up to the shoulder
+              let r = build(cut);
+              if (!r.def && cut !== found) r = build(found);
               if (!r.def) throw new Error('wj-not-solid');
               inst.def = r.def.id;
+              if (inst.color) inst.color = SP.movePaint(inst.color, inst.m);   // a picture on the whole board stays where it was
               inst.m = V3.translation([0, 0, 0]);   // the new triangles are where the board stands in this group
             });
             m.purge?.();
@@ -457,7 +462,7 @@ export function mountInfo(mnt) {
   async function punchDialog() {
     closeMenus(); tools.escape();
     const sel = host.sel.slice();
-    const [{ openPunchDialog }, P, PS, V3] = await Promise.all([import('./punch-dialog.js'), import('./punch-solid.js'), import('./print-solid.js'), import('./vec.js')]);
+    const [{ openPunchDialog }, P, PS, V3, SP] = await Promise.all([import('./punch-dialog.js'), import('./punch-solid.js'), import('./print-solid.js'), import('./vec.js'), import('./solid-paint.js')]);
     const L = await mnt.solidsLib().catch(() => null);
     let M = null;
     if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
@@ -470,13 +475,16 @@ export function mountInfo(mnt) {
         let failed = false;
         try {
           model.change(mnt.t('pu.undo'), (m) => {
-            const d = m.context(host.path).def;
+            const d = m.context(host.path).def, punch = d.insts.get(o.punch);
+            const walls = SP.onePaint(SP.solidBodies(m, m.def(punch.def), punch.m, punch.color || null)) ?? null;   // MW.1741: the cutter's paint
             for (const c of o.cuts) {
               const inst = d.insts.get(c.id);
               const base = (m.def(inst.def)?.name || mnt.t('app.solid.a_solid')).replace(/\s*#\d+$/, '');
-              const r = PS.solidFromTris(m, c.tris, m.uniqueName(base));
+              const paint = SP.carryPaint(c.tris, SP.solidBodies(m, m.def(inst.def), inst.m, null, undefined, null, false, inst.color), { other: walls });
+              const r = PS.solidFromTris(m, c.tris, m.uniqueName(base), { paint });
               if (!r.def) throw new Error('pu-not-solid');
               inst.def = r.def.id;
+              if (inst.color) inst.color = SP.movePaint(inst.color, inst.m);   // a picture on the whole solid stays where it was
               inst.m = V3.translation([0, 0, 0]);   // the new triangles are where the solid stands in this group
             }
             if (!o.keep) d.insts.delete(o.punch);
@@ -497,7 +505,7 @@ export function mountInfo(mnt) {
     closeMenus(); tools.escape();
     if (root.querySelector('dialog[data-dialog="channel"]')) return;
     const sel = host.sel.slice();
-    const [{ openChannelDialog }, C, PS, V3, MD] = await Promise.all([import('./channel-dialog.js'), import('./channel-route.js'), import('./print-solid.js'), import('./vec.js'), import('./model.js')]);
+    const [{ openChannelDialog }, C, PS, V3, MD, SP] = await Promise.all([import('./channel-dialog.js'), import('./channel-route.js'), import('./print-solid.js'), import('./vec.js'), import('./model.js'), import('./solid-paint.js')]);
     const L = await mnt.solidsLib().catch(() => null);
     let M = null;
     if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
@@ -512,14 +520,14 @@ export function mountInfo(mnt) {
           model.change(mnt.t('chn.undo'), (m) => {
             const d = m.context(host.path).def;
             const inst = d.insts.get(o.solid), was = m.def(inst.def);
-            const colors = new Set([...was.faces.values()].map((f) => f.color || ''));
             // the result stands where the solid stands: back into the solid's own frame, so its place and axes are kept
             const back = V3.invert(inst.m), flip = V3.det3(inst.m) < 0;
             const local = o.tris.map((t) => { const q = t.map((p) => V3.apply(back, p)); return flip ? [q[0], q[2], q[1]] : q; });
-            const r = PS.solidFromTris(m, local, m.uniqueName(was.name || mnt.t('app.solid.a_solid')));
+            // each face keeps its paint; the wall of the channel takes it when the whole solid shows one (MW.1741)
+            const paint = SP.carryPaint(o.tris, SP.solidBodies(m, was, inst.m, null, back, null, false, inst.color));   // as `local`, triangle for triangle
+            const r = PS.solidFromTris(m, local, m.uniqueName(was.name || mnt.t('app.solid.a_solid')), { paint });
             if (!r.def) throw new Error('chn-not-solid');
             r.def.kind = was.kind;
-            if (colors.size === 1 && !colors.has('')) for (const f of r.def.faces.values()) f.color = [...colors][0];
             inst.def = r.def.id;
             if (o.remove) MD.eraseEdges(d, o.eids);
             if (o.keep) {
@@ -681,7 +689,7 @@ export function mountInfo(mnt) {
     closeMenus(); tools.escape();
     if (root.querySelector('dialog[data-dialog="flexi-links"]')) return;
     const sel = host.sel.slice();
-    const [{ openFlexiLinksDialog }, F, PS, V3] = await Promise.all([import('./flexi-links-dialog.js'), import('./flexi-links.js'), import('./print-solid.js'), import('./vec.js')]);
+    const [{ openFlexiLinksDialog }, F, PS, V3, SP] = await Promise.all([import('./flexi-links-dialog.js'), import('./flexi-links.js'), import('./print-solid.js'), import('./vec.js'), import('./solid-paint.js')]);
     const L = await mnt.solidsLib().catch(() => null);
     let M = null;
     if (L) { try { print(mnt.t('app.solid.loading')); M = await L.manifold(); } catch { M = null; } }
@@ -696,9 +704,11 @@ export function mountInfo(mnt) {
         try {
           model.change(mnt.t('flx.undo'), (m) => {
             const inst = m.context(host.path).def.insts.get(o.iid);
-            const r = PS.solidFromTris(m, o.tris, m.uniqueName(name.replace(/\s*#\d+$/, '')));
+            const paint = SP.carryPaint(o.tris, SP.solidBodies(m, m.def(inst.def), inst.m, null, undefined, null, false, inst.color));
+            const r = PS.solidFromTris(m, o.tris, m.uniqueName(name.replace(/\s*#\d+$/, '')), { paint });
             if (!r.def) throw new Error('flx-not-solid');
             inst.def = r.def.id;
+            if (inst.color) inst.color = SP.movePaint(inst.color, inst.m);   // a picture on the whole solid stays where it was
             inst.m = V3.translation([0, 0, 0]);   // the new triangles are where the solid stands in this group
             m.purge?.();
             if (![...m.defs.values()].some((d) => d !== r.def && d.name === name)) r.def.name = name;   // the old one is gone: its name stays
