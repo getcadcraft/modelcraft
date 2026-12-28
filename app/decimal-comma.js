@@ -168,20 +168,35 @@ const fire = (el, type) => {
 export function mount(where, { browserComma = browserTakesComma() } = {}) {
   let onArrows = null;   // the number box whose own arrows were pressed: it stays as it is
   let pressed = null;    // the box under the pointer press that is giving the focus
+  let caretAt = null;    // where in its text that press fell, read while it was still a number box
   const asNumber = (el) => active() && !browserComma && isNumberBox(el) && !el.readOnly;
   const byPerson = (e) => { if (e.isTrusted !== false) scripted = false; };
   where.addEventListener('pointerdown', (e) => {
     const el = e.target;
     byPerson(e);
-    onArrows = pressed = null;
+    onArrows = pressed = caretAt = null;
     if (!isNumberBox(el)) return;
+    const hit = el.ownerDocument.caretPositionFromPoint?.(e.clientX, e.clientY);
+    caretAt = hit?.offsetNode === el ? hit.offset : null;
     pressed = el;
     const s = el.ownerDocument.defaultView.getComputedStyle(el), rtl = s.direction === 'rtl';
-    // the arrows sit inside the padding and are under 20 px wide; offsetX and clientWidth both count from the padding's edge
-    const zone = (parseFloat(rtl ? s.paddingLeft : s.paddingRight) || 0) + 20;
+    // the arrows are 15 px wide, just inside the border and padding, one line of text tall and halfway up; a press anywhere
+    // else, give or take a pixel, is a press in the text. The box is measured where it is on screen (Chromium's clientWidth
+    // for a number box leaves the padding out; a panel may be zoomed)
+    const px = (v) => parseFloat(v) || 0;
+    const box = el.getBoundingClientRect(), scale = box.width / el.offsetWidth || 1;
+    const edge = px(rtl ? s.borderLeftWidth : s.borderRightWidth) + px(rtl ? s.paddingLeft : s.paddingRight);
+    const inward = (rtl ? e.clientX - box.left : box.right - e.clientX) / scale - edge;   // from where the arrows begin
+    const line = Math.max(px(s.lineHeight), 1.2 * px(s.fontSize));   // never less than "normal", which is about 1.2
+    const middle = (box.height / scale + px(s.borderTopWidth) + px(s.paddingTop) - px(s.borderBottomWidth) - px(s.paddingBottom)) / 2;
+    const beyond = Math.abs((e.clientY - box.y) / scale - middle) > line / 2 + 1;   // above or below the arrows
     const finger = e.pointerType === 'touch' || e.pointerType === 'pen';   // a tap meets no arrows
-    if (!finger && (rtl ? e.offsetX < zone : e.offsetX > el.clientWidth - zone)) onArrows = el;
-    else if (el.ownerDocument.activeElement === el && asNumber(el)) numberAsText(el);   // pressed again after its arrows: the press places the caret
+    if (!finger && !beyond && inward >= -1 && inward < 16) onArrows = el;
+    else if (el.ownerDocument.activeElement === el && asNumber(el)) {   // pressed again after its arrows
+      numberAsText(el);
+      const to = caretAt ?? native(el).get.call(el).length;   // a change of type drops the caret at the start
+      el.setSelectionRange(to, to);
+    }
   }, true);
   where.addEventListener('pointerup', () => { pressed = null; }, true);
   // after its arrows the box is still a number box, with no caret to be read: typing a number starts it again, as after Tab
@@ -211,7 +226,7 @@ export function mount(where, { browserComma = browserTakesComma() } = {}) {
     if (read !== was) d.set.call(el, read);
   }, true);
   where.addEventListener('focusin', (e) => {
-    const el = e.target, arrows = onArrows === el, byPointer = pressed === el;
+    const el = e.target, arrows = onArrows === el, byPointer = pressed === el, at = caretAt;
     onArrows = pressed = null;
     if (!active()) return;
     // a one-line list box and a box of settings say ";" here; a text area of rows says in its own words that a line is one row
@@ -220,10 +235,15 @@ export function mount(where, { browserComma = browserTakesComma() } = {}) {
     if (isNumberBox(el)) {
       if (arrows || browserComma || routed.has(el)) return;
       numberAsText(el);
-      // A change of type drops the caret at the start. Pressed with "select the whole value" off, it goes to the end.
-      if (byPointer && !selectOnEntry()) { const end = native(el).get.call(el).length; el.setSelectionRange(end, end); return; }
+      // A change of type drops the caret at the start. Pressed with "select the whole value" off, it goes where the press fell.
+      if (byPointer && !selectOnEntry()) { const to = at ?? native(el).get.call(el).length; el.setSelectionRange(to, to); return; }
       el.select();
-      if (byPointer) el.addEventListener('mouseup', (m) => m.preventDefault(), { once: true });
+      if (byPointer) {   // the press's own release must not undo that
+        const keep = (m) => m.preventDefault();
+        el.addEventListener('mouseup', keep, { once: true });
+        // if it was released outside, a later release stays free: cancelled on the arrows, they would go on stepping
+        el.addEventListener('pointerdown', () => el.removeEventListener('mouseup', keep), { once: true });
+      }
     } else if (isTextSizeBox(el) || isListBox(el)) routeText(el);
   }, true);
 }

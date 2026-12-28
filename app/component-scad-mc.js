@@ -20,7 +20,7 @@ import { scadValues } from './io/meshfmt/read-scad.js';
 import { ident } from './vec.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { pointed, says } from './decimal-comma.js';   // MW.1746
+import { active as commaRule, pointed, says } from './decimal-comma.js';   // MW.1746
 
 export const SCAD_MS = 20000;
 const running = new Set();     // "model uid/def id" being rebuilt: its fields are disabled
@@ -161,7 +161,7 @@ export function scadBox(model, d, env) {
     } else {
       const f = el('input', { type: 'text', id, className: 'mc-input', value: show(cur), spellcheck: false, autocomplete: 'off', dataset: { scadKey: v.key }, ...dis });
       f.addEventListener('change', () => {
-        if (v.type === 'vector') { const p = parseVec(pointed(f.value, /(\s*;\s*|,\s+|\s+)/), v.value.length); if (!p) { env.print(tr('app.scad.vector', { name: v.label || human(v.key), n: v.value.length })); f.value = show(cur); return; } set(p); } else set(f.value);
+        if (v.type === 'vector') { const p = parseVec(pointed(f.value, /(\s*;\s*|,\s+|\s+)/), v.value.length); if (!p) { env.print(tr(commaRule() ? 'app.scad.vector.semi' : 'app.scad.vector', { name: v.label || human(v.key), n: v.value.length })); f.value = show(cur); return; } set(p); } else set(f.value);
       });
       box.append(f);
     }

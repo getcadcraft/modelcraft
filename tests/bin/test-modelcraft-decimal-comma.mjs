@@ -58,6 +58,7 @@ ok(eq(box('4;3'), { kind: 'list', vs: [4, 3] }) && eq(box('4, 3'), { kind: 'list
 ok(eq(box('[1,5;0;3]'), { kind: 'abs', p: [1.5, 0, 3] }) && eq(box('<1,5; 0; -2,5>'), { kind: 'rel', p: [1.5, 0, -2.5] }) && eq(box('[1, 2, 3]'), { kind: 'abs', p: [1, 2, 3] }), 'typed points and offsets with decimal commas');
 ok(eq(box('4m,3m'), { kind: 'list', vs: [4, 3] }) && eq(box('2,5+1'), { kind: 'list', vs: [2, 6] }), '"4m,3m" and "2,5+1" stay two values');
 ok(box('3x').n === 3 && box('24s').n === 24 && box('/4').n === 4, '3x, 24s and /4 as before');
+ok(eq(box('10; ,5'), { kind: 'list', vs: [10, 0.5] }) && eq(box(',5; 3'), { kind: 'list', vs: [0.5, 3] }) && eq(box('10; -,5'), { kind: 'list', vs: [10, -0.5] }) && eq(box('[,5; 3; 0]'), { kind: 'abs', p: [0.5, 3, 0] }), 'a value that starts with its comma is read');
 
 // ── several values in one box ──
 const SPACES = /(\s*;\s*|,\s+|\s+)/;
@@ -89,6 +90,41 @@ ok(fs.readFileSync(path.join(APP, 'surfaces-mc.js'), 'utf8').includes('pointWord
 }
 ok(/inputMode: commaRule\(\) \? 'text' : 'decimal'/.test(fs.readFileSync(path.join(APP, 'print-split-ui.js'), 'utf8')) && fs.readFileSync(path.join(APP, 'wood-joint-dialog.js'), 'utf8').includes("if (commaRule()) shoulders.inputMode = 'text';"), 'the two boxes of several values that asked for a decimal keypad, which has no ";", take the whole keyboard');
 lang('en');
+
+// ── where a comma is a decimal, the words of these boxes do not ask for commas ──
+ok(['sx.split.at.semi', 'app.curve.bad.taper.semi', 'app.scad.vector.semi'].every((k) => EN[k] && !EN[k].toLowerCase().includes('comma') && EN['@context'][k]), 'en.json has words without "commas" for them, and notes for translators');
+ok([' ; ', '{name}', '{n}'].every((f) => String(EN['app.scad.vector.semi']).includes(f)) && String(EN['app.curve.bad.taper.semi']).includes(' ; '), 'the two messages say ";" goes between the values');
+ok(fs.readFileSync(path.join(APP, 'print-split-ui.js'), 'utf8').includes("says(t(commaRule() ? 'sx.split.at.semi' : 'sx.split.at'))"), 'Print split: the label of the places box follows the rule');
+{
+  const made = [];
+  const node = (tag, props = {}) => {
+    const n = { tagName: tag.toUpperCase(), dataset: {}, style: {}, on: {}, ...props, setAttribute(k, v) { this[k] = v; }, append() {}, addEventListener(type, f) { this.on[type] = f; } };
+    made.push(n);
+    return n;
+  };
+  const said = [], print = (m) => said.push(m);
+  const refused = (box) => { box.value = 'x'; box.on.change(); return said.at(-1); };
+  const { curvePanel } = await load('mesh/curve-panel.js');
+  const taper = () => {
+    made.length = 0;
+    curvePanel({ def: { id: 'c', curve: { splines: [{ points: [], resolution: 12 }], dim: '3d', fill: false, extrude: 0, bevel: { depth: 0, resolution: 0 }, caps: false, taper: [1] } }, el: node, t: I.t, units: 'mm', formatLength: String, parseLength: () => 0, print, change() {} });
+    return refused(made.find((n) => n.id === 'mc-curve-taper'));
+  };
+  globalThis.document = { createElement: (tag) => node(tag) };
+  const { scadBox } = await load('component-scad-mc.js');
+  const vector = () => {
+    made.length = 0;
+    scadBox({ uid: 'u' }, { id: 'd', made: { kind: 'scad', addon: '', label: 'plate', scad: { src: 'size = [10, 20];', files: {}, values: {} } } }, { print, scheduleInfo() {}, afterHistory() {} });
+    return refused(made.find((n) => n.dataset.scadKey === 'size'));
+  };
+  const filled = (k) => String(EN[k]).replace('{name}', 'Size').replace('{n}', '2');
+  lang('de');
+  ok(taper() === EN['app.curve.bad.taper.semi'], 'Curve taper: the refusal asks for ";"');
+  ok(vector() === filled('app.scad.vector.semi'), 'a .scad vector field: the refusal asks for ";"');
+  lang('en');
+  ok(taper() === EN['app.curve.bad.taper'] && vector() === filled('app.scad.vector'), 'in English both messages are as before');
+  delete globalThis.document;
+}
 
 // ── the setting ──
 const inc = fs.readFileSync(path.join(APP, 'settings.inc'), 'utf8');
@@ -131,6 +167,7 @@ class Input {
   removeAttribute(n) { delete this.#attrs[n]; }
   select() {}
   setSelectionRange() {}
+  getBoundingClientRect() { return { left: 0, right: this.offsetWidth, width: this.offsetWidth }; }
   dispatchEvent(e) { this.fire(e.type); }
   listeners(t) { return this.#on[t]?.size || 0; }
   addEventListener(t, f) { (this.#on[t] ||= new Set()).add(f); }
@@ -172,40 +209,91 @@ lang('de');
   box.select = () => { selected++; };
   box.setSelectionRange = (a, b) => { caret = [a, b]; };
   DC.useSelectOnEntry(() => false);
-  handlers.pointerdown({ target: box, offsetX: 10 }); focus(box); handlers.pointerup();
+  handlers.pointerdown({ target: box, clientX: 10 }); focus(box); handlers.pointerup();
   ok(box.type === 'text' && selected === 0 && box.listeners('mouseup') === 0 && eq(caret, [2, 2]), 'with "select the whole value" off a press selects nothing: the caret is at the end and the click is the browser\'s');
   box.fire('focusout'); focus(box);
   ok(selected === 1, 'entering by the keyboard selects, as a browser does in a number box');
   DC.useSelectOnEntry(() => true);
-  box.fire('focusout'); handlers.pointerdown({ target: box, offsetX: 10 }); focus(box); handlers.pointerup();
+  box.fire('focusout'); handlers.pointerdown({ target: box, clientX: 10 }); focus(box); handlers.pointerup();
   ok(selected === 2 && box.listeners('mouseup') === 1, 'with it on a press selects the whole value');
   ok(fs.readFileSync(path.join(APP, 'modelcraft.js'), 'utf8').includes('useDecimalSelect(() => settings.selectSizeOnEntry !== false)'), 'the app hands the module that setting');
 }
 {
   const box = new Input('number'); box.value = '1';
-  handlers.pointerdown({ target: box, offsetX: 115 });   // on its own arrows
+  handlers.pointerdown({ target: box, clientX: 100 });   // on its own arrows
   focus(box);
   ok(box.type === 'number', 'a click on the box\'s own arrows leaves it a number box');
   let stopped = false;
   handlers.keydown({ target: box, key: '7', preventDefault: () => { stopped = true; } });
   ok(!stopped && box.type === 'text', 'typing a number then makes it a text box, and the key types itself, so change follows');
   const tapped = new Input('number'); tapped.value = '1';
-  handlers.pointerdown({ target: tapped, offsetX: 115, pointerType: 'touch' }); focus(tapped);
+  handlers.pointerdown({ target: tapped, clientX: 100, pointerType: 'touch' }); focus(tapped);
   ok(tapped.type === 'text', 'a tap on the right of a box is not a press on arrows');
 }
 {
   const box = new Input('number'); box.value = '25';
-  handlers.pointerdown({ target: box, offsetX: 87 });   // 30 px from the edge, inside the padding, where the arrows are
+  handlers.pointerdown({ target: box, clientX: 100 });   // 20 px from the edge, inside the padding, where the arrows are
   focus(box);
   ok(box.type === 'number', 'a press on the arrows, which sit inside the padding, leaves a number box');
   box.ownerDocument.activeElement = box;
-  handlers.pointerdown({ target: box, offsetX: 10 });
+  handlers.pointerdown({ target: box, clientX: 10 });
   ok(box.type === 'text' && box.value === '25', 'a press in its text then makes it a text box');
   handlers.pointerup();
   box.ownerDocument.activeElement = null; box.fire('focusout'); focus(box);
   ok(box.type === 'text' && box.listeners('mouseup') === 0, 'focus without a press leaves no click to be swallowed, and the arrows are forgotten');
-  box.fire('focusout'); handlers.pointerdown({ target: box, offsetX: 10 }); focus(box);
+  box.fire('focusout'); handlers.pointerdown({ target: box, clientX: 10 }); focus(box);
   ok(box.listeners('mouseup') === 1, 'focus by a press keeps the selection through its mouseup');
+  box.fire('pointerdown');   // that press was released outside the box, and the next one begins
+  ok(box.listeners('mouseup') === 0, 'the next release is not cancelled, so an arrow pressed then stops stepping');
+}
+{
+  // 72 px wide with 1 px borders and 6.4 px padding, as the Soften box of Entity info: its arrows are 49.6 to 64.6 px from the left
+  // and, one line of 20.8 px halfway up its 29.2, 4.2 to 25 px from the top
+  const narrow = (x, { y = 15, zoom = 1, dir = 'ltr', tall = 29.2, css = {} } = {}) => {
+    const box = new Input('number'); box.value = '20'; box.offsetWidth = 72; box.clientWidth = 57;
+    box.getBoundingClientRect = () => ({ left: 100, right: 100 + 72 * zoom, width: 72 * zoom, y: 50, height: tall * zoom });
+    box.ownerDocument.defaultView.getComputedStyle = () => ({ direction: dir, paddingLeft: '6.4px', paddingRight: '6.4px', paddingTop: '3.2px', paddingBottom: '3.2px',
+      borderLeftWidth: '1px', borderRightWidth: '1px', borderTopWidth: '1px', borderBottomWidth: '1px', lineHeight: '20.8px', fontSize: '13px', ...css });
+    handlers.pointerdown({ target: box, clientX: 100 + x * zoom, clientY: 50 + y * zoom, offsetX: (x - 1) * zoom }); focus(box); handlers.pointerup();
+    return box.type;
+  };
+  ok([3, 20, 36, 48].every((x) => narrow(x) === 'text'), 'a press left of the arrows of a narrow box is a press in its text');
+  ok([67, 71].every((x) => narrow(x) === 'text'), 'and so is one right of them, in the padding');
+  ok([50, 57, 64].every((x) => narrow(x) === 'number'), 'on the arrows it stays a number box');
+  ok([1, 3, 27, 28].every((y) => narrow(57, { y }) === 'text') && [4, 25].every((y) => narrow(57, { y }) === 'number'), 'a press above or below them is a press in the text too');
+  // the Pro skin's boxes: 24 px tall with no padding, "normal" lines of 11 px text, arrows 6 to 18 px from the top
+  const low = (y) => narrow(57, { y, tall: 24, css: { paddingTop: '0px', paddingBottom: '0px', lineHeight: 'normal', fontSize: '11px' } });
+  ok([2, 22].every((y) => low(y) === 'text') && [7, 17].every((y) => low(y) === 'number') && narrow(57, { y: 7, css: { lineHeight: '10px' } }) === 'number',
+    'the arrows are as tall as the line of text, never less than a "normal" one, however tall the box is');
+  ok([0.8, 1.5].every((zoom) => narrow(57, { zoom }) === 'number' && narrow(36, { zoom }) === 'text' && narrow(57, { zoom, y: 2 }) === 'text'), 'also in a zoomed panel');
+  ok(narrow(15, { dir: 'rtl' }) === 'number' && narrow(57, { dir: 'rtl' }) === 'text', 'and right to left, where the arrows are on the left');
+}
+{
+  // where the press fell, in a box of 120 px whose arrows are 93 to 108 px from the left
+  const make = (value, at) => {
+    const box = new Input('number'); box.value = value;
+    box.caret = null;
+    box.setSelectionRange = (a, b) => { box.caret = [a, b]; };
+    if (at !== undefined) box.ownerDocument.caretPositionFromPoint = () => ({ offsetNode: box, offset: at });
+    return box;
+  };
+  const press = (box, clientX) => { handlers.pointerdown({ target: box, clientX }); focus(box); handlers.pointerup(); };
+  DC.useSelectOnEntry(() => false);
+  const first = make('-105', 2);
+  press(first, 10);
+  ok(first.type === 'text' && eq(first.caret, [2, 2]), 'with "select the whole value" off the first press puts the cursor where it fell');
+  const elsewhere = make('-105', 2);
+  elsewhere.ownerDocument.caretPositionFromPoint = () => ({ offsetNode: {}, offset: 2 });
+  press(elsewhere, 10);
+  ok(eq(elsewhere.caret, [4, 4]), 'a place that is not in the box is not taken: the cursor goes to the end');
+  DC.useSelectOnEntry(() => true);
+  for (const [at, caret, where] of [[undefined, 3, 'at the end'], [1, 1, 'where it fell']]) {
+    const box = make('126', at);
+    press(box, 100);   // the arrows
+    box.ownerDocument.activeElement = box;
+    press(box, 10);
+    ok(box.type === 'text' && eq(box.caret, [caret, caret]), `pressed again after its arrows the cursor is ${where}, not at the start`);
+  }
 }
 {
   const box = new Input('number'); box.value = '2.5';
@@ -260,6 +348,17 @@ lang('de');
   source.type_('2,5');
   handlers.input({ target: source, isTrusted: false });
   ok(source.value === '2.5' && DC.typed('2,5') === '2.5', 'a box filled from a layout\'s info box is read by the rule');
+}
+{
+  // the same in a browser that itself takes a comma, whose number boxes this file leaves alone
+  const theirs = attach({ browserComma: true });
+  const size = new Input('text', { inputmode: 'decimal' });
+  size.ownerDocument.activeElement = size;
+  theirs.focusin({ target: size });
+  size.type_('1,000');
+  theirs.input({ target: size, isTrusted: false });
+  ok(size.value === '1,000' && DC.typed('10,20') === '10,20', 'there too what a script types in a size box is read as written');
+  theirs.keydown({ target: size, key: 'Tab', isTrusted: true });
 }
 {
   // a number box that is a text box steps by the arrow keys and sends its events itself: the rule still holds for them
