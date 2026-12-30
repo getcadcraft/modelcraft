@@ -18,6 +18,7 @@
  *             custom (Enter your own: bedOwn [width, depth, height] mm, each 10–5000)
  *   newGrid   the ground grid in new models (FX.1194; on at the start)
  *   (own key) New models: localStorage modelcraft.template (0.7.1 71.13, model-info.js); File › Model › Preferences… opens this tab
+ *   stepMm    STEP files stay in millimeters instead of the model's unit (step-unit.js, MW.1740; off at the start)
  * Product names here only describe whose controls these resemble (nominative, plain text).
  */
 ?>
@@ -231,4 +232,10 @@
   </div>
   <p class="shell-hint-text" role="alert" data-mc-bed-bad hidden><?= Lang::e('set.printbed.bad') ?></p>
   <p class="shell-hint-text"><?= Lang::e('set.printbed.hint') ?></p>
+</fieldset>
+<?php /* MW.1740: the unit of exported STEP files (step-unit.js) */ ?>
+<fieldset data-sec-group="files" class="shell-set">
+  <legend><?= Lang::e('set.stepmm') ?></legend>
+  <label class="shell-check"><input type="checkbox" name="mcStepMm"> <?= Lang::e('set.stepmm.on') ?></label>
+  <p class="shell-hint-text"><?= Lang::e('set.stepmm.hint') ?></p>
 </fieldset>

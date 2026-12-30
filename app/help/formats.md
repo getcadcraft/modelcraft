@@ -89,9 +89,10 @@ Import and export analysis meshes written as NASTRAN bulk data (a text file).
 
 ## STEP (.step, .stp)
 
-Import only. STEP is what part modelers and suppliers send: AP203, AP214 and AP242 files.
+Import and export. STEP is what part modelers and suppliers send: AP203, AP214 and AP242 files.
 
 - **Import:** ModelCraft reads the file itself, in the page, and turns every solid into a closed [mesh](topic:meshes) of triangles: flat faces stay flat, curved faces (cylinders, cones, spheres, tori, B-spline surfaces) become many small flat ones, with the edges inside one curved face soft and the edges between two faces sharp. STEP files say their unit; the model comes in at its true size. An assembly comes in with every part where the file places it, each part its own mesh in a group named after the file. Colors, part names of the assembly tree and tolerances (PMI) are not read.
+- **Export:** {{ui:Export}} › {{ui:STEP (.step)}} writes the model’s flat faces (AP214), and **STEP…** in the Surfaces panel writes its curves and surfaces (AP242). Both are written in the model’s unit: see [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file).
 - **Messages:** what was skipped or drawn coarser is added to the status line ("Notes: …"); a file with no solid, a damaged file or one past the limits says why and adds nothing.
 - **Limit:** files up to 300 MB; 400 000 faces and 8 million triangles.
 
@@ -277,4 +278,4 @@ GIF in: [Trace a moving picture](topic:trace-a-moving-picture) reads an animated
 
 ## Not supported
 
-ModelCraft cannot save 3DS, STEP or SketchUp (`.skp`) files.
+ModelCraft cannot save 3DS or SketchUp (`.skp`) files.

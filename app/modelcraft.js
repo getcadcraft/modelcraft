@@ -31,6 +31,7 @@
  *   orbitStyle 'upright' (default) | 'free' | 'vertical': how a drag turns the view (MW.1782)
  *   orbitAt  'cursor' (default: orbit turns about the model point under the cursor, the view centre when there is none) | 'centre'
  *   orbitSpeed, panSpeed  0.25–3 (default 1): cam.orbitSpeed / cam.panSpeed for every orbit and pan (mouse, trackpad, touch, keys)
+ *   stepMm   false (default: a STEP file is in the model's unit, step-unit.js) | true: every STEP export is in millimeters (MW.1740)
  * `window.modelcraft` = {model, cam, tools, view, host, ui, settings, clip()} for tests and the console.
  */
 import { safe3d } from './safe3d.js';   // MW.1278: safe graphics
@@ -158,6 +159,7 @@ import { mountPaintLights } from './paint-lights-ui.js';
 import { keeper as keepCopy } from './render/keep-copy.js';   // 0.14 MW.362: the kept copy for another rendering program
 import { bootNumpad } from './numpad-boot.js';   // the number pad for touch and pen
 import { mountRestore } from './restore-mc.js';   // 0.13 ORS4.35: restore points, revert to saved, repeat last command
+import { stepUnitPref } from './step-unit.js';   // MW.1740: STEP files in the model's unit
 /** 0.14 CVT.3: a picker's file types plus the kinds of file add-ons open (api.files.importer): resin slice files and the like. */
 function withAddonTypes(base) {
   const ext = [...new Set((window.ccAddons?.importers?.() || []).flatMap((i) => i.extensions || []))];
@@ -480,6 +482,7 @@ function init(root) {
   const SET_DEFAULTS = { keys: 'sketchup', scroll: 'auto', touch2: 'pan', snap: true, catchSides: true, collide: true, corner: 'cube', cursor: 'medium', bed: '', bedOwn: null, orbitAt: 'cursor', orbitSel: false, orbitStyle: 'upright', orbitSpeed: 1, panSpeed: 1, fineStep: 1, acisQuality: cleanChoice(null), speedMeter: false, liveArrays: false, selectSizeOnEntry: true, decimalComma: true, newGrid: true, gridBelow: 100, palette: 'basic', myColors: [], userPalette: null, viewsOnRow: false, sceneView: 'names', curveFreeNew: false, reduceLimit: 2000000, reduceMode: 'ask', reduceBy: 'share', reduceShare: 50, reduceCount: 500000, viewLod: 'balanced', lights3d: {} };   // viewLod: MW.716; 0.14 MW.512: Heavy files on import (import-reduce-ui.js)
   const okBedOwn = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(n) && n >= 10 && n <= 5000);   // as printprep.js okBed (loaded on first use)
   const SPEED = (x) => Number.isFinite(x) && x >= 0.25 && x <= 3;   // 0.7.1 MC-ORBIT-CURSOR: the speed sliders' range
+  SET_DEFAULTS.stepMm = false;   // MW.1740: true = every STEP export stays in millimeters, whatever the model's unit
   const loadSettings = () => {
     const out = { ...SET_DEFAULTS };
     try {
@@ -514,6 +517,7 @@ function init(root) {
       if (SCENE_VIEWS.includes(v.sceneView)) out.sceneView = v.sceneView;   // 0.14 MW.267: the Scenes list as names or pictures
       if (Number.isFinite(v.reduceLimit) && v.reduceLimit >= 0 && v.reduceLimit <= 1e9) out.reduceLimit = Math.floor(v.reduceLimit);   // 0.14 MW.512: Heavy files on import
       if (['off', 'fine', 'balanced', 'fast'].includes(v.viewLod)) out.viewLod = v.viewLod;   // MW.716
+      if (typeof v.stepMm === 'boolean') out.stepMm = v.stepMm;   // MW.1740
       if (['ask', 'keep', 'reduce'].includes(v.reduceMode)) out.reduceMode = v.reduceMode;
       if (v.reduceBy === 'share' || v.reduceBy === 'count') out.reduceBy = v.reduceBy;
       if (Number.isFinite(v.reduceShare) && v.reduceShare >= 1 && v.reduceShare <= 99) out.reduceShare = Math.round(v.reduceShare);
@@ -541,6 +545,7 @@ function init(root) {
     root.removeAttribute('data-bim-url');   // no new browser tab: Massing to BimCraft saves its file instead
   }
   window.modelcraft.settings = settings;
+  stepUnitPref.keepMm = () => !!settings.stepMm;   // MW.1740
   // settings that came from the account were written to the browser's storage: take them in (else the next change here would write the old ones back)
   window.modelcraft.reloadSettings = () => { Object.assign(settings, loadSettings()); if (classId) { ownKeys = settings.keys; settings.keys = 'sketchup'; } applySettings(); };
   const settingsDlg = document.querySelector('[data-app-settings]');
@@ -634,6 +639,7 @@ function init(root) {
     for (const [n, k] of [['mcReduceLimit', 'reduceLimit'], ['mcReduceShare', 'reduceShare']]) { const i = settingsDlg.querySelector(`input[name="${n}"]`); if (i && document.activeElement !== i) i.value = String(settings[k]); }
     const rm = settingsDlg.querySelector('select[name="mcReduceMode"]'); if (rm) rm.value = settings.reduceMode;
     const vl = settingsDlg?.querySelector('select[name="mcViewLod"]'); if (vl) vl.value = settings.viewLod;   // MW.716
+    const smm = settingsDlg?.querySelector('input[name="mcStepMm"]'); if (smm) smm.checked = !!settings.stepMm;   // MW.1740
     view.lod?.set(settings.viewLod);
     ST.gridBelow = settings.gridBelow; view.invalidate();   // MW.1551
     acisCtl?.set(settings.acisQuality);
@@ -692,6 +698,7 @@ function init(root) {
       else if (t.name === 'mcOrbitSel') setSetting('orbitSel', t.checked);
       else if (t.name === 'mcOrbitStyle') setSetting('orbitStyle', t.value);   // MW.1782
       else if (t.name === 'mcFineStep') { if (okStep(Number(t.value))) setSetting('fineStep', Number(t.value)); else t.value = String(settings.fineStep); }   // MW.1692
+      else if (t.name === 'mcStepMm') setSetting('stepMm', t.checked, t.checked ? tr('app.settings.stepmm_on') : tr('app.settings.stepmm_off'));   // MW.1740
     });
     // 0.7.1: the orbit and pan speed sliders act while they move
     settingsDlg.addEventListener('input', (e) => {

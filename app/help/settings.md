@@ -80,6 +80,10 @@ While {{ui:Sun shadows}} are on, the date, time and place decide where the main 
 
 Under {{ui:3D graphics}}. {{ui:Drawn with}} says how the 3D view is drawn: {{ui:For this computer}} (the step ModelCraft settled on here), the graphics card, {{ui:Light graphics}}, safe graphics, or the processor with no graphics card. {{ui:Light graphics}} is for speed on a modest graphics chip: the view starts again with no smoothed edges, shadows or sharp high-density drawing, and {{ui:Realistic}} draws with plain surfaces. Safe graphics is for a view that will not draw right. See [When the 3D view does not start](topic:3d-view-will-not-start#when-the-3d-view-does-not-start).
 
+## STEP files
+
+{{ui:Write STEP files in millimeters}} is off at the start: a STEP file is then in the unit the model is set to. Turn it on to keep millimeters in every STEP file. See [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file).
+
 ## Orbit and pan
 
 **Orbit about what is under the cursor** (on at the start): orbit turns around the part of the model under the pointer, and pan keeps that point under the pointer; over empty space both use the center of the view. Turn it off to always orbit around the center of the view. **Orbit speed** and **Pan speed** go from 0.25× to 3× (1× is the start) and apply to the mouse, the trackpad, touch and the arrow keys. See [Orbit, pan and zoom](topic:orbit-pan-zoom).

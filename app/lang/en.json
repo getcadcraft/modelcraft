@@ -4182,7 +4182,13 @@
     "host.hide.one": "Settings line in a copy whose host file hides exactly one tool. A click opens the list.",
     "host.hide.many": "Settings line in a copy whose host file hides tools; {n} is the number. A click opens the list.",
     "host.problem.tool": "Problems list line: host.json hides an id that no tool of the app has. {file} is the file name, {key} the id.",
-    "host.problem.setup": "Problems list line: the address asks for a setup that host.json does not list. {key} is the name from the address."
+    "host.problem.setup": "Problems list line: the address asks for a setup that host.json does not list. {key} is the name from the address.",
+    "set.stepmm": "Settings › ModelCraft group about the unit of exported STEP files (STEP is a file format name, keep).",
+    "set.stepmm.on": "Checkbox: every STEP export stays in millimeters, whatever unit the model is in.",
+    "set.stepmm.hint": "Under the checkbox; says which unit STEP files are written in when it is off.",
+    "app.settings.stepmm_on": "Status bar after the checkbox is ticked.",
+    "app.settings.stepmm_off": "Status bar after the checkbox is cleared.",
+    "app.export.step_mm_kept": "Status bar after a STEP export that had to stay in millimeters; {why} is the name of a STEP record, or the word text when the file could not be read (do not translate)."
   },
   "ui.tool.new": "New",
   "ui.tool.new.title": "New model",
@@ -17281,5 +17287,11 @@
   "input.cmd.mesh.plane-cut": "Plane cut",
   "input.cmd.export.gltf": "Export glTF text (.gltf)",
   "input.cmd.camera.pivot-marks": "Turning point markers",
-  "input.cmd.camera.height-pane": "Height pane"
+  "input.cmd.camera.height-pane": "Height pane",
+  "set.stepmm": "STEP files",
+  "set.stepmm.on": "Write STEP files in millimeters",
+  "set.stepmm.hint": "Off: a STEP file is in the unit of the model (millimeters, centimeters, meters, inches or feet). Feet and inches is written in inches; yards, miles, mils, micrometers and kilometers in millimeters.",
+  "app.settings.stepmm_on": "STEP files are written in millimeters.",
+  "app.settings.stepmm_off": "STEP files are written in the model’s unit.",
+  "app.export.step_mm_kept": "The file is in millimeters: it could not be written in another unit ({why})."
 }

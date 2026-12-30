@@ -3,7 +3,7 @@ title: Export a model for other programs
 summary: Choose the right export for rendering, the web, 3D printing, BIM and BimCraft, and check what each one keeps.
 section: tasks
 order: 130
-keywords: svg, vector, layers, layered svg, print, 3mf, pdf, paper, image, png, picture, screenshot, render, save view, export, share, render, rendering, gltf, glb, collada, dae, obj, stl, 3d print, ifc, bim, bimcraft, send, other software, game, game engine, level of detail, LOD, collision, UCX, UBX, low poly, reduce
+keywords: step, step unit, inches, feet, svg, vector, layers, layered svg, print, 3mf, pdf, paper, image, png, picture, screenshot, render, save view, export, share, render, rendering, gltf, glb, collada, dae, obj, stl, 3d print, ifc, bim, bimcraft, send, other software, game, game engine, level of detail, LOD, collision, UCX, UBX, low poly, reduce
 ---
 
 Export makes a copy of the model in another format. Keep your `.modelcraft` file too: it is the only file that keeps everything, and the only one ModelCraft opens directly.
@@ -20,10 +20,16 @@ The whole model is exported. To export one part, save, erase the rest, export, t
 
 {{ui:Export}} also writes **STEP**, **IGES**, **FreeCAD (.FCStd)**, **SolidWorks part (.sldprt)**, **Fusion design (.f3d)** and **USD with B-rep data (.usda)** from the model as it is.
 
-- The model goes out as its flat faces, in millimeters. A closed shape is a solid, an open one a surface. A curve is written as its facets. Loose edges, guides, colors, materials and the group structure are not written.
+- The model goes out as its flat faces. A STEP file is written in the model’s unit (see [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file)), the other formats in millimeters. A closed shape is a solid, an open one a surface. A curve is written as its facets. Loose edges, guides, colors, materials and the group structure are not written.
 - Each file is read back and its faces and volume compared. When something is missing, a box says what and asks before anything is saved.
 - A FreeCAD document was checked in FreeCAD. **SolidWorks and Fusion files have not been opened in those programs.** USD (a triangle mesh with B-rep data beside it) was checked with Pixar's USD library, not in a modeling program.
 - If you try one, please [tell us whether it opened](https://getcadcraft.com/share-testfiles?tag=cvt-write).
+
+### The unit of a STEP file
+
+A STEP file names its length unit and holds its numbers in it. {{ui:STEP (.step)}} in the {{ui:Export}} menu and **STEP…** in the **Surfaces** panel write the unit the model is set to in the units picker: millimeters, centimeters, meters, inches or feet. A model in feet and inches is written in inches. A model in yards, miles, mils, micrometers or kilometers is written in millimeters. The **Surfaces** panel takes its sizes in millimeters whatever unit the model shows, so its file holds them converted: a radius of 25.4 is written as 1 in a file in inches.
+
+To keep millimeters in every STEP file, tick {{ui:Write STEP files in millimeters}} in Settings › ModelCraft. The other formats are not changed by this.
 
 ### Save a .3dm file
 

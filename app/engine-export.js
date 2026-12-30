@@ -4,7 +4,9 @@
  * flat faces (convert/faceted.js: ModelCraft's model has no other kind; a curve is its facets), in millimeters; each group or component
  * placement is its own body. Loose edges, guides, colors and materials are not written
  * (.3dm, MW.948: paint colors and tags are, see meshesOf). ModelCraft's own USD export is unchanged.
+ * MW.1740: the STEP file itself is in the model's unit (step-unit.js); what the engine turns into another format stays in millimeters.
  */
+import { inUnit, stepUnitOf } from './step-unit.js';
 import { shellsOf, facetedStep, facetedBreps } from './convert/faceted.js';
 import { writeCad } from './convert/write-out.js';
 import { fcstdArchive } from './convert/fcstd-out.js';
@@ -91,6 +93,12 @@ export async function writeCadFile(cmd, { model, t, print, download, base }) {
   try { shells = shellsOf(bodies); } catch (e) { print(t('convert.write.failed', { name: cmd, error: String((e && e.message) || e) })); return; }
   if (!shells.length) { print(t('convert.write.no_faces')); return; }
   const kind = KIND[cmd];
-  await writeCad(kind, { stepText: facetedStep(shells, { name: base }), base, app: 'ModelCraft', t, download, say: print,
+  let stepText = facetedStep(shells, { name: base }), say = print;
+  if (kind === 'step') {   // MW.1740: the unit is the last thing done to the text, so the engine reads back the very file that is saved
+    const r = inUnit(stepText, stepUnitOf(model));
+    stepText = r.text;
+    if (r.why) say = (m) => print(m + ' ' + t('app.export.step_mm_kept', { why: r.why }));
+  }
+  await writeCad(kind, { stepText, base, app: 'ModelCraft', t, download, say,
     fcstd: kind === 'fcstd' ? () => fcstdArchive(facetedBreps(shells), { label: base }) : null });
 }

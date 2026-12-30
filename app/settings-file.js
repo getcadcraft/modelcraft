@@ -42,7 +42,7 @@ const CONTROL = {
   reduceLimit: 'mcReduceLimit', reduceShare: 'mcReduceShare', viewsOnRow: 'mcViewsRow', corner: 'mcCorner', cursor: 'mcCursor',
   bed: 'mcBed', bedOwn: 'mcBedOwn', orbitAt: 'mcOrbitAt', orbitSel: 'mcOrbitSel', orbitStyle: 'mcOrbitStyle', orbitSpeed: 'mcOrbitSpeed', panSpeed: 'mcPanSpeed',
   fineStep: 'mcFineStep',
-  gridBelow: 'mcGridBelow',
+  gridBelow: 'mcGridBelow', stepMm: 'mcStepMm',
 };
 export const SELECTORS = {
   ...Object.fromEntries(Object.entries(CONTROL).map(([k, n]) => [k, '[name="' + n + '"]'])),
