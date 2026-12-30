@@ -147,4 +147,6 @@ How sizes are shown:
 | cm | `320 cm` | cm² | cm³ |
 | mm | `3200 mm` | m² from 0.01 m², else mm² | m³ from 0.01 m³, else mm³ |
 
+A volume too small to show that way is written in a smaller unit (cubic feet or inches, cm³ or mm³) or with more decimals, so a small part does not read 0.
+
 A new model starts in feet and inches when the browser's language is set to a US region (and Liberia and Myanmar), and in millimeters everywhere else. A unit starred in {{ui:Settings}} › {{ui:General}} › {{ui:Units}} is used instead, when ModelCraft has it. Or change the picker after {{ui:New}}.
