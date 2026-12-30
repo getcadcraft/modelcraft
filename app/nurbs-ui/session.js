@@ -110,6 +110,7 @@ export function argsFor(cmdId, picks, opts = {}) {
     }
     case 'surface.trimCurve': Object.assign(a, { surface: id(0), curve: id(1) }); break;
     case 'surface.trimSurface': Object.assign(a, { a: id(0), b: id(1), pickA: picks[0]?.uv, pickB: picks[1]?.uv }); break;
+    case 'surface.trimSolid': Object.assign(a, { surface: id(0), solid: id(1) }); break;   // MW.1736
     case 'surface.fillet_between': Object.assign(a, { a: id(0), b: id(1), pickA: picks[0]?.uv, pickB: picks[1]?.uv }); break;   // MW.1671
     case 'curve.project': case 'curve.pull': Object.assign(a, { curves: picks.filter((p) => p.kind === 'curve').map((p) => p.id), surfaces: picks.filter((p) => p.kind === 'surface').map((p) => p.id) }); break;   // MW.409: the first curve and surface, then any number more of either
     case 'surface.unroll': case 'surface.wrapBack': Object.assign(a, { surface: id(0), curves: picks.slice(1).map((p) => p.id) }); break;   // MW.285
@@ -162,6 +163,7 @@ export function continuityChoices(cmd, name) {
 /** The kind of form field an option is, from its default value and its name. */
 function fieldKind(name, v) {
   if (name === 'trim' && typeof v === 'string') return 'fbtrim';   // MW.1671: Trim: both | first | second | none
+  if (name === 'keep' && typeof v === 'string') return 'trimkeep';   // MW.1736: keep the part inside | outside the solid
   if (name === 'size' && typeof v === 'string') return 'size';   // (Box solid's size is three numbers)   // MW.413: Fillet: Radius | Radius at points | Constant width
   if (name === 'law') return 'law';   // MW.413: Smooth | Straight between the radius points
   if (name === 'continuity' || name === 'continuityB' || /^continuity[1-8]$/.test(name)) return 'continuity';   // MW.348: Patch: one for each of its four edges
@@ -354,9 +356,10 @@ export class Session {
     }
     return miss;
   }
-  /** Surfaces a click should look through: the one already picked, for Trim by a surface. */
+  /** Surfaces a click should look through: the one already picked, for Trim by a surface or by a solid. */
   get pickSkip() {
     if (this.cmd === 'surface.trimSurface' && this.picks.length) return this.sheetOfPick(this.picks[0]);   // MW.1646: through the whole first sheet
+    if (this.cmd === 'surface.trimSolid') return this.picks.length ? this.sheetOfPick(this.picks[0]) : this.N.solid.solids(this.doc).flatMap((b) => b.faces);   // MW.1736: the surface through a solid in front of it, then the solid behind the surface
     if (this.cmd === 'surface.fillet_between' && this.picks.length === 1) return [this.picks[0].id];   // MW.1671
     return this.cmd === 'surface.extend' && this.picks.length === 1 && this.opts.to === 'target' ? this.picks.map((p) => p.id) : null;
   }
@@ -428,6 +431,7 @@ export class Session {
       return true;
     }
     if (!it || it.kind !== s.kind) return false;
+    if (this.cmd === 'surface.trimSolid' && this.N.solid.solidOf(this.doc, it.id)) return false;   // MW.1736: a face of a solid is not what gets cut
     if (s.sub === 'edge' && !EDGE.test(ref.sub || '')) return false;
     if (s.sub === 'end' && !END.test(ref.sub || '')) return false;
     if (SEVERAL.includes(this.cmd)) { if (this.picks.length % 2 === 1 && this.picks.at(-1).id === ref.id) return false; }   // pairs of faces, one pair per edge: a face may be in several pairs, never twice in one
@@ -743,6 +747,7 @@ export class Session {
       this.opts.size = s; this.onChange('pick'); return null;
     }
     else if (kind === 'fbtrim') { if (!['both', 'a', 'b', 'none'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }   // MW.1671
+    else if (kind === 'trimkeep') { if (!['inside', 'outside'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }   // MW.1736
     else if (kind === 'law') { if (!['smooth', 'linear'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }
     else if (kind === 'extkind') { if (!['natural', 'straight'].includes(s)) return { key: 'nurbs.ui.err.option' }; this.opts[name] = s; this.onChange('pick'); return null; }   // MW.1368: the other fields show only for Straight on
     else if (kind === 'extto' || kind === 'extagainst') {   // MW.1624: another choice, so another thing to pick
@@ -832,7 +837,7 @@ export class Session {
     const cmd = this.cmd;
     this.sel = null;
     this.lit = r.report && r.report.scatter ? { doc: r.doc, point: r.report.scatter.furthest.slice() } : null;   // MW.1390
-    this.push(r.doc, label || cmd);
+    if (!(cmd === 'surface.trimSolid' && r.doc === this.doc)) this.push(r.doc, label || cmd);   // MW.1736: nothing cut, so no step and Redo stays
     this.cmd = null; this.picks = []; this.points = null; this.onSurf = null; this.opts = {};
     this.onChange('cmd');
     return { ok: true, cmd, ids: r.ids, report: r.report, problems: r.problems };

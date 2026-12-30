@@ -37,7 +37,7 @@ export const CARRY = 0.25;   // the most a straight line is carried on past each
 
 const WHY = { tangent: 'nurbs.err.trim_tangent', ssi_step: 'nurbs.err.trim_close', ssi_unresolved: 'nurbs.err.trim_close', ssi_long: 'nurbs.err.trim_long' };
 
-function inPoly(L, x, y) {
+export function inPoly(L, x, y) {
   let inside = false;
   for (let i = 0, j = L.length - 1; i < L.length; j = i++) {
     const a = L[i], b = L[j];
@@ -62,18 +62,18 @@ function nearSeg(P, p, r, s) {
 const ON = 1e-7;   // "on a loop", as a share of the patch's parameter range
 
 /** What is known about one surface of the pair. key = 'a' | 'b' (which parameters of a marched point are its own). */
-function patch(surface, trim, key, n) {
+export function patch(surface, trim, key, n) {
   const [ua, ub] = S.domainU(surface), [va, vb] = S.domainV(surface);
   const W = X.wrap(surface);
   const rect = [[ua, va], [ub, va], [ub, vb], [ua, vb]];
   return { s: surface, trim: trim || null, key, n, W, ua, ub, va, vb, du: ub - ua, dv: vb - va, rect, outer: trim?.outer || rect, holes: trim?.holes || [] };
 }
-const loopDist = (P, L, p) => {
+export const loopDist = (P, L, p) => {
   let best = { d: Infinity, i: 0, t: 0 };
   for (let i = 0; i < L.length; i++) { const h = nearSeg(P, p, L[i], L[(i + 1) % L.length]); if (h.d < best.d) best = { d: h.d, i, t: h.t }; }
   return best;
 };
-const shown = (P, p) => loopDist(P, P.outer, p).d <= ON || (inPoly(P.outer, p[0], p[1]) && !P.holes.some((h) => loopDist(P, h, p).d > ON && inPoly(h, p[0], p[1])));
+export const shown = (P, p) => loopDist(P, P.outer, p).d <= ON || (inPoly(P.outer, p[0], p[1]) && !P.holes.some((h) => loopDist(P, h, p).d > ON && inPoly(h, p[0], p[1])));
 
 /** A marched point's parameters on a closed direction, moved by whole turns so the line starts inside the range. */
 function bringIn(P, pts) {
@@ -98,7 +98,7 @@ const mid = (A, B, t) => {
 };
 
 /** The line cut to what both surfaces show: [{ pts, closed }] (usually the line itself). */
-function clip(line, patches) {
+export function clip(line, patches) {
   const pts = line.pts.slice();
   if (line.closed) pts.push(pts[0]);
   if (!patches.some((P) => P.trim)) return [{ pts: line.closed ? pts.slice(0, -1) : pts, closed: line.closed }];
@@ -172,7 +172,7 @@ function pathOn(P, piece) {
 }
 
 /** The line thinned by chord error (Douglas–Peucker, in millimetres through the surface's own stretch), never by plain skipping. */
-function thin(P, path, closed, tol, max) {
+export function thin(P, path, closed, tol, max) {
   const c = S.derivs(P.s, (P.ua + P.ub) / 2, (P.va + P.vb) / 2, 1);
   const lu = V.len(c[1][0]) || S.size(P.s) / P.du, lv = V.len(c[0][1]) || S.size(P.s) / P.dv;
   const q = path.map((p) => [p[0] * lu, p[1] * lv]);
@@ -319,7 +319,7 @@ const at3 = (P, uv) => S.point(P.s, uv[0], uv[1]);
 const long3 = (pts) => pts.reduce((n, q, i) => (i ? n + V.dist(q.p, pts[i - 1].p) : 0), 0);
 
 /** The nearest place on the face's shown border: { uv, d (mm), hole }. */
-function onBorder(P, uv) {
+export function onBorder(P, uv) {
   let best = null;
   [P.outer, ...P.holes].forEach((L, k) => {
     const h = loopDist(P, L, uv), q = uvLerp(L, h), d = V.dist(at3(P, q), at3(P, uv));
@@ -469,7 +469,7 @@ function split(P, R, path, closed) {
 const holds = (R, p) => inPoly(R.outer, p[0], p[1]) && !R.holes.some((h) => inPoly(h, p[0], p[1]));
 
 /** A region as a trim of its surface, checked as every other trim is. */
-function trimOf(P, R, n) {
+export function trimOf(P, R, n) {
   let t = null;
   const whole = R.outer === P.rect;
   try {

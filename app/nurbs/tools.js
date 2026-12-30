@@ -37,6 +37,7 @@ import * as D from './doc.js';
 import * as X from './ssi.js';   // ORS4.25
 import * as TR from './trim.js';
 import { trimBySurface, trimSheets } from './mutual.js';
+import { trimBySolid } from './trimsolid.js';   // MW.1736
 import { joinedTo, sheetOf, boundaryGap, markOpen, openStretches, edgeGroups } from './sheet.js';
 import { filletBetween } from './filletsheet.js';
 import * as B from './solid.js';
@@ -115,6 +116,7 @@ export const COMMANDS = Object.freeze({
   'surface.trimRect': { label: 'nurbs.cmd.trim_rect', needs: [{ kind: 'surface', n: 1 }], options: { u0: 0.25, u1: 0.75, v0: 0.25, v1: 0.75, hole: false } },
   // 0.16: two surfaces trimmed against each other where they cross (mutual.js); args.a, args.b and where each was clicked, args.pickA / pickB ([u, v])
   'surface.trimSurface': { label: 'nurbs.cmd.trim_surface', needs: [{ kind: 'surface', n: 2 }], options: { both: true, keepCurve: false, tol: 0.01 } },
+  'surface.trimSolid': { label: 'nurbs.cmd.trim_solid', needs: [{ kind: 'surface', n: 1 }, { kind: 'solid', n: 1 }], options: { keep: 'inside', tol: 0.01 } },   // MW.1736
   'surface.fillet_between': { label: 'nurbs.cmd.fillet_between', needs: [{ kind: 'surface', n: 2 }], options: { radius: 5, flipA: false, flipB: false, trim: 'both', carry: true, one: false, tol: 0.01 } },   // MW.1671
   'surface.trimCircle': { label: 'nurbs.cmd.trim_circle', needs: [{ kind: 'surface', n: 1 }], options: { u: 0.5, v: 0.5, r: 0.25, hole: true } },
   // 0.13 ORS4.37: turn the surface's normal round (the parametrisation runs the other way along u: the same shape, the other side is the front)
@@ -929,6 +931,33 @@ export function run(doc, id, args = {}, env = {}) {
       }
       if (o.keepCurve) { const x = D.add(out, 'curve', r.curve, { name: o.name || (env.names && env.names.crossing) || 'Crossing line' }); out = x.doc; ids.push(x.id); }
       report = { trimSurface: { ...r.report, both: !!o.both, kept: !!o.keepCurve } }; break;
+    }
+    case 'surface.trimSolid': {   // MW.1736: a surface or joined sheet cut along every line where it passes through a solid, which is only read
+      if (!o.surface || !o.solid) fail('nurbs.err.need', { kind: !o.surface ? 'surface' : 'solid', n: 1 });
+      if (o.keep !== 'inside' && o.keep !== 'outside') fail('nurbs.err.trim_solid_keep');
+      geo(doc, o.surface, 'surface');
+      if (B.solidOf(doc, o.surface)) fail('nurbs.err.trim_solid_face', { name: D.item(doc, o.surface).name || o.surface });
+      const cutter = B.facesOf(doc, o.solid);
+      // as Trim by a surface does: a pick takes the whole sheet, the shown loose surfaces joined to the picked one along edges
+      const loose = markOpen(D.surfaces(doc).filter((i) => i.id === o.surface || (!i.hidden && !B.solidOf(doc, i.id))), B.shells(doc), { all: doc.items });
+      const sheet = joinedTo(loose, loose.findIndex((i) => i.id === o.surface), { groups: sheetGroups(doc, loose) }).map((k) => loose[k]);
+      const r = trimBySolid(sheet, cutter, B.mesh(doc, o.solid, { tol: B.TOL }), { keep: o.keep, tol: o.tol, join: B.topologyOf(doc, o.solid)?.tol || 0, meshTol: B.TOL });
+      out = doc; ids = [];
+      const done = { keep: o.keep, length: r.report.length, area: r.report.area, cut: 0, removed: 0, left: 0 };
+      for (const f of r.faces) {
+        const it = sheet[f.face];
+        if (f.same) { ids.push(it.id); continue; }
+        if (!f.trims.length) { out = D.remove(out, it.id); done.removed++; continue; }
+        done.cut++;
+        out = D.setTrim(out, it.id, f.trims[0]); ids.push(it.id);
+        f.trims.slice(1).forEach((tr, k) => {   // the kept part of one face is in several places: a surface for each, looking as it did
+          const x = D.add(out, 'surface', it.surface, { name: it.name + ' ' + (k + 2) }), look = B.lookFrom(doc, it);
+          out = D.setTrim({ ...x.doc, items: x.doc.items.map((i) => (i.id === x.id ? { ...i, ...look } : i)) }, x.id, tr);
+          ids.push(x.id); (grew[it.id] ||= []).push(x.id);
+        });
+      }
+      done.left = ids.length;
+      report = { trimSolid: done }; break;
     }
     case 'surface.fillet_between': {   // MW.1671: a ball fillet between two loose surfaces, no Boolean
       if (!o.a || !o.b || o.a === o.b) fail('nurbs.err.need', { kind: 'surface', n: 2 });
