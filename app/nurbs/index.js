@@ -19,6 +19,7 @@ export * as step from './step.js';
 export * as iges from './iges.js';
 export * as trim from './trim.js';
 export * as mutual from './mutual.js';   // 0.16: two surfaces trimmed against each other
+export * as trimsolid from './trimsolid.js';   // MW.1736: a surface or sheet trimmed by a solid
 export * as solid from './solid.js';
 export * as sheet from './sheet.js';   // MW.1643, MW.1646: several surfaces joined edge to edge
 export * as filletsheet from './filletsheet.js';   // MW.1671: a fillet between two surfaces, carried on over smooth joins
