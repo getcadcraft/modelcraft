@@ -980,6 +980,7 @@ function init(root) {
     host.sel = host.sel.filter((s) => (s.t === 'e' ? def.edges.has(s.id) : s.t === 'f' ? def.faces.has(s.id) : s.t === 'i' ? def.insts.has(s.id) : s.t === 'd' ? model.dims.has(s.id) : s.t === 's' ? model.sections.has(s.id) : model.guides.has(s.id)));
     ST.sceneIndex = Math.min(ST.sceneIndex, model.scenes.length - 1);
     if (typeof syncSectionMenu === 'function') syncSectionMenu();
+    showUnits();   // a restore point, Revert, or Undo of one can bring another length unit: the status bar's box follows
     scheduleInfo(); view.invalidate();
   }
   function ctxDef() { return model.context(host.path).def; }

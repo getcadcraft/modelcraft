@@ -2541,7 +2541,7 @@ export class Model {
   change(label, fn, scope = null) {
     const logged = globalThis.ccAboutLog?.step?.(label);   // MW.1481: Help > Activity log
     MESH_HOOKS.prepareGroups?.(this);   // 0.14 MW.514: a stack read from a file or an undo copy is stamped with what it was made from, before this edit changes it
-    const before = this.snap(), locks = this.lockState();   // 0.14 MW.470: placements in a locked folder
+    const before = this.snap(), locks = this.lockState(), units = this.units;   // 0.14 MW.470: placements in a locked folder
     let r;
     this._editing++;
     try { r = fn(this); this.showSplitSources(); MESH_HOOKS.refreshGroups?.(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before, true); throw e; }   // FX.1057: fresh = compare each definition's JSON again, so one the edit left as it was keeps its object (the root too)   // 0.14 MW.514 (a refused Boolean comes after in-place edits: nothing kept from before is known to be right): stacks with a Boolean are worked out again in the same step (group-bool.js)
@@ -2553,7 +2553,9 @@ export class Model {
     else this.version++;   // fn edited in place: nothing kept from before it is known to be right any more
     const after = this.snap();
     if (!sameSnap(after, before)) {
-      this.undoStack.push(new Step(label, before, after));
+      const step = new Step(label, before, after);
+      if (this.units !== units) step.units = [units, this.units];   // fn brought its own unit (a restore point, Revert): Undo takes that back too
+      this.undoStack.push(step);
       if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
       this.redoStack = [];
       this.dirty = true;
@@ -2577,11 +2579,17 @@ export class Model {
   gcSoon() { if (this.meshes.size && ++this._gcAt % 8 === 0) this.gcMeshes(); }
   canUndo() { return this.undoStack.length > 0; }
   canRedo() { return this.redoStack.length > 0; }
+  /** restore() for a move back or forward in the history. The length unit is picked outside Undo (the status bar), so it stays
+   *  as picked; `units` is given only by a step that brought its own. */
+  restoreStep(s, units = this.units) {
+    this.restore(s);
+    this.units = units;
+  }
   // restoring swaps in new definition objects only where they differ, so what was built from the rest stays right
   undo() {
     const s = this.undoStack.pop();
     if (!s) return null;
-    if (s.side) s.side.undo(); else this.restore(s.b);
+    if (s.side) s.side.undo(); else this.restoreStep(s.b, s.units?.[0]);
     this.redoStack.push(s);
     this.bumpSafe(); this.dirty = true;
     logHistory('undo', s.label);
@@ -2605,7 +2613,7 @@ export class Model {
   redo() {
     const s = this.redoStack.pop();
     if (!s) return null;
-    if (s.side) s.side.redo(); else this.restore(s.a);
+    if (s.side) s.side.redo(); else this.restoreStep(s.a, s.units?.[1]);
     this.undoStack.push(s);
     this.bumpSafe(); this.dirty = true;
     logHistory('redo', s.label);
@@ -2614,7 +2622,7 @@ export class Model {
   /** FX.1192: take back `step` when it is still the newest, as if it never happened (no redo step; `wasDirty` is the unsaved mark from before it). */
   discardStep(step, wasDirty) {
     if (!step || this.undoStack[this.undoStack.length - 1] !== step || step.side || this._pv) return false;
-    this.undoStack.pop(); this.restore(step.b); this.bumpSafe(); this.dirty = !!wasDirty;
+    this.undoStack.pop(); this.restoreStep(step.b, step.units?.[0]); this.bumpSafe(); this.dirty = !!wasDirty;
     return true;
   }
   /** The newest undo step (a tool keeps it to amend it), or null. */
@@ -2623,9 +2631,9 @@ export class Model {
    *  nothing changed — when `step` is no longer the newest, a preview is open, or fn throws. */
   amendLast(step, fn) {
     if (!step || this.lastStep() !== step || this._pv) return false;
-    this.restore(step.b);
+    this.restoreStep(step.b);
     this._editing++;
-    try { fn(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; this.restore(step.a); this.bumpSafe(); return false; }
+    try { fn(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; this.restoreStep(step.a); this.bumpSafe(); return false; }
     this._editing--;
     this.version++;
     step.a = this.snap();
@@ -2662,7 +2670,7 @@ export class Model {
   /** Back to the preview's start: scoped (the definitions changed so far, plus `more`) or whole. */
   revertPreview(more = []) {
     const pv = this._pv;
-    if (pv.mixed) { this.restore(pv.full); return false; }
+    if (pv.mixed) { this.restoreStep(pv.full); return false; }
     for (const id of [...this.defs.keys()]) if (!pv.ids.has(id)) this.defs.delete(id);
     for (const id of more) {
       if (!pv.ids.has(id) || pv.defs.has(id)) continue;
@@ -2677,7 +2685,7 @@ export class Model {
   preview(fn, scope = null) {
     const pv = this._pv;
     if (scope && !pv.mixed) this.revertPreview(scope);
-    else { if (pv.full === null) pv.full = this.baseSnap(); this.restore(pv.full); pv.mixed = true; }
+    else { if (pv.full === null) pv.full = this.baseSnap(); this.restoreStep(pv.full); pv.mixed = true; }
     let r = null, ok = true;
     this._editing++;
     try { r = fn(this); } catch (e) { ok = false; } finally { this._editing--; }
