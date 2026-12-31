@@ -107,6 +107,7 @@ if (parts) await group('loading a part', async () => {
   } finally { console.warn = warn; }
   const main = read('modelcraft.js');
   ok(/if \(model\.root\.faces\.size \|\| model\.root\.insts\.size \|\| model\.root\.edges\.size\) warmWriters\(\);/.test(main), 'the app starts the quiet load when the model holds something');
+  ok(/^  setTimeout\(warmWriters, 10000\);/m.test(main), 'and shortly after the start with an empty model too');
 });
 
 // ---- the Export menu against the writers themselves ----

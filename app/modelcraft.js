@@ -1538,6 +1538,7 @@ function init(root) {
     if (model.dirty && keepCopy.forBase === base()) keepCopy.noteChanged();   // 0.14 MW.362: 'after a pause' restarts its pause
     if (model.dirty) { adoc.rename(base()); adoc.changed(); ST.copyPending = true; } else if (ST.copyPending) { adoc.clean(); ST.copyPending = false; }
   }, 500);
+  setTimeout(warmWriters, 10000);   // PERF.51: and with nothing drawn yet too, once the start is over: exporting goes on working when the connection is lost before the first line
   // automated browsers (tests that leave pages with edits open) see the dialog only when they ask: ?autosave=offer
   if (!navigator.webdriver || new URLSearchParams(location.search).get('autosave') === 'offer') autosave.offer({
     onRecover: async (rec) => {

@@ -151,14 +151,9 @@ The browser downloads the file, named like the model. The whole model is exporte
 
 ## Online and offline
 
-Everything in ModelCraft runs on your computer. Once the app is loaded, modeling and saving work without a connection.
+Everything in ModelCraft runs on your computer, so modeling, opening, saving, importing and exporting all work without a connection once the app is loaded.
 
-The parts that read and write other programs' files are not downloaded at the start, so that ModelCraft starts sooner. They load when a file first needs them:
-
-- **Export.** Soon after something is in the model, the parts for glTF, Collada, OBJ, STL, PLY, FBX, IFC and DXF load by themselves, one after another. If the connection is lost after that, these exports still work.
-- **Import, and the other export formats.** Be online the first time you use a format in a tab.
-
-With the app saved for offline use, these parts are on your computer from the start. When a part cannot be loaded, the status line says so, no file is written and the model stays as it is: see [Troubleshooting](topic:troubleshooting#the-part-of-modelcraft-for-this-format-could-not-be-loaded).
+So that ModelCraft starts sooner, the parts that write glTF, Collada, OBJ, STL, PLY, FBX, IFC and DXF files load just after the start, one after another. This usually takes less than a minute. If the connection is lost before that, an export can say that its part could not be loaded: no file is written and the model stays as it is. See [Troubleshooting](topic:troubleshooting#the-part-of-modelcraft-for-this-format-could-not-be-loaded). With the app saved for offline use, these parts are on your computer from the start.
 
 To open ModelCraft with no connection at all, save it for offline use while you are online:
 

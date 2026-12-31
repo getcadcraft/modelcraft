@@ -3,8 +3,9 @@
  * io-parts.js: the readers and writers of other programs' files, loaded when a file first needs one and not at every start (PERF.51).
  *
  *   await part('stl') → the module            one load however many ask at once; while it takes longer than a moment, the shared card says so
- *   warmWriters()                             the parts Export writes with, one at a time in quiet moments. modelcraft.js calls it once the
- *                                             model holds something: Export then goes on working if the connection is lost later
+ *   warmWriters()                             the parts Export writes with, one at a time in quiet moments. modelcraft.js calls it when the
+ *                                             model holds something, and ten seconds after the start in any case: Export then goes on
+ *                                             working if the connection is lost later
  *
  * A part that cannot be loaded throws words for the person ("Export failed: …"), nothing is written or changed, and the next try loads
  * again. Saving, opening and autosave never come through here. The import() paths are written out in full, so that the lists made from the
