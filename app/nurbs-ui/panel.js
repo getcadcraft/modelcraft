@@ -45,6 +45,7 @@ const ON_GROUP = ['nurbs.ui.g.on_surface', ['curve.onSurface', 'curve.offsetSurf
 // MW.1633: English for the words this file may meet before the language files have them (source: words.json, tools/nurbs/lang.mjs)
 const NEW_WORDS = {
   "nurbs.ui.exact.left_limit_apart": "Solids of the file not kept as solids, because they share a face with another solid or are over the limit of 1,000 solids: {n}",   // MW.1816
+  "nurbs.ui.exact.left_curves": "Curves that would not read: {n}",   // MW.1816
   "nurbs.ui.exact.curves": "Curves that came in as well: {n}.",   // MW.1816
   "nurbs.ui.exact.odd": "Solids to check before you use them, because their faces and their edges in the file do not agree: {n}.",   // MW.1816
   "nurbs.ui.opt.endkind.G3": "Curvature change (G3)",   // MW.1713
@@ -220,14 +221,14 @@ export function report3dm(t, r, file) {
 /** MW.1210: the status line for an IGES or STEP file read with exact surfaces (convert/exact.js exactFromEngine's answer): solids, faces, what was left out. */
 export function exactLeft(t, r) {
   const kindWord = (k) => String(k).replace(/[^a-z0-9_]/g, '').replace(/_/g, ' ').slice(0, 40);
-  return [...(r.left || []).map((x) => (x.kind === 'unread' ? t('nurbs.ui.exact.left_unread', { n: x.n }) : x.kind === 'limit_items' || x.kind === 'limit_solid' || x.kind === 'limit_apart' ? t('nurbs.ui.exact.left_' + x.kind, { n: x.n }) : t('nurbs.ui.exact.left_kind', { n: x.n, kind: kindWord(x.kind) }))),
+  return [...(r.left || []).map((x) => (x.kind === 'unread' ? t('nurbs.ui.exact.left_unread', { n: x.n }) : ['limit_items', 'limit_solid', 'limit_apart', 'curves'].includes(x.kind) ? t('nurbs.ui.exact.left_' + x.kind, { n: x.n }) : t('nurbs.ui.exact.left_kind', { n: x.n, kind: kindWord(x.kind) }))),
     ...(r.open ? [t('nurbs.ui.exact.left_open', { n: r.open })] : [])];
 }
 /** A STEP file as the panel's own reader took it, in exactLine's terms (step.js lostIn). A group of faces that does not close is no solid: its faces stay loose, as in convert/exact.js. */
 export function readOwnStep(N, text) {
   const report = {}, all = N.step.readStep(text, report), lost = N.step.lostIn(all, report), solids = N.solid.solids(all).filter((b) => !lost.loose.includes(b.id));
   const doc = lost.loose.length ? { ...all, solids } : all;
-  return { doc, solids: solids.length, faces: doc.items.filter((i) => i.kind === 'surface').length, items: doc.items.length, left: [{ kind: 'unread', n: lost.unread }, { kind: 'limit_apart', n: lost.apart }].filter((x) => x.n), open: lost.open, odd: lost.odd };
+  return { doc, solids: solids.length, faces: doc.items.filter((i) => i.kind === 'surface').length, items: doc.items.length, left: [{ kind: 'unread', n: lost.unread }, { kind: 'limit_apart', n: lost.apart }, { kind: 'curves', n: lost.curves }].filter((x) => x.n), open: lost.open, odd: lost.odd };
 }
 export function exactLine(t, r, file) {
   const n = (k, c) => t('nurbs.ui.exact.' + k + (c === 1 ? '_one' : '_other'), { n: c });
@@ -1183,7 +1184,7 @@ export function mountSurfacesPanel(box, host) {
       }
       const r = S.importDoc(doc, t('nurbs.ui.import'));
       if (!r.ok) { error = r.error; render(); return; }
-      error = null; say(eng || (own && own.faces) ? exactLine(t, eng || own, f.name) : exact ? report3dm(t, exact.report, f.name) : t('nurbs.ui.imported', { n: r.n, file: f.name }));
+      error = null; say(eng || (own && (own.faces || own.left.length)) ? exactLine(t, eng || own, f.name) : exact ? report3dm(t, exact.report, f.name) : t('nurbs.ui.imported', { n: r.n, file: f.name }));
     } catch (e) { error = e && e.code ? { key: e.code, vars: e.vars } : { key: 'nurbs.ui.err.failed', vars: { error: String(e?.message || e) } }; render(); }
   }
   /** MW.948: the curves, surfaces, holes and solids as a .3dm (nurbs/to3dm.js; the host writes the file). */

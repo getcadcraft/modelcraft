@@ -835,7 +835,7 @@ function drain(g) { for (;;) { const r = g.next(); if (r.done) return r.value; }
 //   report.checks = { solid id: { ok, why?, faces, shells, exact: { volume, area } | null, mesh: { volume, area }, tol: { volume, area }, face? } }
 //     (what each solid's check found: see `verifySolid`), report.dropped = [{ entity, name, why, faces, read }] (solids of the file
 //     that are no solids here: a face would not read, or the faces do not close), report.placed / report.unplaced (copies an assembly
-//     places, made / not made), report.faces = { file, read }.
+//     places, made / not made), report.faces = { file, read }, report.lostCurves (curves of a curve set that would not read).
 // opts: { place = true (each solid where the file's assembly puts it, once for each place), verify = true, onProgress(done, total, phase) }
 export function readStep(text, report = null, opts = {}) { return drain(readStepRun(text, report, opts)); }
 /** readStep in slices: the page can draw (and a signal can stop it) between faces. opts as readStep, and { slice = 40 (ms), signal }. */
@@ -853,15 +853,16 @@ export async function readStepAsync(text, report = null, opts = {}) {
 const ODD = new Set(['inside_out', 'shells', 'face_area', 'area', 'volume']);
 /**
  * What readStep's report says of the file's solids, counted for a status line: { loose: [ids of the doc's solids whose faces do not
- * close: no solid to work on], open: groups of the file's faces that do not close or did not all read (those included), apart: solids
- * that share a face with another or are over the limit, unread: faces not read and copies not placed, odd: solids that close, but
- * whose faces and edges in the file do not agree (verifySolid) }.
+ * close: no solid to work on], open: groups of the file's faces that do not close or did not all read (those included; not one with
+ * no face read at all: nothing of it is here), apart: solids that share a face with another or are over the limit, unread: faces not
+ * read and copies not placed, curves: curves not read, odd: solids that close, but whose faces and edges in the file do not agree
+ * (verifySolid) }.
  */
 export function lostIn(doc, report) {
   const closes = (b) => { try { return !!SO.sew(SO.facesOf(doc, b.id).map((i) => ({ surface: i.surface, trim: i.trim || null }))).closed; } catch { return false; } };
   const bare = SO.solids(doc).filter((b) => !b.brep), loose = bare.filter((b) => !closes(b)).map((b) => b.id), f = report.faces, why = (b) => ((report.checks || {})[b.id] || {}).why;
-  const drops = report.dropped || [], apart = drops.filter((d) => d.why === 'shared' || d.why === 'limit').length;
-  return { loose, open: loose.length + drops.length - apart, apart, unread: (f ? Math.max(0, f.file - f.read) : 0) + (report.unplaced || 0), odd: bare.filter((b) => !loose.includes(b.id) && ODD.has(why(b))).length };
+  const drops = (report.dropped || []).filter((d) => d.read), apart = drops.filter((d) => d.why === 'shared' || d.why === 'limit').length;
+  return { loose, open: loose.length + drops.length - apart, apart, unread: (f ? Math.max(0, f.file - f.read) : 0) + (report.unplaced || 0), curves: report.lostCurves || 0, odd: bare.filter((b) => !loose.includes(b.id) && ODD.has(why(b))).length };
 }
 
 function* readStepRun(text, report, { place = true, verify = true, onProgress = null } = {}) {
@@ -1447,7 +1448,7 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
   const faceSag = new Map();    // item id → the area between its bounds' chords and its bounds (verifySolid)
   const ids = [...E.keys()].sort((a, b) => a - b);
   const isFace = (e) => e.type === 'ADVANCED_FACE' || e.type === 'FACE_SURFACE';
-  let fileFaces = 0, cvsTotal = 0;
+  let fileFaces = 0, cvsTotal = 0, lostCurves = 0;
   for (const id of ids) if (isFace(E.get(id))) fileFaces++;
   if (fileFaces > MAX_STEP_FACES) fail('nurbs.err.too_many', { max: MAX_STEP_FACES });
   let seenFaces = 0;
@@ -1472,7 +1473,7 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
         const ce = get(r);
         let c = null;
         try { c = ce ? curveOf(ce) : null; } catch { c = null; }
-        if (!c) continue;
+        if (!c) { if (ce && ce.type !== 'CARTESIAN_POINT') lostCurves++; continue; }
         let iid = cleanId(nameOf(ce));
         if (!iid || taken.has(iid)) { let n = items.length + 1; while (taken.has('c' + n)) n++; iid = 'c' + n; }
         taken.add(iid);
@@ -1484,7 +1485,7 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
   if (!items.length) fail('nurbs.err.step_empty');
   let doc = { ...D.newDoc(), items };
   const byId = new Map(items.map((i) => [i.id, i]));
-  if (report) { report.faces = { file: fileFaces, read: faceItem.size }; report.sag = faceSag; }
+  if (report) { report.faces = { file: fileFaces, read: faceItem.size }; report.sag = faceSag; report.lostCurves = lostCurves; }
   // closed shells of manifold solid B-reps come back as solids (0.9 SU.747c)
   // 0.12 KRN.1 phase 2: the file's own topology comes back as the solid's topology (brep.js). Each EDGE_CURVE is one edge with its
   // true curve (LINE, CIRCLE, ELLIPSE as written; a B-spline or polyline edge between two analytic faces is given the exact curve of

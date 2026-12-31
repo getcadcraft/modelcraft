@@ -127,6 +127,13 @@ r = await imported(ST.writeStep(D.add(box, 'curve', line).doc, { name: 'p' }));
 ok(r.line === report(1, 6, none, ' ' + t('nurbs.ui.exact.curves', { n: 1 })) && D.curves(r.doc).length === 1, 'Import: curves are counted beside the faces', r.line);
 r = await imported(ST.writeStep(D.add(D.newDoc(), 'curve', line).doc, { name: 'p' }));
 ok(r.line === t('nurbs.ui.imported', { n: 1, file: 'p.step' }), 'Import: a file of curves only', r.line);
+// a file of a solid none of whose faces reads, and a curve: the curve comes in, and the line says what did not
+const mixed = ST.writeStep(D.add(box, 'curve', line).doc, { name: 'p' });
+r = await imported(mixed.replace(/=PLANE\(/g, '=OFFSET_SURFACE('));
+ok(r.line === report(0, 0, t('nurbs.ui.exact.left_unread', { n: 6 }), ' ' + t('nurbs.ui.exact.curves', { n: 1 })), 'Import: a curve beside a solid that did not read at all: its faces are said', r.line);
+const odd = mixed.replace(/(GEOMETRIC_CURVE_SET\('[^']*',\()/, '$1#999998,').replace(/\n(#\d+=GEOMETRIC_CURVE_SET)/, "\n#999998=PARABOLA('',$,5.);\n$1");
+r = await imported(odd);
+ok(odd.includes('PARABOLA') && r.line === report(1, 6, t('nurbs.ui.exact.left_curves', { n: 1 }), ' ' + t('nurbs.ui.exact.curves', { n: 1 })), 'Import: a curve that would not read is said', r.line);
 {
   const { solids, ...plain } = box, bare = { ...plain, solids: solids.map(({ brep, ...b }) => b) }, id = solids[0].id, at = (why) => ST.lostIn?.(bare, { faces: { file: 6, read: 6 }, dropped: [], checks: { [id]: { ok: false, why } } });
   ok(at('volume')?.odd === 1 && at('volume').open === 0 && at('topology').odd === 0, 'a solid that closes, but whose faces and edges do not agree, is one to check', JSON.stringify(at('volume')));
@@ -136,7 +143,7 @@ for (const [what, text, open, solids] of [['whole', whole, 0, 1], ['with a face 
   const q = await exactFromEngine({ name: 'p.step', text });
   ok(q.open === open && q.solids === solids, `opening a STEP file with exact surfaces, a box ${what}: ${solids} solid, ${open} left open`, JSON.stringify({ open: q.open, solids: q.solids }));
 }
-const used = ['nurbs.ui.exact.curves', 'nurbs.ui.exact.odd', 'nurbs.ui.exact.left_limit_apart'];
+const used = ['nurbs.ui.exact.curves', 'nurbs.ui.exact.odd', 'nurbs.ui.exact.left_limit_apart', 'nurbs.ui.exact.left_curves'];
 ok(used.every((k) => typeof words[k] === 'string' && words['@context'][k]), 'en.json has the new words and their notes');
 
 console.log('modelcraft STEP and back: ' + pass + ' passed, ' + fail + ' failed');

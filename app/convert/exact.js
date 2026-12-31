@@ -107,6 +107,7 @@ async function exactRun(file, { cue, getCue, client, signal }) {
   const lost = N.step.lostIn(doc, found);
   if (lost.loose.length) doc = { ...doc, solids: N.solid.solids(doc).filter((b) => !lost.loose.includes(b.id)) };
   if (lost.apart) left.push({ kind: 'limit_apart', n: lost.apart });
+  if (lost.curves) left.push({ kind: 'curves', n: lost.curves });
   const faces = doc.items.filter((i) => i.kind === 'surface').length;
   return { doc, open: lost.open, odd: lost.odd, solids: N.solid.solids(doc).length, faces, items: doc.items.length, left, via, module, fileFaces: lo.total };
 }
