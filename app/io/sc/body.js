@@ -3,7 +3,7 @@
 /**
  * body.js — cc-sc: one stored body of a .sc file, decoded and checked. Untrusted: every index, number, knot vector and
  * count is checked before anything walks the record. Two stored forms:
- *   "SCBREP05" + tagged values { solid (geometry schema 4), metadata, runtime }   an exact B-rep, 64-bit
+ *   "SCBREP05" + tagged values { solid (geometry schema 4 or 5), metadata, runtime }   an exact B-rep, 64-bit
  *   "SCMESH01" | "SCMESH02" + u32 header length + JSON header + f64 positions + u32 triangles [+ f64 corner normals]
  *                                                                                  the triangles exactly as the body holds them
  *   decodeBody(bytes) → { form: 'brep', solid, color, paint } | { form: 'mesh', positions: Float64Array,
@@ -115,7 +115,7 @@ export function checkBrep(s) {
       case 'cone': frame(f.frame); num(f.radius_at_origin); num(f.half_angle); break;
       case 'torus': frame(f.frame); num(f.major_radius); radius(f.minor_radius); if (f.tube_start !== undefined) num(f.tube_start); break;
       case 'ball_patch': point(f.center, 3); radius(f.radius); break;
-      case 'blend': break;   // its definition is not read: the face's net (nurbs) is the geometry
+      case 'blend': case 'sweep': break;   // the definition is not read: the face's net (nurbs) is the geometry
       case 'spline': case 'rational_spline': {
         const rat = f.kind === 'rational_spline', g = list(rat ? f.homogeneous : f.points, 2, MAX_CTRL);
         let cols = 0;
@@ -128,7 +128,8 @@ export function checkBrep(s) {
     }
   };
   obj(s);
-  if (s.version !== 4) fail('ccsc.err.body_version', { version: 'geometry ' + String(s.version).slice(0, 8) });
+  // 5 (program version 0.68) reads as 4 does; what it adds in the files we made is one surface kind, 'sweep' (a coil, a modeled thread)
+  if (s.version !== 4 && s.version !== 5) fail('ccsc.err.body_version', { version: 'geometry ' + String(s.version).slice(0, 8) });
   list(s.regions, 1); list(s.shells, 0, 1024); list(s.faces); list(s.edges); list(s.vertices);
   const nf = s.faces.length, ne = s.edges.length, nv = s.vertices.length;
   for (const v of s.vertices) { obj(v); point(v.point, 3); num(v.tolerance); }

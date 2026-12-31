@@ -63,6 +63,11 @@ generator changes, then `--write` and tell the app sessions.
 - `testfiles/dwg-corpus/` (outside the repo) holds copies of client drawings in six versions (built by
   `tools/dwg-test/corpus.mjs`); session `cad-files` rebuilds it from these fixtures.
 
+## `sc/` — a .sc design saved by SolidCraft itself (ModelCraft)
+
+Our own design, for `bin/test-modelcraft-sc-file.mjs`: a drilled plate, a coil, an arm placed twice and a hidden ball. `bench-0.68.json` is the
+command script; SolidCraft 0.68.0 built and saved it (`solidcraft-cli run bench-0.68.json --save bench-0.68.sc`). The file is kept as the program wrote it.
+
 ## `nc1/` — DSTV NC files in the forms real files use (DetailCraft NC1 fidelity)
 
 Written by hand for `bin/test-detailcraft-nc1.mjs`, in the shape the DSTV standard (7th ed., 1998) describes and the forms
