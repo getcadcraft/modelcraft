@@ -12,7 +12,7 @@ const en = JSON.parse(fs.readFileSync(path.join(MC, 'lang/en.json'), 'utf8'));
 (await imp('i18n.js')).init({ locale: 'en', strings: en });
 const M = await imp('model.js'), UP = await imp('io/mesh-up.js'), { exportStl } = await imp('io/stl.js'), { exportPly } = await imp('io/ply.js'), { exportObj } = await imp('io/obj.js');
 const W = await imp('io/mesh-writers.js'), { exportDAE } = await imp('io.js'), { exportFbx } = await imp('io/fbx-export.js');
-const LIB = path.join(ROOT, 'lib/meshfmt');
+const LIB = [path.join(ROOT, 'lib/meshfmt'), path.join(MC, 'io/meshfmt')].find((d) => fs.existsSync(d));   // the library, or the app's copy of it where lib/ is not at hand
 const { readVrml } = await import(pathToFileURL(LIB + '/read-vrml.js').href), { readAmf } = await import(pathToFileURL(LIB + '/read-amf.js').href);
 let pass = 0, fail = 0;
 const ok = (c, m, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + m + (extra ? ' — ' + extra : '')); } };

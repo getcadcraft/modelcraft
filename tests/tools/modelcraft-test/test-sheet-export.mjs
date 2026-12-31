@@ -66,9 +66,10 @@ for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([Number(lines[i]), line
 ok(X.LAYERS.length === 8 && X.LAYERS.every((l) => dxf.includes('\r\nLAYER\r\n2\r\n' + l + '\r\n')), 'the eight layers');
 ok(dxf.includes('\r\n1\r\nDom w \\U+0141odzi\r\n'), 'title block text as text');
 const CAD = path.join(ROOT, 'public_html/assets/apps/cadcraft/dev');
-const D = await import(pathToFileURL(path.join(CAD, 'dxf.js')).href);
-const read = D.parseDxf || D.readDxf || D.importDxf;
-if (read) {
+const D = fs.existsSync(path.join(CAD, 'dxf.js')) ? await import(pathToFileURL(path.join(CAD, 'dxf.js')).href) : null;   // another app, not in this repository
+const read = D && (D.parseDxf || D.readDxf || D.importDxf);
+if (!D) console.log('  (skipped: ' + path.join(CAD, 'dxf.js') + ' missing)');
+else if (read) {
   const doc = await read(dxf);
   const ents = doc.entities || doc.doc?.entities || [];
   const list = Array.isArray(ents) ? ents : [...ents.values()];

@@ -28,12 +28,15 @@ const SC = await import(MC + 'io/sc-import.js');
 
 console.log('== the copy is the library');
 {
-  const r = spawnSync(process.execPath, [path.join(REPO, 'tools/sc/sync.mjs'), '--check', 'modelcraft'], { encoding: 'utf8' });
-  ok(r.status === 0, 'tools/sc/sync.mjs --check modelcraft: ' + r.stdout.trim());
+  const SYNC = path.join(REPO, 'tools/sc/sync.mjs');   // kept with lib/sc itself, not in this app's own repository
+  if (fs.existsSync(SYNC)) {
+    const r = spawnSync(process.execPath, [SYNC, '--check', 'modelcraft'], { encoding: 'utf8' });
+    ok(r.status === 0, 'tools/sc/sync.mjs --check modelcraft: ' + r.stdout.trim());
+  } else console.log('  (skipped: ' + SYNC + ' missing)');
   const en = JSON.parse(fs.readFileSync(MC + 'lang/en.json', 'utf8'));
   ok(/SolidCraft \(\.sc/.test(en['app.import.kind']), 'app.import.kind lists SolidCraft');
   const src = fs.readFileSync(MC + 'import-ui.js', 'utf8') + fs.readFileSync(MC + 'file-save-ui.js', 'utf8') + fs.readFileSync(MC + 'ui.inc', 'utf8');
-  ok(/'sc', 'solidcraft'\]\.includes/.test(src) && /'\.sc', '\.solidcraft'/.test(src) && /\.3dm,\.sc,\.solidcraft"/.test(src), 'the allow-list, the picker types and the file input accept .sc and .solidcraft');
+  ok(/ownExt = \[[^\]]*'sc', 'solidcraft'[^\]]*\]\.includes\(ext\)/.test(src) && /extensions: \[[^\]]*'\.sc', '\.solidcraft'/.test(src) && /accept="[^"]*\.sc,\.solidcraft[,"]/.test(src), 'the allow-list, the picker types and the file input accept .sc and .solidcraft');
 }
 
 const bytes = FX.makeDesign({ name: 'Bracket', bodies: [
