@@ -1235,6 +1235,7 @@ export function mountSurfacesPanel(box, host) {
     if (again) { again = false; queueMicrotask(render); }
   }
   function draw() {
+    typing = null;   // the boxes are drawn with what S.opts holds now, so nothing may be put back behind them
     const v = host.view;
     const kr = v.mode === 'curvature' && host.range ? host.range() : null;
     const cr = v.comb && host.combReport ? host.combReport() : null;

@@ -206,6 +206,9 @@ const change = (p, i, text) => { const el = p.type(p.all('nurbsKeptDistance')[i]
   ok(!p.error() && tol() === 0.25, '0,25 is 0.25, and the refusal before it is gone', `${p.error()} ${tol()}`);
   p.type(box(), '2000'); p.send(box(), 'change');
   ok(p.error() === I.t('nurbs.ui.err.range', { min: 1e-6, max: 1000 }) && tol() === 0.25, 'a tolerance out of range is refused and the one before stays', `${p.error()} ${tol()}`);
+  p.type(box(), '0,5'); p.s.onChange('pick');   // the panel is drawn again while the box is typed in
+  const t1 = p.all('nurbsOpt').find((e) => e.dataset.nurbsOpt === 't1'); p.type(t1, '3'); p.send(t1, 'change');
+  ok(!p.error() && tol() === 0.5 && box().value === '0.5', 'drawn again while a tolerance is typed, the box and the option still agree', `${box().value} ${tol()}`);
 }
 lang('de');
 {
