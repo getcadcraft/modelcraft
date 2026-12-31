@@ -129,7 +129,7 @@ function keydown(e, host) {
   }
   if (tool.op) {
     if (k === 'Escape') { tool.op.cancel(); return true; }
-    if (k === 'Enter' || (!B && k === ' ')) { tool.op.confirm?.(); return true; }
+    if (k === 'Enter' || (!B && k === ' ')) { tool.T.safe(() => tool.op.confirm?.()); return true; }
     return tool.op.key?.(k, e) || false;
   }
   if (k === 'Delete' || (B && l === 'x' && !ctrl)) return run('delete');

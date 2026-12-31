@@ -77,7 +77,7 @@ A face fills in only when the edges close a flat loop. Check that the last point
 - The {{ui:Eraser}} does not pick faces. Select the face and press {{key:Delete}}, or erase one of its edges.
 - If it belongs to a group or component, the click selects the whole thing. Double-click to open it.
 
-## "That would reach more than 10,000 km from the origin, further than a model can go."
+## "That would reach 10,000 km or more from the origin, further than a model can go."
 
 What you typed or dragged was too large, so nothing was changed. Usually the number has a few zeros too many or the wrong unit: type it again. The limit is 10,000 km from the origin, and inside a group or component from its own origin.
 

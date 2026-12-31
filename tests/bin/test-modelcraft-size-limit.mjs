@@ -23,6 +23,7 @@ const { translation, scaling } = await load('vec.js');
 const { Camera } = await load('camera.js');
 const { sceneOf } = await load('infer.js');
 const { Tools } = await load('tools.js');
+await load('mesh/edit-tool.js');   // registers the Mesh workspace's tool
 
 let pass = 0, fail = 0;
 const VERBOSE = process.argv.includes('--verbose');
@@ -66,7 +67,7 @@ function page(before = null) {
   const host = {
     model, cam, path: [], sel: [], units: 'm', msgs: [], over: null,
     scene() { if (!cache || cache.version !== model.version) cache = sceneOf(model); return cache; },
-    setSel(s) { host.sel = s; }, overlay(o) { host.over = o; }, tip() {}, vcb() {}, print(m) { if (m) host.msgs.push(m); }, changed() {}, openContext() {}, closeContext() {},
+    setSel(s) { host.sel = s; }, overlay(o) { host.over = o; }, tip() {}, vcb() {}, meshEdit(o) { host.drawn = o; }, print(m) { if (m) host.msgs.push(m); }, changed() {}, openContext() {}, closeContext() {},
   };
   model.lockNotice = (msg) => host.print(msg);   // as the page has it: a refused edit says so on the status line
   const T = new Tools(host), px = (p) => { const s = cam.project(p); return { x: s[0], y: s[1] }; };
@@ -78,8 +79,9 @@ function page(before = null) {
     /** Type `text`, which must be refused: words, no step, the model as before (`was`: before a drag began), no preview left open, nothing half drawn. */
     refuses(what, text, was = content(model)) {
       const steps = model.undoStack.length, undo = model.lastStep(), n = host.msgs.length;
-      const e = thrown(() => T.value(text));
-      ok(!e && host.msgs.length > n && t(FAR) !== FAR && p.said() === t(FAR), `${what}: ${text} is refused, and the app says why (${e || host.msgs.slice(n).join(' | ') || 'nothing said'})`);
+      let kept = null;
+      const e = thrown(() => { kept = T.value(text) === false; });   // false: the page leaves the text in the value box, and the words on the status line
+      ok(!e && kept && host.msgs.length > n && t(FAR) !== FAR && p.said() === t(FAR), `${what}: ${text} is refused, and the app says why (${e || host.msgs.slice(n).join(' | ') || 'nothing said'})`);
       ok(content(model) === was && model.undoStack.length === steps && model.lastStep() === undo, `${what}: the model is as it was, with no undo step`);
       ok(!model.previewing && !T.tool.busy && !host.over, `${what}: the tool has stopped`);
     },
@@ -131,6 +133,24 @@ part('move and scale', () => {
   ok(p.T.name === 'select', `Move from the key G: back to Select (${p.T.name})`);
   p.T.resize({ x: 700, y: 400 });
   p.refuses('Scale', '1000000000', one);
+});
+
+// ── the Mesh workspace: the operation ends, the mesh stays open and drawn ──
+part('mesh editing', () => {
+  const p = page((m) => m.toMesh(m.root, cube(m))), m = p.model, was = content(m), iid = [...m.root.insts.keys()][0];
+  p.T.set('meshedit', { path: [iid] });
+  const tool = p.T.tool;
+  for (const [cmd, text] of [['grab', '20000km'], ['scale', '1000000000'], ['extrude', '20000km']]) {
+    if (cmd === 'extrude') { tool.command('mode-face'); tool.command('select-none'); tool.sel.linkedFrom(0, 'face', 'add'); } else tool.command('select-all');
+    tool.command(cmd, { x: 500, y: 400 }); p.T.move({ x: 560, y: 400 });
+    ok(!!tool.op && m.previewing, `Mesh, ${cmd}: it has begun`);
+    p.refuses(`Mesh, ${cmd}`, text, was);
+    ok(p.T.name === 'meshedit' && !!p.host.drawn, `Mesh, ${cmd}: the mesh is still open and drawn`);
+  }
+  // another command, or Enter, puts the operation down without a typed value
+  tool.command('select-all'); tool.command('grab', { x: 500, y: 400 }); tool.op.typed = 2e4 * KM; p.T.move({ x: 560, y: 400 });
+  const n = p.host.msgs.length, e = thrown(() => tool.command('select-none'));
+  ok(!e && p.host.msgs.length > n && p.said() === t(FAR) && !tool.op && !m.previewing && content(m) === was, `Mesh, another command in the middle of a move too far: refused, and the move is over (${e || p.said()})`);
 });
 
 // ── "3x" after a copy takes that copy back before it makes the array: refused, the copy is still there ──
@@ -201,6 +221,14 @@ part('a file saved by 0.17', () => {
     did('and scaled down, with the small one', () => m.change('Scale', (x) => transformSel(x.root, [{ t: 'i', id: named('Large')[0] }], scaling(1e-6))));
     ok(thrown(() => m.change('Cube', (x) => cube(x, 2e4 * KM))) === t(FAR) && content(m) === states.at(-1), 'one more shape too large is still refused');
     did('the shapes that are too large are erased', () => m.change('Erase', (x) => { for (const n of ['Large', 'Away', 'Mesh']) x.root.insts.delete(named(n)[0]); for (const k of ['verts', 'edges', 'faces', 'splines']) x.root[k].clear(); x.root._ek.clear(); x.dims.clear(); x.guides.clear(); x.purge(); }));
+    {
+      const steps = m.undoStack.length;
+      did('File, Revert puts the saved copy back, with the large shapes in it', () => m.change('Revert', (x) => x.restore(JSON.stringify(j))));
+      ok(!!named('Large') && m.undoStack.length === steps + 1, 'which is one step');
+      const shape = m.def(named('Large')[1].def);
+      ok(thrown(() => m.change('Scale', () => { for (const v of shape.verts.values()) for (const i of [0, 1, 2]) v[i] *= 1e95; })) === t(FAR) && content(m) === states.at(-1), 'a large shape cannot grow past what a file can hold');
+      m.undo(); states.pop();
+    }
     ok(!/[\d.]e\+|\d{8}/.test(JSON.stringify(JSON.parse(m.snapshot()).defs.map((d) => [d.verts, d.insts.map((i) => i.m)]))), 'and no number that 0.17 could not read is left in the file');
     undoRedo(m, states, 'the opened file');
   }

@@ -142,9 +142,9 @@ export function mountContextMenu(mnt) {
   }
   function finishTransform() {
     const tl = tools.tool;
-    if (tools.name === 'move' && tl.p0) tl.finish();
-    else if ((tools.name === 'rotate' || tools.name === 'scale') && tl.stage === 2) tl.finish();
-    else if (tools.name === 'push' && tl.fid !== null) tl.finish();
+    if (tools.name === 'move' && tl.p0) tools.safe(() => tl.finish());
+    else if ((tools.name === 'rotate' || tools.name === 'scale') && tl.stage === 2) tools.safe(() => tl.finish());
+    else if (tools.name === 'push' && tl.fid !== null) tools.safe(() => tl.finish());
     scheduleInfo();
   }
   /** The tool buttons show what tools.grab/turn/resize switched to. */

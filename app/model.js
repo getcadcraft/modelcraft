@@ -2541,7 +2541,7 @@ export class Model {
   change(label, fn, scope = null) {
     const logged = globalThis.ccAboutLog?.step?.(label);   // MW.1481: Help > Activity log
     MESH_HOOKS.prepareGroups?.(this);   // 0.14 MW.514: a stack read from a file or an undo copy is stamped with what it was made from, before this edit changes it
-    const before = this.snap(), locks = this.lockState(), units = this.units;   // 0.14 MW.470: placements in a locked folder
+    const before = this.snap(), locks = this.lockState(), units = this.units, defs = this.defs;   // 0.14 MW.470: placements in a locked folder
     let r;
     this._editing++;
     try { r = fn(this); this.showSplitSources(); MESH_HOOKS.refreshGroups?.(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before, true); throw e; }   // FX.1057: fresh = compare each definition's JSON again, so one the edit left as it was keeps its object (the root too)   // 0.14 MW.514 (a refused Boolean comes after in-place edits: nothing kept from before is known to be right): stacks with a Boolean are worked out again in the same step (group-bool.js)
@@ -2553,7 +2553,7 @@ export class Model {
     else this.version++;   // fn edited in place: nothing kept from before it is known to be right any more
     const after = this.snap();
     if (!sameSnap(after, before)) {
-      if (this.reachesFurther(before, after)) { this.restore(before); throw this.refused(t('m3d.model.too_far')); }
+      if (this.defs === defs && this.reachesFurther(before, after)) { this.restore(before); throw this.refused(t('m3d.model.too_far')); }   // (other `defs`: fn put a whole saved copy back, which may hold what it held)
       const step = new Step(label, before, after);
       if (this.units !== units) step.units = [units, this.units];   // fn brought its own unit (a restore point, Revert): Undo takes that back too
       this.undoStack.push(step);
@@ -2571,7 +2571,8 @@ export class Model {
   reachesFurther(before, after) {
     const was = new Map(before instanceof Snap ? before.parts : []);
     if (!after.parts.some(([id, s]) => was.get(id) !== s && farCount(this.defs.get(id)))) return false;
-    const old = new Model(); old.load(JSON.parse(before instanceof Snap ? before.s : before));   // a file from before the limit was kept can hold some already: that may be edited
+    const old = new Model();   // a file from before the limit was kept can hold some already: that may be edited
+    try { old.load(JSON.parse(before instanceof Snap ? before.s : before)); } catch { return false; }   // no copy to compare with or go back to: the edit stands
     const count = (m) => [...m.defs.values()].reduce((n, d) => n + farCount(d), 0);
     return count(this) > count(old);
   }
@@ -3806,13 +3807,13 @@ export const STYLE_MODES = ['shaded', 'realistic', 'hidden', 'wire', 'xray'];
  */
 const REACH = 1e7;
 const isNum = (x) => typeof x === 'number' && Math.abs(x) < 1e100;
-/** How many corners and placements of definition d lie past REACH (or are no number at all, which no file holds). */
+/** How many corners and placements of definition d lie past REACH: Infinity when one holds a number that no file can (isNum). */
 function farCount(d) {
-  const far = (x) => !(Math.abs(x) < REACH);
+  const far = (x) => !(Math.abs(x) < REACH), one = (...xs) => (xs.every(isNum) ? 1 : Infinity);
   let n = 0;
-  if (d.mesh) { const m = d.mesh, P = m.P; for (let v = 0; v < m.nv; v++) if ((far(P[v * 3]) || far(P[v * 3 + 1]) || far(P[v * 3 + 2])) && !m.vertDead(v)) n++; return n; }
-  for (const p of d.verts.values()) if (far(p[0]) || far(p[1]) || far(p[2])) n++;
-  for (const i of d.insts.values()) if (i.m.some(far)) n++;
+  if (d.mesh) { const m = d.mesh, P = m.P; for (let v = 0; v < m.nv; v++) if ((far(P[v * 3]) || far(P[v * 3 + 1]) || far(P[v * 3 + 2])) && !m.vertDead(v)) n += one(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); return n; }
+  for (const p of d.verts.values()) if (far(p[0]) || far(p[1]) || far(p[2])) n += one(...p);
+  for (const i of d.insts.values()) if (i.m.some(far)) n += one(...i.m);
   return n;
 }
 const isPt = (p) => Array.isArray(p) && p.length === 3 && p.every(isNum);

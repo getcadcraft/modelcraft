@@ -99,8 +99,8 @@ export class Tools {
     this.downAt = { x: ev.x, y: ev.y };
     this.safe(() => this.tool.down({ ...ev, count: this.clicks }));
   }
-  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder, or would reach too far, has already said so on the status line (model.lockNotice); the tool stops and the edit is not made. */
-  safe(fn) { try { return fn(); } catch (e) { if (e && e.locked) { this.tool.cancel?.(); this.downAt = null; this.host.overlay(null); if (this.tool.modal) this.set('select'); return undefined; } throw e; } }
+  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder, or would reach too far, has already said so on the status line (model.lockNotice); the tool stops (of a mesh or curve being edited, only the operation) and the edit is not made. → what fn returns, or `no` */
+  safe(fn, no) { try { return fn(); } catch (e) { if (e && e.locked) { if (!(this.tool.op && this.tool.escapeStep?.())) this.tool.cancel?.(); this.downAt = null; this.host.overlay(null); if (this.tool.modal) this.set('select'); return no; } throw e; } }
   move(ev) {
     const dragging = !!this.downAt && Math.hypot(ev.x - this.downAt.x, ev.y - this.downAt.y) >= DRAG;
     this.safe(() => this.tool.move({ ...ev, dragging, from: this.downAt }));
@@ -145,7 +145,7 @@ export class Tools {
     const v = parseValue(text, this.host.units);
     if (!v) { this.host.print(t('m3d.tool.type_a_length')); return false; }
     if (v.kind === 'error') { this.host.print(v.message); return false; }   // 0.7 MC-CALC: a calculation that says where it went wrong
-    return this.safe(() => this.tool.value(v, text)) !== false;
+    return this.safe(() => this.tool.value(v, text), false) !== false;   // refused: the box keeps the text, and the status line its words
   }
   /** 0.15 FX.1271: true while a typed value (a length, 3x, /3) would change what was just made: a tool part-way through, a dimension
    *  just placed, a push/pull just finished, a copy just placed. The shell's key gate asks it (hooks().keepKey) so a digit then goes to
