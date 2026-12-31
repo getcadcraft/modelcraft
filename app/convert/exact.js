@@ -5,7 +5,7 @@
  * bodies as solids) for the Surfaces workspace, instead of the triangles the Open route makes.
  *
  *   const r = await exactFromEngine(file, { cue, client, signal });
- *     -> { doc, solids, faces, items, left: [{ kind, n }], via: 'own' | 'engine', module }
+ *     -> { doc, solids, faces, items, left: [{ kind, n }] (faces), open, apart, curves, odd (step.js lostIn), via: 'own' | 'engine', module }
  *
  * IGES goes through the conversion engine (lib/convert/host.js toStep: any file the engine reads comes out as STEP, in millimeters) and our own STEP
  * reader (lib/nurbs/step.js readStep, whose topology is cleaned by brep.cleanBrep) takes it from there. A STEP file is read by our own reader first
@@ -104,9 +104,8 @@ async function exactRun(file, { cue, getCue, client, signal }) {
   text = null;   // the file's text is not kept
   doc = withinLimits(doc, left);
   // a group of faces the reader could not give exact topology (a face of it was left out, or the faces do not close) is not called a solid: its faces stay loose
-  const closes = (b) => { try { return !!N.solid.sew(N.solid.facesOf(doc, b.id).map((i) => ({ surface: i.surface, trim: i.trim || null }))).closed; } catch { return false; } };
-  const loose = N.solid.solids(doc).filter((b) => !b.brep && !closes(b));
-  if (loose.length) doc = { ...doc, solids: N.solid.solids(doc).filter((b) => !loose.includes(b)) };
+  const lost = N.step.lostIn(doc, found);
+  if (lost.loose.length) doc = { ...doc, solids: N.solid.solids(doc).filter((b) => !lost.loose.includes(b.id)) };
   const faces = doc.items.filter((i) => i.kind === 'surface').length;
-  return { doc, open: loose.length, solids: N.solid.solids(doc).length, faces, items: doc.items.length, left, via, module, fileFaces: lo.total };
+  return { doc, open: lost.open, apart: lost.apart, curves: lost.curves, odd: lost.odd, solids: N.solid.solids(doc).length, faces, items: doc.items.length, left, via, module, fileFaces: lo.total };
 }
