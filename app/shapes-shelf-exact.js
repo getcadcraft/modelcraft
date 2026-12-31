@@ -8,11 +8,13 @@
  *                                   recipe made it, else null; W takes its own coordinates to the model's (metres)
  *   exactOutline(id, sizes, tol)    the outline as lines and arcs, counter-clockwise: [{a, b, c?, r?, turn?}]; a and b are the ends
  *                                   (each b is the next a), c, r and turn (1 | -1) an arc's center, radius and direction
- *   exactBody(N, {id, sizes, W, name}) -> {doc, id, flat, round} | {problem: 'uneven' | 'failed'}   a patch set in millimeters that
+ *   exactBody(N, {id, sizes, W, name}) -> {doc, id, flat, round} | {problem: 'uneven' | 'far' | 'failed'}   a patch set in millimeters that
  *                                   holds one closed solid: a flat face for every line, a cylinder for every arc, two flat ends
  *
  * The shaft of the curved arrow is bounded by true arcs. The sides of its head close in evenly along the curve (a spiral), which no
  * arc does: they become a chain of arcs, each running into the next without a corner, never more than ARC_TOL from the side.
+ * A short, shallow arc far from the model's origin has too few digits left to be told from other curves: Surfaces and the STEP writer
+ * would keep the solid but no longer its true arcs, so such a body is refused ('far').
  */
 import { clampSizes, makeShape, curvedArrowMiddle } from './shapes-shelf.js';
 import { meshSig } from './shapes-shelf-place.js';
@@ -171,9 +173,12 @@ export function exactBody(N, { id, sizes, W, name = '' }) {
     }
     const made = N.solid.addFaces(N.doc.newDoc(), laid.items, name, tol, { brep: laid.brep });
     const brep = { ...N.brep.withSig(laid.brep, N.solid.facesOf(made.doc, made.id)), tol };
-    const doc = { ...made.doc, solids: made.doc.solids.map((b) => ({ ...b, brep })) };
-    const m = N.brep.check(brep).ok && !N.solid.exactWhy(doc, made.id) && N.solid.measure(doc, made.id);
-    if (!m || !(m.volume > 0)) return { problem: 'failed' };
+    const whole = { ...made.doc, solids: made.doc.solids.map((b) => ({ ...b, brep })) };
+    if (!N.brep.check(brep).ok || N.solid.exactWhy(whole, made.id)) return { problem: 'failed' };
+    const doc = N.doc.cleanDoc(whole);   // as Surfaces, the model file and the STEP writer take it
+    if (N.solid.exactWhy(doc, made.id)) return { problem: 'far' };
+    const m = N.solid.measure(doc, made.id);
+    if (!(m?.volume > 0)) return { problem: 'failed' };
     const round = brep.surfaces.filter((s) => s.kind === 'cylinder').length;
     return { doc, id: made.id, flat: brep.faces.length - round, round, volume: m.volume };
   } catch { return { problem: 'failed' }; }

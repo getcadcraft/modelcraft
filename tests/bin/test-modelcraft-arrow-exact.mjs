@@ -48,6 +48,13 @@ for (const id of ['arrow', 'doubleArrow']) for (const width of [0.001, 0.02, 100
   ok(headl > 0 === sizes.headl > 0, `${id} ${width} wide, head ${headl}: Auto stays Auto`);
 }
 
+{
+  // a 5 m arrow with a 3 m head, and a width that cannot be read: the head goes by the 5 m that stay, not by the usual 1.4 m
+  const now = { width: 5, height: 2, shaft: 0.4, headl: 3, thickness: 0.2 }, typed = Object.fromEntries(Object.entries(now).map(([k, v]) => [k, String(v)]));
+  const r = P.typedSizes('arrow', { ...typed, width: '5 by 2' }, (text) => (/^[\d.]+$/.test(text) ? Number(text) : null), now);
+  ok(r.errors.join() === 'width' && r.sizes.width === 5 && r.sizes.headl === 3, 'a width that cannot be read leaves the typed head length alone', JSON.stringify(r));
+}
+
 // ---- the assistant ----
 const refused = (fn, re, what) => { let said = ''; try { fn(); } catch (e) { said = e.message; } ok(re.test(said), what, said || 'not refused'); };
 {
@@ -63,6 +70,9 @@ const refused = (fn, re, what) => { let said = ''; try { fn(); } catch (e) { sai
 
 // ---- the exact bodies ----
 const place = (id, sizes, W = V.ident(), name = 'Arrow') => X.exactBody(N, { id, sizes: { ...S.defaultSizes(id), ...sizes }, W, name });
+const stepOf = (doc) => { const w = N.step.writeStep(doc); return typeof w === 'string' ? w : w.text; };
+/** Still true planes and cylinders once Surfaces has taken it in, and in the STEP file saved from there. */
+const staysExact = (r) => { const s = new Session(N); s.importDoc(r.doc, 'x'); const b = s.doc.solids?.[0]; return !!b && N.solid.exactWhy(s.doc, b.id) === null && !/B_SPLINE|POLYLINE/.test(stepOf(s.doc)); };
 const kinds = (r) => N.solid.solid(r.doc, r.id).brep.surfaces.map((s) => s.kind);
 const CURVED = { radius: 0.04, sweep: 120, shaft: 0.008, headw: 0.02, headl: 0.018, thickness: 0.003, heads: 0 };   // millimeters worked out by hand, in meters here
 {
@@ -110,7 +120,7 @@ for (const id of X.EXACT_SHAPES) {
   if (id === 'curvedArrow') sets['nearly round'] = { radius: 0.006, sweep: 340, shaft: 0.004, headw: 0.0118, headl: 0.008, thickness: 0.002, heads: 1 };
   for (const [n, sizes] of Object.entries(sets)) {
     const r = place(id, sizes), c = S.solidCheck(S.makeShape(id, { ...S.defaultSizes(id), ...sizes }));
-    ok(!r.problem && !N.solid.exactWhy(r.doc, r.id) && Math.abs(r.volume / (c.volume * 1e9) - 1) < 0.01, `${id} ${n}: one closed exact solid as large as the shape`, JSON.stringify([r.problem, r.volume, c.volume * 1e9]));
+    ok(!r.problem && staysExact(r) && Math.abs(r.volume / (c.volume * 1e9) - 1) < 0.01, `${id} ${n}: one closed exact solid as large as the shape`, JSON.stringify([r.problem, r.volume, c.volume * 1e9]));
   }
 }
 
@@ -134,6 +144,14 @@ for (const id of ['arrow', 'doubleArrow']) {
 }
 ok(place('curvedArrow', CURVED, scaled(2, 1, 1)).problem === 'uneven' && EN['sh.exact.bad.uneven'], 'a curved arrow stretched one way is refused in words: its sides are no circles');
 ok(place('curvedArrow', CURVED, V.mmul(turned, [1, 0, 0, 0, 0, 1, 0, 0, 0.3, 0, 1, 0, 0, 0, 0, 1])).problem === 'uneven', 'and so is a slanted one');
+
+// a short, shallow arc far from the origin has too few digits left to be kept as an arc: refused, never handed over as splines
+{
+  const thin = { radius: 0.2, sweep: 30, shaft: 0.005, headw: 0.008, headl: 0.008, thickness: 0.002 }, near = place('curvedArrow', thin), said = [];
+  ok(!near.problem && staysExact(near), 'a small arrow near the origin is exact in Surfaces and in its STEP file', near.problem || '');
+  for (const at of [[0, 0, 0], [31.7, -18.3, 2.4], [140.1, 77.7, 5.3], [1234.567, 891.011, 12.3]]) { const r = place('curvedArrow', thin, V.mmul(V.translation(at), turned)); said.push(r.problem || (staysExact(r) ? 'exact' : 'lost')); }
+  ok(said[0] === 'exact' && said.includes('far') && said.every((w) => w === 'exact' || w === 'far'), 'far from it the arrow is exact or refused in words, never without its arcs', said.join());
+}
 
 // ---- a placed arrow, and one that was edited since ----
 {
@@ -162,7 +180,7 @@ ok(place('curvedArrow', CURVED, V.mmul(turned, [1, 0, 0, 0, 0, 1, 0, 0, 0.3, 0, 
   ok(got.ok && s.doc.solids.length === 1 && b.name === 'Turn left' && b.faces.length === r.flat + r.round, 'Surfaces lists one solid with the name of the shape', JSON.stringify([got.ok, b?.name]));
   ok(N.solid.exactWhy(s.doc, b.id) === null, 'and it is still exact there', N.solid.exactWhy(s.doc, b.id));
   ok(s.undo() === EN['sh.exact.undo'] && s.doc.items.length === before.items.length, 'one Undo step there takes it out');
-  const text = N.step.writeStep(r.doc), step = typeof text === 'string' ? text : text.text, count = (w) => step.split(new RegExp(`=\\s*${w}\\s*\\(`)).length - 1;
+  const step = stepOf(r.doc), count = (w) => step.split(new RegExp(`=\\s*${w}\\s*\\(`)).length - 1;
   ok(count('MANIFOLD_SOLID_BREP') === 1 && count('CYLINDRICAL_SURFACE') === r.round && count('PLANE') === r.flat && !/B_SPLINE/.test(step), 'STEP: one closed solid of planes and cylinders, no splines', JSON.stringify([count('CYLINDRICAL_SURFACE'), count('PLANE')]));
   const radii = [...step.matchAll(/=\s*CIRCLE\s*\([^)]*,\s*([0-9.E+-]+)\s*\)/g)].map((q) => Number(q[1]));
   ok(radii.length === 2 * r.round && [36, 44].every((w) => radii.filter((v) => Math.abs(v - w) < 1e-6).length === 2), 'STEP: every round side is bounded by true arcs, 36 and 44 mm at the shaft', `${radii.length} arcs`);
@@ -171,7 +189,7 @@ ok(place('curvedArrow', CURVED, V.mmul(turned, [1, 0, 0, 0, 0, 1, 0, 0, 0.3, 0, 
 }
 
 // ---- the words ----
-const keys = ['make', 'title', 'none', 'working', 'done', 'done.round', 'stays', 'undo', 'bad.uneven', 'bad.failed'].map((k) => 'sh.exact.' + k);
+const keys = ['make', 'title', 'none', 'working', 'done', 'done.round', 'stays', 'undo', 'bad.uneven', 'bad.far', 'bad.failed'].map((k) => 'sh.exact.' + k);
 ok(keys.every((k) => typeof EN[k] === 'string' && EN[k]), 'every word of the exact body is in the language file', keys.filter((k) => !EN[k]).join());
 // the Help names the boxes and buttons as the app does
 const help = fs.readFileSync(path.join(APP, 'help/shapes.md'), 'utf8').replace(/\r/g, ''), part = help.slice(help.indexOf('\n## Arrow and double arrow'), help.indexOf('\n## Trapezohedron'));

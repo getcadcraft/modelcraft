@@ -15721,6 +15721,7 @@
   "sh.exact.stays": "The shape itself stays in the model. STEP… in Surfaces saves the body.",
   "sh.exact.undo": "Exact body",
   "sh.exact.bad.uneven": "This curved arrow is stretched or slanted, so its round sides are no longer parts of circles. Give it the same scale in both directions of its plane, then make the exact body.",
+  "sh.exact.bad.far": "This arrow is too small for its distance from the model's origin: its round sides could not be kept as true arcs. Move it nearer to the origin or give it a larger head, then make the exact body. Nothing was changed.",
   "sh.exact.bad.failed": "The exact body could not be made. Nothing was changed.",
   "sh.shape.brick-arch": "Brick arch",
   "sh.size.span": "Span (clear width)",

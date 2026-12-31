@@ -85,7 +85,7 @@ The arrow itself stays in the model as it was. The body does not follow it: if y
 
 The shaft of a curved arrow gets two round sides, one for each edge. The sides of its head do not run along a circle, so each is made of several arcs that join without a corner and stay within 0.01 mm of the true side.
 
-The button works while the arrow is still as the shelf made it. An arrow whose corners were edited, or that has a modifier, is refused. You can scale a straight or a double arrow by different amounts in each direction. A curved arrow can be made thicker or thinner, but in its own plane it must keep the same scale both ways, because a stretched circle is no longer a circle.
+The button works while the arrow is still as the shelf made it. An arrow whose corners were edited, or that has a modifier, is refused. You can scale a straight or a double arrow by different amounts in each direction. A curved arrow can be made thicker or thinner, but in its own plane it must keep the same scale both ways, because a stretched circle is no longer a circle. A small curved arrow several meters or more from the model's origin can be refused too, because its short arcs could not be kept exactly there: move it nearer to the origin.
 
 ## Trapezohedron
 

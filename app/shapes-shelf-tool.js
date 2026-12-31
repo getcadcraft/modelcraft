@@ -646,7 +646,7 @@ function applySizes() {
     if (p.int) return /^\d+(\.\d+)?$/.test(s) ? Math.round(Number(s)) : null;
     if (isRatio(p)) { const m = /^(\d+(\.\d+)?)\s*%?$/.exec(s); return m ? Number(m[1]) / 100 : null; }
     return parseLength(s, h.units);
-  });
+  }, cur.sizes);
   for (const k of errors) delete sizes[k];   // a size that could not be read keeps what it was
   const kept = { ...cur.sizes, ...sizes };
   // a studded brick: leaving the kind that fixes a count gives that count its usual value again
