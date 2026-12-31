@@ -3040,15 +3040,20 @@ class PlaceTool extends ClickTool {
   sizedM(ev) {
     const f = this.first, T = this.T, d = this.h.model.def(this.defId), bb = d && this.h.model.defBBox(d);
     if (!f || !bb) return null;
-    const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), at = { from: f.r.p, plane: pl, free: true };   // snaps to points and edges on the way, as the Rectangle tool does
-    const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl), here = g && g.t > 0 ? g.p : null, s0 = this.h.cam.project(f.r.p);
+    const cam = this.h.cam, A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), at = { from: f.r.p, plane: pl, free: true };   // snaps to points and edges on the way, as the Rectangle tool does
+    const ray = cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl), here = g && g.t > 0 ? g.p : null, s0 = cam.project(f.r.p);
     const flatten = (p) => sub(p, mul(A[2], dot(sub(p, f.r.p), A[2])));
     let sr = T.snap(ev, at), qw = flatten(sr.p);
-    // Caught straight over the first corner (straight up the screen, on the blue axis): that has no width and no depth, so look
-    // again without that direction. Nearer than a drag it is the same spot, which asks for the small default.
-    const over = !!here && !!s0 && dist(qw, f.r.p) <= EPS && dist(sr.p, f.r.p) > EPS && Math.hypot(ev.x - s0[0], ev.y - s0[1]) >= DRAG;
+    // Caught off the plane: over the first corner (the blue axis straight up the screen, the edge of a post), or on a direction that
+    // leaves the plane. That says nothing of the width and the depth, so look again without such directions, and take the place under
+    // the pointer if it is still over the first corner. Nearer than a drag to that corner, or to where the first click was (the
+    // corner may have been caught some pixels away), it is the same spot, which asks for the small default.
+    const px = (x, y) => Math.hypot(x - s0[0], y - s0[1]);
+    const above = () => { const s = dist(sr.p, qw) > EPS && cam.project(qw); return dist(qw, f.r.p) <= EPS || (!!s && px(s[0], s[1]) < DRAG); };
+    const over = !!here && !!s0 && dist(sr.p, f.r.p) > EPS && px(ev.x, ev.y) >= DRAG && px(ev.x - f.off[0], ev.y - f.off[1]) >= DRAG
+      && (above() || (!!sr.dir && Math.abs(dot(norm(sr.dir), A[2])) > 0.3));   // 0.3: as inPlane in infer.js
     if (over) { sr = T.snap(ev, { ...at, inPlane: true }); qw = flatten(sr.p); }
-    if (here && (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane' || (over && dist(qw, f.r.p) <= EPS))) qw = here;
+    if (here && (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane' || (over && above()))) qw = here;
     const p0 = T.local(f.r.p), q = T.local(qw), M0 = f.M0;
     let dx = dot(sub(q, p0), [M0[0], M0[1], M0[2]]), dy = dot(sub(q, p0), [M0[4], M0[5], M0[6]]);
     // Shift: equal sides (a square, circle or cube). Ctrl: the first click is the centre.
@@ -3077,7 +3082,8 @@ class PlaceTool extends ClickTool {
   pickPoint(ev) {
     const r = this.cur || this.T.snap(ev), T = this.T, model = this.h.model;
     if (this.sizing && !this.first && !standHere(T, this.h, model.def(this.defId), r)) {
-      this.first = { r, M0: this.matrixAt(r) }; this.busy = true;
+      const s = this.h.cam.project(r.p);
+      this.first = { r, M0: this.matrixAt(r), off: s ? [ev.x - s[0], ev.y - s[1]] : [0, 0] }; this.busy = true;   // off: the pointer, in pixels from the point it caught
       this.h.print(t('app.beginner.where2'));
       return;
     }

@@ -133,6 +133,33 @@ for (const touch of [false, true]) {
   }
 }
 
+// ── an edge that passes over the first corner, 3 m up: its shadow is on that corner, which is no size either ──
+{
+  const p = page({ view: { eye: [12, -5, 8], target: [0, 0, 1] }, before: (m) => addPolygon(m.root, [[-2, -2, 3], [2, 2, 3], [2, 2.4, 3], [-2, -1.6, 3]]) }), A = [0.3, 0.3, 0], e = p.px([0.3, 0.3, 3], [0, 4]);
+  p.click(p.px(A)); p.click(e);
+  ok(p.corner(A) && p.corner(p.under(e)), `4 pixels beside an edge straight above the first corner: the corner is under the pointer (${mm(p.size())})`);
+}
+
+// ── on sloping faces the blue axis catches as well, and its shadow on the face is not where the pointer is ──
+for (const [what, g] of [['a floor with a fall of 2%', 0.02], ['a roof of 30 degrees', Math.tan(Math.PI / 6)], ['a roof of 60 degrees', Math.sqrt(3)]]) {
+  let n = 0, bad = '';
+  for (const up of [60, 90, 120]) for (const off of [-9, -4, 0, 4, 9]) {
+    const p = page({ view: ISO, before: (m) => addPolygon(m.root, [[-4, -4, -4 * g], [4, -4, -4 * g], [4, 4, 4 * g], [-4, 4, 4 * g]]) }), A = [0.5, 0.5, 0.5 * g], e = p.px(A, [off, -up]);
+    p.click(p.px(A)); p.click(e);
+    n++;
+    if (!(p.corner(A) && p.corner(p.under(e, A, [0, -g, 1]))) && !bad) bad = `${up} pixels up and ${off} across: ${mm(p.size())}`;
+  }
+  ok(!bad, `on ${what}, ${n} second clicks straight up the screen: each gives the corner under the pointer${bad && ` (${bad})`}`);
+}
+
+// ── from above, straight out from the middle of the view is up the blue axis too ──
+{
+  const p = page({ view: { eye: [0.001, -0.001, 12], target: [0, 0, 0] } });
+  p.click(p.px([1, 1, 0])); p.click(p.px([2, 2, 0]));
+  const s = p.size();
+  ok(!!s && s.every((v) => near(v, 1)), `from above, 1 m out from the middle of the view: 1 m (${mm(s)})`);
+}
+
 // ── on a wall: there the direction square to the wall is the one that catches ──
 {
   const wall = (m) => { addPolygon(m.root, rectPts([0, 3, 0], [1, 0, 0], [0, 1, 0], 6, 1)); pushPull(m.root, [...m.root.faces.keys()][0], 4); };
@@ -157,6 +184,20 @@ for (const [what, d] of [['the same spot', [0, 0]], ['3 pixels straight up', [0,
   const p = page({ view: ISO });
   p.click(p.px([1, -1, 0])); p.click(p.px([1, -1, 0], d));
   ok(small(p.size()), `a second click in ${what} still gives the small default (${mm(p.size())})`);
+}
+{
+  // the first click catches a corner up to 14 pixels away: a hand that moves a little is still in the same spot
+  let n = 0, bad = '';
+  for (let a = 0; a < 12; a++) for (let b = 0; b < 8; b++) for (const j of [1, 3, 5]) {
+    const p = page({ view: ISO, before: (m) => addPolygon(m.root, rectPts([-2, 0, 0], [1, 0, 0], [0, 1, 0], 4, 1)) }), C = [-2, 0, 0];
+    const at = [14 * Math.cos(a * Math.PI / 6), 14 * Math.sin(a * Math.PI / 6)], e = p.px(C, at), e2 = p.px(C, [at[0] + j * Math.cos(b * Math.PI / 4), at[1] + j * Math.sin(b * Math.PI / 4)]);
+    p.click(e);
+    if (p.T.snap(e2, { from: C, plane: planeFrom([0, 0, 1], C) }).kind !== 'axis-z') continue;
+    p.click(e2);
+    n++;
+    if (!small(p.size()) && !bad) bad = mm(p.size());
+  }
+  ok(n > 10 && !bad, `first click 14 pixels from the corner it catches, second within 5 pixels of the first (${n} clicks on the blue axis): the small default${bad && ` (${bad})`}`);
 }
 {
   const p = page({ view: { eye: [9, -12, 1], target: [0, 0, 0] } }), e = p.px([0.5, 0.5, 0], [0, -200]);
