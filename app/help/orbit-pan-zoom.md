@@ -17,7 +17,7 @@ You can move the camera at any time, even in the middle of drawing a line or pus
 | Zoom | Turn the wheel. It zooms toward the face under the pointer, or toward the point under it at the depth of the view's center |
 | See the whole model | {{key:Shift+Z}} or {{ui:Extents}} |
 
-{{ui:Extents}} fits everything that shows: the model, and the curves, surfaces and solids of the [Surfaces](topic:nurbs-surfaces) panel, whether or not they were added to the model. The standard views below fit the same. A curve or surface hidden in that panel does not count.
+{{ui:Extents}} fits the model together with the curves, surfaces and solids of the [Surfaces](topic:nurbs-surfaces) panel, whether or not they were added to the model. The standard views below fit the same. A curve or surface hidden in that panel does not count.
 
 Orbit turns the view around the part of the model under the pointer, so that point stays where it is while everything turns around it. Over empty space it turns around the center of the view. Pan keeps the point you grabbed under the pointer.
 

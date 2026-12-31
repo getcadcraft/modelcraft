@@ -140,6 +140,9 @@ const flat = (x0, y0, x1, y1) => N.construct.planarPatch([[x0, y0, 0], [x1, y0, 
   const b = open();
   b.session.importDoc(N.doc.add(N.doc.newDoc(), 'curve', N.curve.circle([0, 0, 0], [0, 0, 1], 25), { name: 'Ring' }).doc, 'ring');
   ok(near(b.shown(), mm([-25, -25, 0], [25, 25, 0]), 1e-4), 'a curve alone counts too', b.shown());
+  b.session.importDoc(boxSolid([0, 0, 0], [1e45, 1e45, 1e45]), 'huge');
+  b.cam.fit(b.shown());
+  ok(near(b.shown(), mm([-25, -25, 0], [25, 25, 0]), 1e-4) && b.cam.eye.every(Number.isFinite), 'a solid past any size that can be drawn is left out, and the camera keeps a place', b.cam.eye);
 }
 
 // ---- the standard views and the four views fit the same ----

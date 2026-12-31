@@ -208,7 +208,8 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     for (const { obj } of display.cache.values()) {
       if (!obj.visible) continue;
       if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();   // kept with the geometry until the item changes
-      bb.union(obj.geometry.boundingBox);
+      const b = obj.geometry.boundingBox;
+      if ([...b.min.toArray(), ...b.max.toArray()].every(Number.isFinite)) bb.union(b);   // one too large to draw must not take the camera with it
     }
     return bb.isEmpty() ? null : { min: bb.min.toArray(), max: bb.max.toArray() };
   };
