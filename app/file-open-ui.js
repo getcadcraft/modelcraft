@@ -110,7 +110,7 @@ export function mountFileOpen(mnt) {
       ST.fileName = file.name;
       ST.sceneIndex = -1;
       const v = j.view && cleanScene({ name: 'v', cam: j.view.cam, style: j.view.style });
-      if (v) { cam.set(v.cam); view.style = v.style; perspBtn.setAttribute('aria-checked', String(cam.persp)); } else zoomExtents();
+      if (v) { cam.set(v.cam); view.style = v.style; perspBtn.setAttribute('aria-checked', String(cam.persp)); }
       mnt.viewports?.load(j.view && j.view.panes);   // RH.1: after the view's own camera (untrusted: checked there)
       ST.sayState = cleanSay(j.view && j.view.say);   // 0.8 EG.61 (untrusted: checked)
       ST.renderSettings = j.view && j.view.render && typeof j.view.render === 'object' ? j.view.render : null;   // cleaned when the dialog opens
@@ -129,6 +129,7 @@ export function mountFileOpen(mnt) {
       ST.xrmc.load(j.issues);   // 0.6 LC.19 (untrusted: checked)
       ST.xrmc.loadAr(j.arAlignment);   // 0.8 EG.21 (untrusted: checked)
       docData.load(j.addons);   // 0.8 (untrusted: checked; add-ons hear onOpen)
+      if (!v) zoomExtents();   // only now: until here the Surfaces panel still draws the last file's items, and they would be fitted too
       offerAddons(j.usesAddons);   // 0.8 AL.6: offer the add-ons this file used that this computer lacks
       ST.shell?.load(j); ST.shell?.opened();   // 0.8 round 3: the file's calc sheets and reasons; Suggest drops what was pending
       showUnits();
