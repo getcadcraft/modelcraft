@@ -16,6 +16,7 @@ import { sizeText } from './restore-mc.js';
 import { painted, orStopped, throwIfStopped, stoppedError } from './open-stop.js';
 import { carded } from './open-read.js';   // 0.16: the other formats read off the page, with Stop
 import { engineExtensions, extensionOf } from './convert/host.js';
+import { openSection } from './open-section.js';
 
 // 0.14 CVT.1: CAD formats read by the conversion engine (engine-import.js, loaded on the first such file)
 // 0.14 CVT.3 (lane B): mesh / scene formats read by the shared readers (./io/meshfmt/, master lib/meshfmt)
@@ -146,9 +147,7 @@ export function mountImport(ctx) {
       if (r.doc.items.length) {
         const got = panel.session.importDoc(r.doc, ctx.t('ccdm.app.undo'));
         if (!got.ok) { print(ctx.t(got.error.key, got.error.vars)); return; }
-        const box = document.querySelector('[data-nurbs]');   // the Surfaces section unfolds to show what came in
-        for (let n = box; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
-        box?.scrollIntoView({ block: 'nearest' });
+        openSection(document.querySelector('[data-nurbs-sec]'));   // the Surfaces section unfolds to show what came in
         if (!ctx.model.bbox()) {   // nothing else in the model: look at the surfaces (their control points, mm to meters)
           const seen = r.doc.items.filter((i) => !N.doc.itemHidden(r.doc, i));   // MW.1742: by what shows (all of them when nothing does)
           const P = (seen.length ? seen : r.doc.items).flatMap((i) => (i.kind === 'curve' ? i.curve.cvs : i.surface.cvs.flat()));

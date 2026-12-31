@@ -67,6 +67,7 @@ import { dynamicSummary } from './dwg-dynamic.js';   // 0.5 DB.11 (a byte-identi
 import './sun.js';
 import { ident } from './vec.js';
 import { shownBox } from './shown-box.js';
+import { openSection } from './open-section.js';
 import { el } from './ui-util.js';
 import { useSetting as useDecimalComma, mount as mountDecimalComma, active as decimalCommaActive, says as sayDecimalList, useSelectOnEntry as useDecimalSelect } from './decimal-comma.js';   // MW.1746
 import { mountViewCube, mountAxisIcon } from './viewcube.js';
@@ -1241,7 +1242,7 @@ function init(root) {
     return ST.refpicsLoading;
   }
   root.querySelector('[data-refpic-open]')?.addEventListener('click', () => openRefPics());
-  root.querySelector('[data-refpic-menu]')?.addEventListener('click', () => { closeMenus(); openRefPics().then(() => { const s = root.querySelector('[data-refpic-sec]'); try { window.ccAutoFocus?.get('auto-modelcraft-right')?.reveal('refpic', true); } catch { /* folding is a convenience */ } s?.scrollIntoView({ block: 'nearest' }); }); });
+  root.querySelector('[data-refpic-menu]')?.addEventListener('click', () => { closeMenus(); openRefPics().then(() => openSection(root.querySelector('[data-refpic-sec]'))); });
   { const rd = docData.forAddon('refpics'); rd.onOpen(() => { if (!ST.refpics && rd.data('list')) openRefPics(); }); }
   // ---- MW.1363: trace over a moving picture (trace-frames-ui.js). Loaded on first use, or at once when an opened file carries a tracing (addons.trace). ----
   ST.trace = null; ST.traceLoading = null;
