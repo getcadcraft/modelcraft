@@ -31,6 +31,8 @@ Select the group or component. When it is not a solid, {{ui:Entity info}} says w
 
 They become one solid: the **first** one you clicked takes the shape of all of them and the others are used up. Where they overlapped, the faces inside are gone.
 
+Solids join where they overlap or where their faces lie against each other. Those that stand apart, or meet only along a line or at a corner, do not join: they become separate bodies in the one object, and the status line says how many. {{ui:Entity info}} says {{ui:Solid}}: {{ui:Yes}} for it all the same, because every body in it is closed. {{ui:Undo}} gives you the solids back.
+
 Round sides stay smooth after Union, Subtract and Intersect: triangles that were one curved surface in the solids you started with (neighbours less than 25° apart) stay soft-edged and shade smooth, and the seam where two different surfaces meet stays a sharp line. A flat side is still one face. Meshes of more than 200,000 triangles have not been tried.
 
 ## Subtract
@@ -42,6 +44,8 @@ Round sides stay smooth after Union, Subtract and Intersect: triangles that were
 What is left of the second solid stays; the cutter is used up. For example, to make a hole through a block, draw a post through it, make the post a group, then subtract the post from the block.
 
 To cut with several solids at once, select all the cutters first, choose {{ui:Subtract}}, then click the solid to cut. A cutter that does not touch it is left where it is, and the status line says how many were. A group or component of solids counts as one cutter: all of them cut.
+
+A cut that goes right through can leave separate bodies in the one object. The status line says how many, after Intersect, Trim and Split too.
 
 ## Punch
 
@@ -166,7 +170,7 @@ Outer shell joins the selected solids and removes everything closed inside them,
 1. Select one or more solids.
 2. {{ui:Solids}} › {{ui:Outer shell}}.
 
-The result is one group with the name, color and tag of the first one you selected. Hollows inside a solid are filled, and so is a space that is only closed in once the solids are joined. For example, before 3D printing, select a pile of overlapping blocks, some of them hollow, and run Outer shell: the printer gets one body with no walls inside. Solids that do not touch stay separate bodies in the same group, and the status line says how many. One solid with nothing inside is left alone.
+The result is one group with the name, color and tag of the first one you selected. Hollows inside a solid are filled, and so is a space that is only closed in once the solids are joined. For example, before 3D printing, select a pile of overlapping blocks, some of them hollow, and run Outer shell: the printer gets one body with no walls inside. Solids that do not touch, or meet only along a line or at a corner, stay separate bodies in the same group, and the status line says how many. One solid with nothing inside is left alone.
 
 Trim, Split and Outer shell work on solids only, not on open surfaces. Solids that only touch along a face count as not overlapping for Trim and Split.
 
