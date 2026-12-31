@@ -12,8 +12,9 @@
  *                                                placement (MW.1741): its name, tag, colour, folder and the rest, and its place
  *                                                in sets, scenes and dimensions; the others are removed. A group or component
  *                                                of solids counts as one. → {iid, faces, volume, closed, missed: cutters that
- *                                                touched nothing and were left}. Throws Error with a plain message when a
- *                                                placement is not a solid or the result is empty.
+ *                                                touched nothing and were left, pieces: the separate bodies in the result (more
+ *                                                than iids when a placement holds several)}. Throws Error with a plain message
+ *                                                when a placement is not a solid or the result is empty.
  *                                                Every op keeps each face's paint; faces a cut made take the cutter's.
  *                                                0.14 MW.229, three more values of op, each one undo step:
  *                                                'trim'  keep = [the solid cut], cut = [the cutter]: keep − cutter takes keep's
@@ -21,8 +22,9 @@
  *                                                'split' keep = [A, B]: A − B, B − A and A ∩ B ("A ∩ B", A's colour and tag);
  *                                                        an empty piece is not made. → also iids (the pieces).
  *                                                'shell' keep = one or more: their union with everything enclosed inside the
- *                                                        outer skin removed. → also pieces (separate bodies in the group).
+ *                                                        outer skin removed.
  *   isSolid(model, def, iid)                     → is that placement a closed solid (its geometry and everything in it)?
+ *   bodyCount(def, m)                            → how many separate bodies its own faces make, placed at m
  *
  * Solids are welded and moved near their common middle before manifold sees them (its vertices are 32-bit floats), and
  * back after on a 1 µm grid; coplanar triangles of the result are merged into one face per flat side (mergeCoplanar).
@@ -191,6 +193,23 @@ export function trisOf(r, o) {
 
 /** A piece with no volume to speak of, or no more than 2 µm thick all over (the skin two solids only touch along). */
 export const nothing = (polys) => Math.abs(volume6(polys)) / 6 < 1e-15 + 1e-6 * polys.reduce((a, tri) => a + polyArea3(tri), 0);
+
+/**
+ * How many separate bodies a definition's own faces make, placed at matrix `m`. Faces that share an edge are of one body, so
+ * two bodies that only meet along a line or at a corner are two. A hollow inside a body (its skin faces the other way) and a
+ * skin of no volume are none.
+ */
+export function bodyCount(def, m = ident()) {
+  const up = new Map([...def.faces.keys()].map((id) => [id, id]));
+  const find = (i) => { while (up.get(i) !== i) { up.set(i, up.get(up.get(i))); i = up.get(i); } return i; };
+  for (const [first, ...rest] of edgeFaces(def).values()) for (const id of rest) up.set(find(id), find(first));
+  const skins = new Map();
+  for (const [id, f] of def.faces) { const r = find(id); if (!skins.has(r)) skins.set(r, []); skins.get(r).push(f); }
+  if (skins.size < 2) return skins.size;
+  const solid = [...skins.values()].map((fs) => fs.flatMap((f) => faceTris(def, f).map((tri) => tri.map((v) => apply(m, def.verts.get(v)))))).filter((tris) => !nothing(tris));
+  const volumes = solid.map(volume6), most = volumes.reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);   // the largest is never a hollow
+  return volumes.filter((v) => v > 0 === most > 0).length;
+}
 
 const LABELS = { union: 'app.solid.union', subtract: 'app.solid.subtract', intersect: 'app.solid.intersect', trim: 'app.solid.trim', split: 'app.solid.split', shell: 'app.solid.shell' };
 
@@ -718,7 +737,7 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
     // each part: the triangles of one new group, the name it asks for and the pick whose colour and tag it takes
     const parts = [];
     const like = (iid, polys, name = nameOf(iid)) => parts.push({ polys, name, from: def.insts.get(iid) });
-    let gone = all, bodies = 1, missed = 0;
+    let gone = all, missed = 0;
     if (op === 'split' && keepCutter) {
       const picked = keep.map(of), [a, ...cs] = mans(picked), cutters = keep.slice(1);
       const rest = back(track(a.subtract(M.Manifold.union(cs))), [picked[0].face, ...picked.slice(1).map((c) => flipped(c.face))]), shared = [];
@@ -761,7 +780,6 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
       const joined = shells(all3), skin = outerBodies(joined);
       if (all.length === 1 && solid.length === 1 && !hollows && joined.length === skin.length) throw new Error(t('app.solid.shell.nothing', { name: nameOf(all[0]) }));
       if (!skin.length) throw new Error(t('app.solid.empty'));
-      bodies = skin.length;
       const polys = skin.flat(), was = polys.map((tri) => at.get(tri));
       polys.ids = was.map((i) => all3.ids[i]);
       polys.paint = was.map((i) => all3.paint[i]);
@@ -824,10 +842,10 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
       m.purge?.();
     });
     const infos = iids.map((iid) => {
-      const inst = model.context(path).def.insts.get(iid), info = solidInfo(model.def(inst.def));
-      return { ...info, volume: Math.abs(info.volume * det3(inst.m)) };   // in the context, whatever the placement's size
+      const inst = model.context(path).def.insts.get(iid), made = model.def(inst.def), info = solidInfo(made);
+      return { ...info, bodies: bodyCount(made, inst.m), volume: Math.abs(info.volume * det3(inst.m)) };   // in the context, whatever the placement's size
     });
-    return { iid: iids[0], iids, pieces: bodies, missed, faces: infos.reduce((n, i) => n + i.faces, 0), volume: infos.reduce((n, i) => n + i.volume, 0), closed: infos.every((i) => i.closed) };
+    return { iid: iids[0], iids, pieces: infos.reduce((n, i) => n + i.bodies, 0), missed, faces: infos.reduce((n, i) => n + i.faces, 0), volume: infos.reduce((n, i) => n + i.volume, 0), closed: infos.every((i) => i.closed) };
   } finally {
     for (const m of made) m.delete?.();
   }

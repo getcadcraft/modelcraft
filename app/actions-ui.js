@@ -372,8 +372,10 @@ export function mountActions(ctx) {
     try {
       const r = M.L.solidOp(M.m, model, host.path, op, keep, cut, op === 'split' && splitKeep !== null ? { keepCutter: splitKeep } : {});
       host.setSel(r.iids.map((id) => ({ t: 'i', id })));
-      const which = op === 'shell' && r.pieces > 1 ? '.apart' : r.missed ? '.missed' : '';
-      print(ctx.t('app.solid.done.' + op + which, { volume: formatVolume(r.volume, model.units), n: op === 'split' ? r.iids.length : r.missed || r.pieces }));
+      // the words follow what came out: separate bodies in one object are counted, and a result that did not close is no solid
+      const which = (r.pieces > r.iids.length ? '.apart' : '') + (r.missed ? '.missed' : '');
+      print(r.closed ? ctx.t('app.solid.done.' + op + which, { volume: formatVolume(r.volume, model.units), n: op === 'split' ? r.iids.length : r.missed || r.pieces, bodies: r.pieces })
+        : ctx.t('app.solid.done.open', { op: ctx.t('ui.solids.' + op) }));
     } catch (err) { print(err.message); }
     afterHistory();
   }
