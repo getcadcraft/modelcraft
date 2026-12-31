@@ -135,7 +135,7 @@ export function clip(line, patches) {
 const borderOf = (P, p) => (P.holes.some((h) => loopDist(P, h, p).d <= ON) ? 'hole' : loopDist(P, P.outer, p).d <= ON ? 'outer' : null);
 
 /** A straight stretch past an end inside P, to the first point of the shown region's border: [u, v] or null. */
-function reach(P, from, dir) {
+export function reach(P, from, dir) {
   const far = 4 * Math.hypot(P.du, P.dv) / (Math.hypot(dir[0], dir[1]) || 1), to = [from[0] + dir[0] * far, from[1] + dir[1] * far];
   let best = null;
   for (const L of [P.outer, ...P.holes]) for (let j = 0; j < L.length; j++) {
