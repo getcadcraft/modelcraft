@@ -186,7 +186,7 @@ add('bowl', 'basic', [L('radius', 0.5), R('wall', 0.1, 0.02, 0.5)], (p) => {
 add('spindle', 'basic', [L('radius', 0.3), L('height', 1)], (p) => revolve([[0, 0], ...arc(0, 0, p.radius, p.height / 2, -Math.PI / 2, Math.PI / 2, 14).slice(1, -1).map(([x, z]) => [x, z + p.height / 2]), [0, p.height]], SEG));
 
 // flat-based (an outline pushed up by a thickness)
-const flat = (id, params, loop) => add(id, 'flat', [...params, L('thickness', 0.2)], (p) => extrude(loop(p), p.thickness));
+const flat = (id, params, loop, extra) => add(id, 'flat', [...params, L('thickness', 0.2)], (p) => extrude(loop(p), p.thickness), extra);
 flat('star', [N('points', 5, 3, 24), L('size', 1), R('inner', 0.45, 0.15, 0.9)], (p) => {
   const pts = [], R0 = p.size / 2;
   for (let i = 0; i < p.points * 2; i++) { const a = Math.PI / 2 + (Math.PI * i) / p.points, r = i % 2 ? R0 * p.inner : R0; pts.push([r * Math.cos(a), r * Math.sin(a)]); }
@@ -195,11 +195,17 @@ flat('star', [N('points', 5, 3, 24), L('size', 1), R('inner', 0.45, 0.15, 0.9)],
 add('ring', 'flat', [L('size', 1), R('wall', 0.25, 0.03, 0.9), L('thickness', 0.2)], (p) => frame(circle(p.size / 2, SEG), circle((p.size / 2) * (1 - p.wall), SEG), p.thickness));
 add('ovalRing', 'flat', [L('width', 1.4), L('height', 1), R('wall', 0.25, 0.03, 0.9), L('thickness', 0.2)], (p) => frame(arc(0, 0, p.width / 2, p.height / 2, 0, TAU, SEG).slice(0, -1), arc(0, 0, (p.width / 2) * (1 - p.wall), (p.height / 2) * (1 - p.wall), 0, TAU, SEG).slice(0, -1), p.thickness));
 flat('heart', [L('width', 1), L('height', 0.9)], (p) => fit(Array.from({ length: 72 }, (_, i) => { const t = (TAU * i) / 72; return [16 * Math.sin(t) ** 3, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]; }), p.width, p.height));
-flat('arrow', [L('width', 1.4), L('height', 0.8), R('shaft', 0.4, 0.1, 0.8)], (p) => {
-  const w = p.width, h = p.height, s = (h * p.shaft) / 2;   // the head starts 60% of the way along
-  const neck = w * 0.1;
+const len = (k, def, min, max, more) => ({ k, def, min, max, len: true, exact: true, ...more });
+/* 0.16 MW.1739: the head length of the straight arrows. Auto (0) is a share of the width; a typed one leaves at least a tenth of the
+ * width to the shaft. */
+const HEAD_MIN = 0.0005;
+const headLength = () => ({ ...len('headl', 0, 0, 1000, { word: 'headlength' }), auto: true });
+const headFix = (heads) => ({ limits: true, fix: (o) => { if (o.headl > 0) o.headl = Math.min(Math.max(o.headl, HEAD_MIN), (0.9 * o.width) / heads); return o; } });
+flat('arrow', [L('width', 1.4), L('height', 0.8), R('shaft', 0.4, 0.1, 0.8), headLength()], (p) => {
+  const w = p.width, h = p.height, s = (h * p.shaft) / 2;   // on Auto the head starts 60% of the way along
+  const neck = p.headl ? w / 2 - p.headl : w * 0.1;
   return fit([[-w / 2, h / 2 - s], [neck, h / 2 - s], [neck, 0], [w / 2, h / 2], [neck, h], [neck, h / 2 + s], [-w / 2, h / 2 + s]], w, h);
-});
+}, headFix(1));
 
 /* 0.16 MW.1565: an arrow that runs round a circle. The shaft is the band between radius - shaft/2 and radius + shaft/2; a head is
  * a curved triangle: its base the head width across the middle line, its tip on the middle circle, its sides closing in evenly
@@ -240,7 +246,8 @@ const boxMiddle = (loop) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, 
 const curvedArrowAt = (p, out) => { const [cx, cy] = boxMiddle(curvedArrowLoop(p)); return [p.radius + out(p) - cx, -cy, p.thickness]; };
 /** The half width of the shape at angle 0 (the shaft, or a head where one head takes most of the sweep). */
 const curvedArrowHalf = (p) => { const half = (p.sweep * Math.PI) / 360, head = p.headl / p.radius, t = (head - half) / head; return t > 0 ? (p.headw / 2) * (1 - t) : p.shaft / 2; };
-const len = (k, def, min, max, more) => ({ k, def, min, max, len: true, exact: true, ...more });
+/** The middle of the curved arrow's own outline, seen from the center of its circle: what the outline is moved by. */
+export const curvedArrowMiddle = (p) => boxMiddle(curvedArrowLoop(p));
 add('curvedArrow', 'flat', [
   len('radius', 0.6, 0.002, 1000, { dir: 'r', at: (p) => curvedArrowAt(p, curvedArrowHalf) }),
   N('sweep', 240, 10, 340),
@@ -442,7 +449,7 @@ add('iBeam', 'building', [L('width', 0.3), L('height', 0.5), L('length', 3), R('
 
 // 0.15 MW.608: 22 more ready shapes (egg … squareFrustum); the plain outlines in the new group "signs"
 const centred = (loop) => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of loop) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return loop.map(([x, y]) => [x - (x0 + x1) / 2, y - (y0 + y1) / 2]); };
-const flatIn = (group, id, params, loop) => add(id, group, [...params, L('thickness', 0.2)], (p) => extrude(loop(p), p.thickness));
+const flatIn = (group, id, params, loop, extra) => add(id, group, [...params, L('thickness', 0.2)], (p) => extrude(loop(p), p.thickness), extra);
 // 0.16 MW.1719: the egg as a shell, two halves (shapes-shelf-egg.js); the plain egg is the old mesh, point for point
 const eggMesh = (p) => revolve(Array.from({ length: 25 }, (_, i) => { const t = -Math.PI / 2 + (Math.PI * i) / 24; return [i === 0 || i === 24 ? 0 : p.radius * Math.cos(t) * (1 - 0.22 * Math.sin(t)), (p.height * (1 + Math.sin(t))) / 2]; }), SEG);
 const eggFine = (k, def, min, max) => ({ ...M(k, def, min, max), fine: true });
@@ -485,7 +492,7 @@ add('hexNut', 'flat', [L('size', 1), R('bore', 0.5, 0.1, 0.8), L('thickness', 0.
   return frame(outer, circle((R0 * Math.sqrt(3) / 2) * p.bore, outer.length), p.thickness);
 });
 flatIn('signs', 'plus', [L('width', 1), L('height', 1), R('arm', 0.33, 0.1, 0.8)], (p) => { const a = (p.width * p.arm) / 2, b = (p.height * p.arm) / 2, X = p.width / 2, Y = p.height / 2; return [[-a, -Y], [a, -Y], [a, -b], [X, -b], [X, b], [a, b], [a, Y], [-a, Y], [-a, b], [-X, b], [-X, -b], [-a, -b]]; });
-flatIn('signs', 'doubleArrow', [L('width', 1.6), L('height', 0.8), R('shaft', 0.4, 0.1, 0.8)], (p) => { const w = p.width / 2, h = p.height / 2, s = h * p.shaft, n = p.width * 0.25; return [[-w, 0], [-w + n, -h], [-w + n, -s], [w - n, -s], [w - n, -h], [w, 0], [w - n, h], [w - n, s], [-w + n, s], [-w + n, h]]; });
+flatIn('signs', 'doubleArrow', [L('width', 1.6), L('height', 0.8), R('shaft', 0.4, 0.1, 0.8), headLength()], (p) => { const w = p.width / 2, h = p.height / 2, s = h * p.shaft, n = p.headl || p.width * 0.25; return [[-w, 0], [-w + n, -h], [-w + n, -s], [w - n, -s], [w - n, -h], [w, 0], [w - n, h], [w - n, s], [-w + n, s], [-w + n, h]]; }, headFix(2));
 flatIn('signs', 'slot', [L('width', 1.4), L('height', 0.5)], (p) => rrect(p.width, p.height, p.height / 2, 10).map(([x, y]) => [x, y - p.height / 2]));
 flatIn('signs', 'triangle', [L('width', 1), L('height', 0.9)], (p) => [[-p.width / 2, -p.height / 2], [p.width / 2, -p.height / 2], [0, p.height / 2]]);
 flatIn('signs', 'rightTriangle', [L('width', 1), L('height', 0.9)], (p) => [[-p.width / 2, -p.height / 2], [p.width / 2, -p.height / 2], [-p.width / 2, p.height / 2]]);

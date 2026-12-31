@@ -111,6 +111,8 @@ import './loopcut-tool.js';   // DC.118: the Loop cut tool of the push/pull mode
 import './face-angle-tool.js';   // 0.14 MW.505: the Set face angle tool (registers itself)
 import './round-corner-tool.js';   // MW.1533: Round corner (registers itself)
 import './freehand-tool.js';   // 0.14 MW.347: the Freehand tool (registers itself)
+import { exactArrowOf } from './shapes-shelf-exact.js';
+import { makeExactBody } from './shapes-shelf-exact-ui.js';   // 0.16 MW.1739: an arrow of the shelf as an exact body in Surfaces
 import { mountShapeHandles } from './shapes-shelf-handles.js';   // 0.15 MW.608: size handles on a placed shelf shape
 import './shapes-shelf-tool.js';   // 0.14 MW.445: the Shapes shelf panel and tool (registers itself)
 import { materials as fileMaterials, attachShading, makeMaterialFromPhoto } from './ws-shading.js';   // 0.7 MT.1: the Shading workspace (registers itself) and the file's node materials
@@ -1071,6 +1073,7 @@ function init(root) {
       print(t('app.mesh.to_geometry.done', { name: model.def(id)?.name || '' }));
       scheduleInfo(); view.invalidate();
     });
+    if (exactArrowOf(model, host.path, iid)) btn(t('sh.exact.make'), () => makeExactBody({ model, path: host.path.slice(), iid, print }));
     btn(t('app.info.explode'), explodeSel);
     if (d.soft) btn(t('app.soft.to_mesh'), () => softToMesh(d.id));
     if (!d.curve && !d.soft && !d.grow && !d.lattice) btn(t('app.mesh.parts.separate'), () => host.meshParts.separate());
