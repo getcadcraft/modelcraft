@@ -99,8 +99,8 @@ export class Tools {
     this.downAt = { x: ev.x, y: ev.y };
     this.safe(() => this.tool.down({ ...ev, count: this.clicks }));
   }
-  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder has already said so on the status line (model.lockNotice); the tool stops and the edit is not made. */
-  safe(fn) { try { return fn(); } catch (e) { if (e && e.locked) { this.tool.cancel?.(); this.downAt = null; return undefined; } throw e; } }
+  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder, or would reach too far, has already said so on the status line (model.lockNotice); the tool stops and the edit is not made. */
+  safe(fn) { try { return fn(); } catch (e) { if (e && e.locked) { this.tool.cancel?.(); this.downAt = null; this.host.overlay(null); if (this.tool.modal) this.set('select'); return undefined; } throw e; } }
   move(ev) {
     const dragging = !!this.downAt && Math.hypot(ev.x - this.downAt.x, ev.y - this.downAt.y) >= DRAG;
     this.safe(() => this.tool.move({ ...ev, dragging, from: this.downAt }));
@@ -1802,16 +1802,19 @@ class MoveTool extends ClickTool {
         this.h.changed();
         return true;
       }
-      const made = this.h.model.change(v.kind === 'array' ? 'Copy ×' + n : 'Copy /' + n, (m) => {
-        const def = m.context(this.h.path).def;
-        const out = [];
-        for (let k = 1; k <= n; k++) {
-          const s = copySel(def, src);
-          transformSel(def, s, step(v.kind === 'array' ? k : k / n));
-          out.push(...s);
-        }
-        return out;
-      }, this.scope());
+      let made;
+      try {
+        made = this.h.model.change(v.kind === 'array' ? 'Copy ×' + n : 'Copy /' + n, (m) => {
+          const def = m.context(this.h.path).def;
+          const out = [];
+          for (let k = 1; k <= n; k++) {
+            const s = copySel(def, src);
+            transformSel(def, s, step(v.kind === 'array' ? k : k / n));
+            out.push(...s);
+          }
+          return out;
+        }, this.scope());
+      } catch (err) { this.h.model.redo(); throw err; }   // refused: the one copy stays
       this.h.setSel(made);
       this.h.changed();
       return true;
