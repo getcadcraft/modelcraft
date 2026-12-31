@@ -183,7 +183,7 @@ export class Tools {
   snap(ev, opts = {}) {
     const sc = opts.scene || this.host.scene();
     let r = infer(sc, this.host.cam, ev.x, ev.y, {
-      axes: this.axes(), from: opts.from || null, plane: opts.plane || null, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
+      axes: this.axes(), from: opts.from || null, plane: opts.plane || null, inPlane: opts.inPlane, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
       lockDir: opts.from && this.lock && !opts.free ? this.lock.dir : null, lockKind: this.lock?.kind, ref: this.refEdge, radius: this.touch ? 22 : 12,
     });
     // MW.974: the Point clouds add-on puts scan points and the surfaces through them among the inferences
@@ -3040,12 +3040,15 @@ class PlaceTool extends ClickTool {
   sizedM(ev) {
     const f = this.first, T = this.T, d = this.h.model.def(this.defId), bb = d && this.h.model.defBBox(d);
     if (!f || !bb) return null;
-    const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), sr = T.snap(ev, { from: f.r.p, plane: pl, free: true });   // snaps to points and edges on the way, as the Rectangle tool does
-    let qw = sub(sr.p, mul(A[2], dot(sub(sr.p, f.r.p), A[2])));
-    if (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane') {
-      const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl);
-      if (g && g.t > 0) qw = g.p;
-    }
+    const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), at = { from: f.r.p, plane: pl, free: true };   // snaps to points and edges on the way, as the Rectangle tool does
+    const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl), here = g && g.t > 0 ? g.p : null, s0 = this.h.cam.project(f.r.p);
+    const flatten = (p) => sub(p, mul(A[2], dot(sub(p, f.r.p), A[2])));
+    let sr = T.snap(ev, at), qw = flatten(sr.p);
+    // Caught straight over the first corner (straight up the screen, on the blue axis): that has no width and no depth, so look
+    // again without that direction. Nearer than a drag it is the same spot, which asks for the small default.
+    const over = !!here && !!s0 && dist(qw, f.r.p) <= EPS && dist(sr.p, f.r.p) > EPS && Math.hypot(ev.x - s0[0], ev.y - s0[1]) >= DRAG;
+    if (over) { sr = T.snap(ev, { ...at, inPlane: true }); qw = flatten(sr.p); }
+    if (here && (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane' || (over && dist(qw, f.r.p) <= EPS))) qw = here;
     const p0 = T.local(f.r.p), q = T.local(qw), M0 = f.M0;
     let dx = dot(sub(q, p0), [M0[0], M0[1], M0[2]]), dy = dot(sub(q, p0), [M0[4], M0[5], M0[6]]);
     // Shift: equal sides (a square, circle or cube). Ctrl: the first click is the centre.
@@ -3056,6 +3059,7 @@ class PlaceTool extends ClickTool {
     if (!(ex > 1e-9 && ey > 1e-9 && ez > 1e-9)) return M0;
     const w = Math.abs(dx) * (ev.ctrl ? 2 : 1), h = Math.abs(dy) * (ev.ctrl ? 2 : 1);
     const S = [w / ex, 0, 0, 0, 0, h / ey, 0, 0, 0, 0, Math.min(w, h) / ez, 0, 0, 0, 0, 1];
+    if (over && Math.min(w, h) <= EPS) return M0;   // in line with a side as well: no flat object in place of the small one
     return mmul(M0, mmul(translation(ev.ctrl ? [0, 0, 0] : [dx * half, dy * half, 0]), S));
   }
   hover(ev) {

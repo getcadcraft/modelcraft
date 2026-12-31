@@ -15,6 +15,8 @@ New to 3D? The **Beginner** menu style puts a few big buttons on the first tab, 
 3. For more, open {{ui:Shapes}} in the {{ui:Draw}} group: a shelf of ready shapes, letters and digits, starter models and your own kept shapes (see [Shapes](topic:shapes)).
 4. Click a shape to select it, then {{ui:Move}}, {{ui:Rotate}} or {{ui:Scale}} it. Type a size while you move or scale to be exact.
 
+To give a shape its size as you place it, click one corner, then the opposite corner. That second click may be straight up the screen from the first: the shape then reaches the place under the pointer, on the ground or on the face it stands on.
+
 ## Make holes
 
 A hole is a shape that cuts into the shapes it is grouped with.

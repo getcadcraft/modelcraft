@@ -353,6 +353,7 @@ const nearEdges = (sc, cam, ray, px) => (sc.near ? sc.near(cam, ray, px) : sc.ed
 /**
  * opts: from (start point), lockDir (a direction the result must stay on), ref (an edge {a,b} for
  * parallel/perpendicular), axes ({x,y,z} of the open context), plane (fallback drawing plane {n,d}),
+ * inPlane (true: no direction square to that plane, for a tool that needs a point on it),
  * skip(o, 'e'|'f') → true for things being moved (they must not snap to themselves), radius (px),
  * snap (false: no points, axes or edges — only a locked direction, faces, the drawing plane and the ground).
  */
@@ -430,6 +431,7 @@ export function infer(sc, cam, x, y, opts = {}) {
       }
     }
     for (const [kind, dir] of cands) {
+      if (opts.inPlane && Math.abs(dot(norm(dir), opts.plane.n)) > 1 - 1e-9) continue;
       const ll = lineLine(ray.o, ray.d, opts.from, dir);
       if (!ll || ll.t < 0) continue;
       const d = sd(ll.p2);
