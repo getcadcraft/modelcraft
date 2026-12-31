@@ -28,6 +28,8 @@ import { studBricks, fitAll } from './shapes-shelf-resize.js';
 import { textStrokes } from './strokefont.js';
 import { printTriangles } from './print-mc.js';
 import { touchDrag } from './shapes-shelf-touch.js';
+import { EXACT_SHAPES } from './shapes-shelf-exact.js';
+import { makeExactBody } from './shapes-shelf-exact-ui.js';
 
 const MIME = 'application/x-modelcraft-shape';
 const cur = { id: 'box', sizes: defaultSizes('box'), group: 'basic', query: '', kind: 'shape', letter: 'A', lsizes: Object.fromEntries(LETTER_SIZES.map((q) => [q.k, q.def])), start: 'nameTag', mine: null, tag: { name: '', side: 'left', logo: null, file: '', cableOn: false, cable: 0.005, grip: 20, ringPlain: true, ringCable: false, ...Object.fromEntries(TAG_SIZES.map((q) => [q.k, q.def])) } };
@@ -703,6 +705,15 @@ function eggNotes(sizes, units) {
   if (!q.problem) lines.push(shWord('sh.egg.joint.' + ['slipfit', 'clickbead', 'thread'][sizes.joint], { p: fineLength(q.pitch, units) }) + (q.slits ? ' ' + shWord('sh.egg.slits') : ''));
   return lines.map((s) => el('p', { className: 'mc-note', role: 'status', dataset: { shEgg: '' } }, s));
 }
+/** 0.16 MW.1739: the selected arrow (the one just placed is) as an exact body in Surfaces. */
+function exactButton() {
+  const b = el('button', { type: 'button', className: 'btn-line btn-sm-cc', title: t('sh.exact.title'), dataset: { shExact: '' } }, t('sh.exact.make'));
+  b.addEventListener('click', () => {
+    const h = active?.h, sel = h?.sel || [];
+    if (h) makeExactBody({ model: h.model, path: h.path.slice(), iid: sel.length === 1 && sel[0].t === 'i' ? sel[0].id : null, print: (s) => h.print(s) });
+  });
+  return b;
+}
 function showSizes() {
   const box = panel?.querySelector('[data-sh-sizes]');
   if (!box) return;
@@ -737,6 +748,7 @@ function showSizes() {
   });
   const midNote = el('p', { className: 'mc-note', hidden: !fromMiddle, dataset: { shMiddleNote: '' } }, t('sh.middle.note'));
   box.append(el('label', { className: 'mc-ptool-opt', for: 'mc-sh-frommiddle' }, mid, ' ', t('sh.middle.label')), midNote);
+  if (EXACT_SHAPES.includes(cur.id)) box.append(exactButton());
   if (cur.id === 'gratedDeck') box.append(...deckNotes(cur.sizes, units));
   if (cur.id === 'brickArch' && !cur.sizes.piece) box.append(...brickNotes(cur.sizes));
   if (cur.id === 'brickCap') box.append(...capNotes(cur.sizes, units));
