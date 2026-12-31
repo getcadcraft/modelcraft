@@ -19,7 +19,7 @@ import { levelSteps } from './camera.js';   // MW.1782
 import { mountMyObjectsMc } from './my-objects-mc.js';   // 0.13 PO.3: My objects
 
 export function mountActions(ctx) {
-  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, fineTurn, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
+  const { ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, fineTurn, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, allShown, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root } = ctx;
 
   // 0.14 MW.503: where a My objects row dropped on the view lands: the face under the pointer (standing on it, up along its outward normal) or the ground
   const dropLanding = (cx, cy) => {
@@ -537,7 +537,7 @@ export function mountActions(ctx) {
     print(ctx.t('app.dup.done'));
   }
   function stdView(name) {
-    cam.standard(name, model.bbox() || { min: [-5, -5, 0], max: [5, 5, 3] });
+    cam.standard(name, allShown() || { min: [-5, -5, 0], max: [5, 5, 3] });
     view.invalidate();
     print(ctx.t('app.view.done', { view: ctx.t('ui.views.' + name) }));
   }

@@ -30,7 +30,8 @@ export function mountTree(ctx) {
       else if (a === 'undo') b.disabled = !model.canUndo();
       else if (a === 'redo') b.disabled = !model.canRedo();
       else if (a === 'paste' || a === 'paste-in-place') b.disabled = !window.modelcraft.clip();
-      else if (a === 'extents' || a === 'select-all' || a === 'intersect-model' || a === 'storeys') b.disabled = empty;
+      else if (a === 'extents') b.disabled = empty && !ST.surfaces?.box();   // the Surfaces panel's own items are something to fit
+      else if (a === 'select-all' || a === 'intersect-model' || a === 'storeys') b.disabled = empty;
       else if (a === 'explode') b.disabled = !has('i');
       else if (a === 'del-guides') b.disabled = !model.guides.size;   // 0.7.1
       else if (a === 'axes-face') b.disabled = !(sel.length === 1 && sel[0].t === 'f');

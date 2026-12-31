@@ -66,6 +66,7 @@ import { mountUndoHook } from './undo-hook.js';   // 0.8 EG.77: tells Studio eac
 import { dynamicSummary } from './dwg-dynamic.js';   // 0.5 DB.11 (a byte-identical copy of BimCraft's)
 import './sun.js';
 import { ident } from './vec.js';
+import { shownBox } from './shown-box.js';
 import { el } from './ui-util.js';
 import { useSetting as useDecimalComma, mount as mountDecimalComma, active as decimalCommaActive, says as sayDecimalList, useSelectOnEntry as useDecimalSelect } from './decimal-comma.js';   // MW.1746
 import { mountViewCube, mountAxisIcon } from './viewcube.js';
@@ -405,12 +406,12 @@ function init(root) {
     },
   });
   // 0.9 RH.1: four views at once (Top, Perspective, Front, Right); the Rhino layout turns it on, Camera › Four views does too
-  const viewports = createViewports({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: () => model.bbox(), t: i18n.t,
+  const viewports = createViewports({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: allShown, t: i18n.t,
     onCamera: () => { root.querySelector('[data-persp]')?.setAttribute('aria-checked', String(cam.persp)); view.invalidate(); } });
   // 0.17 ORS4.33: views side by side, saved by name (split-views.js); the four-view window and it never run together
   let split = null;
   root.querySelector('[data-split-views]')?.addEventListener('click', () => {
-    split ||= createSplitViews({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: () => model.bbox(), t: i18n.t, say: (m) => print(m),
+    split ||= createSplitViews({ stage: ui.stage, gl: ui.gl, over: ui.over, view, cam, bbox: allShown, t: i18n.t, say: (m) => print(m),
       is3d: () => !ui.gl.hidden && !ST.presentation && viewports.layout !== 'four', onBegin: () => viewports.set('single') });
     window.modelcraft.split = split;
     closeMenus();
@@ -936,7 +937,7 @@ function init(root) {
   const { act, stalePrint, solidsLib, selectAll, hideSelection, isolateSelection, stdView, frameSelection, levelView } = mountActions({
     docData, get colorLabel() { return colorLabel; },   // 0.14 MW.247: Cut list
     openVariables: () => variables.open(),
-    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, fineTurn, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
+    ST, ui, model, cam, host, view, tools, settings, setKeys, print, setTool, flip, choosePaint, hideHint, cursorEv, cancelStep, arrowStep, fineTurn, syncTool, wsSelect, placeMesh, curveCtx, modCtx, askText, text3dDialog, scaleByDialog, scaleEachDialog, scatterCopiesDialog, gameSetDialog, wrapDialog, woodJointDialog, moldDialog, punchDialog, sweptSolidDialog, channelDialog, supportRibDialog, flexiLinksDialog, blockBuildDialog, pictureSolidDialog, vaseDialog, pictureFrameDialog, gridBinDialog, toolTrayDialog, storeysDialog, terrainFromSelection, terrainGridDialog, setWorkspace, afterHistory, ctxDef, unhideEverything, eraseSelection, makeGroup, explodeSel, allShown, zoomExtents, closeMenus, scheduleInfo, download, base, focusView, ask, openModelInfoDialog, openPreferences, confirmDiscard, root,
     get newModel() { return newModel; },
     get fileHost() { return fileHost; },
     get OPEN_TYPES() { return withAddonTypes(OPEN_TYPES); },   // 0.14 CVT.3: plus the kinds of file add-ons open (api.files.importer)
@@ -1111,9 +1112,10 @@ function init(root) {
     }, [model.context(host.path).def.id]);
     host.setSel(out || []);
   }
+  /** What there is to look at: the model, and what so far is only in the Surfaces panel. */
+  function allShown() { return shownBox(model, ST.surfaces); }
   function zoomExtents() {
-    const bb = model.bbox();
-    cam.fit(bb);
+    cam.fit(allShown());
     viewports.fitOthers();   // 0.9 RH.1: every view of a four-view window
     view.invalidate();
   }
@@ -1122,7 +1124,7 @@ function init(root) {
   ST.scenePics = mountScenePictures({ ST, root, model, view, ui, tools, t: (k, v) => t(k, v), print, settings, persist, renderScenes, scheduleInfo: () => scheduleInfo(), closeMenus: () => closeMenus() });
   window.modelcraft.scenePics = ST.scenePics;
   const { perspBtn, setPresentation, setPreview, secPlanesBtn, secCutsBtn, startStyle, styleToUi } = mountViewMenu({
-    ST, $, ui, model, cam, MC_UNITS, host, view, tools, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root, settings,
+    ST, $, ui, model, cam, allShown, MC_UNITS, host, view, tools, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root, settings,
     get stepScene() { return stepScene; },
     get t() { return t; },
   });
@@ -1131,7 +1133,7 @@ function init(root) {
   view.lod.set(settings.viewLod);
   speedMeterCtl = mountSpeedMeter({ view, stage: ui.stage, t: (k, v) => t(k, v), print, button: $('[data-speed-meter]'), on: settings.speedMeter, onChange: (on) => { settings.speedMeter = on; persist(); } });
   // 0.14 MW.156: View > Float a view (float-view-mc.js). The views' cameras, names and styles are kept in the file's `view.floats`.
-  ST.floats = mountFloatViews({ view, cam, bbox: () => model.bbox(), t: (k, v) => t(k, v), popout, say: print, button: $('[data-float-view]'), list: $('[data-float-list]'), stage: ui.stage, closeMenus: () => closeMenus(),
+  ST.floats = mountFloatViews({ view, cam, bbox: allShown, t: (k, v) => t(k, v), popout, say: print, button: $('[data-float-view]'), list: $('[data-float-list]'), stage: ui.stage, closeMenus: () => closeMenus(),
     hit: (r) => { if (settings.orbitAt !== 'cursor') return null; const d = host.scene().hit(r)?.t; return Number.isFinite(d) ? [r.o[0] + r.d[0] * d, r.o[1] + r.d[1] * d, r.o[2] + r.d[2] * d] : null; },
     wheel: wheelFactor, action: action3d, scroll: () => settings.scroll });
   window.modelcraft.floats = ST.floats;
@@ -1212,7 +1214,7 @@ function init(root) {
   const surfBox = root.querySelector('[data-nurbs]');
   function openSurfaces() {
     ST.surfacesLoading ??= Promise.all([import('./surfaces-mc.js'), import('./print-mc.js')]).then(([{ mountSurfacesMc }, PM]) => {
-      ST.surfaces = mountSurfacesMc({ box: surfBox, model, view, cam, tools, docData, t, print, base, afterDraw, over: ui.over, bake: bakeNodeMeshes,   // 0.9 DC.54: solids → model groups
+      ST.surfaces = mountSurfacesMc({ box: surfBox, model, view, cam, tools, docData, t, print, base, afterDraw, over: ui.over, redrawn: scheduleInfo, bake: bakeNodeMeshes,   // 0.9 DC.54: solids → model groups
         scan: () => { const tr = PM.printTriangles(model, { path: host.path, sel: host.sel }).tris; return tr.length ? { positions: Float64Array.from(tr.flatMap((q) => q.p.flat())), indices: Uint32Array.from({ length: tr.length * 3 }, (_, i) => i) } : null; },   // 0.9 SU.1082: the selection (or everything shown) is the scan, in mm
         cage: () => PM.cageQuads(model, { path: host.path, sel: host.sel }),   // 0.9 D9.8: the selected mesh's quads, for SubD cage to exact surfaces
         save: (name, text, type) => download(new Blob([text], { type }), name, type),

@@ -18,7 +18,8 @@
  *
  *   - SubD cage (0.9 D9.8): `cage()` → { verts (mm), quads } of the selected mesh; each regular quad becomes an exact bicubic surface (cc-nurbs cage.js).
  *
- *   mountSurfacesMc({ box, model, view, cam, tools, docData, t, print, save, open, base, afterDraw, bake, scan, cage }) → { session, display, panel, refresh() }
+ *   mountSurfacesMc({ box, model, view, cam, tools, docData, t, print, save, open, base, afterDraw, redrawn, bake, scan, cage }) → { session, display, panel, refresh(), box() }
+ *   redrawn() runs when what is drawn may have changed; box() → { min, max } of it in the model's meters, null when nothing is (Zoom extents)
  *   window.modelcraft.surfaces (tests) = that object once mounted.
  */
 import * as THREE from 'three';
@@ -55,7 +56,7 @@ class NurbsPointsTool extends Tool {
 }
 registerTool('nurbspts', NurbsPointsTool);
 
-export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, print, save, open, base, afterDraw, over, bake = null, scan = null, cage = null }) {
+export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, print, save, open, base, afterDraw, over, redrawn = () => {}, bake = null, scan = null, cage = null }) {
   const store = docData.forAddon('nurbs');
   let viewOpts = { mode: 'shaded', cvs: false };
   let src = null, panel = null, collecting = false, quiet = false;
@@ -77,6 +78,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
       // MW.1742: a set past what the model file holds for the panel is said, not dropped in silence (hidden objects count too)
       if (why === 'doc' && !quiet && store.setData('doc', session.doc.items.length ? JSON.parse(N.doc.toJSON(session.doc)) : null) === false) setTimeout(() => print(t('nurbs.ui.too_big')), 0);
       draw();
+      if (why === 'doc' || why === 'load') redrawn();
       if (why === 'focus') return;   // MW.545: the panel keeps the box that has focus
       panel?.refresh();
       if (why === 'doc' || why === 'load') src?.invalidate();
@@ -200,5 +202,16 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
   };
   if (document.getElementById('cc-problems')) { if (window.ccProblems) go(); else document.addEventListener('cc-problems-ready', go, { once: true }); }
 
-  return { session, display, panel, refresh: () => { draw(); panel.refresh(); }, newFile: () => { quiet = true; session.load(null); quiet = false; } };
+  /** The drawn curves and surfaces as one box; a hidden item, and one on a hidden layer, does not count. */
+  const drawnBox = () => {
+    const bb = new THREE.Box3();
+    for (const { obj } of display.cache.values()) {
+      if (!obj.visible) continue;
+      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();   // kept with the geometry until the item changes
+      bb.union(obj.geometry.boundingBox);
+    }
+    return bb.isEmpty() ? null : { min: bb.min.toArray(), max: bb.max.toArray() };
+  };
+
+  return { session, display, panel, box: drawnBox, refresh: () => { draw(); panel.refresh(); }, newFile: () => { quiet = true; session.load(null); quiet = false; } };
 }

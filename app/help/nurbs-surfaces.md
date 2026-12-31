@@ -8,7 +8,7 @@ keywords: stitch, sew, sheet body, open shell, keep as surface, loft to a point,
 
 The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same math other surface modelers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimeters**, whatever unit the model shows.
 
-Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces panel}}. A model that already has surfaces opens it by itself.
+Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces panel}}. A model that already has surfaces opens it by itself. To see everything the panel shows, together with the model, press {{key:Shift+Z}} or click {{ui:Extents}}.
 
 ## How a command works
 
