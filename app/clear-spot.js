@@ -19,6 +19,7 @@ export function clearSpot(box, room, taken, { gap = 8, down = 1 } = {}) {
   if (!taken.some((b) => over(box, b, 0))) return { x: box.x, y: box.y };
   const xs = [box.x], ys = [box.y];
   for (const b of taken) { xs.push(b.x + b.w + gap, b.x - gap - box.w); ys.push(b.y + b.h + gap, b.y - gap - box.h); }
+  xs.push(room.x, room.x + room.w - box.w); ys.push(room.y, room.y + room.h - box.h);   // a box that starts partly outside the room can still come in
   let best = null, least = Infinity;
   for (const x of xs) for (const y of ys) {
     const way = Math.abs(x - box.x) + down * Math.abs(y - box.y);

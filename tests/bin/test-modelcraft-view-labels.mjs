@@ -146,6 +146,7 @@ if (C) {
   const room = box(0, 0, 100, 100);
   ok(JSON.stringify(C.clearSpot(box(90, 90, 20, 20), room, [box(0, 0, 10, 10)])) === '{"x":90,"y":90}', 'nothing touched: a box stays, wherever it is');
   ok(JSON.stringify(C.clearSpot(box(0, 40, 10, 10), room, [box(5, 32, 20, 30)], { gap: 5 })) === '{"x":0,"y":17}', 'the nearest free place is taken, a gap away');
+  ok(JSON.stringify(C.clearSpot(box(95, 40, 10, 10), room, [box(80, 35, 20, 20)], { gap: 5 })) === '{"x":90,"y":60}', 'a box partly outside the room comes in');
   ok(C.clearSpot(box(0, 0, 10, 10), room, [box(0, 0, 95, 95)], { gap: 0 }) === null, 'no free place: null');
 }
 
