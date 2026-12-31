@@ -31,6 +31,7 @@ import { mountSurfacesPanel } from './nurbs-ui/panel.js';
 import { pointWords } from './decimal-comma.js';   // MW.1746
 import { Tool, registerTool } from './tools.js';
 import { solidLook } from './surfaces-bake-mc.js';   // MW.1742
+import { keepInFile } from './surfaces-file-mc.js';   // MW.1749
 
 const MM = 1000;   // model metres → cc-nurbs millimetres
 
@@ -76,7 +77,7 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
     onChange: (why) => {
       if (why === 'cmd') { const X = xs(); if (X && session.cmd) { X.surfaces.prepare(N, session.cmd); X.startSurfaces = (cmd) => session.start(cmd); } }   // Exact Solids: a fillet, chamfer or shell fetches its engine when it is started
       // MW.1742: a set past what the model file holds for the panel is said, not dropped in silence (hidden objects count too)
-      if (why === 'doc' && !quiet && store.setData('doc', session.doc.items.length ? JSON.parse(N.doc.toJSON(session.doc)) : null) === false) setTimeout(() => print(t('nurbs.ui.too_big')), 0);
+      if (why === 'doc' && !quiet) toFile();
       draw();
       if (why === 'doc' || why === 'load') redrawn();
       if (why === 'focus') return;   // MW.545: the panel keeps the box that has focus
@@ -84,10 +85,17 @@ export function mountSurfacesMc({ box, model, view, cam, tools, docData, t, prin
       if (why === 'doc' || why === 'load') src?.invalidate();
     },
   });
+  let without = '';   // the surfaces whose kept moves the file has no room for, as last said
+  const toFile = () => {
+    const left = keepInFile(N, store, session.doc), names = left ? left.slice(0, 3).join(', ') + (left.length > 3 ? ', …' : '') : '';
+    if (!left) setTimeout(() => print(t('nurbs.ui.too_big')), 0);
+    else if (names && left.join('\n') !== without) setTimeout(() => print(t('nurbs.ui.kept.not_in_file', { names })), 0);
+    without = left ? left.join('\n') : '';
+  };
   /** The file's patch set (untrusted: cc-nurbs cleans it; a broken one is left out and said). */
   const fromFile = () => {
     const j = store.data('doc');
-    quiet = true;
+    quiet = true; without = '';
     try { session.load(j && typeof j === 'object' ? j : null); } catch (e) { session.load(null); print(t(e && e.code ? e.code : 'nurbs.ui.err.failed', (e && e.vars) || { error: String(e?.message || e) })); }
     finally { quiet = false; }
   };

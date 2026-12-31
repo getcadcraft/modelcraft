@@ -409,6 +409,22 @@ Click a line of a list to mark it in the view. **Remove spare knots** takes out 
 - A face of a solid is refused: ungroup the solid first.
 - Picking waits while a surface command is collecting its picks. Curves drawn on the surface earlier and surfaces that meet it are not rebuilt: check the continuity table afterwards.
 
+### Kept moves
+
+(0.17, in the lab) Each **Move** and each drag of an arrow is also kept on the surface, as a list in the **Control net** card, so it can be changed later. A line of the list gives the number of points picked and the direction; the box beside it holds the distance in millimeters.
+
+- Type a new distance and press Enter: the surface is shaped again from the net it had before the first move, with every move made again in order. U, V and N are read off the net as it is at that move, so an earlier move that is changed can turn the later ones along them a little.
+- **Delete** takes one move out. **Bake in** keeps the shape and forgets the moves.
+- Each of these is one step of the panel's **Undo**.
+- Any other change to the shape, such as a rebuild, a knot inserted or the surface stitched into a solid, bakes the list in. **Undo** brings the list back.
+- Curves and surfaces made from the surface earlier are not rebuilt.
+- A list holds at most 200 moves; after that the oldest becomes part of the starting net.
+- The distance is a plain number here. In PartCraft it can also be a formula with the parameters of the part.
+
+The list is saved in the `.modelcraft` file and is there again when the file is opened. STEP, IGES and .3dm files, and a patch set you import, carry the shape only. A surface with kept moves takes about twice the room in the model file, which holds up to 8 MB of surfaces. When they fit only without some of the lists, the file keeps every shape and leaves out the longest lists, and the status line names their surfaces. To make room, **Bake in** the lists you no longer need.
+
+**Try it.** Make a **Flat grid** of 4 by 4 with **Surface from a net**, show its net and pick an inner control point. Choose direction **Z**, type 10 and click **Move**. Under **Kept moves**, change the 10 to 20: the point now stands 20 mm up, not 30.
+
 ## Unfold a whole body
 
 **Unfold body** (in the lab; in the Surfaces group) lays the whole body flat for paper, card or sheet: joined pieces with cut lines, fold lines, glue tabs and matching numbers. It reads the built part (PartCraft) or the selected mesh, or everything shown (ModelCraft), in millimeters. Nothing in the model is changed.
