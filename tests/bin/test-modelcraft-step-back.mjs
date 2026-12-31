@@ -143,6 +143,11 @@ for (const [what, text, open, solids] of [['whole', whole, 0, 1], ['with a face 
   const q = await exactFromEngine({ name: 'p.step', text });
   ok(q.open === open && q.solids === solids, `opening a STEP file with exact surfaces, a box ${what}: ${solids} solid, ${open} left open`, JSON.stringify({ open: q.open, solids: q.solids }));
 }
+{   // `left` counts faces (PartCraft's open report adds it up as such): a solid that shares its faces and a curve have counts of their own
+  const q = await exactFromEngine({ name: 'p.step', text: twice }), c = await exactFromEngine({ name: 'p.step', text: odd });
+  ok(q.apart === 1 && !q.left.length && c.curves === 1 && !c.left.length, 'opening: neither is counted among the faces left out', JSON.stringify([q.apart, q.left, c.curves, c.left]));
+  ok(exactLine(t, c, 'p.step') === report(1, 6, t('nurbs.ui.exact.left_curves', { n: 1 }), ' ' + t('nurbs.ui.exact.curves', { n: 1 })), 'and the line says the curve that would not read', exactLine(t, c, 'p.step'));
+}
 const used = ['nurbs.ui.exact.curves', 'nurbs.ui.exact.odd', 'nurbs.ui.exact.left_limit_apart', 'nurbs.ui.exact.left_curves'];
 ok(used.every((k) => typeof words[k] === 'string' && words['@context'][k]), 'en.json has the new words and their notes');
 
