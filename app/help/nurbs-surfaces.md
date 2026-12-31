@@ -8,7 +8,7 @@ keywords: stitch, sew, sheet body, open shell, keep as surface, loft to a point,
 
 The **Surfaces** panel makes smooth curves and surfaces of the kind used for product shells, car bodies and boat hulls: NURBS, the same math other surface modelers use. Everything is measured on the exact surfaces, never on the triangles you see. Sizes in the panel are in **millimeters**, whatever unit the model shows.
 
-Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces panel}}. A model that already has surfaces opens it by itself.
+Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces panel}}. A model that already has surfaces opens it by itself. To see everything the panel shows, together with the model, press {{key:Shift+Z}} or click {{ui:Extents}}.
 
 ## How a command works
 
@@ -263,7 +263,7 @@ In the **Solids** list, **Ungroup** keeps the faces as plain surfaces; the bin r
 
 **Fillet between surfaces** (0.16, in the lab) rounds two surfaces that are not faces of one solid. Start it, click the first surface **on the part to keep**, click the second one the same way, type the **radius** and press **Make**. The ball goes between the two places you click: an arrow on each surface shows its side, and **Flip the first side** or **Flip the second side** turns it (**Pick** in the list takes the middle of a surface). The two surfaces may cross, meet at an edge, or stand apart by less than the diameter of the ball. A new strip surface of circular arcs is made, and each surface is trimmed back to the line where the ball touches it; **Trim** chooses **Both**, **First only**, **Second only** or **None**. The result line gives what was measured: the largest gap between the strip and each surface, the largest angle at the two edges, and the **tolerance** used.
 
-With **Carry on over smooth faces** ticked (it starts ticked) the fillet goes on, on either side or both, over every face that joins the picked one along an edge with no crease (the normals within 1 degree), face after face, and each face crossed is trimmed. It ends at a free edge, or where the run comes back to its start (the strip then closes on itself). It stops, keeping the strip made so far and saying why, at a crease (the two surfaces and the angle are named) or before a face that bends too tightly for the radius (the face and the largest radius that fits are named). Where a surface goes on past the end of the fillet, the cut is carried straight on to its edge and the line says so; a surface the line cannot cut across is left whole and named. A face the fillet covers completely is removed. **One surface** joins the strips into one; without it there is one strip for each pair of faces. One **Undo** takes the whole step back. If the ball cannot touch both surfaces on those sides, nothing changes. **Try it.** Cross a flat sheet with an upright one, click each on one side, and use radius 5.
+With **Carry on over smooth faces** ticked (it starts ticked) the fillet goes on, on either side or both, over every face that joins the picked one along an edge with no crease (the normals within 1 degree), face after face, and each face crossed is trimmed. It ends at a free edge, or where the run comes back to its start (the strip then closes on itself). It stops, keeping the strip made so far and saying why, at a crease (the two surfaces and the angle are named) or before a face that bends too tightly for the radius (the face and the largest radius that fits are named). Where a surface goes on past the end of the fillet, the cut is carried straight on to its edge and the line says so; a surface the line cannot cut across is left whole and named. A surface closed on itself, such as a pipe, a round post or a ball, is cut all the way round, or gets an opening where a smaller one runs into it; a post that is only partly on a plate is cut on round the rest of the way where the two ends, carried straight on, meet. A closed surface that one line does not part (a line along a pipe, or once round a ring) is left whole and named too, and so is a surface whose cut would end on the edge of a hole or run over one. A face the fillet covers completely is removed; one past the end of the fillet stays. **One surface** joins the strips into one; without it there is one strip for each pair of faces. One **Undo** takes the whole step back. If the ball cannot touch both surfaces on those sides, nothing changes. **Try it.** Cross a flat sheet with an upright one, click each on one side, and use radius 5.
 
 Only the circular section is built here, with one radius; the other sections, radius points and set-back corners belong to the fillets of a solid. Where the crossing has several separate lines, the one nearest your clicks is filleted.
 
@@ -331,7 +331,7 @@ Select a mesh object made of quads (for example **Add › Grid** in the Mesh wor
 
 ## Import an IGES or STEP file with exact surfaces
 
-{{ui:Import…}} in the Surfaces panel reads an IGES or STEP file with its planes, cylinders, cones, spheres, tori and B-spline faces, each with its trim, and the closed bodies as solids, in millimeters. When the panel's own reader cannot take the file whole (an IGES file of analytic surfaces, or a STEP file it refuses), the conversion engine reads it and the panel takes the result, one Undo step. The status line says how many solids and faces came in and what was left out: a surface kind that is not known, faces that do not read, and the limits of 5,000 curves and surfaces and 500 faces in one solid. Trims are fine polygons on the exact surface. Importing an IGES or STEP file as flat faces from the main {{ui:Import}} stays as it was.
+{{ui:Import…}} in the Surfaces panel reads an IGES or STEP file with its planes, cylinders, cones, spheres, tori and B-spline faces, each with its trim, and the closed bodies as solids, in millimeters. When the panel's own reader cannot take the file whole (an IGES file of analytic surfaces, or a STEP file it refuses), the conversion engine reads it and the panel takes the result, one Undo step. The status line says how many solids and faces came in and what was left out: a surface kind that is not known, faces and curves that do not read, groups of faces that do not close (they stay in the panel as separate faces, not as a solid), solids that share a face with another one (only the first is kept as a solid), and the limits of 5,000 curves and surfaces and 500 faces in one solid. It also says how many solids to check before you use them, when the faces and the edges the file gives for a solid do not agree. Trims are fine polygons on the exact surface. Importing an IGES or STEP file as flat faces from the main {{ui:Import}} stays as it was.
 
 ## Open a .3dm with exact surfaces
 
@@ -408,6 +408,22 @@ Click a line of a list to mark it in the view. **Remove spare knots** takes out 
 - One drag or one **Move** is one step of the panel's **Undo**.
 - A face of a solid is refused: ungroup the solid first.
 - Picking waits while a surface command is collecting its picks. Curves drawn on the surface earlier and surfaces that meet it are not rebuilt: check the continuity table afterwards.
+
+### Kept moves
+
+(0.17, in the lab) Each **Move** and each drag of an arrow is also kept on the surface, as a list in the **Control net** card, so it can be changed later. A line of the list gives the number of points picked and the direction; the box beside it holds the distance in millimeters.
+
+- Type a new distance and press Enter: the surface is shaped again from the net it had before the first move, with every move made again in order. U, V and N are read off the net as it is at that move, so an earlier move that is changed can turn the later ones along them a little.
+- **Delete** takes one move out. **Bake in** keeps the shape and forgets the moves.
+- Each of these is one step of the panel's **Undo**.
+- Any other change to the shape, such as a rebuild, a knot inserted or the surface stitched into a solid, bakes the list in. **Undo** brings the list back.
+- Curves and surfaces made from the surface earlier are not rebuilt.
+- A list holds at most 200 moves; after that the oldest becomes part of the starting net.
+- The distance is a plain number here. In PartCraft it can also be a formula with the parameters of the part.
+
+The list is saved in the `.modelcraft` file and is there again when the file is opened. STEP, IGES and .3dm files, and a patch set you import, carry the shape only. A surface with kept moves takes about twice the room in the model file, which holds up to 8 MB of surfaces. When they fit only without some of the lists, the file keeps every shape and leaves out the longest lists, and the status line names their surfaces. To make room, **Bake in** the lists you no longer need.
+
+**Try it.** Make a **Flat grid** of 4 by 4 with **Surface from a net**, show its net and pick an inner control point. Choose direction **Z**, type 10 and click **Move**. Under **Kept moves**, change the 10 to 20: the point now stands 20 mm up, not 30.
 
 ## Unfold a whole body
 

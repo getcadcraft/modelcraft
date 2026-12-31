@@ -24,7 +24,7 @@ import { t } from './i18n.js';
 const byId = new Map(SHAPES.map((s) => [s.id, s]));
 // the names the shelf shows for these, where the recipe's own are short codes
 const STUD_NAMES = { nx: 'across', ny: 'along', bscale: 'scale' };
-const ALIAS = { egg: { split: 'splitHeight', toothd: 'toothDepth', basew: 'baseWidth', holed: 'holeDiameter' }, studBrick: STUD_NAMES, studHoles: STUD_NAMES, studUnder: STUD_NAMES, studsOnly: STUD_NAMES, curvedArrow: { shaft: 'shaftWidth', headw: 'headWidth', headl: 'headLength' }, houseRoof: { walllength: 'wallLength', wallwidth: 'wallWidth', roofpitch: 'pitch', eaves: 'thickness', upperpitch: 'upperPitch', breakat: 'break', hipped: 'hippedPart', seatdepth: 'seatDepth', seatclear: 'seatClearance' } };
+const ALIAS = { arrow: { headl: 'headLength' }, doubleArrow: { headl: 'headLength' }, egg: { split: 'splitHeight', toothd: 'toothDepth', basew: 'baseWidth', holed: 'holeDiameter' }, studBrick: STUD_NAMES, studHoles: STUD_NAMES, studUnder: STUD_NAMES, studsOnly: STUD_NAMES, curvedArrow: { shaft: 'shaftWidth', headw: 'headWidth', headl: 'headLength' }, houseRoof: { walllength: 'wallLength', wallwidth: 'wallWidth', roofpitch: 'pitch', eaves: 'thickness', upperpitch: 'upperPitch', breakat: 'break', hipped: 'hippedPart', seatdepth: 'seatDepth', seatclear: 'seatClearance' } };
 const fieldName = (id, k) => ALIAS[id]?.[k] || k;
 const choiceName = (k, c) => (k === 'kind' ? c.replace(/kind$/, '') : k === 'bscale' ? c.replace(/^x(\d+)$/, '$1x') : c === 'halfhip' ? 'half-hip' : c === 'straightedge' ? 'straight' : c);
 const kind = (p) => (p.choices ? 'choice' : p.angle ? 'angle' : p.int ? 'count' : !p.len && p.max <= 1 ? 'ratio' : 'length');

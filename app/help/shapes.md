@@ -3,7 +3,7 @@ title: Shapes
 summary: A shelf of 76 ready shapes, letters and digits, five starter models and your own kept shapes to click or drag into the model, with sizes you can type.
 section: tasks
 order: 64
-keywords: cable label, cable tag, cable marker, cable clip, snap on, usb cable, network cable, cord ring, curved arrow, bent arrow, circular arrow, rotation arrow, turn arrow, studded brick, building brick, stud holes, brick underside, studs, cutter, fits bricks, stud, plate, tile, slope, round brick, fit, toy brick, hide tabs, choose tabs, choose groups, sections, shorter shelf, classroom, head form, head, helmet, mask, mannequin, wig stand, cosplay, trapezohedron, die, dice, d10, recently used, recent, last used, history, logo, svg, png, jpg, keychain, shapes, shelf, letters, digits, numbers, starter models, my shapes, keep selection, name tag, key ring, phone stand, small house, pot, primitives, box, cylinder, cone, sphere, pyramid, wedge, torus, star, heart, gear, stairs, entry stair, porch steps, landing, handrail, railing, stringer, open tread, front door, grated deck, grating, platform, walkway, catwalk, toe plate, kick plate, ladder opening, guard rail, house roof, roof form, gable, hip roof, half-hip, gambrel, mansard, shed roof, overhang, pitch, model house, dolls house, arch, brick capping, wall capping, coping, stretcher course, brick arch, bricks on edge, key brick, wedge joint, voussoir, segmental arch, opening, roof, column, insert, size, ready made, library, egg, two halves, hollow egg, screw together, click bead, slip fit, cracked egg, flat base, string hole
+keywords: cable label, cable tag, cable marker, cable clip, snap on, usb cable, network cable, cord ring, curved arrow, bent arrow, circular arrow, rotation arrow, turn arrow, arrow head, head length, exact body, exact arrow, true arcs, STEP, studded brick, building brick, stud holes, brick underside, studs, cutter, fits bricks, stud, plate, tile, slope, round brick, fit, toy brick, hide tabs, choose tabs, choose groups, sections, shorter shelf, classroom, head form, head, helmet, mask, mannequin, wig stand, cosplay, trapezohedron, die, dice, d10, recently used, recent, last used, history, logo, svg, png, jpg, keychain, shapes, shelf, letters, digits, numbers, starter models, my shapes, keep selection, name tag, key ring, phone stand, small house, pot, primitives, box, cylinder, cone, sphere, pyramid, wedge, torus, star, heart, gear, stairs, entry stair, porch steps, landing, handrail, railing, stringer, open tread, front door, grated deck, grating, platform, walkway, catwalk, toe plate, kick plate, ladder opening, guard rail, house roof, roof form, gable, hip roof, half-hip, gambrel, mansard, shed roof, overhang, pitch, model house, dolls house, arch, brick capping, wall capping, coping, stretcher course, brick arch, bricks on edge, key brick, wedge joint, voussoir, segmental arch, opening, roof, column, insert, size, ready made, library, egg, two halves, hollow egg, screw together, click bead, slip fit, cracked egg, flat base, string hole
 ---
 
 {{ui:Shapes}} is in the lab build.
@@ -40,6 +40,20 @@ Under the pictures are the sizes of the chosen shape (width, height, radius, num
 
 Once you choose another tool, or click on something else and do more work, the sizes stop changing that shape: use {{ui:Undo}}, or change it with the other tools.
 
+## Arrow and double arrow
+
+{{ui:Arrow}}, under {{ui:Flat shapes}}, and {{ui:Double arrow}}, under {{ui:Signs}}, take these sizes:
+
+| Size | What it does |
+|---|---|
+| {{ui:Width}} | From the tip to the other end |
+| {{ui:Height}} | The width of the head where it is widest |
+| {{ui:Shaft width}} | The width of the body, as a share of the height |
+| {{ui:Head length}} | From the tip to the back of the head. {{ui:Auto}} makes it two fifths of the width, or a quarter of the width for each head of the double arrow. Type a length for one of your own, or `auto` to go back |
+| {{ui:Thickness}} | The height of the solid |
+
+A typed head is at least 0.5 mm long, and the heads leave at least a tenth of the width for the shaft. A longer one is cut back to that, and the box shows the value used. A typed length stays as it is when you change the width, as long as it still fits; on {{ui:Auto}} the head grows and shrinks with the arrow.
+
 ## Curved arrow
 
 {{ui:Curved arrow}}, under {{ui:Flat shapes}} beside {{ui:Arrow}}, is a flat arrow bent round a circle, for showing which way something turns. The head follows the curve and its tip lies on the circle.
@@ -56,7 +70,22 @@ Once you choose another tool, or click on something else and do more work, the s
 
 A head is always at least 0.5 mm wider than the shaft, half its width stays less than the radius, and the heads together leave at least a tenth of the curve for the shaft. A size that would break one of these is changed, and the box shows the value used. When one size forces another (a short sweep cuts the head length), the changed value stays after you make the sweep longer again: type it anew.
 
-The arrow is centered on its own outline, not on the circle's center. Drag its handles to change the radius or the thickness. A round edge is made of straight pieces that are never more than 0.05 mm from the true curve.
+The arrow is centered on its own outline, not on the circle's center. Drag its handles to change the radius or the thickness. A round edge is made of straight pieces that are never more than 0.05 mm from the true curve. For true round faces, make an exact body of it, as below.
+
+## An arrow as an exact body
+
+A shape from the shelf is a mesh: flat pieces only. {{ui:Arrow}}, {{ui:Double arrow}} and {{ui:Curved arrow}} can also be made as an exact body, a solid with true flat faces and true round ones. Use it when another program should get real arcs, for example for machining.
+
+1. Place the arrow and type its sizes.
+2. With the arrow selected, press {{ui:Make exact body}} under the sizes. The same button is in {{ui:Entity info}}, for an arrow you placed earlier.
+3. {{ui:Surfaces}} opens and lists the new solid under the arrow's name, at the place of the arrow, turned and scaled as it is. The status line says how many flat and round faces it has.
+4. Press {{ui:STEP…}} in {{ui:Surfaces}} to save it. The round sides are written as true arcs and cylinders.
+
+The arrow itself stays in the model as it was. The body does not follow it: if you change the arrow, take the old body out and make a new one. {{ui:Undo}} in {{ui:Surfaces}} takes the body out again.
+
+The shaft of a curved arrow gets two round sides, one for each edge. The sides of its head do not run along a circle, so each is made of several arcs that join without a corner and stay within 0.01 mm of the true side.
+
+The button works while the arrow is still as the shelf made it. An arrow whose corners were edited, or that has a modifier, is refused. You can scale a straight or a double arrow by different amounts in each direction. A curved arrow can be made thicker or thinner, but in its own plane it must keep the same scale both ways, because a stretched circle is no longer a circle. A small curved arrow several meters or more from the model's origin can be refused too, because its short arcs could not be kept exactly there: move it nearer to the origin.
 
 ## Trapezohedron
 

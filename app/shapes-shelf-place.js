@@ -10,8 +10,8 @@
  *   meshSig(mesh)                       a short text of what a mesh looks like (counts and box): a shape's recipe is kept with it,
  *                                       and the handles show only while the mesh still looks like that (0.15 MW.608)
  *   recipeOf(id, sizes, mesh)           {id, sizes, sig} for MeshDef.shape
- *   typedSizes(id, fields, parse)       {sizes, errors}: each typed text read by parse(text, param) (null = not a number),
- *                                       the result forced into its limits by clampSizes
+ *   typedSizes(id, fields, parse, now)  {sizes, errors}: each typed text read by parse(text, param) (null = not a number: that
+ *                                       size stays as it is in `now`), the result forced into its limits by clampSizes
  *   meshMiddle(mesh)                    the middle of a mesh's box in the shape's own axes
  *   keepMiddle(local, oldMesh, newMesh) the placement matrix that puts the new mesh's middle where the old one's was
  *                                       ("From the middle": resizing keeps the middle of the shape in place)
@@ -85,12 +85,14 @@ export function iconFaces(solid) {
   return out.sort((a, b) => a.depth - b.depth).map(({ loop, shade }) => ({ loop, shade }));
 }
 
-export function typedSizes(id, fields, parse) {
+export function typedSizes(id, fields, parse, now = {}) {
   const list = shapeSizes(id) || [], raw = {}, errors = [];
   for (const p of list) {
     if (!(p.k in fields)) continue;
     const v = parse(String(fields[p.k]), p);
-    if (v === null || !Number.isFinite(v)) errors.push(p.k); else raw[p.k] = v;
+    if (v !== null && Number.isFinite(v)) { raw[p.k] = v; continue; }
+    errors.push(p.k);
+    if (Number.isFinite(now[p.k])) raw[p.k] = now[p.k];   // MW.1739: the limits of the other sizes go by the size that stays, not by the usual one
   }
   return { sizes: clampSizes(id, raw), errors };
 }

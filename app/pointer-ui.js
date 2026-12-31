@@ -11,6 +11,7 @@ import { TOOL_KEYS } from './tools.js';
 import { viewKey } from './view-keys.js';   // 0.14 MW.480
 import { createFineTurn, cleanStep } from './fine-turn.js';   // MW.1692: the view a degree at a time
 import { mountClarifyMC } from './clarify-mc.js';   // 0.13 MW.12
+import { mountTypingLine } from './typing-line.js';   // the value box where the status line is folded away
 
 export function mountPointer(ctx) {
   const { ST, ui, cam, host, view, tools, settings, blender, toggle, print, setTool, unhideEverything, eraseSelection, closeMenus, scheduleInfo, focusView, root } = ctx;
@@ -102,7 +103,8 @@ export function mountPointer(ctx) {
     setLetters(on);
     try { localStorage.setItem('mc-vcb-kbd', on ? 'letters' : 'numbers'); } catch (e) { /* private mode */ }
   };
-  const refocus = () => { ui.vcb.blur(); ui.vcb.focus(); };   // the keyboard changes on the next focus
+  const typingLine = mountTypingLine({ root, ui });
+  const refocus = () => { ui.vcb.blur(); typingLine.focus(); };   // the keyboard changes on the next focus
   setLetters(letters);
   ui.vcb.addEventListener('numpad-abc', () => { chooseLetters(true); refocus(); });
   if (kbd) {
@@ -467,7 +469,7 @@ export function mountPointer(ctx) {
     if (VCB_START.test(k)) {
       e.preventDefault();
       ui.vcb.value = k;
-      ui.vcb.focus();
+      typingLine.focus();
       return;
     }
     if (e.altKey) return;
