@@ -3036,8 +3036,10 @@ class PlaceTool extends ClickTool {
     x = norm(x);
     return [x, cross(z, x), z];
   }
-  /** Sizing placement (Make shapes): first corner (or press) then the opposite corner on the same plane. The footprint is the rectangle between them, the height its shorter side. → matrix in the open context, or null. */
+  /** Sizing placement (Make shapes): first corner (or press) then the opposite corner on the same plane. The footprint is the rectangle between them, the height its shorter side. → matrix in the open context, or null.
+   *  this.flat: the two points are in line along a side of the shape, so it would have no width or no depth. */
   sizedM(ev) {
+    this.flat = false;
     const f = this.first, T = this.T, d = this.h.model.def(this.defId), bb = d && this.h.model.defBBox(d);
     if (!f || !bb) return null;
     const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), sr = T.snap(ev, { from: f.r.p, plane: pl, free: true });   // snaps to points and edges on the way, as the Rectangle tool does
@@ -3055,6 +3057,7 @@ class PlaceTool extends ClickTool {
     const ex = bb.max[0] - bb.min[0], ey = bb.max[1] - bb.min[1], ez = bb.max[2] - bb.min[2];
     if (!(ex > 1e-9 && ey > 1e-9 && ez > 1e-9)) return M0;
     const w = Math.abs(dx) * (ev.ctrl ? 2 : 1), h = Math.abs(dy) * (ev.ctrl ? 2 : 1);
+    this.flat = Math.min(w, h) <= EPS;
     const S = [w / ex, 0, 0, 0, 0, h / ey, 0, 0, 0, 0, Math.min(w, h) / ez, 0, 0, 0, 0, 1];
     return mmul(M0, mmul(translation(ev.ctrl ? [0, 0, 0] : [dx * half, dy * half, 0]), S));
   }
@@ -3063,7 +3066,7 @@ class PlaceTool extends ClickTool {
     this.cur = r;
     if (this.first) {
       const M = this.sizedM(ev) || this.first.M0, pv = this.preview(), m = mmul(this.T.ctx().m, M);
-      this.h.overlay({ ghost: pv && pv.mode !== 'box' ? { pv, m } : null, lines: boxLines(this.pvBox || (this.h.model.def(this.defId) && this.h.model.defBBox(this.h.model.def(this.defId))), m), marker: this.marker(r), tip: r.tip });
+      this.h.overlay({ ghost: pv && pv.mode !== 'box' && !this.flat ? { pv, m } : null, lines: boxLines(this.pvBox || (this.h.model.def(this.defId) && this.h.model.defBBox(this.h.model.def(this.defId))), m), marker: this.marker(r), tip: this.flat ? t('m3d.tip.flat') : r.tip });
       return;
     }
     const pv = this.preview(), m = mmul(this.T.ctx().m, this.matrixAt(r));
@@ -3078,6 +3081,7 @@ class PlaceTool extends ClickTool {
       return;
     }
     let M = this.first ? (this.sizedM(ev) || this.first.M0) : this.matrixAt(r), fit = null;
+    if (this.first && this.flat) { this.h.print(t('m3d.tool.place_flat')); return; }   // nothing is placed; the first point stays for the next click
     this.first = null; this.busy = false;
     // 0.14 MW.518 Fit to the face: a component made to stretch takes the flat face's size less its margin
     const on = standHere(T, this.h, model.def(this.defId), r);

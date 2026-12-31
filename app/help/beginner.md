@@ -11,7 +11,9 @@ New to 3D? The **Beginner** menu style puts a few big buttons on the first tab, 
 ## Build with shapes
 
 1. Click a shape on the {{ui:Make}} tab: {{ui:Box}}, {{ui:Cylinder}}, {{ui:Sphere}}, {{ui:Cone}} or {{ui:Roof}}. Each is 20 mm across.
-2. Click where it goes: on the ground, or on a face of another shape (it stands on that face). {{key:Esc}} stops.
+2. Click where it goes: on the ground, or on a face of another shape (it stands on that face). Then click the opposite corner to set its size, or click the same spot again for the small shape. {{key:Shift}} keeps the sides equal; {{key:Ctrl}} sizes it from the center. {{key:Esc}} stops.
+
+   If the second click is in line with the first, along the red or the green axis, the shape would have no width or no depth. Nothing is placed and a message says so. Click again to one side of that line.
 3. For more, open {{ui:Shapes}} in the {{ui:Draw}} group: a shelf of ready shapes, letters and digits, starter models and your own kept shapes (see [Shapes](topic:shapes)).
 4. Click a shape to select it, then {{ui:Move}}, {{ui:Rotate}} or {{ui:Scale}} it. Type a size while you move or scale to be exact.
 
