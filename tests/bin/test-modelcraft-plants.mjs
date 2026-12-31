@@ -47,6 +47,14 @@ if (turf) { const c = model.change('p', (m) => ST.buildPlant(m, turf, 't')); ok(
   const species = new Map([[sp.key, sp]]), fit = (st) => D.plantOf(m2, def, species, st)?.fit;
   const mature = fit('mature'), planting = fit('plant'), young = fit('young');
   ok(mature && planting && young && Math.abs(planting[2] / mature[2] - sp.size.plant.h / sp.size.mature.h) < 1e-9 && planting[2] < young[2] && young[2] < mature[2], 'a stage resizes the detailed plant: ' + sp.key);
+  // 0.17 drew the fern's and the agave's leaves from 13 to 15 % up: a plant in a file of that release keeps its height
+  for (const [slug, foot] of [['shrub-fern', 0.1066 / 0.8], ['shrub-agave', 0.1092 / 0.75]]) {
+    const c = m2.change('p', (m) => { const d = ST.buildStarter(m, 'ent-' + slug, slug); d.starter = 'ent-' + slug; return d; }), now = D.plantOf(m2, c, species)?.fit;
+    const top = m2.bbox(c).max[2];
+    for (const i of c.insts.values()) for (const v of m2.def(i.def).verts.values()) v[2] = top * foot + v[2] * (1 - foot);
+    const then = D.plantOf(m2, c, species)?.fit;
+    ok(now && then && Math.abs(now[2] - 1) < 1e-6 && Math.abs(then[2] - 1) < 1e-6, slug + ' is as tall in a picture, from this release and from a file of 0.17', JSON.stringify([now, then]));
+  }
   const years = await D.stageYears(m2, species);
   ok(years && years.young.min >= 1 && years.established.min > years.young.min, 'approximate years for the Render dialog');
 }
