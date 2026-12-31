@@ -54,6 +54,11 @@ for (const [what, s, want] of cases) for (const unit of what.includes('notch') |
   ok(typeof drawn === 'number' && Math.abs(drawn - want) < 2e-3 * want, `${name}: it is closed`, drawn);
 }
 
+for (const radius of [150, 300]) {   // the reader checks a solid against a mesh of it, and refused a large ball for the mesh's own error
+  const rep = {}, back = ST.readStep(ST.writeStep(B.sphere(D.newDoc(), { center: [0, 0, 0], radius }).doc, { name: 'x' }), rep), b = B.solids(back)[0];
+  ok(!!(b && b.brep) && rep.checks[b.id].ok, `a ball ${2 * radius} mm across keeps its exact faces`, JSON.stringify(rep.checks));
+}
+
 // ---- which bound is the patch's own edge, and which lies on the surface
 const patch = (x, y) => K.planarPatch([[0, 0, 0], [x, 0, 0], [x, y, 0], [0, y, 0]]);
 const bound = (s, pts, z = 0) => ST.trimFromLoops(s, [{ pts3: pts.map(([x, y]) => [x, y, z]), reverse: false, outer: true }]);
@@ -61,7 +66,8 @@ const area = (t, whole) => (t ? T.uvArea(t) * whole : whole);   // a flat patch:
 {
   const s = patch(100, 100), rim = [[0, 0], [50, 0], [100, 0], [100, 100], [30, 100], [0, 100]], off = (d) => rim.map(([x, y]) => [Math.min(100 - d, Math.max(d, x)), Math.min(100 - d, Math.max(d, y))]);
   ok(bound(s, rim) === null, 'the edge of the patch is no trim');
-  ok(bound(s, off(1e-5)) === null && bound(s, off(5e-3)) === null, 'nor is a bound within 0.01 mm of it');
+  ok(bound(s, off(1e-5)) === null, 'nor is a bound a hair beside it');
+  ok(Math.abs(area(bound(s, off(5e-3)), 10000) - 10000) < 3, 'one 0.005 mm inside it leaves the face its size');
   const cut = (d) => { const t = bound(s, [[d, 0], [100, 0], [100, 100], [0, 100], [0, d]]); return area(t, 10000); };
   ok(Math.abs(cut(1) - (10000 - 0.5)) < 1e-6, 'a corner of 1 mm cut off a face of 100 mm is a trim', cut(1));
   ok(Math.abs(cut(0.1) - (10000 - 0.005)) < 1e-6, 'and one of 0.1 mm', cut(0.1));

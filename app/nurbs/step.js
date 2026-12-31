@@ -801,33 +801,26 @@ export function trimFromLoops(surf, list, uvOf = null, side = 0) {
   if (!loops.length && !band) return null;
   let outer = null; const holes = [];
   const full = (ub - ua) * (va === vb ? 0 : (vb - va));
+  // a bound that runs along the patch's own edges all the way round is no trim. (It was one that encloses 0.999 of the patch: a
+  // notch of 3 × 3 mm in the corner of a 100 × 100 mm plate was dropped, and the plate refused for the wrong area.) Every piece of
+  // it lies along one side: a small corner cut off has its ends on two. At a seam the file's edge may lie a little beside the
+  // patch's own (a thousandth of the turn): kept, it would leave a slit there.
+  const eu = (wrapU ? 1e-3 : 1e-5) * (ub - ua), ev = (wrapV ? 1e-3 : 1e-5) * (vb - va);
+  const along = (p, q) => [[0, ua, eu], [0, ub, eu], [1, va, ev], [1, vb, ev]].some(([k, at, e]) => Math.abs(p[k] - at) <= e && Math.abs(q[k] - at) <= e);
+  const allRound = (L) => areaOf(L) >= 0.999 * full && L.every((p, i) => along(p, L[(i + 1) % L.length]));
   // a face's bounds are FACE_OUTER_BOUND plus FACE_BOUNDs, but several writers say FACE_BOUND for all of them (and not first): with no outer bound named,
   // the loop that encloses the most is the outer one
   const areaOf = (L) => { let a2 = 0; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; a2 += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a2 / 2); };
   if (!band && !(side && (wrapU || wrapV)) && !loops.some((l) => l.outer) && loops.length) { let big = loops[0], ba = areaOf(big.L); for (const l of loops) { const a = areaOf(l.L); if (a > ba) { big = l; ba = a; } } big.outer = true; }
   const signed = (L) => { let a2 = 0; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; a2 += p[0] * q[1] - q[0] * p[1]; } return a2 / 2; };
-  // the patch's own edge all the way round is no trim: no point of the bound off the patch's sides, and all four corners on it. (Its
-  // area alone was asked before, to a thousandth: a small notch in the edge of a large plate, a small corner cut or rounded off it,
-  // was no trim then, the face came back uncut and the solid did not close.) On a side = within 0.01 mm, and a thousandth of the patch.
-  let slack = null;
-  const ownEdge = (L) => {
-    if (areaOf(L) < 0.999 * full) return false;
-    if (!slack) {
-      const run = (f) => Math.max(...[0, 0.5, 1].map((w) => { let d = 0; for (let i = 0; i < 8; i++) d += V.dist(f(i / 8, w), f((i + 1) / 8, w)); return d; }));
-      const lu = run((x, w) => S.point(surf, ua + (ub - ua) * x, va + (vb - va) * w)), lv = run((x, w) => S.point(surf, ua + (ub - ua) * w, va + (vb - va) * x));
-      slack = [(ub - ua) * Math.min(1e-3, 0.01 / lu), (vb - va) * Math.min(1e-3, 0.01 / lv)];
-    }
-    const [eu, ev] = slack, u0 = (p) => p[0] - ua <= eu, u1 = (p) => ub - p[0] <= eu, v0 = (p) => p[1] - va <= ev, v1 = (p) => vb - p[1] <= ev;
-    return L.every((p) => u0(p) || u1(p) || v0(p) || v1(p)) && [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].every(([a, b]) => L.some((p) => a(p) && b(p)));
-  };
   if (band) { outer = band; for (const { L } of loops) holes.push(L); }
   else if (side && !(wrapU || wrapV) && !flat && loops.length && loops.every((l) => signed(l.L) * side < -1e-12 * full)) return REST;
   else if (side && (wrapU || wrapV) && loops.every((l) => Math.abs(signed(l.L)) > 1e-12 * full)) {
     const outs = loops.filter((l) => signed(l.L) * side > 0).sort((a, b) => areaOf(b.L) - areaOf(a.L));
-    for (const l of loops) { if (l === outs[0]) { if (!ownEdge(l.L)) outer = l.L; } else holes.push(l.L); }
+    for (const l of loops) { if (l === outs[0]) { if (!allRound(l.L)) outer = l.L; } else holes.push(l.L); }
   }
   else for (const { L, outer: isOuter } of loops) {
-    if (isOuter) { if (!ownEdge(L)) outer = L; } else holes.push(L);
+    if (isOuter) { if (!allRound(L)) outer = L; } else holes.push(L);
   }
   // more holes than a trim keeps would be cut off without a word (trim.cleanTrim): the face is refused instead
   if (holes.length > TR.MAX_LOOPS) fail('nurbs.err.too_many', { max: TR.MAX_LOOPS });
@@ -1136,6 +1129,32 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
     for (let i = 0; i < a.length; i++) { const nx = i + 1 < a.length ? a[i + 1] : a[0] + TWO; if (nx - a[i] > gap) { gap = nx - a[i]; at = i; } }
     return gap > least ? { start: a[(at + 1) % a.length], span: TWO - gap } : null;
   };
+  /**
+   * Where a patch that goes all the way round may start: at `at` (an angle) when no bound of the face lies across it, else in the
+   * middle of the widest gap the bounds leave. `runs`: the angles of each bound's points in turn (NaN: a point on the axis). A bound
+   * that goes once round (a rim) is crossed by any seam and counts for nothing. Where the bounds leave no gap: `at`.
+   */
+  const clearOf = (runs, at) => {
+    const TWO = 2 * Math.PI, spans = [];
+    for (const run of runs) {
+      let cur = null, whole = run.length > 0;
+      const mine = [];
+      for (const a of run) {
+        if (Number.isNaN(a)) { cur = null; whole = false; continue; }
+        if (!cur) mine.push(cur = { lo: a, hi: a, x: a });
+        else { const d = a - cur.x; cur.x += d - TWO * Math.round(d / TWO); cur.lo = Math.min(cur.lo, cur.x); cur.hi = Math.max(cur.hi, cur.x); }
+      }
+      if (whole) { const c = mine[0], d = run[0] - c.x; if (Math.abs(c.x + d - TWO * Math.round(d / TWO) - run[0]) > Math.PI) continue; }
+      spans.push(...mine);
+    }
+    const past = (a, lo) => { const d = (a - lo) / TWO; return (d - Math.floor(d)) * TWO; };
+    if (!spans.some((s) => { const d = past(at, s.lo); return d > 1e-9 && d < s.hi - s.lo - 1e-9; })) return at;
+    for (const s of spans) { const lo = past(s.lo, 0); s.hi += lo - s.lo; s.lo = lo; }
+    spans.sort((a, b) => a.lo - b.lo);
+    let end = Math.max(...spans.map((s) => s.hi)) - TWO, best = -1e-9, start = at;
+    for (const s of spans) { if (s.lo - end > best) { best = s.lo - end; start = (s.lo + end) / 2; } end = Math.max(end, s.hi); }
+    return start;
+  };
   /** The curve a swept surface is made from, as a NURBS curve: a B-spline, a circle or an ellipse whole, a line between the two given reaches. */
   const sweptCurve = (ref, lineReach) => {
     const { ce } = basisOf(ref);
@@ -1270,32 +1289,6 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
     const radial = (p) => { const d = V.sub(p, f.o); return V.sub(d, V.mul(f.z, V.dot(d, f.z))); };
     const theta = (p) => { const q = radial(p); return V.len(q) > 1e-6 * far ? Math.atan2(V.dot(q, f.y), V.dot(q, f.x)) : NaN; };
     const steady = (fn) => { for (const sp of loops.seams || []) { const a = sp.map(fn).filter((x) => !Number.isNaN(x)); if (a.length >= 2 && a.every((x) => Math.abs(Math.sin((x - a[0]) / 2)) < 1e-7)) return a[0]; } return null; };
-    // No gap in the bounds and no seam written (a cylinder between its two rims, as our own writer leaves it): the patch may start at
-    // any angle, so it starts at one no hole lies across and where no rim turns back on itself. It started at the first boundary
-    // point whatever lay there, and a hole across that line was cut off along it: the face came back too large, the solid open.
-    const clearOf = (fn, first) => {
-      const spans = [];
-      for (const l of loops) {
-        const a = l.pts3.map(fn).filter((x) => !Number.isNaN(x));
-        if (a.length < 2) continue;
-        const run = [a[0]];
-        for (let i = 1; i <= a.length; i++) { const p = run[i - 1], d = a[i % a.length] - p; run.push(p + d - TWO * Math.round(d / TWO)); }
-        const round = run[a.length] - run[0];
-        if (Math.abs(round) < Math.PI) { let lo = Infinity, hi = -Infinity; for (const x of run) { if (x < lo) lo = x; if (x > hi) hi = x; } spans.push([lo, hi]); continue; }
-        let top = -Infinity;
-        for (const x of run) { const y = round < 0 ? -x : x; if (y < top - 1e-9) spans.push(round < 0 ? [-top, -y] : [y, top]); else top = y; }
-      }
-      const pos = (x) => x - TWO * Math.floor(x / TWO), within = (x) => spans.some(([lo, hi]) => { const d = pos(x - lo); return d > 1e-9 && d < hi - lo - 1e-9; });
-      if (!within(first)) return first;
-      let best = first, wide = 0;
-      for (const [, hi] of spans) {   // the gap after each span, if one starts there
-        if (within(hi)) continue;
-        let gap = TWO;
-        for (const [lo] of spans) { const d = pos(lo - hi); if (d < gap) gap = d; }
-        if (gap > wide + 1e-9) { wide = gap; best = hi + gap / 2; }
-      }
-      return best;
-    };
     const turn = (fn) => {
       const as = all.map(fn).filter((x) => !Number.isNaN(x));
       if (!as.length) return { start: 0, span: TWO };
@@ -1320,7 +1313,7 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
           if (vote < 0) return { start: end, span: TWO - arc.span };
         }
       }
-      return arc ? { start: arc.start, span: Math.min(TWO, arc.span) } : { start: seam != null ? seam : clearOf(fn, as[0]), span: TWO };
+      return arc ? { start: arc.start, span: Math.min(TWO, arc.span) } : { start: seam != null ? seam : clearOf(loops.map((l) => l.pts3.map(fn)), as[0]), span: TWO };
     };
     const th = turn(theta);
     { const x = V.add(V.mul(f.x, Math.cos(th.start)), V.mul(f.y, Math.sin(th.start))); f.x = V.norm(x); f.y = V.cross(f.z, f.x); }
@@ -1855,8 +1848,8 @@ export function verifySolid(doc, id, { sag = null, shells = null, detail = null 
   let mv = 0, ma = 0, tv = 0, ta = 0, bad = -1, worst = 0;
   const shoe = (L) => { let a = 0; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
   /** A curved face's mesh: its area, and its part of ⅓ ∮ (P − mid) · n dA taken with the patch's own normal Su × Sv. */
-  const meshOf = (it, tol) => {
-    const t = TR.tessellate(it.surface, it.trim || null, { tol }), P = t.positions, I = t.indices, Nn = t.normals;
+  const meshOf = (it, tol, most = 64) => {
+    const t = TR.tessellate(it.surface, it.trim || null, { tol, maxPerSpan: most }), P = t.positions, I = t.indices, Nn = t.normals;
     let a = 0, v = 0;
     for (let i = 0; i < I.length; i += 3) {
       const i0 = I[i] * 3, i1 = I[i + 1] * 3, i2 = I[i + 2] * 3;
@@ -1865,7 +1858,7 @@ export function verifySolid(doc, id, { sag = null, shells = null, detail = null 
       const way = nx * (Nn[i0] + Nn[i1] + Nn[i2]) + ny * (Nn[i0 + 1] + Nn[i1 + 1] + Nn[i2 + 1]) + nz * (Nn[i0 + 2] + Nn[i1 + 2] + Nn[i2 + 2]) < 0 ? -1 : 1;
       a += Math.hypot(nx, ny, nz) / 2; v += way * (ax * nx + ay * ny + az * nz) / 6;
     }
-    return { a, v };
+    return { a, v, steps: Math.max(t.uParams.length, t.vParams.length) - 1 };
   };
   /** +1 when the patch's own normal Su × Sv points out of the solid, as the topology says which side is out. */
   const natural = (s, f, rec) => {
@@ -1896,7 +1889,10 @@ export function verifySolid(doc, id, { sag = null, shells = null, detail = null 
     } else {
       const t1 = Math.max(1e-7, Math.min(0.05, 2e-3 * S.size(s))), m1 = meshOf(it, t1), way = natural(s, f, rec);
       a = m1.a; v = way * m1.v; chord = t1;
-      if (fa == null || Math.abs(fa - a) > 1.5 * sg + CHECK_REL * a) { const m2 = meshOf(it, t1 / 4); est = 2 * Math.abs(m2.a - m1.a); a = m2.a; v = way * m2.v; chord = t1 / 4; }
+      // (a knot span takes 64 steps at most. On a large face, a ball of 440 mm across, both meshes stopped there: one and the same
+      // mesh, nothing left for the triangles' own error, and a correct face was refused. So a mesh of at most 32 steps is made too:
+      // with twice the steps a third of the difference is left, and the whole difference is allowed for.)
+      if (fa == null || Math.abs(fa - a) > 1.5 * sg + CHECK_REL * a) { const m2 = meshOf(it, t1 / 4), m0 = m1.steps > 32 ? meshOf(it, t1, 32) : m1; est = Math.max(2 * Math.abs(m2.a - m1.a), Math.abs(m2.a - m0.a)); a = m2.a; v = way * m2.v; chord = t1 / 4; }
       // a strongly curved free-form face (the wall a turning ball leaves): the mesh may still be a few parts in ten thousand short
       // of the face at that chord. It is meshed finer, twice at most, while it disagrees AND each finer mesh comes nearer: a face
       // that is truly another size stays as far off however fine the mesh, and fails as before.
