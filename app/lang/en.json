@@ -6520,6 +6520,7 @@
   "m3d.model.the_edge_is_gone": "the edge is gone",
   "m3d.model.it_is_empty": "it is empty",
   "m3d.model.a_size_must_be_above_zero": "a size must be above zero",
+  "m3d.model.too_far": "That would reach 10,000 km or more from the origin, further than a model can go. Nothing was changed.",
   "m3d.model.it_is_flat_that_way_push": "it is flat that way; push/pull it first",
   "m3d.model.the_format_mark_is_missing": "the format mark is missing",
   "m3d.model.the_version_is_missing": "the version is missing",

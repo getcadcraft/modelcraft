@@ -64,7 +64,7 @@ export function openScaleEachDialog(ctx) {
   dlg.addEventListener('click', (e) => { if (e.target.closest('button[data-key="cancel"]')) dlg.close(); });
   dlg.addEventListener('close', () => {
     dlg.remove();
-    if (go && model._pv) scaleEachCommit(model, ctx.label); else model.abort?.();
+    if (go && model._pv) { try { scaleEachCommit(model, ctx.label); } catch (e) { if (!e?.locked) throw e; go = false; } } else model.abort?.();   // refused: put back and said already
     ctx.changed?.();
     ctx.done(go ? { n: objects.length, loose } : null);
   });

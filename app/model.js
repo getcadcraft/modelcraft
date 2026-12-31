@@ -2541,18 +2541,19 @@ export class Model {
   change(label, fn, scope = null) {
     const logged = globalThis.ccAboutLog?.step?.(label);   // MW.1481: Help > Activity log
     MESH_HOOKS.prepareGroups?.(this);   // 0.14 MW.514: a stack read from a file or an undo copy is stamped with what it was made from, before this edit changes it
-    const before = this.snap(), locks = this.lockState(), units = this.units;   // 0.14 MW.470: placements in a locked folder
+    const before = this.snap(), locks = this.lockState(), units = this.units, defs = this.defs;   // 0.14 MW.470: placements in a locked folder
     let r;
     this._editing++;
     try { r = fn(this); this.showSplitSources(); MESH_HOOKS.refreshGroups?.(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before, true); throw e; }   // FX.1057: fresh = compare each definition's JSON again, so one the edit left as it was keeps its object (the root too)   // 0.14 MW.514 (a refused Boolean comes after in-place edits: nothing kept from before is known to be right): stacks with a Boolean are worked out again in the same step (group-bool.js)
     this._editing--;
     const broke = locks && this.lockBroken(locks);
     if (broke !== null && broke !== undefined) { for (const d of this.defs.values()) d.rev++; this.bumpSafe(); this.restore(before);   // the edit may have changed definitions in place: none of their kept copies is right
-      const msg = t('m3d.folder.locked', { folder: broke }); this.lockNotice?.(msg); const err = new Error(msg); err.locked = true; throw err; }
+      throw this.refused(t('m3d.folder.locked', { folder: broke })); }
     if (scope) { for (const id of scope) { const d = this.defs.get(id); if (d) d.rev++; } this.bumpSafe(); }
     else this.version++;   // fn edited in place: nothing kept from before it is known to be right any more
     const after = this.snap();
     if (!sameSnap(after, before)) {
+      if (this.defs === defs && this.reachesFurther(before, after)) { this.restore(before); throw this.refused(t('m3d.model.too_far')); }   // (other `defs`: fn put a whole saved copy back, which may hold what it held)
       const step = new Step(label, before, after);
       if (this.units !== units) step.units = [units, this.units];   // fn brought its own unit (a restore point, Revert): Undo takes that back too
       this.undoStack.push(step);
@@ -2563,6 +2564,17 @@ export class Model {
       logged?.end();
     }
     return r;
+  }
+  /** The error of an edit that is refused and put back: said on the status line here, so what catches it (`locked`) only stops. */
+  refused(msg) { this.lockNotice?.(msg); const err = new Error(msg); err.locked = true; return err; }
+  /** Does more of the model lie past REACH than in `before`, the undo copy an edit started from? Only definitions the edit changed are looked at first. */
+  reachesFurther(before, after) {
+    const was = new Map(before instanceof Snap ? before.parts : []);
+    if (!after.parts.some(([id, s]) => was.get(id) !== s && farCount(this.defs.get(id)))) return false;
+    const old = new Model();   // a file from before the limit was kept can hold some already: that may be edited
+    try { old.load(JSON.parse(before instanceof Snap ? before.s : before)); } catch { return false; }   // no copy to compare with or go back to: the edit stands
+    const count = (m) => [...m.defs.values()].reduce((n, d) => n + farCount(d), 0);
+    return count(this) > count(old);
   }
   /** 0.16 MW.1426: a source hidden by Split by color shows again once none of its pieces is left. */
   showSplitSources() {
@@ -2589,7 +2601,7 @@ export class Model {
   undo() {
     const s = this.undoStack.pop();
     if (!s) return null;
-    if (s.side) s.side.undo(); else this.restoreStep(s.b, s.units?.[0]);
+    try { if (s.side) s.side.undo(); else this.restoreStep(s.b, s.units?.[0]); } catch (e) { this.undoStack.push(s); throw e; }   // an Undo that fails uses up no step
     this.redoStack.push(s);
     this.bumpSafe(); this.dirty = true;
     logHistory('undo', s.label);
@@ -2613,7 +2625,7 @@ export class Model {
   redo() {
     const s = this.redoStack.pop();
     if (!s) return null;
-    if (s.side) s.side.redo(); else this.restoreStep(s.a, s.units?.[1]);
+    try { if (s.side) s.side.redo(); else this.restoreStep(s.a, s.units?.[1]); } catch (e) { this.redoStack.push(s); throw e; }
     this.undoStack.push(s);
     this.bumpSafe(); this.dirty = true;
     logHistory('redo', s.label);
@@ -2628,7 +2640,7 @@ export class Model {
   /** The newest undo step (a tool keeps it to amend it), or null. */
   lastStep() { return this.undoStack[this.undoStack.length - 1] || null; }
   /** Do the newest undo step again as fn(model) from its own start (push/pull: a distance typed after the click). False — and
-   *  nothing changed — when `step` is no longer the newest, a preview is open, or fn throws. */
+   *  nothing changed — when `step` is no longer the newest, a preview is open, fn throws, or the result reaches too far. */
   amendLast(step, fn) {
     if (!step || this.lastStep() !== step || this._pv) return false;
     this.restoreStep(step.b);
@@ -2636,7 +2648,9 @@ export class Model {
     try { fn(this); MESH_HOOKS.openings?.(this); } catch (e) { this._editing--; this.restoreStep(step.a); this.bumpSafe(); return false; }
     this._editing--;
     this.version++;
-    step.a = this.snap();
+    const after = this.snap();
+    if (this.reachesFurther(step.b, after)) { this.restoreStep(step.a); this.refused(t('m3d.model.too_far')); return false; }
+    step.a = after;
     this.redoStack = []; this.dirty = true;
     return true;
   }
@@ -2700,6 +2714,7 @@ export class Model {
       try { MESH_HOOKS.openings?.(this); } finally { this._editing--; }   // holes follow what the preview moved, in the same step
       const before = start, after = this.snap();
       if (!sameSnap(after, before)) {
+        if (this.reachesFurther(before, after)) { this.restoreStep(before); this._pv = null; this.version++; throw this.refused(t('m3d.model.too_far')); }
         this.undoStack.push(new Step(label, before, after));
         if (this.undoStack.length > MAX_UNDO) this.undoStack.shift();
         this.redoStack = [];
@@ -3785,7 +3800,22 @@ export const UNIT_KEYS = ['ft-in', 'in', 'ft', 'yd', 'mi', 'mil', 'm', 'cm', 'mm
 let uidN = 0;
 const newUid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + '-' + (uidN++);
 export const STYLE_MODES = ['shaded', 'realistic', 'hidden', 'wire', 'xray'];
-const isNum = (x) => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1e7;
+/**
+ * How far a model reaches: each corner, and each number of a placement, stays under this (meters: 10,000 km). An edit that
+ * goes past it is refused (Model.reachesFurther), because ModelCraft 0.17 and older do not open a file that does. They let
+ * one be made and saved all the same, so what is read (a file, an undo copy) may go further: isNum only keeps products finite.
+ */
+const REACH = 1e7;
+const isNum = (x) => typeof x === 'number' && Math.abs(x) < 1e100;
+/** How many corners and placements of definition d lie past REACH: Infinity when one holds a number that no file can (isNum). */
+function farCount(d) {
+  const far = (x) => !(Math.abs(x) < REACH), one = (...xs) => (xs.every(isNum) ? 1 : Infinity);
+  let n = 0;
+  if (d.mesh) { const m = d.mesh, P = m.P; for (let v = 0; v < m.nv; v++) if ((far(P[v * 3]) || far(P[v * 3 + 1]) || far(P[v * 3 + 2])) && !m.vertDead(v)) n += one(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); return n; }
+  for (const p of d.verts.values()) if (far(p[0]) || far(p[1]) || far(p[2])) n += one(...p);
+  for (const i of d.insts.values()) if (i.m.some(far)) n += one(...i.m);
+  return n;
+}
 const isPt = (p) => Array.isArray(p) && p.length === 3 && p.every(isNum);
 
 /**

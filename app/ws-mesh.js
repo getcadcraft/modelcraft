@@ -165,7 +165,7 @@ function keydown(e, host) {
   // while an operation runs: Enter / Space finish, Esc cancels; G again turns a grab into a slide; the rest is its own
   if (tool.op) {
     if (k === 'Escape') { tool.op.cancel(); return true; }
-    if (k === 'Enter' || (!B && k === ' ')) { tool.op.confirm?.(); return true; }
+    if (k === 'Enter' || (!B && k === ' ')) { tool.T.safe(() => tool.op.confirm?.()); return true; }
     if (B && l === 'g' && tool.op.kind === 'grab' && !ctrl) { tool.op.cancel(); tool.command('edge-slide', host.cursor()); return true; }
     if (B && (l === 'x' || l === 'y' || l === 'z') && !ctrl && tool.op.kind) return false;   // axis locks: the app's (as for any tool)
     if (ctrl && l === 'z') { if ((tool.op.kind === 'paintselect' || tool.op.kind === 'lasso') && tool.undoSelection()) { host.print(host.t('app.undid', { what: host.t('app.mesh.undo.paintselect') })); return true; } tool.op.cancel(); return true; }
