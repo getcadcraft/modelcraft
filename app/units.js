@@ -192,14 +192,24 @@ export function formatArea(a, unit = 'm') {
   if (unit === 'km') return Math.abs(a) >= 1e6 ? trim(a / 1e6, 3) + ' km²' : trim(a, 3) + ' m²';
   return trim(a, 3) + ' m²';
 }
+// A volume never reads "0" when there is one (the toolbar's 13/16" cylinder is 0.0002 cu ft): where the model's unit would
+// round it away it is written in a smaller one (cubic feet or inches; cm³, mm³), with two figures if that rounds to nothing
+// too. Under 0.001 mm³ (0.01 µm³ in a micrometer model) it counts as none: the sum for a flat shape leaves such crumbs.
 export function formatVolume(v, unit = 'm') {
+  const some = Math.abs(v) >= (unit === 'um' ? 1e-20 : 1e-12);
+  const gone = (x, d) => some && !Number(x.toFixed(d));   // d places would write this volume as "0"
+  const num = (x, d) => trim(x, gone(x, d) ? 1 - Math.floor(Math.log10(Math.abs(x))) : d);
+  if ((unit === 'ft-in' || unit === 'ft' || unit === 'mi') && gone(v / (FT ** 3), 2)) unit = 'in';
+  else if (unit === 'yd' && gone(v / (YD ** 3), 2)) unit = gone(v / (FT ** 3), 2) ? 'in' : 'ft';
+  else if (!['ft-in', 'ft', 'mi', 'yd', 'in', 'mil', 'um', 'mm', 'cm'].includes(unit) && gone(v, 3)) unit = 'cm';   // m, km
+  if (unit === 'cm' && gone(v * 1e6, 1)) unit = 'mm';
   if (unit === 'ft-in' || unit === 'ft') return t('m3d.units.cuft', { v: trim(v / (FT ** 3), 2) });
   if (unit === 'yd') return t('m3d.units.cuyd', { v: trim(v / (YD ** 3), 2) });
   if (unit === 'mi') return Math.abs(v) >= MI ** 3 * 0.01 ? t('m3d.units.cumi', { v: trim(v / (MI ** 3), 3) }) : t('m3d.units.cuft', { v: trim(v / (FT ** 3), 2) });
-  if (unit === 'um') return trim(v * 1e18, 1) + ' µm³';
-  if (unit === 'mil') return t('m3d.units.cuin', { v: trim(v / (IN ** 3), 4) });
-  if (unit === 'in') return t('m3d.units.cuin', { v: trim(v / (IN ** 3), 1) });
-  if (unit === 'mm') return Math.abs(v) >= 0.01 ? trim(v, 3) + ' m³' : trim(v * 1e9, 0) + ' mm³';
+  if (unit === 'um') return num(v * 1e18, 1) + ' µm³';
+  if (unit === 'mil') return t('m3d.units.cuin', { v: num(v / (IN ** 3), 4) });
+  if (unit === 'in') return t('m3d.units.cuin', { v: num(v / (IN ** 3), 1) });
+  if (unit === 'mm') return Math.abs(v) >= 0.01 ? trim(v, 3) + ' m³' : num(v * 1e9, 0) + ' mm³';
   if (unit === 'cm') return trim(v * 1e6, 1) + ' cm³';
   if (unit === 'km') return Math.abs(v) >= 1e9 ? trim(v / 1e9, 3) + ' km³' : trim(v, 3) + ' m³';
   return trim(v, 3) + ' m³';

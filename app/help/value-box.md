@@ -16,6 +16,8 @@ The value box sits in the status bar at the bottom, with a label that changes wi
 
 Press {{key:Esc}} in the value box to clear it and go back to the view. On a touch screen, tap the value box to bring up the keyboard.
 
+In a narrow window, on a phone and in the {{ui:Focus}} style the status bar is folded away. The value box then comes up at the bottom of the view as soon as you type a size, and goes away after {{key:Enter}} or {{key:Esc}}. If ModelCraft has something to say about the value, the message stays until your next click or key. {{ui:Status}} in the bar at the bottom of a narrow window shows the whole status bar.
+
 If ModelCraft cannot read what you typed, the status bar says "Type a length such as 3m, 10'6" or 4m,3m." If the tool cannot use it, it says "That did not work: …" with the reason.
 
 ## Lengths
@@ -146,5 +148,7 @@ How sizes are shown:
 | m | `3.2 m` | m² | m³ |
 | cm | `320 cm` | cm² | cm³ |
 | mm | `3200 mm` | m² from 0.01 m², else mm² | m³ from 0.01 m³, else mm³ |
+
+A volume too small to show that way is written in a smaller unit (cubic feet or inches, cm³ or mm³) or with more decimals, so a small part does not read 0.
 
 A new model starts in feet and inches when the browser's language is set to a US region (and Liberia and Myanmar), and in millimeters everywhere else. A unit starred in {{ui:Settings}} › {{ui:General}} › {{ui:Units}} is used instead, when ModelCraft has it. Or change the picker after {{ui:New}}.

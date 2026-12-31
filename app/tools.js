@@ -99,8 +99,8 @@ export class Tools {
     this.downAt = { x: ev.x, y: ev.y };
     this.safe(() => this.tool.down({ ...ev, count: this.clicks }));
   }
-  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder has already said so on the status line (model.lockNotice); the tool stops and the edit is not made. */
-  safe(fn) { try { return fn(); } catch (e) { if (e && e.locked) { this.tool.cancel?.(); this.downAt = null; return undefined; } throw e; } }
+  /** 0.14 MW.470: an edit refused because it touches an object in a locked folder, or would reach too far, has already said so on the status line (model.lockNotice); the tool stops (of a mesh or curve being edited, only the operation) and the edit is not made. → what fn returns, or `no` */
+  safe(fn, no) { try { return fn(); } catch (e) { if (e && e.locked) { if (!(this.tool.op && this.tool.escapeStep?.())) this.tool.cancel?.(); this.downAt = null; this.host.overlay(null); if (this.tool.modal) this.set('select'); return no; } throw e; } }
   move(ev) {
     const dragging = !!this.downAt && Math.hypot(ev.x - this.downAt.x, ev.y - this.downAt.y) >= DRAG;
     this.safe(() => this.tool.move({ ...ev, dragging, from: this.downAt }));
@@ -145,7 +145,7 @@ export class Tools {
     const v = parseValue(text, this.host.units);
     if (!v) { this.host.print(t('m3d.tool.type_a_length')); return false; }
     if (v.kind === 'error') { this.host.print(v.message); return false; }   // 0.7 MC-CALC: a calculation that says where it went wrong
-    return this.safe(() => this.tool.value(v, text)) !== false;
+    return this.safe(() => this.tool.value(v, text), false) !== false;   // refused: the box keeps the text, and the status line its words
   }
   /** 0.15 FX.1271: true while a typed value (a length, 3x, /3) would change what was just made: a tool part-way through, a dimension
    *  just placed, a push/pull just finished, a copy just placed. The shell's key gate asks it (hooks().keepKey) so a digit then goes to
@@ -183,7 +183,7 @@ export class Tools {
   snap(ev, opts = {}) {
     const sc = opts.scene || this.host.scene();
     let r = infer(sc, this.host.cam, ev.x, ev.y, {
-      axes: this.axes(), from: opts.from || null, plane: opts.plane || null, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
+      axes: this.axes(), from: opts.from || null, plane: opts.plane || null, inPlane: opts.inPlane, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
       lockDir: opts.from && this.lock && !opts.free ? this.lock.dir : null, lockKind: this.lock?.kind, ref: this.refEdge, radius: this.touch ? 22 : 12,
     });
     // MW.974: the Point clouds add-on puts scan points and the surfaces through them among the inferences
@@ -1802,16 +1802,19 @@ class MoveTool extends ClickTool {
         this.h.changed();
         return true;
       }
-      const made = this.h.model.change(v.kind === 'array' ? 'Copy ×' + n : 'Copy /' + n, (m) => {
-        const def = m.context(this.h.path).def;
-        const out = [];
-        for (let k = 1; k <= n; k++) {
-          const s = copySel(def, src);
-          transformSel(def, s, step(v.kind === 'array' ? k : k / n));
-          out.push(...s);
-        }
-        return out;
-      }, this.scope());
+      let made;
+      try {
+        made = this.h.model.change(v.kind === 'array' ? 'Copy ×' + n : 'Copy /' + n, (m) => {
+          const def = m.context(this.h.path).def;
+          const out = [];
+          for (let k = 1; k <= n; k++) {
+            const s = copySel(def, src);
+            transformSel(def, s, step(v.kind === 'array' ? k : k / n));
+            out.push(...s);
+          }
+          return out;
+        }, this.scope());
+      } catch (err) { this.h.model.redo(); throw err; }   // refused: the one copy stays
       this.h.setSel(made);
       this.h.changed();
       return true;
@@ -3004,6 +3007,8 @@ class PlaceTool extends ClickTool {
   constructor(T, name, arg) { super(T, name); this.defId = arg && typeof arg === 'object' ? arg.defId : arg; this.align = !!(arg && arg.align); this.hintText = arg && arg.hint; this.sizing = !!(arg && arg.size); this.discard = arg && arg.discard; this.first = null; this.preview(); }
   // FX.1192: a shape picked and then dropped with Esc (or another tool) without placing it takes its own step back: no undo step, no unsaved mark
   cancel() { this.first = null; if (this.discard) { const d = this.discard; this.discard = null; d(); } super.cancel(); }
+  /** Esc between the two clicks of a sized shape stops the tool (Tools.escape goes back to Select): cancel() may have taken the shape itself back. */
+  get modal() { return this.sizing; }
   get hint() { return previewHint(this.hintText ? this.hintText() : t('m3d.tool.click_where_the_component_goes_its'), this.pv); }
   /** The component as it is carried (made again only when the model has changed). */
   preview() {
@@ -3036,16 +3041,26 @@ class PlaceTool extends ClickTool {
     x = norm(x);
     return [x, cross(z, x), z];
   }
-  /** Sizing placement (Make shapes): first corner (or press) then the opposite corner on the same plane. The footprint is the rectangle between them, the height its shorter side. → matrix in the open context, or null. */
+  /** Sizing placement (Make shapes): first corner (or press) then the opposite corner on the same plane. The footprint is the rectangle between them, the height its shorter side. → matrix in the open context, or null.
+   *  this.flat: the two points are in line along a side of the shape, so it would have no width or no depth. */
   sizedM(ev) {
+    this.flat = false;
     const f = this.first, T = this.T, d = this.h.model.def(this.defId), bb = d && this.h.model.defBBox(d);
     if (!f || !bb) return null;
-    const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), sr = T.snap(ev, { from: f.r.p, plane: pl, free: true });   // snaps to points and edges on the way, as the Rectangle tool does
-    let qw = sub(sr.p, mul(A[2], dot(sub(sr.p, f.r.p), A[2])));
-    if (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane') {
-      const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl);
-      if (g && g.t > 0) qw = g.p;
-    }
+    const cam = this.h.cam, A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), at = { from: f.r.p, plane: pl, free: true };   // snaps to points and edges on the way, as the Rectangle tool does
+    const ray = cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl), here = g && g.t > 0 ? g.p : null, s0 = cam.project(f.r.p);
+    const flatten = (p) => sub(p, mul(A[2], dot(sub(p, f.r.p), A[2])));
+    let sr = T.snap(ev, at), qw = flatten(sr.p);
+    // Caught off the plane: over the first corner (the blue axis straight up the screen, the edge of a post), or on a direction that
+    // leaves the plane. That says nothing of the width and the depth, so look again without such directions, and take the place under
+    // the pointer if it is still over the first corner. Nearer than a drag to that corner, or to where the first click was (the
+    // corner may have been caught some pixels away), it is the same spot, which asks for the small default.
+    const px = (x, y) => Math.hypot(x - s0[0], y - s0[1]);
+    const above = () => { const s = dist(sr.p, qw) > EPS && cam.project(qw); return dist(qw, f.r.p) <= EPS || (!!s && px(s[0], s[1]) < DRAG); };
+    const over = !!here && !!s0 && dist(sr.p, f.r.p) > EPS && px(ev.x, ev.y) >= DRAG && px(ev.x - f.off[0], ev.y - f.off[1]) >= DRAG
+      && (above() || (!!sr.dir && Math.abs(dot(norm(sr.dir), A[2])) > 0.3));   // 0.3: as inPlane in infer.js
+    if (over) { sr = T.snap(ev, { ...at, inPlane: true }); qw = flatten(sr.p); }
+    if (here && (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane' || (over && above()))) qw = here;
     const p0 = T.local(f.r.p), q = T.local(qw), M0 = f.M0;
     let dx = dot(sub(q, p0), [M0[0], M0[1], M0[2]]), dy = dot(sub(q, p0), [M0[4], M0[5], M0[6]]);
     // Shift: equal sides (a square, circle or cube). Ctrl: the first click is the centre.
@@ -3055,7 +3070,9 @@ class PlaceTool extends ClickTool {
     const ex = bb.max[0] - bb.min[0], ey = bb.max[1] - bb.min[1], ez = bb.max[2] - bb.min[2];
     if (!(ex > 1e-9 && ey > 1e-9 && ez > 1e-9)) return M0;
     const w = Math.abs(dx) * (ev.ctrl ? 2 : 1), h = Math.abs(dy) * (ev.ctrl ? 2 : 1);
+    this.flat = Math.min(w, h) <= EPS;
     const S = [w / ex, 0, 0, 0, 0, h / ey, 0, 0, 0, 0, Math.min(w, h) / ez, 0, 0, 0, 0, 1];
+    if (over && Math.min(w, h) <= EPS) return M0;   // in line with a side as well: no flat object in place of the small one
     return mmul(M0, mmul(translation(ev.ctrl ? [0, 0, 0] : [dx * half, dy * half, 0]), S));
   }
   hover(ev) {
@@ -3063,7 +3080,7 @@ class PlaceTool extends ClickTool {
     this.cur = r;
     if (this.first) {
       const M = this.sizedM(ev) || this.first.M0, pv = this.preview(), m = mmul(this.T.ctx().m, M);
-      this.h.overlay({ ghost: pv && pv.mode !== 'box' ? { pv, m } : null, lines: boxLines(this.pvBox || (this.h.model.def(this.defId) && this.h.model.defBBox(this.h.model.def(this.defId))), m), marker: this.marker(r), tip: r.tip });
+      this.h.overlay({ ghost: pv && pv.mode !== 'box' && !this.flat ? { pv, m } : null, lines: boxLines(this.pvBox || (this.h.model.def(this.defId) && this.h.model.defBBox(this.h.model.def(this.defId))), m), marker: this.marker(r), tip: this.flat ? t('m3d.tip.flat') : r.tip });
       return;
     }
     const pv = this.preview(), m = mmul(this.T.ctx().m, this.matrixAt(r));
@@ -3072,12 +3089,15 @@ class PlaceTool extends ClickTool {
   }
   pickPoint(ev) {
     const r = this.cur || this.T.snap(ev), T = this.T, model = this.h.model;
+    if (!model.def(this.defId)) { T.set('select'); return; }   // undone while in hand: placing what is no longer there would make a file that cannot be opened
     if (this.sizing && !this.first && !standHere(T, this.h, model.def(this.defId), r)) {
-      this.first = { r, M0: this.matrixAt(r) }; this.busy = true;
+      const s = this.h.cam.project(r.p);
+      this.first = { r, M0: this.matrixAt(r), off: s ? [ev.x - s[0], ev.y - s[1]] : [0, 0] }; this.busy = true;   // off: the pointer, in pixels from the point it caught
       this.h.print(t('app.beginner.where2'));
       return;
     }
     let M = this.first ? (this.sizedM(ev) || this.first.M0) : this.matrixAt(r), fit = null;
+    if (this.first && this.flat) { this.h.print(t('m3d.tool.place_flat')); return; }   // nothing is placed; the first point stays for the next click
     this.first = null; this.busy = false;
     // 0.14 MW.518 Fit to the face: a component made to stretch takes the flat face's size less its margin
     const on = standHere(T, this.h, model.def(this.defId), r);

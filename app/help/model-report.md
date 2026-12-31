@@ -30,7 +30,7 @@ Pick one in {{ui:Group by}}.
 - **Volume** belongs to a group, component or mesh whose faces form a closed shell. A shape that is not closed has no volume: it shows a dash and is counted in {{ui:Open}}, and the note under the table gives the number.
 - **Round shapes.** A cylinder, a tube or a round hole that is still whole is measured from its true circles, not from the flat sides it is drawn with, and {{ui:Entity info}} says {{ui:Volume (true curves)}}. This covers the Mesh workspace's Cylinder, the Shapes shelf's Cylinder and Tube, and a drawn circle pushed or pulled. Their areas are worked out from the same circles (in the report by material or tag, when the shape has one paint); other areas are those of the flat faces.
 - Faces that are not in any group are counted in the area; the note says how many.
-- The figures use the units of the model: square feet and cubic feet in a feet or inches model, square and cubic meters in a metric one.
+- The figures use the units of the model: square feet and cubic feet in a feet or inches model, square and cubic meters in a metric one. A volume too small to show that way, here or in {{ui:Entity info}}, is written in a smaller unit (cubic feet or inches, cm³ or mm³) or with more decimals, so a small part does not read 0.
 - The {{ui:Total}} line at the foot is the whole of what is counted.
 
 ## Hidden things and the selection

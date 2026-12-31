@@ -1061,7 +1061,7 @@ export class Mesh {
     const nv = j.nv, nf = j.nf;
     if (!Number.isInteger(nv) || nv < 0 || nv > LIMITS.verts || !Number.isInteger(nf) || nf < 0 || nf > LIMITS.faces) bad('counts');
     const p = unb64(j.p, Float64Array, nv * 3) || bad('positions');
-    for (let i = 0; i < p.length; i++) if (!Number.isFinite(p[i]) || Math.abs(p[i]) > 1e7) bad('positions');
+    for (let i = 0; i < p.length; i++) if (!(Math.abs(p[i]) < 1e100)) bad('positions');   // further than an edit may go (model.js REACH): older builds saved such meshes
     const fc = unb64(j.fc, Int32Array, nf) || bad('faces');
     let nc = 0;
     for (let i = 0; i < nf; i++) { if (fc[i] < 3 || fc[i] > LIMITS.faceCorners) bad('faces'); nc += fc[i]; }

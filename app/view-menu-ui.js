@@ -13,12 +13,12 @@ import { drawFrame, frameRect } from './render-frame-mc.js';   // 0.13 ORS4.44: 
 import { sizeFor, cleanSettings } from './render/looks.js';
 
 export function mountViewMenu(ctx) {
-  const { ST, $, ui, model, cam, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root, tools, settings } = ctx;
+  const { ST, $, ui, model, cam, allShown, MC_UNITS, host, view, viewports, print, afterHistory, syncSectionMenu, closeMenus, renderScenes, root, tools, settings } = ctx;
 
   // ---- views ----
   root.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
     closeMenus();
-    cam.standard(b.dataset.view, model.bbox() || { min: [-5, -5, 0], max: [5, 5, 3] });
+    cam.standard(b.dataset.view, allShown() || { min: [-5, -5, 0], max: [5, 5, 3] });
     view.invalidate();
     print(ctx.t('app.view.done', { view: b.textContent }));
   }));

@@ -325,7 +325,7 @@ export class MeshEditTool extends Tool {
   // ---- commands ----
   command(name, ev = this.lastEv || { x: 0, y: 0 }) {
     // a Plane cut left open is dropped, not applied, when another command is taken
-    if (this.op && !['prop-toggle'].includes(name)) { if (this.op.kind === 'planecut') this.op.cancel(); else this.op.confirm?.(); }
+    if (this.op && !['prop-toggle'].includes(name)) { if (this.op.kind === 'planecut') this.op.cancel(); else this.T.safe(() => this.op.confirm?.()); }
     this._selBefore = this.selSnapshot();   // what Adjust last starts again from
     const me = this.mesh;
     if (!me) return false;
