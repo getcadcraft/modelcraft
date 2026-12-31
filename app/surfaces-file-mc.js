@@ -16,14 +16,14 @@ export function keepInFile(N, store, doc) {
   if (!doc.items.length) return store.setData('doc', null) === false ? null : [];
   let text = N.doc.toJSON(doc);
   if (store.setData('doc', JSON.parse(text)) !== false) return [];
-  const lists = doc.items.filter((i) => i.moves).map((i) => ({ i, size: JSON.stringify(i.moves).length })).sort((a, b) => b.size - a.size);
+  const lists = doc.items.filter((i) => i.moves).map((i) => ({ i, size: JSON.stringify(i.moves).length + ',"moves":'.length })).sort((a, b) => b.size - a.size);
   const left = [];
-  let over = text.length - MAX_ADDON_BYTES;
+  let over = text.length - MAX_ADDON_BYTES;   // above 0 it cannot fit, whatever else the add-on keeps
   for (const { i, size } of lists) {
     doc = N.moves.bake(doc, i.id);
     left.push(i.name || i.id);
     over -= size;
-    if (over >= 0) continue;
+    if (over > 0) continue;
     text = N.doc.toJSON(doc);
     if (store.setData('doc', JSON.parse(text)) !== false) return left;
   }

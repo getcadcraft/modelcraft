@@ -51,6 +51,7 @@ const { Model } = await app('model.js');
 const { Camera } = await app('camera.js');
 const { DocData, MAX_ADDON_BYTES } = await app('doc-data.js');
 const { mountSurfacesMc } = await app('surfaces-mc.js');
+const file = await app('surfaces-file-mc.js').catch(() => null);   // new with this test
 const THREE = await import('three');
 
 /** A new file with the Surfaces panel open, as modelcraft.js wires it. `saved` = the add-on data of a file to open in it. */
@@ -172,6 +173,15 @@ const size = (x) => JSON.stringify(x).length;
   ok(fill(no, long + size(full.items[1].moves) + 100) === true, 'a file with room for one surface, not for two');
   no.session.push(full, 'too large'); await later();
   ok(no.inFile(0)?.name === 'Small' && !no.inFile(1) && no.said.at(-1) === words['nurbs.ui.too_big'], 'the file keeps what it held before, and the line is the one for that', no.said.at(-1));
+}
+
+// at the limit itself: `spare` = the characters left in the file once every list is out
+for (const [lists, spare, fits] of [[1, 0, true], [3, 0, true], [3, 5, true], [1, -1, false]]) {
+  const set = (n, moves) => ({ items: Array.from({ length: lists }, (_, k) => ({ id: 's' + k, name: 'S' + k, surface: k ? '' : 'x'.repeat(n), ...(moves ? { moves: 'm'.repeat(900 - k) } : {}) })) });
+  const store = new DocData().forAddon('nurbs'), n = MAX_ADDON_BYTES - spare - size({ doc: set(0, false) });
+  store.setData('doc', { items: [] });
+  const left = file?.keepInFile(N, store, set(n, true)), there = store.data('doc').items;
+  ok(fits ? left?.length === lists && there[0]?.surface.length === n : left === null && !there.length, lists + ' list(s) out, ' + spare + ' characters to spare: ' + (fits ? 'the shapes are in the file' : 'too large, the file keeps what it held'), left);
 }
 
 // ---- words and Help ----
