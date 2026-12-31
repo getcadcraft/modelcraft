@@ -132,6 +132,23 @@ for (const shape of ['cylinder', 'box']) for (const [axis, q] of [['red', [3, 0.
   ok(p.placed() === 0 && !p.model.def(p.def.id) && !p.model.canUndo?.(), 'Esc after the refusal puts the shape away with its undo step');
 }
 
+// ── stopped or undone part-way: the shape is gone, so later clicks must not place it (a file with such a placement does not open) ──
+const opens = (model) => { try { new Model().load(JSON.parse(JSON.stringify(model.toJSON()))); return true; } catch { return false; } };
+for (const [how, clicks] of [['one click, then Esc', [A]], ['a click in line, then Esc', [A, [3, 0.5, 0]]]]) {
+  const p = page('box');
+  for (const q of clicks) p.click(q);
+  p.T.escape();
+  ok(p.T.name === 'select', `${how}: the tool stops (${p.T.name})`);
+  p.click(A); p.click([3, 2.5, 0]);
+  ok(p.placed() === 0 && !p.model.dirty && opens(p.model), `${how}, two more clicks: nothing is added and the saved model opens (${p.placed()} placed)`);
+}
+{
+  const p = page('box');
+  p.model.undo();   // Undo with the shape in hand and not placed yet
+  p.click(A); p.click([3, 2.5, 0]);
+  ok(p.placed() === 0 && p.T.name === 'select' && opens(p.model), `Undo with the shape in hand, then two clicks: nothing is added and the saved model opens (${p.placed()} placed)`);
+}
+
 // ── on a face: the sides follow the face, not the ground ──
 {
   const wall = (m) => { addPolygon(m.root, rectPts([0, 3, 0], [1, 0, 0], [0, 1, 0], 4, 1)); pushPull(m.root, [...m.root.faces.keys()][0], 3); };

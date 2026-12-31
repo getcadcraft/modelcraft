@@ -3004,6 +3004,8 @@ class PlaceTool extends ClickTool {
   constructor(T, name, arg) { super(T, name); this.defId = arg && typeof arg === 'object' ? arg.defId : arg; this.align = !!(arg && arg.align); this.hintText = arg && arg.hint; this.sizing = !!(arg && arg.size); this.discard = arg && arg.discard; this.first = null; this.preview(); }
   // FX.1192: a shape picked and then dropped with Esc (or another tool) without placing it takes its own step back: no undo step, no unsaved mark
   cancel() { this.first = null; if (this.discard) { const d = this.discard; this.discard = null; d(); } super.cancel(); }
+  /** Esc between the two clicks of a sized shape stops the tool (Tools.escape goes back to Select): cancel() may have taken the shape itself back. */
+  get modal() { return this.sizing; }
   get hint() { return previewHint(this.hintText ? this.hintText() : t('m3d.tool.click_where_the_component_goes_its'), this.pv); }
   /** The component as it is carried (made again only when the model has changed). */
   preview() {
@@ -3075,6 +3077,7 @@ class PlaceTool extends ClickTool {
   }
   pickPoint(ev) {
     const r = this.cur || this.T.snap(ev), T = this.T, model = this.h.model;
+    if (!model.def(this.defId)) { T.set('select'); return; }   // undone while in hand: placing what is no longer there would make a file that cannot be opened
     if (this.sizing && !this.first && !standHere(T, this.h, model.def(this.defId), r)) {
       this.first = { r, M0: this.matrixAt(r) }; this.busy = true;
       this.h.print(t('app.beginner.where2'));
