@@ -44,6 +44,9 @@ const CAGE_GROUP = ['nurbs.ui.g.cage', ['cage.surfaces']];   // 0.9 D9.8: a host
 const ON_GROUP = ['nurbs.ui.g.on_surface', ['curve.onSurface', 'curve.offsetSurface']];   // 0.15 MW.755: a host where a surface can be clicked offers it (host.onSurface)
 // MW.1633: English for the words this file may meet before the language files have them (source: words.json, tools/nurbs/lang.mjs)
 const NEW_WORDS = {
+  "nurbs.ui.exact.left_limit_apart": "Solids of the file not kept as solids, because they share a face with another solid or are over the limit of 1,000 solids: {n}",   // MW.1816
+  "nurbs.ui.exact.curves": "Curves that came in as well: {n}.",   // MW.1816
+  "nurbs.ui.exact.odd": "Solids to check before you use them, because their faces and their edges in the file do not agree: {n}.",   // MW.1816
   "nurbs.ui.opt.endkind.G3": "Curvature change (G3)",   // MW.1713
   "nurbs.ui.loft.G3": "{side}: curvature change matched to the surface edge, largest angle {angle}°, gap {gap} mm, curvature difference {dk} per mm.",   // MW.1713
   "nurbs.ui.loft.level": "Curvature change difference {dk3} per mm². Reached: {level}.",   // MW.1713
@@ -217,13 +220,21 @@ export function report3dm(t, r, file) {
 /** MW.1210: the status line for an IGES or STEP file read with exact surfaces (convert/exact.js exactFromEngine's answer): solids, faces, what was left out. */
 export function exactLeft(t, r) {
   const kindWord = (k) => String(k).replace(/[^a-z0-9_]/g, '').replace(/_/g, ' ').slice(0, 40);
-  return [...(r.left || []).map((x) => (x.kind === 'unread' ? t('nurbs.ui.exact.left_unread', { n: x.n }) : x.kind === 'limit_items' || x.kind === 'limit_solid' ? t('nurbs.ui.exact.left_' + x.kind, { n: x.n }) : t('nurbs.ui.exact.left_kind', { n: x.n, kind: kindWord(x.kind) }))),
+  return [...(r.left || []).map((x) => (x.kind === 'unread' ? t('nurbs.ui.exact.left_unread', { n: x.n }) : x.kind === 'limit_items' || x.kind === 'limit_solid' || x.kind === 'limit_apart' ? t('nurbs.ui.exact.left_' + x.kind, { n: x.n }) : t('nurbs.ui.exact.left_kind', { n: x.n, kind: kindWord(x.kind) }))),
     ...(r.open ? [t('nurbs.ui.exact.left_open', { n: r.open })] : [])];
+}
+/** A STEP file as the panel's own reader took it, in exactLine's terms (step.js lostIn). A group of faces that does not close is no solid: its faces stay loose, as in convert/exact.js. */
+export function readOwnStep(N, text) {
+  const report = {}, all = N.step.readStep(text, report), lost = N.step.lostIn(all, report), solids = N.solid.solids(all).filter((b) => !lost.loose.includes(b.id));
+  const doc = lost.loose.length ? { ...all, solids } : all;
+  return { doc, solids: solids.length, faces: doc.items.filter((i) => i.kind === 'surface').length, items: doc.items.length, left: [{ kind: 'unread', n: lost.unread }, { kind: 'limit_apart', n: lost.apart }].filter((x) => x.n), open: lost.open, odd: lost.odd };
 }
 export function exactLine(t, r, file) {
   const n = (k, c) => t('nurbs.ui.exact.' + k + (c === 1 ? '_one' : '_other'), { n: c });
   const left = exactLeft(t, r);
-  return t('nurbs.ui.exact.report', { file, solids: n('solids', r.solids), faces: n('faces', r.faces), left: left.length ? left.join('; ') : t('nurbs.ui.exact.left_none') });
+  const curves = r.items - r.faces;
+  return t('nurbs.ui.exact.report', { file, solids: n('solids', r.solids), faces: n('faces', r.faces), left: left.length ? left.join('; ') : t('nurbs.ui.exact.left_none') })
+    + (curves > 0 ? ' ' + t('nurbs.ui.exact.curves', { n: curves }) : '') + (r.odd ? ' ' + t('nurbs.ui.exact.odd', { n: r.odd }) : '');
 }
 
 /** MW.1210: true when an IGES file's directory lists entities our own reader does not take: a plane (108), surfaces of revolution or ruled (118, 120, 122, 114) or the analytic surfaces (190 to 198). */
@@ -1160,10 +1171,10 @@ export function mountSurfacesPanel(box, host) {
       if (ext === '3dm') { say(t('nurbs.ui.3dm.reading', { file: f.name })); render(); await new Promise((done) => setTimeout(done, 30)); exact = await host.threedm(f.file); }
       if (exact && !exact.doc.items.length) { error = null; say(report3dm(t, exact.report, f.name)); render(); return; }
       const isIges = ext === 'igs' || ext === 'iges', isStep = ext === 'step' || ext === 'stp';
-      let doc = exact ? exact.doc : null, eng = null;   // eng: MW.1210, the host's exact reader (the conversion engine) took the file
+      let doc = exact ? exact.doc : null, eng = null, own = null;   // eng: MW.1210, the host's exact reader (the conversion engine) took the file; own: ours took a STEP file
       const viaHost = async () => { say(t('nurbs.ui.exact.reading', { file: f.name })); render(); await new Promise((done) => setTimeout(done, 30)); eng = await host.exact(f.file || f); doc = eng.doc; };
       if (!doc) {
-        try { doc = isIges ? N.iges.readIges(f.text) : ext === 'ccnurbs' ? N.doc.fromJSON(f.text) : N.step.readStep(f.text); } catch (e) {
+        try { doc = isIges ? N.iges.readIges(f.text) : ext === 'ccnurbs' ? N.doc.fromJSON(f.text) : (own = readOwnStep(N, f.text)).doc; } catch (e) {
           if (!(host.exact && (isIges || isStep))) throw e;   // our reader refused it (an IGES of analytic surfaces answers iges_empty or iges_pointer): the host's exact reader may take it
           try { await viaHost(); } catch (e2) { throw e2 && e2.code && e2.code.startsWith('nurbs.ui.exact.') ? e2 : e; }
         }
@@ -1172,7 +1183,7 @@ export function mountSurfacesPanel(box, host) {
       }
       const r = S.importDoc(doc, t('nurbs.ui.import'));
       if (!r.ok) { error = r.error; render(); return; }
-      error = null; say(eng ? exactLine(t, eng, f.name) : exact ? report3dm(t, exact.report, f.name) : t('nurbs.ui.imported', { n: r.n, file: f.name }));
+      error = null; say(eng || (own && own.faces) ? exactLine(t, eng || own, f.name) : exact ? report3dm(t, exact.report, f.name) : t('nurbs.ui.imported', { n: r.n, file: f.name }));
     } catch (e) { error = e && e.code ? { key: e.code, vars: e.vars } : { key: 'nurbs.ui.err.failed', vars: { error: String(e?.message || e) } }; render(); }
   }
   /** MW.948: the curves, surfaces, holes and solids as a .3dm (nurbs/to3dm.js; the host writes the file). */

@@ -20,6 +20,7 @@
  *     ADVANCED_BREP_SHAPE_REPRESENTATION; faces outside solids as before. writeStepReport(doc) → { text, solids: [{ closed, faces,
  *     edges, vertices, loops, euler, why }] }. readStep turns each MANIFOLD_SOLID_BREP back into a solid of the patch set
  *   readStep(text) → doc (cadcraft-nurbs) with every B-spline face surface and curve-set curve, in mm; NurbsError nurbs.err.step_*
+ *   lostIn(doc, report) → what of the file's solids did not come back as solids (readStep's report), for the status line that says so
  *   parseP21(text) → Map(id → { type, params } | { type: '', parts }) (the small Part 21 reader readStep uses; capped)
  */
 import * as B from './basis.js';
@@ -684,6 +685,10 @@ export function trimFromLoops(surf, list, uvOf = null, side = 0) {
   const wrapU = !flat && meets((x) => V.dist(S.point(surf, ua, va + (vb - va) * x), S.point(surf, ub, va + (vb - va) * x)));
   const wrapV = !flat && meets((x) => V.dist(S.point(surf, ua + (ub - ua) * x, va), S.point(surf, ua + (ub - ua) * x, vb)));
   const loops = [], rims = [];
+  // a bound's point is on the surface when it is as near as faces are sewn: an edge between two faces with no closed form between
+  // them is fitted, and lies up to that far off both (on a small part more than a ten-thousandth of its size, all that was allowed
+  // before: the bound was then no trim, and the face came back uncut)
+  const off = Math.max(1e-4 * size, Math.min(1e-2 * size, SO.TOL));
   // the patch's pinched sides: { p (the point), free (the parameter that is free there: 0 = u, 1 = v), at (the other one's value) }
   const poles = [];
   if (!flat) {
@@ -708,7 +713,7 @@ export function trimFromLoops(surf, list, uvOf = null, side = 0) {
       let r = uvOf ? uvOf(q) : S.closestPoint(surf, q, uv0 ? { uv0 } : {});
       // a search started beside a pole may not leave it: looked for again from anywhere
       if (!uvOf && uv0 && r.d > 1e-4 * size) r = S.closestPoint(surf, q);
-      if (r.d > 1e-4 * size) { offSurface = true; break; }
+      if (r.d > off) { offSurface = true; break; }
       uv0 = [r.u, r.v];
       raw.push([r.u, r.v]); free.push(-1);
     }
@@ -801,14 +806,28 @@ export function trimFromLoops(surf, list, uvOf = null, side = 0) {
   const areaOf = (L) => { let a2 = 0; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; a2 += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a2 / 2); };
   if (!band && !(side && (wrapU || wrapV)) && !loops.some((l) => l.outer) && loops.length) { let big = loops[0], ba = areaOf(big.L); for (const l of loops) { const a = areaOf(l.L); if (a > ba) { big = l; ba = a; } } big.outer = true; }
   const signed = (L) => { let a2 = 0; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; a2 += p[0] * q[1] - q[0] * p[1]; } return a2 / 2; };
+  // the patch's own edge all the way round is no trim: no point of the bound off the patch's sides, and all four corners on it. (Its
+  // area alone was asked before, to a thousandth: a small notch in the edge of a large plate, a small corner cut or rounded off it,
+  // was no trim then, the face came back uncut and the solid did not close.) On a side = within 0.01 mm, and a thousandth of the patch.
+  let slack = null;
+  const ownEdge = (L) => {
+    if (areaOf(L) < 0.999 * full) return false;
+    if (!slack) {
+      const run = (f) => Math.max(...[0, 0.5, 1].map((w) => { let d = 0; for (let i = 0; i < 8; i++) d += V.dist(f(i / 8, w), f((i + 1) / 8, w)); return d; }));
+      const lu = run((x, w) => S.point(surf, ua + (ub - ua) * x, va + (vb - va) * w)), lv = run((x, w) => S.point(surf, ua + (ub - ua) * w, va + (vb - va) * x));
+      slack = [(ub - ua) * Math.min(1e-3, 0.01 / lu), (vb - va) * Math.min(1e-3, 0.01 / lv)];
+    }
+    const [eu, ev] = slack, u0 = (p) => p[0] - ua <= eu, u1 = (p) => ub - p[0] <= eu, v0 = (p) => p[1] - va <= ev, v1 = (p) => vb - p[1] <= ev;
+    return L.every((p) => u0(p) || u1(p) || v0(p) || v1(p)) && [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].every(([a, b]) => L.some((p) => a(p) && b(p)));
+  };
   if (band) { outer = band; for (const { L } of loops) holes.push(L); }
   else if (side && !(wrapU || wrapV) && !flat && loops.length && loops.every((l) => signed(l.L) * side < -1e-12 * full)) return REST;
   else if (side && (wrapU || wrapV) && loops.every((l) => Math.abs(signed(l.L)) > 1e-12 * full)) {
     const outs = loops.filter((l) => signed(l.L) * side > 0).sort((a, b) => areaOf(b.L) - areaOf(a.L));
-    for (const l of loops) { if (l === outs[0]) { if (areaOf(l.L) < 0.999 * full) outer = l.L; } else holes.push(l.L); }
+    for (const l of loops) { if (l === outs[0]) { if (!ownEdge(l.L)) outer = l.L; } else holes.push(l.L); }
   }
   else for (const { L, outer: isOuter } of loops) {
-    if (isOuter) { if (areaOf(L) < 0.999 * full) outer = L; } else holes.push(L);
+    if (isOuter) { if (!ownEdge(L)) outer = L; } else holes.push(L);
   }
   // more holes than a trim keeps would be cut off without a word (trim.cleanTrim): the face is refused instead
   if (holes.length > TR.MAX_LOOPS) fail('nurbs.err.too_many', { max: TR.MAX_LOOPS });
@@ -836,6 +855,20 @@ export async function readStepAsync(text, report = null, opts = {}) {
     if (opts.signal && opts.signal.aborted) fail('nurbs.err.stopped');
     await new Promise((done) => setTimeout(done, 0));
   }
+}
+
+const ODD = new Set(['inside_out', 'shells', 'face_area', 'area', 'volume']);
+/**
+ * What readStep's report says of the file's solids, counted for a status line: { loose: [ids of the doc's solids whose faces do not
+ * close: no solid to work on], open: groups of the file's faces that do not close or did not all read (those included), apart: solids
+ * that share a face with another or are over the limit, unread: faces not read and copies not placed, odd: solids that close, but
+ * whose faces and edges in the file do not agree (verifySolid) }.
+ */
+export function lostIn(doc, report) {
+  const closes = (b) => { try { return !!SO.sew(SO.facesOf(doc, b.id).map((i) => ({ surface: i.surface, trim: i.trim || null }))).closed; } catch { return false; } };
+  const bare = SO.solids(doc).filter((b) => !b.brep), loose = bare.filter((b) => !closes(b)).map((b) => b.id), f = report.faces, why = (b) => ((report.checks || {})[b.id] || {}).why;
+  const drops = report.dropped || [], apart = drops.filter((d) => d.why === 'shared' || d.why === 'limit').length;
+  return { loose, open: loose.length + drops.length - apart, apart, unread: (f ? Math.max(0, f.file - f.read) : 0) + (report.unplaced || 0), odd: bare.filter((b) => !loose.includes(b.id) && ODD.has(why(b))).length };
 }
 
 function* readStepRun(text, report, { place = true, verify = true, onProgress = null } = {}) {
@@ -1237,6 +1270,32 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
     const radial = (p) => { const d = V.sub(p, f.o); return V.sub(d, V.mul(f.z, V.dot(d, f.z))); };
     const theta = (p) => { const q = radial(p); return V.len(q) > 1e-6 * far ? Math.atan2(V.dot(q, f.y), V.dot(q, f.x)) : NaN; };
     const steady = (fn) => { for (const sp of loops.seams || []) { const a = sp.map(fn).filter((x) => !Number.isNaN(x)); if (a.length >= 2 && a.every((x) => Math.abs(Math.sin((x - a[0]) / 2)) < 1e-7)) return a[0]; } return null; };
+    // No gap in the bounds and no seam written (a cylinder between its two rims, as our own writer leaves it): the patch may start at
+    // any angle, so it starts at one no hole lies across and where no rim turns back on itself. It started at the first boundary
+    // point whatever lay there, and a hole across that line was cut off along it: the face came back too large, the solid open.
+    const clearOf = (fn, first) => {
+      const spans = [];
+      for (const l of loops) {
+        const a = l.pts3.map(fn).filter((x) => !Number.isNaN(x));
+        if (a.length < 2) continue;
+        const run = [a[0]];
+        for (let i = 1; i <= a.length; i++) { const p = run[i - 1], d = a[i % a.length] - p; run.push(p + d - TWO * Math.round(d / TWO)); }
+        const round = run[a.length] - run[0];
+        if (Math.abs(round) < Math.PI) { let lo = Infinity, hi = -Infinity; for (const x of run) { if (x < lo) lo = x; if (x > hi) hi = x; } spans.push([lo, hi]); continue; }
+        let top = -Infinity;
+        for (const x of run) { const y = round < 0 ? -x : x; if (y < top - 1e-9) spans.push(round < 0 ? [-top, -y] : [y, top]); else top = y; }
+      }
+      const pos = (x) => x - TWO * Math.floor(x / TWO), within = (x) => spans.some(([lo, hi]) => { const d = pos(x - lo); return d > 1e-9 && d < hi - lo - 1e-9; });
+      if (!within(first)) return first;
+      let best = first, wide = 0;
+      for (const [, hi] of spans) {   // the gap after each span, if one starts there
+        if (within(hi)) continue;
+        let gap = TWO;
+        for (const [lo] of spans) { const d = pos(lo - hi); if (d < gap) gap = d; }
+        if (gap > wide + 1e-9) { wide = gap; best = hi + gap / 2; }
+      }
+      return best;
+    };
     const turn = (fn) => {
       const as = all.map(fn).filter((x) => !Number.isNaN(x));
       if (!as.length) return { start: 0, span: TWO };
@@ -1261,7 +1320,7 @@ function* readStepRun(text, report, { place = true, verify = true, onProgress = 
           if (vote < 0) return { start: end, span: TWO - arc.span };
         }
       }
-      return arc ? { start: arc.start, span: Math.min(TWO, arc.span) } : { start: seam != null ? seam : as[0], span: TWO };
+      return arc ? { start: arc.start, span: Math.min(TWO, arc.span) } : { start: seam != null ? seam : clearOf(fn, as[0]), span: TWO };
     };
     const th = turn(theta);
     { const x = V.add(V.mul(f.x, Math.cos(th.start)), V.mul(f.y, Math.sin(th.start))); f.x = V.norm(x); f.y = V.cross(f.z, f.x); }
