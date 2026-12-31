@@ -319,7 +319,7 @@ html:not(.cc-phone) body.ws-b-toolwheel .mc.is-typing:not(.is-preview) > .mc-sta
 :is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status > :not(.mc-tip):not(.mc-msg):not(.mc-vcb),
 :is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status:focus-within > .mc-msg,
 :is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status:not(:focus-within) > .mc-tip { display: none; }
-:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status > .mc-msg { white-space: normal; line-height: 1.2; }
+:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status > .mc-msg { white-space: normal; line-height: 1.2; max-height: 100%; overflow-y: auto; }
 /* 0.14 MW.267: scene pictures: the card under a tab, the old mark, the list's pictures */
 .mc-scenecard { position: absolute; z-index: 6; box-sizing: border-box; width: 258px; padding: 8px; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--line); box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .28); pointer-events: none; font-size: .8125rem; }
 .mc-scenecard[hidden] { display: none; }
