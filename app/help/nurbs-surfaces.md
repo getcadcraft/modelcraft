@@ -16,6 +16,8 @@ Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces pa
 2. Pick them: click them in the 3D view, or press **Pick** (or the edge and end buttons) beside each one in the list. For an edge, click near that edge of the surface.
 3. Check the options (degree, tolerance, continuity, …) and press **Make**.
 
+Type numbers without a thousands mark: `1000`, not `1,000`. Most boxes for one number take `2,5` as well as `2.5`, but `1,000` could mean a thousand or one, so the panel refuses it, names both numbers and changes nothing. In a language that writes decimals with a comma, `1,000` is 1 (see [A decimal comma](topic:value-box#a-decimal-comma)). In a box for several numbers, such as `x, y, z`, a comma goes between the numbers.
+
 Curves from points take the points typed one per line (`x, y, z` in mm), or **Pick points in the view**: each click uses the same snapping as the drawing tools; press <kbd>Enter</kbd> or double-click to finish, <kbd>Esc</kbd> to stop.
 
 ## Curves
