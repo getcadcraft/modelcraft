@@ -16,9 +16,9 @@
  * nearest of at most 4,096 colours (12-bit) so it shows now. Elements other than vertex and face are skipped.
  */
 import { Mesh } from '../mesh.js';
-import { paintHex, faceNormal as fN, faceTris as fT } from '../model.js';
-import { det3 as det } from '../vec.js';
 import { markSharp } from './obj.js';
+import { worldFaces } from './world-faces.js';
+import { paintFromLinear } from '../mesh/paint.js';
 import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
 import { t } from '../i18n.js';
 
@@ -26,7 +26,7 @@ const MAX = 20000000;
 const TYPES = { char: ['getInt8', 1], int8: ['getInt8', 1], uchar: ['getUint8', 1], uint8: ['getUint8', 1], short: ['getInt16', 2], int16: ['getInt16', 2], ushort: ['getUint16', 2], uint16: ['getUint16', 2], int: ['getInt32', 4], int32: ['getInt32', 4], uint: ['getUint32', 4], uint32: ['getUint32', 4], float: ['getFloat32', 4], float32: ['getFloat32', 4], double: ['getFloat64', 8], float64: ['getFloat64', 8] };
 const fail = (why) => new Error(t('ply.bad', { why }));
 export const srgbToLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const linToSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
+export { worldFaces, paintFromLinear };   // PERF.51: they sit in modules of their own, so that code read at start does not bring the file readers along
 
 export function readPly(input) {
   const b = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -186,12 +186,6 @@ export function readPly(input) {
   return out;
 }
 
-/** The nearest of 4,096 colours (4 bits a channel) as '#rrggbb', from linear RGB. */
-export function paintFromLinear(r, g, b) {
-  const q = (c) => { const v = Math.round(linToSrgb(Math.min(1, Math.max(0, c))) * 15) * 17; return v.toString(16).padStart(2, '0'); };
-  return '#' + q(r) + q(g) + q(b);
-}
-
 export function importPly(model, ply, name) {
   const report = { faces: 0, vertices: 0, colours: 0, points: 0, skipped: { ...ply.notes } };
   const top = model.newDef('group', String(name || 'PLY import').slice(0, 120));   // i18n-ignore: a fallback for a file with no name
@@ -251,64 +245,6 @@ export function importPly(model, ply, name) {
 }
 
 // ------------------------------------------------------------------------------------------------- export
-
-/**
- * Every face of the model in world coordinates, as corner lists [{pos [3], nor [3], col [r, g, b] 0–255 sRGB | null (no
- * paint, no colour layer), uv | null}]: a mesh's own n-gons, push/pull faces as their outline (or triangles when they have
- * holes). { triangles: true } hands out triangles only (STL). `each(corners, path)`: path = the instance ids from the model down to the
- * group or component the face is in ([] = loose in the model; 0.16 MW.1087).
- */
-export function worldFaces(model, each, { triangles = false, from = 0, to = Infinity, normals = true } = {}) {
-  model.walk((d, wm, path, pc) => {
-    const mirror = det(wm) < 0;
-    const P = (p) => [wm[0] * p[0] + wm[4] * p[1] + wm[8] * p[2] + wm[12], wm[1] * p[0] + wm[5] * p[1] + wm[9] * p[2] + wm[13], wm[2] * p[0] + wm[6] * p[1] + wm[10] * p[2] + wm[14]];
-    const D = (n) => { const x = wm[0] * n[0] + wm[4] * n[1] + wm[8] * n[2]; const y = wm[1] * n[0] + wm[5] * n[1] + wm[9] * n[2]; const z = wm[2] * n[0] + wm[6] * n[1] + wm[10] * n[2]; const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-    const rgb = (paint) => { if (!paint) return null; const h = paintHex(paint); return [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); };
-    if (d.mesh) {
-      const M = d.mesh;
-      const NC = normals ? M.cornerNormals() : null;
-      const UV = M.attrArray('uv');
-      const COL = M.attrArray('color');
-      const corner = (h, base) => {
-        const v = M.hV[h];
-        const col = COL ? [0, 1, 2].map((k) => Math.round(linToSrgb(Math.min(1, Math.max(0, COL[h * 4 + k]))) * 255)) : base;
-        return { pos: P([M.P[v * 3], M.P[v * 3 + 1], M.P[v * 3 + 2]]), nor: NC ? D([NC[h * 3], NC[h * 3 + 1], NC[h * 3 + 2]]) : null, col, uv: UV ? [UV[h * 2], UV[h * 2 + 1]] : null };
-      };
-      if (triangles) {
-        const { tri, face } = M.triangulate({ hidden: false });
-        for (let k = 0; k < tri.length; k += 3) {
-          const base = rgb(M.facePaint(face[k / 3]) || pc || null);
-          const seq = mirror ? [tri[k], tri[k + 2], tri[k + 1]] : [tri[k], tri[k + 1], tri[k + 2]];
-          each(seq.map((h) => corner(h, base)), path);
-        }
-      } else {
-        const cs = [];
-        for (let f = from, end = Math.min(to, M.nf); f < end; f++) {   // from/to: a large mesh in slices (MW.1815)
-          if (M.fFl[f] & 1) continue;
-          cs.length = 0;
-          M.faceCorners(f, cs);
-          if (cs.length < 3) continue;
-          const base = rgb(M.facePaint(f) || pc || null);
-          each((mirror ? cs.slice().reverse() : cs).map((h) => corner(h, base)), path);
-        }
-      }
-    } else {
-      for (const [, f] of d.faces) {
-        const loops = f.loops.length === 1 && !triangles ? [f.loops[0]] : null;
-        const base = rgb(f.color || pc || null);
-        const n = faceNormalOf(d, f);
-        if (!n) continue;
-        const pieces = loops || trisOf(d, f);
-        for (let loop of pieces) {
-          if (mirror) loop = loop.slice().reverse();
-          each(loop.map((v) => ({ pos: P(d.verts.get(v)), nor: D(n), col: base, uv: null })), path);
-        }
-      }
-    }
-  });
-}
-const faceNormalOf = (d, f) => { const n = fN(d, f); return Math.hypot(n[0], n[1], n[2]) > 0 ? n : null; };
-const trisOf = (d, f) => fT(d, f);
 
 export function exportPly(model, { up = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' stands the file on the Y axis
   const yUp = toY('ply', up);
