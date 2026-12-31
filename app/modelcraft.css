@@ -309,6 +309,17 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
   .mc-hint { font-size: .8125rem; top: .5rem; left: .5rem; max-width: calc(100% - 1rem); padding: .5rem .75rem; }
   .mc-hint li:nth-child(n+3) { display: none; }
 }
+/* A size being typed where the status line is not drawn (typing-line.js): the shell folds that line behind a phone's or a narrow window's
+   Status button, hides it over an on-screen keyboard and in the Focus style, and a hidden box takes no typing. The box comes up over the
+   foot of the view, which keeps its size: with the tool's line while it is typed in, with the answer after Enter. */
+html.cc-phone body.app-shell > .mc.is-typing > .mc-status.shell-phone-status, body.ws-b-toolwheel > .mc.ws-host.is-typing > .mc-status { display: flex !important; }
+html.cc-phone body.app-shell > .mc.is-typing.is-preview > .mc-status.shell-phone-status { flex-wrap: wrap !important; }
+:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status { position: relative; z-index: 6; box-sizing: border-box; height: 2.75rem; margin-top: -2.75rem; }
+html:not(.cc-phone) body.ws-b-toolwheel .mc.is-typing:not(.is-preview) > .mc-status { position: fixed; inset: auto 0 0; margin: 0; }
+:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status > :not(.mc-tip):not(.mc-msg):not(.mc-vcb),
+:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status:focus-within > .mc-msg,
+:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status:not(:focus-within) > .mc-tip { display: none; }
+:is(html.cc-phone:is(.cc-st-closed, .cc-kbd), body.ws-b-toolwheel) .mc.is-typing:not(.is-preview) > .mc-status > .mc-msg { white-space: normal; line-height: 1.2; max-height: 100%; overflow-y: auto; }
 /* 0.14 MW.267: scene pictures: the card under a tab, the old mark, the list's pictures */
 .mc-scenecard { position: absolute; z-index: 6; box-sizing: border-box; width: 258px; padding: 8px; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--line); box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .28); pointer-events: none; font-size: .8125rem; }
 .mc-scenecard[hidden] { display: none; }
@@ -842,7 +853,7 @@ body:has(.mc.is-preview) > .app-bar, body:has(.mc.is-preview) .shell-pintabs { d
 @media (pointer: coarse), (max-width: 760px) { .mc.is-preview .mc-stage .sf.is-on { top: 4rem; } }
 /* the running tool's line and Measurements box (and whatever has the typing), at the top right under the view cube */
 .mc.is-preview[data-pv-tool]:not([data-pv-tool="select"]) > .mc-status,
-.mc.is-preview > .mc-status:focus-within {
+.mc.is-preview.is-typing > .mc-status {
   display: flex; flex-wrap: wrap; gap: .4rem .75rem; position: absolute; grid-area: auto; z-index: 6;
   top: 11rem; right: .75rem; width: 19rem; max-width: calc(100% - 1.5rem); padding: .5rem .75rem; border: var(--pen-2) solid var(--ink); border-radius: var(--radius);
 }
