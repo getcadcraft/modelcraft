@@ -9,7 +9,7 @@
  *   watchOver(stage, fn)       fn() after something over the view came, went, grew or moved, before it is drawn; returns stop()
  *   keepCubeClear(stage)       the view cube (or the axis icon) steps aside while a card or a button lies where it sits, then goes back
  */
-const CUBE = ':scope > :is(.cc-vc, .cc-axes)', BUTTONS = ':scope > :is(.mc-hint, .mc-guide, .mc-scenebar, .mc-touchbar, .mc-gridbtn), :scope > .sf > .sf-btn';   // i18n-ignore: selectors
+const CUBE = ':scope > :is(.cc-vc, .cc-axes)', BUTTONS = ':scope > :is(.mc-hint, .mc-guide, .mc-scenebar, .mc-touchbar, .mc-gridbtn, .mc-uv), :scope > .sf > .sf-btn';   // i18n-ignore: selectors
 export const NAMES_KEEP_OFF = ':scope > :is(.cc-vc, .cc-axes, .mc-scenebar), :scope > .sf > .sf-btn';   // i18n-ignore: selectors
 
 const over = (a, b, gap) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;

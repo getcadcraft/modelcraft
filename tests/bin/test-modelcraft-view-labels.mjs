@@ -134,6 +134,12 @@ const inside = (b, w, h) => b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h 
   guided(view(888, 722, axes, grid));
   ok(!hit(now(axes), grid.b) && inside(now(axes), 888, 722) && now(axes).x < 80, 'the axis icon is beside or above the grid button, not on it', now(axes));
 }
+{
+  // the UV panel beside the view: the cube makes way for the start card, not onto the panel
+  const cube = node('cc-vc', box(249, 8, 76, 76)), start = node('mc-hint', box(8, 38, 287, 136)), uv = node('mc-uv', box(333, 0, 334, 746));
+  guided(view(667, 746, cube, start, uv));
+  ok(!hit(now(cube), start.b) && !hit(now(cube), uv.b) && inside(now(cube), 333, 746), 'with the UV panel open the cube stays in the view it belongs to', now(cube));
+}
 
 // ---- the rule itself ----
 if (C) {
