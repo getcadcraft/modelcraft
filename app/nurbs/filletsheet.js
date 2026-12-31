@@ -196,32 +196,51 @@ function seamPieces(s, path, closed) {
 }
 /** The way an open path runs past its end (e = 1) or its start (e = 0), in (u, v). */
 const onward = (uv, e) => { const n = Math.min(uv.length, 6), at = e ? uv[uv.length - 1] : uv[0], back = e ? uv[uv.length - n] : uv[n - 1]; return [at[0] - back[0], at[1] - back[1]]; };
-/** An open path on a closed face that, carried straight on, meets its own start on the shown part (a post half on a plate): the points still missing, or null. */
+/** An open path on a closed face whose two ends, carried straight on, meet each other on the shown part (a post half on a plate): the points still missing, or null. */
 function comesRound(it, uv, near) {
   const s = it.surface, dirs = turnsOf(s);
   const inside = (p) => p.map((c, d) => (dirs[d].on ? c - dirs[d].span * Math.floor((c - dirs[d].lo) / dirs[d].span) : c));
   for (const d of [0, 1]) {
-    const { on, span } = dirs[d];
+    const { on, span } = dirs[d], o = dirs[1 - d];
     if (!on) continue;
-    const q = unrolled(dirs, uv), end = q[q.length - 1], out = onward(q, 1), way = Math.sign(out[d]), to = q[0].slice();
+    const q = unrolled(dirs, uv), end = q[q.length - 1], out = onward(q, 1), back = onward(q, 0), way = Math.sign(out[d]), to = q[0].slice();
     to[d] += way * span * Math.ceil(way * (end[d] - to[d]) / span);
     const gap = to[d] - end[d];
-    if (!(way * gap > 1e-9 * span)) continue;
-    const meets = (from, dir, x, at) => {
-      const k = x / dir[d], p = [from[0] + dir[0] * k, from[1] + dir[1] * k], o = dirs[1 - d];
-      return k > 0 && Number.isFinite(k) && (o.on || (p[1 - d] >= o.lo && p[1 - d] <= o.lo + o.span)) && V.dist(S.point(s, ...inside(p)), S.point(s, ...inside(at))) <= near;
-    };
-    const rest = Array.from({ length: 63 }, (_, i) => inside(V.lerp(end, to, (i + 1) / 64)));
-    if (meets(end, out, gap, to) && meets(to, onward(q, 0), -gap, end) && rest.every((p) => shownAt(it, p))) return rest;
+    if (!(way * gap > 1e-9 * span && way * back[d] < 0)) continue;
+    const line = (from, dir) => (x) => { const k = (x - from[d]) / dir[d]; return [from[0] + dir[0] * k, from[1] + dir[1] * k]; }, go = line(end, out), come = line(to, back);
+    const apart = (x) => come(x)[1 - d] - go(x)[1 - d], f = apart(end[d]) / (apart(end[d]) - apart(to[d]));   // the share of the way at which the two lines cross
+    const close = (p, w) => V.dist(S.point(s, ...inside(p)), S.point(s, ...inside(w))) <= near;
+    const via = f > 0 && f < 1 ? go(end[d] + gap * f) : close(go(to[d]), to) && close(come(end[d]), end) ? V.lerp(end, to, 0.5) : null;
+    if (!via || !(o.on || (via[1 - d] >= o.lo && via[1 - d] <= o.lo + o.span))) continue;
+    const leg = (a, b) => Array.from({ length: 31 }, (_, i) => V.lerp(a, b, (i + 1) / 32)), rest = [...leg(end, via), via, ...leg(via, to)].map(inside);
+    if (rest.every((p) => shownAt(it, p))) return rest;
   }
   return null;
 }
-/** Would this trim end a closed face along its seam, where the face ran on before? Then the line did not part it. */
-function endsOnSeam(it, trim) {
-  const s = it.surface, dirs = turnsOf(s);
-  const has = (tr, d, end, x) => { const p = dirs.map((q, k) => q.lo + q.span * (k !== d ? x : end ? 1 - 1e-6 : 1e-6)); return TR.contains(s, tr, p[0], p[1]); };
-  const open = (d, x) => has(it.trim, d, 0, x) && has(it.trim, d, 1, x) && has(trim, d, 0, x) !== has(trim, d, 1, x);
-  return dirs.some((q, d) => q.on && Array.from({ length: 256 }, (_, i) => (i + 0.5) / 256).some((x) => [0, -1e-4, 1e-4].every((e) => open(d, x + e))));
+/** Does the border of this trim still run along the touch line (within `near` mm)? Not where one end's stretch was carried on over the line itself. */
+function follows(s, trim, touch, near) {
+  const loops = [...(trim.outer ? [trim.outer] : []), ...trim.holes], step = Math.max(1, Math.floor(touch.length / 128));
+  return touch.every((uv, i) => {
+    if (i % step) return true;
+    const D = S.derivs(s, uv[0], uv[1], 1), mm = { du: 1 / V.len(D[1][0]), dv: 1 / V.len(D[0][1]) };   // distances in mm at this place
+    return loops.some((L) => loopDist(mm, L, uv).d <= near);
+  });
+}
+/** Would this trim end a closed face along its seam, for more than `near` mm, where the face ran on before? Then the line did not part it. */
+function endsOnSeam(it, trim, near) {
+  const s = it.surface, dirs = turnsOf(s), loops = [it.trim, trim].flatMap((tr) => (tr ? [...(tr.outer ? [tr.outer] : []), ...tr.holes] : []));
+  return dirs.some(({ on, lo, span }, d) => {
+    if (!on) return false;
+    const o = dirs[1 - d], sides = [lo + span * 1e-8, lo + span * (1 - 1e-8)], marks = [o.lo, o.lo + o.span];   // just inside the seam, and where the loops cross there
+    const at = (c, x) => (d ? [x, c] : [c, x]), has = (tr, c, x) => TR.contains(s, tr, ...at(c, x));
+    for (const c of sides) for (const L of loops) L.forEach((p, i) => { const q = L[(i + 1) % L.length]; if (p[d] > c !== q[d] > c) marks.push(p[1 - d] + (q[1 - d] - p[1 - d]) * (c - p[d]) / (q[d] - p[d])); });
+    marks.sort((x, y) => x - y);
+    return marks.some((x, i) => {
+      if (!i) return false;
+      const m = (marks[i - 1] + x) / 2, [P, M, Q] = [marks[i - 1], m, x].map((y) => S.point(s, ...at(sides[0], y)));
+      return V.dist(P, M) + V.dist(M, Q) > near && sides.every((c) => has(it.trim, c, m)) && has(trim, sides[0], m) !== has(trim, sides[1], m);
+    });
+  });
 }
 
 export function filletBetween(items, ia, ib, { radius = 5, pickA = null, pickB = null, flipA = false, flipB = false, carry = true, trim = 'both', one = false, tol = 0.01, joinTol = null } = {}) {
@@ -515,7 +534,7 @@ export function filletBetween(items, ia, ib, { radius = 5, pickA = null, pickB =
     if (closed && groups.length > 1 && groups[0].face === groups[groups.length - 1].face) { const tail = groups.pop(); groups[0].list = [...tail.list, ...groups[0].list.slice(1)]; }
     for (const g of groups) touched.add(g.face);
     if (!wanted) continue;
-    const current = new Map(), whole = new Set(), carried = new Set(), near = Math.max(0.05, t * 8);
+    const current = new Map(), along = new Map(), whole = new Set(), carried = new Set(), near = Math.max(0.05, t * 8);
     for (const g of groups) {
       const it = items[g.face], s = it.surface;
       const uv = g.list.map((q) => q[uvKey].slice());
@@ -526,9 +545,11 @@ export function filletBetween(items, ia, ib, { radius = 5, pickA = null, pickB =
       try {
         let have = current.has(g.face) ? current.get(g.face) : it.trim || null;
         const pieces = seamPieces(s, uv, ring);
+        if (!pieces.length) fail('nurbs.err.trim_not_across', { n: sideI + 1 });
         for (const [k, piece] of pieces.entries()) {
           const P = patch(s, have, 'a', 1);
           const touch = piece.ids.flatMap((id, i) => (id >= 0 && id < balls ? [i] : [])), m = touch[touch.length >> 1], mid = g.list[piece.ids[m]], at = piece.uv[m];
+          along.set(g.face, [...(along.get(g.face) || []), ...touch.map((i) => piece.uv[i])]);
           if (!piece.closed) for (const e of [0, 1]) {
             let tip = e ? piece.uv[piece.uv.length - 1] : piece.uv[0];
             // an end inside the face (the fillet stopped there) is carried straight on to the face's edge
@@ -550,12 +571,13 @@ export function filletBetween(items, ia, ib, { radius = 5, pickA = null, pickB =
           const keep = [at[0] + eps * (G * du - F * dv) / det, at[1] + eps * (E * dv - F * du) / det];
           have = cutPath(s, have, piece.uv, piece.closed, keep, Math.max(t * 0.05, 1e-4));
           // a small hole the line ran over between two of its points would be filled up
-          if (!piece.closed && P.holes.filter((L) => L.some((p) => inPoly(have.outer, p[0], p[1]))).length > have.holes.length) fail('nurbs.err.trim_crosses_hole', { n: sideI + 1 });
+          const within = (L, loop) => L.filter((p) => inPoly(loop, p[0], p[1])).length;
+          if (piece.closed ? P.holes.some((L) => within(L, piece.uv) % L.length) : P.holes.filter((L) => within(L, have.outer)).length > have.holes.length) fail('nurbs.err.trim_crosses_hole', { n: sideI + 1 });
         }
         current.set(g.face, have);
       } catch { whole.add(g.face); }
     }
-    for (const [i, tr] of current) if (!whole.has(i) && endsOnSeam(items[i], tr)) whole.add(i);
+    for (const [i, tr] of current) if (endsOnSeam(items[i], tr, near) || !follows(items[i].surface, tr, along.get(i), near)) whole.add(i);
     for (const i of new Set(groups.map((g) => g.face))) {
       if (whole.has(i)) { current.delete(i); notes.push({ note: 'whole', name: nameOf(items[i]) }); }
       else if (carried.has(i)) notes.push({ note: 'carried', name: nameOf(items[i]) });

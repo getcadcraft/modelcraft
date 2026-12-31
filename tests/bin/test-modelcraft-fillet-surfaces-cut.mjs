@@ -75,6 +75,21 @@ expect('three quarters of a post', fillet([plate, { surface: post(10, -20, 20), 
 for (const turn of [0, 180]) expect(`a post half on a plate, its seam at ${turn}°`, fillet([flat(0, -30, 30, 30), post(10, -20, 20, turn)], onPlate, onPost, 3), [ring / 2, shaft], { carried: 'S2', closed: false });
 expect('a post on the corner of a plate', fillet([flat(0, 0, 30, 30), post(10, -20, 20, 200)], [0, [22, 22, 0]], [1, [7, 7, 15]], 3), [ring / 4, shaft], { carried: 'S2' });
 
+// on a slanted plate the two ends go on along straight lines: these meet where the plate rises away from its edge, not where it rises along it
+{
+  const slanted = (x, y, high, turn) => [plane([0, -30, -30 * y], [30, -30, 30 * x - 30 * y], [30, 30, 30 * x + 30 * y], [0, 30, 30 * y]), post(10, -high / 2, high / 2, turn)];
+  for (const rise of [0.1, -0.1]) {
+    const z = (w) => 13 * rise * Math.cos(w) + 3 * Math.hypot(1, rise), end = Math.acos(-3 * rise / (13 * Math.hypot(1, rise))), more = Math.PI - end;
+    const under = 2 * end * mean((x) => z(end * x)) + 2 * more * (z(end) - 13 * rise * Math.sin(end) * more / 2);
+    for (const turn of [0, 180]) {   // straight in the surface's own parameters, which is not quite straight round the post: within 3 mm²
+      const what = `a post half on a plate that rises ${rise} away from its edge, the seam at ${turn}°`, r = fillet(slanted(rise, 0, 40, turn), [0, [25, 3, 25 * rise]], onPost, 3), want = 10 * (TAU * 20 - under);
+      expect(what, r, [null, null], { carried: 'S2', closed: false });
+      ok(Math.abs(r.left[1] - want) < 3, `${what}: about ${want.toFixed(0)} mm² of the post is left`, String(r.left[1]));
+    }
+  }
+  for (const [x, y, high, turn] of [[0, 0.01, 1000, 0], [0, 0.1, 1000, 180], [0.02, 0.05, 40, 0]]) expect(`a post ${high} high half on a plate that rises ${y} along its edge, the seam at ${turn}°`, fillet(slanted(x, y, high, turn), [0, [25, 3, 25 * x + 3 * y]], onPost, 3), [null, TAU * 10 * high], { whole: 'S2' });
+}
+
 // ---- a ball of radius 20 with a post through its middle, over its pole and across its seam: caps of a height worked out by hand
 {
   const ball = K.revolve(C.arc([0, 0, 0], [0, 0, -1], [1, 0, 0], 20, 0, Math.PI), [0, 0, 0], [0, 0, 1]).surface;
@@ -93,6 +108,7 @@ expect('a pipe half sunk in a plate', fillet([pipe([-40, 0, 0], [80, 0, 0], 10, 
 const up = wall(0, 0, 100, 0, 0, 30), onFlat = [0, [20, 20, 0]], onUp = [1, [20, 0, 15]];
 expect('a hole in the way', fillet([{ surface: flat(0, 0, 100, 40), trim: hole(0.45, 0.05, 0.55, 0.4) }, up], onFlat, onUp, 5), [3860, 2500], { whole: 'S1', carried: 'S2' });
 expect('a hole smaller than a step', fillet([{ surface: flat(0, 0, 100, 40), trim: hole(0.603, 0.12, 0.605, 0.13) }, up], onFlat, onUp, 5), [4000 - 0.08, 2500], { whole: 'S1' });
+expect('a hole smaller than a step under the strip round a post', fillet([{ surface: plate, trim: hole(0.7125, 0.4958, 0.7208, 0.5042) }, post(10, -20, 20)], onPlate, onPost, 3), [3600 - 3600 * 0.0083 * 0.0084, shaft], { whole: 'S1', closed: true });
 const short = wall(0, -10, 0, 10, -30, 30), onShort = [1, [0, 0, 20]];
 expect('a hole past the end of the strip', fillet([{ surface: plate, trim: hole(0.4, 0.8, 0.8, 0.9) }, short], [0, [20, 0, 0]], onShort, 5), [3600 - 144, 500], { whole: 'S1' });
 expect('a hole beside the line stays', fillet([{ surface: flat(0, 0, 100, 40), trim: hole(0.45, 0.5, 0.55, 0.8) }, up], onFlat, onUp, 5), [3500 - 120, 2500]);
