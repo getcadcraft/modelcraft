@@ -330,6 +330,7 @@ body.app-shell .sp-tab { bottom: 3.25rem; }
 /* view cube (viewcube.js): clear of the scene tabs when they show */
 .mc-scenebar:not([hidden]) ~ .cc-vc.at-top-right { top: 2.4rem; }
 .mc-scenebar:not([hidden]) ~ .sf { top: 2.4rem; }   /* 0.14 MW.267: the selection filter's button covered the first scene tab */
+.mc-stage:not(.ws-stage):has(> .sf) > .mc-hint { margin-top: 1.9rem; }   /* …and the start card's title, where no layout moves the card (app-workspace.css) */
 
 /* Colors (0.4 M8): swatches are the model's own colours (data), so they carry inline backgrounds; the ring is a token */
 .mc-palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(1.75rem, 1fr)); gap: .375rem; margin-bottom: .5rem; }
@@ -538,8 +539,8 @@ html.cc-compact.cc-land .mc-tl-lanes { max-height: 4rem; }
 .mc-pane[hidden] { display: none; }
 .mc-pane canvas { display: block; width: 100%; height: 100%; }
 .mc-pane:hover, .mc-pane:focus-visible { outline: var(--pen-2, 2px) solid var(--action, #1e48c8); outline-offset: -2px; }
-.mc-pane-frame { position: absolute; pointer-events: none; z-index: 3; outline: var(--pen-2, 2px) solid var(--action, #1e48c8); outline-offset: -2px; }
-.mc-pane-label { position: absolute; z-index: 4; pointer-events: none; font-size: .78rem; line-height: 1; padding: .2rem .4rem; background: color-mix(in srgb, var(--sheet) 80%, transparent); color: var(--ink-2, #34404e); border-radius: 2px; }
+.mc-pane-frame { position: absolute; pointer-events: none; z-index: 1; outline: var(--pen-2, 2px) solid var(--action, #1e48c8); outline-offset: -2px; }
+.mc-pane-label { position: absolute; z-index: 1; pointer-events: none; white-space: nowrap; font-size: .78rem; line-height: 1; padding: .2rem .4rem; background: color-mix(in srgb, var(--sheet) 80%, transparent); color: var(--ink-2, #34404e); border-radius: 2px; }
 .mc-pane-label.is-active { color: var(--action, #1e48c8); font-weight: 600; }
 
 /* 0.10 BK.44: Massing to BimCraft (massing-mc-ui.js) */
