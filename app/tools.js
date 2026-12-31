@@ -183,7 +183,7 @@ export class Tools {
   snap(ev, opts = {}) {
     const sc = opts.scene || this.host.scene();
     let r = infer(sc, this.host.cam, ev.x, ev.y, {
-      axes: this.axes(), from: opts.from || null, plane: opts.plane || null, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
+      axes: this.axes(), from: opts.from || null, plane: opts.plane || null, inPlane: opts.inPlane, skip: opts.skip, snap: this.snapping, ...this.groundOpts(),
       lockDir: opts.from && this.lock && !opts.free ? this.lock.dir : null, lockKind: this.lock?.kind, ref: this.refEdge, radius: this.touch ? 22 : 12,
     });
     // MW.974: the Point clouds add-on puts scan points and the surfaces through them among the inferences
@@ -3044,12 +3044,20 @@ class PlaceTool extends ClickTool {
     this.flat = false;
     const f = this.first, T = this.T, d = this.h.model.def(this.defId), bb = d && this.h.model.defBBox(d);
     if (!f || !bb) return null;
-    const A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), sr = T.snap(ev, { from: f.r.p, plane: pl, free: true });   // snaps to points and edges on the way, as the Rectangle tool does
-    let qw = sub(sr.p, mul(A[2], dot(sub(sr.p, f.r.p), A[2])));
-    if (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane') {
-      const ray = this.h.cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl);
-      if (g && g.t > 0) qw = g.p;
-    }
+    const cam = this.h.cam, A = this.frameAt(f.r), pl = planeFrom(A[2], f.r.p), at = { from: f.r.p, plane: pl, free: true };   // snaps to points and edges on the way, as the Rectangle tool does
+    const ray = cam.ray(ev.x, ev.y), g = rayPlane(ray.o, ray.d, pl), here = g && g.t > 0 ? g.p : null, s0 = cam.project(f.r.p);
+    const flatten = (p) => sub(p, mul(A[2], dot(sub(p, f.r.p), A[2])));
+    let sr = T.snap(ev, at), qw = flatten(sr.p);
+    // Caught off the plane: over the first corner (the blue axis straight up the screen, the edge of a post), or on a direction that
+    // leaves the plane. That says nothing of the width and the depth, so look again without such directions, and take the place under
+    // the pointer if it is still over the first corner. Nearer than a drag to that corner, or to where the first click was (the
+    // corner may have been caught some pixels away), it is the same spot, which asks for the small default.
+    const px = (x, y) => Math.hypot(x - s0[0], y - s0[1]);
+    const above = () => { const s = dist(sr.p, qw) > EPS && cam.project(qw); return dist(qw, f.r.p) <= EPS || (!!s && px(s[0], s[1]) < DRAG); };
+    const over = !!here && !!s0 && dist(sr.p, f.r.p) > EPS && px(ev.x, ev.y) >= DRAG && px(ev.x - f.off[0], ev.y - f.off[1]) >= DRAG
+      && (above() || (!!sr.dir && Math.abs(dot(norm(sr.dir), A[2])) > 0.3));   // 0.3: as inPlane in infer.js
+    if (over) { sr = T.snap(ev, { ...at, inPlane: true }); qw = flatten(sr.p); }
+    if (here && (sr.kind === 'face' || sr.kind === 'none' || sr.kind === 'ground' || sr.kind === 'plane' || (over && above()))) qw = here;
     const p0 = T.local(f.r.p), q = T.local(qw), M0 = f.M0;
     let dx = dot(sub(q, p0), [M0[0], M0[1], M0[2]]), dy = dot(sub(q, p0), [M0[4], M0[5], M0[6]]);
     // Shift: equal sides (a square, circle or cube). Ctrl: the first click is the centre.
@@ -3061,6 +3069,7 @@ class PlaceTool extends ClickTool {
     const w = Math.abs(dx) * (ev.ctrl ? 2 : 1), h = Math.abs(dy) * (ev.ctrl ? 2 : 1);
     this.flat = Math.min(w, h) <= EPS;
     const S = [w / ex, 0, 0, 0, 0, h / ey, 0, 0, 0, 0, Math.min(w, h) / ez, 0, 0, 0, 0, 1];
+    if (over && Math.min(w, h) <= EPS) return M0;   // in line with a side as well: no flat object in place of the small one
     return mmul(M0, mmul(translation(ev.ctrl ? [0, 0, 0] : [dx * half, dy * half, 0]), S));
   }
   hover(ev) {
@@ -3079,7 +3088,8 @@ class PlaceTool extends ClickTool {
     const r = this.cur || this.T.snap(ev), T = this.T, model = this.h.model;
     if (!model.def(this.defId)) { T.set('select'); return; }   // undone while in hand: placing what is no longer there would make a file that cannot be opened
     if (this.sizing && !this.first && !standHere(T, this.h, model.def(this.defId), r)) {
-      this.first = { r, M0: this.matrixAt(r) }; this.busy = true;
+      const s = this.h.cam.project(r.p);
+      this.first = { r, M0: this.matrixAt(r), off: s ? [ev.x - s[0], ev.y - s[1]] : [0, 0] }; this.busy = true;   // off: the pointer, in pixels from the point it caught
       this.h.print(t('app.beginner.where2'));
       return;
     }
