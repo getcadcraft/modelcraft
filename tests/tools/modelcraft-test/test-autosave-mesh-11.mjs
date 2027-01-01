@@ -19,9 +19,12 @@ const imp = (rel) => import(pathToFileURL(path.join(APP, rel)));
 (await imp('i18n.js')).init({ locale: 'en', strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
 const M = await imp('model.js'), FT = await imp('file-text.js'), J = await imp('autosave-journal.js'), IJ = await imp('import-job.js'), OPS = await imp('mesh/ops.js');
 const { makePrimitive } = await imp('mesh/primitives.js');
+const { stampJson, check: checksum } = await imp('checksum/checksum.js');
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
+/** The copy reads back as the page's text. The page's carries its checksum (MW.1726), a copy carries none: never an old one, which would open as a changed file. */
+const recovers = (copy, page) => { const t = J.recoverModelText(copy); return checksum(t).state === 'none' && stampJson(t) === page; };
 const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const T = '/var/www/CADCRAFT/testfiles/generated/m3d/';
 const files = [path.resolve(HERE, '../../testfiles/generated/model11/MetalRoughSpheres.glb'), T + 'm3d-50k-faces.glb', T + 'm3d-50k-faces.obj'];
@@ -41,7 +44,7 @@ async function run(label, model) {
     const meshDefs = d.data.defs.filter((x) => x.kind === 'mesh');
     const kinds = meshDefs.map((x) => (x.meshSteps ? 'steps' : x.meshSlots ? 'slots' : x.mesh ? 'whole' : 'head'));
     if (steps) ok(meshDefs.length > 0 && kinds.every((k) => k === 'steps'), `${label}: ${what}: the mesh written as its edits (${kinds.join(',') || 'no mesh'})`);
-    ok(J.recoverModelText({ data: base.data, segments: segs }) === text(), `${label}: ${what}: the copy recovers to the page's text`);
+    ok(recovers({ data: base.data, segments: segs }, text()), `${label}: ${what}: the copy recovers to the page's text`);
     console.log(`  ${label}: ${what}: ${d.size.toLocaleString()} bytes (${kinds.join(',') || '-'})`);
   };
   const md = [...model.defs.values()].filter((d) => d.mesh).sort((a, b) => b.mesh.nf - a.mesh.nf)[0];
@@ -70,12 +73,12 @@ async function run(label, model) {
   await check('a placement moved', { steps: false });
   edit('layer', (mm) => { mm.addAttr('weight.test', 'vertex', 1, 'f32'); mm.setAttr('weight.test', 0, [0.5]); });
   { const d = await journal.delta(); segs.push(structuredClone(d.data)); d.commit(); const x = d.data.defs.find((y) => y.id === md.id);
-    ok(x && x.meshSlots, `${label}: a step that adds a layer writes the mesh in slot form`); ok(J.recoverModelText({ data: base.data, segments: segs }) === text(), `${label}: layer added: recovers`); }
+    ok(x && x.meshSlots, `${label}: a step that adds a layer writes the mesh in slot form`); ok(recovers({ data: base.data, segments: segs }, text()), `${label}: layer added: recovers`); }
   edit('nudge2', (mm) => mm.setPos(4, mm.P[12], mm.P[13] + 1, mm.P[14]));
   await check('a vertex moved after the slot form');
   for (let k = 0; k < 6; k++) { model.undo(); }
   { const d = await journal.delta(); segs.push(structuredClone(d.data)); d.commit(); const x = d.data.defs.find((y) => y.id === md.id);
-    ok(x && x.meshSlots, `${label}: undos back past the layer step: slot form`); ok(J.recoverModelText({ data: base.data, segments: segs }) === text(), `${label}: six undos: recovers`); }
+    ok(x && x.meshSlots, `${label}: undos back past the layer step: slot form`); ok(recovers({ data: base.data, segments: segs }, text()), `${label}: six undos: recovers`); }
 }
 
 for (const f of files) {
@@ -99,17 +102,17 @@ for (const f of files) {
   model.meshEdit(d.id, 'nudge', (mm) => mm.setPos(1, 0, 0, 2));
   let w = await journal.delta(); segs.push(structuredClone(w.data)); w.commit();
   ok(w.data.defs[0].meshSlots, 'a mesh with dead slots at the base: first written in slot form');
-  ok(J.recoverModelText({ data: base.data, segments: segs }) === FT.fileText({ j: fileData() }), 'slot form recovers');
+  ok(recovers({ data: base.data, segments: segs }, FT.fileText({ j: fileData() })), 'slot form recovers');
   model.meshEdit(d.id, 'nudge', (mm) => mm.setPos(2, 0, 1, 2));
   w = await journal.delta(); segs.push(structuredClone(w.data)); w.commit();
   ok(w.data.defs[0].meshSteps, 'then as its edits');
-  ok(J.recoverModelText({ data: base.data, segments: segs }) === FT.fileText({ j: fileData() }), 'its edits recover');
+  ok(recovers({ data: base.data, segments: segs }, FT.fileText({ j: fileData() })), 'its edits recover');
   // the old state let go (gc of the mesh journal): written in slot form, no error
   model.meshEdit(d.id, 'nudge', (mm) => mm.setPos(3, 1, 1, 2));
   d.mesh.gc(new Set());
   w = await journal.delta(); segs.push(structuredClone(w.data)); w.commit();
   ok(w.data.defs[0].meshSlots || w.data.defs[0].meshSteps, 'a state let go: still written');
-  ok(J.recoverModelText({ data: base.data, segments: segs }) === FT.fileText({ j: fileData() }), 'and recovers');
+  ok(recovers({ data: base.data, segments: segs }, FT.fileText({ j: fileData() })), 'and recovers');
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

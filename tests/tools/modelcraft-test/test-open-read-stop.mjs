@@ -56,12 +56,16 @@ const SCFX = await import('../partcraft-test/sc-fixtures.mjs');
 const FBX = exportFbx(solid, { name: 'm' }).bytes;
 const usdOut = saveUsd(solid.toJSON(), solid, { name: 'm' });
 const USD = typeof usdOut.data === 'string' ? enc(usdOut.data) : usdOut.data.arrayBuffer ? u8(await usdOut.data.arrayBuffer()) : usdOut.data;
+const { solid: SOLID, doc: DOC, step: STEPIO } = await imp('nurbs/index.js');
+// the maintainers' STEP and .3dm files where they are at hand, else a box ModelCraft writes and the showcase file
+const BOX = path.join(REPO, 'fixtures/step/box.step'), PLATE = path.join(REPO, 'tools/partcraft-test/mw391-plate.3dm');
+const STEP = fs.existsSync(BOX) ? u8(fs.readFileSync(BOX)) : enc(STEPIO.writeStep(SOLID.box(DOC.newDoc(), { size: [100, 60, 40] }).doc, { name: 'box' }));
 const SCFILE = u8(SCFX.makeDesign({ bodies: [{ name: 'Box', bytes: SCFX.encodeBody(SCFX.box().solid) }] }));
 
 const made3 = (build) => { const m = new Model(); m.change('x', () => build(m)); return sig(m.toJSON()); };
 const CASES = [
-  ['STEP', 'step', 'box.step', u8(fs.readFileSync(path.join(REPO, 'fixtures/step/box.step'))), async (o) => { const S = await imp('io/step-import.js'); return made3((m) => S.importStep(m, o.read, 'n')); }],
-  ['3DM', '3dm', 'plate.3dm', u8(fs.readFileSync(path.join(REPO, 'tools/partcraft-test/mw391-plate.3dm'))), async (o) => { const S = await imp('io/3dm-import.js'); return made3((m) => S.import3dm(m, o.scene, 'n')); }],
+  ['STEP', 'step', 'box.step', STEP, async (o) => { const S = await imp('io/step-import.js'); return made3((m) => S.importStep(m, o.read, 'n')); }],
+  ['3DM', '3dm', 'a.3dm', u8(fs.readFileSync(fs.existsSync(PLATE) ? PLATE : path.join(REPO, 'fixtures/showcase/3dm-sampler.3dm'))), async (o) => { const S = await imp('io/3dm-import.js'); return made3((m) => S.import3dm(m, o.scene, 'n')); }],
   ['DXF', 'dxf', 'a.dxf', enc(DWGFX.dxfText()), async (o) => made3((m) => IO.importDXF(m, o.plan, 'n'))],
   ['DWG', 'dwg', 'a.dwg', u8(DWGFX.dwgBytes()), async (o) => made3((m) => IO.importDWG(m, o.dwg, 'n'))],
   ['DAE', 'dae', 'a.dae', enc(DAE), async (o) => made3((m) => IO.importDAE(m, o.doc, 'n'))],
