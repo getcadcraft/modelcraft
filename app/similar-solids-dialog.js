@@ -7,6 +7,7 @@
  *   openSimilarDialog({root, t, sel, units, formatLength, parseLength, say, S (similar-solids.js), isSolid(iid), candidates() → [{id, key, tris()}],
  *                      apply(ids), done()})
  */
+import { numberTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 
 export function setFrom(ctx) {
@@ -62,7 +63,7 @@ export function openSimilarDialog(ctx) {
   const field = (label, ...kids) => el('div', { className: 'mc-row' }, el('span', { className: 'k' }, label), ...kids);
   const rowTol = field(t('sim.tol'), tol), rowWhat = field(t('sim.what'), what), rowCmp = field(t('sim.cmp'), cmp),
     rowV1 = field(t('sim.v1'), v1, unitNote), rowV2 = field(t('sim.v2'), v2);
-  const num = (s) => { const x = Number(String(s).trim().replace(',', '.')); return String(s).trim() !== '' && Number.isFinite(x) ? x : null; };
+  const num = (s) => { const x = numberTyped(s); return String(s).trim() !== '' && Number.isFinite(x) ? x : null; };
   const prefill = () => {
     if (what.value === 'volume') { v1.value = String(+(first.volume / vu.L ** 3).toPrecision(8)); v2.value = String(+(first.volume * 1.5 / vu.L ** 3).toPrecision(8)); unitNote.textContent = vlab; }
     else { v1.value = fl(first.longest); v2.value = fl(first.longest * 1.5); unitNote.textContent = ''; }
@@ -79,11 +80,11 @@ export function openSimilarDialog(ctx) {
     let ids;
     if (shapeMode) {
       const p = num(tol.value);
-      if (p === null || !(p >= 0) || p > 100) { err.textContent = t('sim.err.tol'); return; }
+      if (p === null || !(p >= 0) || p > 100) { err.textContent = thousandsWords(tol.value) || t('sim.err.tol'); return; }
       ids = S.findAlike(seedItems.map((c, k) => ({ id: c.id, m: seedFigs[k] })), cand.map((c) => ({ id: c.id, m: figs(c) })), p);
     } else {
       const a = lenVal(v1.value), b = cmp.value === 'between' ? lenVal(v2.value) : null;
-      if (a === null || !(a >= 0) || (cmp.value === 'between' && (b === null || !(b >= 0)))) { err.textContent = t('sim.err.value'); return; }
+      if (a === null || !(a >= 0) || (cmp.value === 'between' && (b === null || !(b >= 0)))) { err.textContent = (what.value === 'volume' && thousandsWords(v1.value, ...(cmp.value === 'between' ? [v2.value] : []))) || t('sim.err.value'); return; }
       const lim = cmp.value === 'lt' ? { max: a } : cmp.value === 'gt' ? { min: a } : { min: Math.min(a, b), max: Math.max(a, b) };
       const items = cand.map((c) => ({ id: c.id, m: what.value === 'longest' ? withBox(c) : figs(c) }));
       ids = S.findBySize(items, { by: what.value, ...lim });

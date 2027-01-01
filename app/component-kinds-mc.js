@@ -13,6 +13,7 @@
  * The record kept on the definition is component-made.js (`def.made`); the shape is the definition's own faces, so a file opened
  * without the add-on still shows and exports it. All copies of a component share one definition, so they rebuild together.
  */
+import { numberTyped, countTyped, thousandsWords } from './typed-number.js';
 import { jobsHost } from './addons.js';
 import { addBody } from './addon-bodies-mc.js';
 import { setModifiers } from './group-mods.js';
@@ -312,9 +313,9 @@ export function inputsBox(model, host, d, inst) {
     } else {
       const f = el('input', { type: 'text', id, className: 'mc-input', value: shown, spellcheck: false, autocomplete: 'off', dataset: { mcNames: '', comma: '' } });
       f.addEventListener('change', () => {
-        const raw = f.value.trim().replace(/°$/, '').replace(',', '.');
-        let n = s.type === 'length' ? parseLength(f.value, unit(model)) : raw === '' ? null : Number(raw);
-        if (n === null || !Number.isFinite(n)) { env?.print(tr('app.kind.bad', { name: s.label })); f.value = shown; return; }
+        const raw = f.value.trim().replace(/°$/, '');
+        let n = s.type === 'length' ? parseLength(f.value, unit(model)) : raw === '' ? null : s.integer ? countTyped(raw) : numberTyped(raw);
+        if (n === null || !Number.isFinite(n)) { env?.print((s.type !== 'length' && thousandsWords(raw)) || tr('app.kind.bad', { name: s.label })); f.value = shown; return; }
         if (s.type === 'length') n = Number((n * MM).toPrecision(15));
         if (s.integer) n = Math.round(n);
         const why = problemOf(s, n);

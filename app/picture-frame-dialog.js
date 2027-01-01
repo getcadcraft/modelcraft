@@ -8,6 +8,7 @@
  * ctx = {root, t, units, formatLength, parseLength, solidsLib, cutTris, joinTris, placeParts, say, done, mode, start}; start is the
  * record of the frame being changed (mode 'update').
  */
+import { numberTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 import { splitFrame, PROFILES, EDGES, OUTLINES, PAPERS, HANGERS } from './picture-frame-solid.js';
 import { layoutSolid, openedRight, middleWidth, LAYOUTS, HINGE } from './picture-frame-two.js';
@@ -82,7 +83,7 @@ export function openPictureFrameDialog(ctx) {
     (f.btnNote = el('p', { className: 'mc-note', style: 'grid-column:1/-1', dataset: { fButtonsNote: '' } }, t('frame.buttons.note'))), row('hangers', t('frame.hangers'), choice('hangers', HANGERS, 'frame.hangers.')), hangNote, row('split', t('frame.split'), check('split')),
   ];
 
-  const num = (key) => { const v = Number(String(f[key].value).replace(',', '.')); if (!Number.isFinite(v)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v; };
+  const num = (key) => { const v = numberTyped(f[key].value); if (!Number.isFinite(v)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v; };
   const len = (key) => {
     const was = shown.get(key);
     if (was && was[0] === f[key].value) return was[1];
@@ -102,7 +103,7 @@ export function openPictureFrameDialog(ctx) {
       if (e.type === 'checkbox') out[k] = e.checked;
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = v * 1000; }
       else if (e.tagName === 'SELECT') out[k] = e.value;
-      else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
+      else { const v = numberTyped(e.value); if (Number.isFinite(v)) out[k] = v; }
     }
     for (const k of ['middleW', 'hingeL']) if (auto[k]) out[k] = 0;
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* storage off */ }
@@ -196,7 +197,7 @@ export function openPictureFrameDialog(ctx) {
       warn.textContent = w.join(' ');
     } catch (e) {
       line.textContent = '';
-      err.textContent = e.code === 'num' ? t('frame.err.num', { what: t('frame.f.' + String(e.what).toLowerCase()) }) : say(e);
+      err.textContent = e.code === 'num' ? [t('frame.err.num', { what: t('frame.f.' + String(e.what).toLowerCase()) }), thousandsWords(f[e.what]?.value)].filter(Boolean).join(' ') : say(e);
     }
   };
   const changed = () => { clearTimeout(timer); timer = setTimeout(refresh, 120); };

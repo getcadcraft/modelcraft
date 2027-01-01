@@ -8,6 +8,7 @@
  * and selects it. Scatter again takes a new seed and replaces the group it just made (one undo step each time).
  * ctx = {root, t, model, path, sel, units, formatLength, parseLength, label, say, changed, done(result|null)}
  */
+import { numberTyped, countTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 import { faceTris } from './model.js';
 import { ident, mmul, translation } from './vec.js';
@@ -136,7 +137,7 @@ export function openScatterCopiesDialog(ctx) {
     patStrength: field(t('scatter.copies.pat.strength'), f.patStrength), patSize: field(t('scatter.copies.pat.size'), f.patSize), thick: field(t('scatter.copies.pat.thick'), thick),
   };
   const thickTip = el('p', { className: 'mc-note', dataset: { sThickTip: '' }, hidden: true }, t('scatter.copies.pat.thick.tip'));
-  const num = (v) => { const x = Number(String(v).trim().replace(',', '.')); return String(v).trim() !== '' && Number.isFinite(x) ? x : null; };
+  const num = (v) => { const x = numberTyped(v); return String(v).trim() !== '' && Number.isFinite(x) ? x : null; }, many = (v) => { const x = countTyped(v); return String(v).trim() !== '' && Number.isFinite(x) ? x : null; };
   const len = (v) => ctx.parseLength(v, units);
   let made = null, plan = null, cur = null;
   const read = () => {
@@ -144,7 +145,7 @@ export function openScatterCopiesDialog(ctx) {
     for (const r of rowsT) if (r.cb.checked) { const w = num(r.wt.value); if (w === null || w < 0) return { bad: 'scatter.copies.bad.weight' }; use.push(r.th); weights.push(w); }
     if (!use.length) return { bad: 'scatter.copies.bad.nothing' };
     if (!(weights.reduce((a, b) => a + b, 0) > 0)) return { bad: 'scatter.copies.bad.weight' };
-    const c = { layout: layout.value, by: layout.value === 'random' ? by.value : 'count', count: num(f.count.value), minDist: f.minDist.value.trim() ? len(f.minDist.value) : 0, spacing: len(f.spacing.value), turns: num(f.turns.value),
+    const c = { layout: layout.value, by: layout.value === 'random' ? by.value : 'count', count: many(f.count.value), minDist: f.minDist.value.trim() ? len(f.minDist.value) : 0, spacing: len(f.spacing.value), turns: num(f.turns.value),
       r0: len(f.r0.value), r1: len(f.r1.value), step: len(f.step.value), rise: len(f.rise.value), sizeMin: num(f.sizeMin.value), sizeMax: num(f.sizeMax.value), turn: num(f.turn.value), tilt: num(f.tilt.value),
       ramp: num(f.ramp.value), upright: upright.checked,
       tuft: num(f.tuft.value), tuftRadius: f.tuftR.value.trim() ? len(f.tuftR.value) : 0, patStrength: num(f.patStrength.value), patSize: f.patSize.value.trim() ? len(f.patSize.value) : 0, thick: thick.checked && layout.value === 'random', seed: Math.trunc(Number(f.seed.value)) || 0, weights };
@@ -178,7 +179,7 @@ export function openScatterCopiesDialog(ctx) {
     line.textContent = ''; warn.textContent = ''; err.textContent = ''; plan = null; cur = null;
     again.disabled = true;
     const r = read();
-    if (r.bad) { err.textContent = t(r.bad); return; }
+    if (r.bad) { err.textContent = thousandsWords(...rowsT.filter((x) => x.cb.checked).map((x) => x.wt.value), ...[...(L === 'spiral' ? ['turns'] : []), 'sizeMin', 'sizeMax', 'turn', 'tilt', 'ramp', 'tuft', 'patStrength'].map((k) => f[k].value)) || t(r.bad); return; }
     let a;
     try { a = theArea(); } catch { a = null; }
     if (!a) { err.textContent = t('scatter.copies.bad.area'); return; }

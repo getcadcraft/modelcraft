@@ -7,6 +7,7 @@
  *          solidsLib, afterHistory, focusView}
  * The only thing stored is the panel's settings, in the model file (the `addons.cutlist` key older builds pass through).
  */
+import { numberTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 import { pointed, says } from './decimal-comma.js';   // MW.1746
 import { formatLength, parseLength } from './units.js';
@@ -65,7 +66,7 @@ export function openCutList(ctx) {
     const u = model.units, side = imp() ? 'imp' : 'met', bad = [];
     const mark = (f, ok) => { f.input.setAttribute('aria-invalid', String(!ok)); if (!ok) bad.push(f.lab.textContent); };
     const len = (s) => { const v = parseLength(s.trim(), u); return v > 0 ? v : null; };
-    const num = (f, s) => { if (!s.trim()) { mark(f, true); return null; } const v = Number(s.trim().replace(',', '.')); mark(f, v >= 0 && Number.isFinite(v)); return v >= 0 && Number.isFinite(v) ? v : null; };
+    const num = (f, s) => { if (!s.trim()) { mark(f, true); return null; } const v = numberTyped(pointed(s)); mark(f, v >= 0 && Number.isFinite(v)); return v >= 0 && Number.isFinite(v) ? v : null; };
     const max = len(str('sheetMax', SHEET_MAX));
     mark(sheetMax, max !== null);
     const list = (s) => s.split(/[;,]/).map((x) => x.trim()).filter(Boolean).slice(0, 30).map(len);
@@ -156,7 +157,7 @@ export function openCutList(ctx) {
     const out = [];
     const head = (k) => el('h3', { className: 'mc-cutl-h' }, t(k));
     const note = (s, key) => el('p', { className: 'mc-note', dataset: key ? { cutlNote: key } : {} }, s);
-    if (bad.length) out.push(el('p', { className: 'mc-note', role: 'alert' }, t('cutl.bad', { what: bad.join(', ') })));
+    if (bad.length) out.push(el('p', { className: 'mc-note', role: 'alert' }, [t('cutl.bad', { what: bad.join(', ') }), thousandsWords(...[waste, price, priceSheet].map((f) => f.input.value))].filter(Boolean).join(' ')));
     if (!r.boards.length && !r.sheets.length) out.push(note(t('cutl.none'), 'none'));
     if (r.boards.length) {
       out.push(head('cutl.boards'), el('div', { dataset: { cutl: 'boards' } }, table([t('cutl.col.size'), t('cutl.col.count'), t('cutl.col.l'), vol], r.boards.map((b) => lineRow(b, [[section({ lumber: b.lumber, t: b.size[0], w: b.size[1] }), sub(b)], String(b.count), length(b.size[2]), volumeText(b.qty, impv)])))),
