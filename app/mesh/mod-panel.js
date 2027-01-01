@@ -39,7 +39,7 @@ const FIELDS = {
   array: [['mode', 'select', ['linear', 'radial', 'curve']], ['count', 'int', [1, 1000]], ['rel', 'vec'], ['abs', 'lenvec'], ['axis', 'select', ['x', 'y', 'z']], ['angle', 'num', [-3600, 3600]], ['curve', 'curve'], ['merge', 'bool'], ['dist', 'len']],
   subsurf: [['levels', 'int', [0, 6]], ['renderLevels', 'int', [0, 6]], ['flat', 'bool'], ['adaptive', 'bool'], ['limit', 'bool']],
   bevel: [['width', 'len'], ['segments', 'int', [1, 32]], ['profile', 'num', [0, 1]], ['angle', 'num', [0, 180]]],
-  solidify: [['thickness', 'len'], ['offset', 'num', [-1, 1]], ['rim', 'bool']],
+  solidify: [['thickness', 'len'], ['offset', 'num', [-1, 1]], ['rim', 'bool'], ['even', 'bool']],
   boolean: [['op', 'select', ['difference', 'union', 'intersect']], ['target', 'object']],
   displace: [['strength', 'len'], ['scale', 'len'], ['seed', 'int', [0, 1e6]], ['dir', 'select', ['normal', 'x', 'y', 'z']]],
   weld: [['dist', 'len']],

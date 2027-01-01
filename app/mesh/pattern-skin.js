@@ -16,6 +16,7 @@
  */
 import { Mesh, FL_SHARP } from '../mesh.js';
 import { earcut } from '../earcut.js';
+import { evenOffset } from './ops.js';
 
 export const PATTERN_KINDS = ['wireframe', 'perforated', 'honeycomb', 'balls'];
 export const FACE_LIMIT = 400000;     // over this many triangles it asks first
@@ -242,23 +243,25 @@ function clearance2(q, c) {
 
 function skinSoup(S, P, polys, p, info) {
   const t = p.thickness, honey = p.kind === 'honeycomb', circle = Math.max(6, p.detail * 2), w = p.wall / 2;
-  // vertex normals from the polygons (area weighted)
-  const vn = new Map();
+  // the way inward from each corner: as far from every face round it as the skin is thick
+  const round = new Map(), vn = new Map();
   for (const poly of polys) {
-    const nn = newell(P, poly);
-    for (const v of poly) { const o = vn.get(v) || [0, 0, 0]; o[0] += nn[0]; o[1] += nn[1]; o[2] += nn[2]; vn.set(v, o); }
+    const nn = newell(P, poly), a = Math.hypot(nn[0], nn[1], nn[2]);
+    // not a face hardly higher than a line
+    if (a > 1e-9 * Math.max(...poly.map((v, i) => { const w = poly[(i + 1) % poly.length]; return (P[v * 3] - P[w * 3]) ** 2 + (P[v * 3 + 1] - P[w * 3 + 1]) ** 2 + (P[v * 3 + 2] - P[w * 3 + 2]) ** 2; }))) for (const v of poly) { if (!round.has(v)) round.set(v, []); round.get(v).push([nn[0] / a, nn[1] / a, nn[2] / a, a]); }
   }
+  for (const [v, faces] of round) vn.set(v, evenOffset(faces) || nrm(faces.reduce((s, f) => [s[0] + f[0] * f[3], s[1] + f[1] * f[3], s[2] + f[2] * f[3]], [0, 0, 0])));
   const outerId = new Map(), innerId = new Map();
   const outer = (v) => { let i = outerId.get(v); if (i === undefined) { i = S.add(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); outerId.set(v, i); } return i; };
   const inner = (v) => {
     let i = innerId.get(v);
-    if (i === undefined) { const n = nrm(vn.get(v) || [0, 0, 0]); i = S.add(P[v * 3] - n[0] * t, P[v * 3 + 1] - n[1] * t, P[v * 3 + 2] - n[2] * t); innerId.set(v, i); }
+    if (i === undefined) { const n = vn.get(v) || [0, 0, 0]; i = S.add(P[v * 3] - n[0] * t, P[v * 3 + 1] - n[1] * t, P[v * 3 + 2] - n[2] * t); innerId.set(v, i); }
     return i;
   };
   for (const poly of polys) {
     const k = poly.length, nn = newell(P, poly), n = nrm(nn);
     const ring = poly.map(outer), ring2 = poly.map(inner);
-    let hole = null, c3 = null, U = null, V = null;
+    let hole = null, under = null, flat2 = null, c3 = null, U = null, V = null;   // under: the hole on the inner side
     if (k >= 3 && (n[0] || n[1] || n[2])) {
       const ref = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
       U = nrm(crs(ref, n)); V = crs(n, U);   // U × V = n
@@ -266,12 +269,18 @@ function skinSoup(S, P, polys, p, info) {
       for (const v of poly) { c3[0] += P[v * 3] / k; c3[1] += P[v * 3 + 1] / k; c3[2] += P[v * 3 + 2] / k; }
       const q = poly.map((v) => { const d = [P[v * 3] - c3[0], P[v * 3 + 1] - c3[1], P[v * 3 + 2] - c3[2]]; return [dt(d, U), dt(d, V)]; });
       const ins = inset2(q, w);
-      if (ins) {
-        if (honey) hole = ins;
-        else {
-          const c = centroid2(ins), cl = clearance2(ins, c), rr = Math.min(p.hole / 2, cl * 0.98);
-          if (cl > 1e-9 && rr > 1e-9) { hole = []; for (let j = 0; j < circle; j++) { const th = (2 * Math.PI * j) / circle; hole.push([c[0] + rr * Math.cos(th), c[1] + rr * Math.sin(th)]); } }
-        }
+      // the face's inner side: narrower or wider than the face at an edge of the shape. The hole goes straight through where it stays inside
+      // that too, else it gets narrower toward the inner side; where there is no room for one, none
+      const q2 = poly.map((v, i) => { const m = vn.get(v) || n; return [q[i][0] - dt(m, U) * t, q[i][1] - dt(m, V) * t]; });
+      flat2 = q2.flat();
+      if (ins && honey) {
+        const fits = q.every((A, i) => { const j = (i + 1) % k, B = q[j], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy); return [i, j].every((o) => ((q2[o][0] - q[o][0]) * -dy + (q2[o][1] - q[o][1]) * dx) / l < w * 0.98); });
+        under = fits ? ins : inset2(q2, w) || inset2(q2, w / 2) || inset2(q2, w / 4) || inset2(q2, w / 8);
+        if (under) hole = ins;
+      } else if (ins) {
+        const c = centroid2(ins), cl = clearance2(ins, c), rr = Math.min(p.hole / 2, cl * 0.98), room = clearance2(q2, c);
+        const round = (r) => Array.from({ length: circle }, (_, j) => { const th = (2 * Math.PI * j) / circle; return [c[0] + r * Math.cos(th), c[1] + r * Math.sin(th)]; });
+        if (cl > 1e-9 && rr > 1e-9 && room > 1e-9) { hole = round(rr); under = room > rr + w * 0.02 ? hole : round(Math.max(room - w, room / 2)); }
       }
     }
     if (!hole) {   // a sliver, or no room: the face stays whole (a skin without a hole) and is counted
@@ -282,15 +291,15 @@ function skinSoup(S, P, polys, p, info) {
       continue;
     }
     const hn = hole.length, h1 = [], h2 = [];
-    for (const [x, y] of hole) {
-      const X = c3[0] + U[0] * x + V[0] * y, Y = c3[1] + U[1] * x + V[1] * y, Z = c3[2] + U[2] * x + V[2] * y;
-      h1.push(S.add(X, Y, Z)); h2.push(S.add(X - n[0] * t, Y - n[1] * t, Z - n[2] * t));
-    }
+    const put = ([x, y], d) => S.add(c3[0] + U[0] * x + V[0] * y - n[0] * d, c3[1] + U[1] * x + V[1] * y - n[1] * d, c3[2] + U[2] * x + V[2] * y - n[2] * d);
+    hole.forEach((c, j) => { h1.push(put(c, 0)); h2.push(put(under[j], t)); });
     const flat = [];
     for (const v of poly) { const d = [P[v * 3] - c3[0], P[v * 3 + 1] - c3[1], P[v * 3 + 2] - c3[2]]; flat.push(dt(d, U), dt(d, V)); }
     for (const [x, y] of hole) flat.push(x, y);
+    for (const [x, y] of under) flat2.push(x, y);
     const top = ring.concat(h1), bot = ring2.concat(h2);
-    for (const [a, b, c] of earTris(flat, [k], k + hn)) { S.t(top[a], top[b], top[c]); S.t(bot[a], bot[c], bot[b]); }
+    for (const [a, b, c] of earTris(flat, [k], k + hn)) S.t(top[a], top[b], top[c]);
+    for (const [a, b, c] of earTris(flat2, [k], k + hn)) S.t(bot[a], bot[c], bot[b]);
     for (let j = 0; j < hn; j++) { const j2 = (j + 1) % hn; S.t(h1[j], h1[j2], h2[j2]); S.t(h1[j], h2[j2], h2[j]); }
   }
 }
