@@ -39,7 +39,7 @@ export function meshesOf(model, name) {
     for (const iid of path) { const inst = def?.insts.get(iid); tag = inst?.tag || tag; def = inst && model.defs.get(inst.def); }
     if (!tag) return 0;
     let i = layers.findIndex((l, n) => n && l.name === tag);
-    if (i < 0) i = layers.push({ name: tag, color: rgb(model.tag(tag)?.color) || [0, 0, 0] }) - 1;
+    if (i < 0) { const color = rgb(model.tag(tag)?.color); i = layers.push({ name: tag, ...(color ? { color } : {}) }) - 1; }
     return i;
   };
   // 0.16 MW.1340: the placement's own name, and its user text with that of the groups around it (the inner key wins)
