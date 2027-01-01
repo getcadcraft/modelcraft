@@ -159,7 +159,7 @@ Select the group and click {{ui:Make component}} in {{ui:Entity info}}. It gets 
 
 ## Explode
 
-Select a group or component and click {{ui:Explode}} (in the toolbar or in {{ui:Entity info}}). Its contents become loose geometry in the place it was, and stick to what they touch. Groups inside it stay groups.
+Select a group or component and click {{ui:Explode}} (in the toolbar or in {{ui:Entity info}}). Its contents become loose geometry in the place it was, and stick to what they touch. Groups inside it stay groups. What had its color from the group or component keeps it.
 
 ## Solid and volume
 

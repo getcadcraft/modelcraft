@@ -251,11 +251,11 @@ class Composer {
       }
     }
     const active = meta.get('active')?.v !== false;
-    // an instance: the strongest reference/payload/inherit target is its prototype (the same key = the same geometry)
+    // an instance: the strongest reference/payload/inherit target with the variants chosen is its prototype (the same key = the same geometry)
     let instanceKey = null;
     if (meta.get('instanceable')?.v === true) {
       const arc = srcs.find((s) => s.path !== sources[0].path || s.stack !== sources[0].stack);
-      if (arc) instanceKey = arc.stack.name + '|' + arc.path;
+      if (arc) instanceKey = [arc.stack.name, arc.path, ...[...sel].map(([set, v]) => set + '=' + v).sort()].join('|');
     }
     const prim = {
       path: stagePath, name, typeName: field('typeName')?.v || '', specifier, defined: specifier === 'def' && parent.defined !== false,

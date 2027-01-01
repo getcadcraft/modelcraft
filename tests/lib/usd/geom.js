@@ -157,8 +157,9 @@ export function stageFrame(stage) {
   return stage.meta.upAxis === 'Y' ? mul(rot('X', 90), m) : m;
 }
 
-export function visibleOf(prim, time) {
-  for (let p = prim; p && p.path !== '/'; p = p.parent) if (tokenOf(p, 'visibility', 'inherited') === 'invisible') return false;
+/** Shown, as far as the prims up to `above` (not included; none = the whole stage) say. */
+export function visibleOf(prim, time, above = null) {
+  for (let p = prim; p && p !== above && p.path !== '/'; p = p.parent) if (tokenOf(p, 'visibility', 'inherited') === 'invisible') return false;
   void time;
   return true;
 }

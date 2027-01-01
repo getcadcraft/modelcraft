@@ -261,37 +261,45 @@ export function importScene(model, scene, name) {
     paintOf.set(path, hex);
     return hex;
   };
-  const meshDef = (node) => {
-    const mesh = buildMesh(node.mesh, F, paint);
+  const meshDef = (node, bound = false) => {
+    const mesh = buildMesh(node.mesh, F, paint, bound);
     if (!mesh) return null;
     report.meshes++; report.faces += mesh.faceCount ?? 0;
     return model.newMeshDef(mesh, clean(node.displayName) || t('m3d.mesh.name'));
   };
   const protoDefs = new Map();
-  const protoDef = (key) => {
+  /** Does a shared part show its own display color where it has no material? A copy bound to a material hides that color. */
+  const tints = new Map();
+  const tinted = (node) => !!(node.mesh && !node.mesh.materials.length && !node.mesh.lost && flatTint(node.mesh)) || (node.proto && protoTinted(node.proto)) || node.children.some((c) => tinted(c));
+  const protoTinted = (path) => {
+    if (!tints.has(path)) { tints.set(path, false); const p = scene.protos.get(path); tints.set(path, !!p && tinted(p)); }
+    return tints.get(path);
+  };
+  const protoDef = (path, bound) => {
+    const proto = scene.protos.get(path);
+    bound = bound && protoTinted(path);
+    const key = path + (bound ? '|bound' : '');   // only then are the copies with a material a component of their own
     if (protoDefs.has(key)) return protoDefs.get(key);
-    const proto = scene.protos.get(key);
     const d = model.newDef('component', clean(proto?.displayName) || 'Component');
     protoDefs.set(key, d);
     report.components++;
-    if (proto) fill(d, proto, true);
+    if (proto) fill(d, proto, bound);
     return d;
   };
-  const fill = (def, node, isProto) => {
-    if (node.mesh) { const md = meshDef(node); if (md) model.place(def, md.id, IDENT.slice()); }
-    for (const c of node.children) add(def, c);
-    void isProto;
+  const fill = (def, node, bound) => {
+    if (node.mesh) { const md = meshDef(node, bound); if (md) model.place(def, md.id, IDENT.slice()); }
+    for (const c of node.children) add(def, c, bound);
   };
-  const add = (parent, node) => {
+  const add = (parent, node, bound = false) => {
     const m = conj(node.matrix);
     if (node.proto) {
-      const pd = protoDef(node.proto);
+      const pd = protoDef(node.proto, bound || !!node.material);
       const iid = model.place(parent, pd.id, m);
       setInst(parent, iid, node);
       return;
     }
     if (node.mesh && !node.children.length) {
-      const md = meshDef(node);
+      const md = meshDef(node, bound);
       if (md) setInst(parent, model.place(parent, md.id, m), node);
       return;
     }
@@ -299,11 +307,12 @@ export function importScene(model, scene, name) {
     const g = model.newDef('group', clean(node.displayName) || 'Group');
     report.groups++;
     setInst(parent, model.place(parent, g.id, m), node);
-    fill(g, node, false);
+    fill(g, node, bound);
   };
   const setInst = (parent, iid, node) => {
     const i = parent.insts.get(iid);
     if (!node.visible) i.hidden = true;
+    if (node.proto && node.material) i.color = paint(node.material);   // this copy's own material; painted parts keep theirs
   };
   const top = model.newDef('group', clean(name) || 'USD');
   for (const c of scene.root.children) add(top, c);
@@ -336,8 +345,14 @@ export function importScene(model, scene, name) {
 
 const clean = (s) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);   // eslint-disable-line no-control-regex
 
-/** A scene mesh → an MD.1 Mesh in metres, Z up, with its layers and per-face paints. */
-function buildMesh(src, F, paintOfPath) {
+/** A mesh's one display color, or one for each face: the colors that become paints (one for each corner becomes a color layer). */
+function flatTint(src) {
+  const col = src.primvars?.get('displayColor');
+  return col && col.n === 3 && (col.interp === 'constant' || col.interp === 'uniform') ? col : null;
+}
+
+/** A scene mesh → an MD.1 Mesh in metres, Z up, with its layers and per-face paints. `bound`: it takes a material from the copy it is in, so its display color does not show. */
+function buildMesh(src, F, paintOfPath, bound = false) {
   const P = src.points, n = P.length / 3;
   const p = new Float64Array(P.length);
   for (let i = 0; i < n; i++) {
@@ -414,7 +429,7 @@ function buildMesh(src, F, paintOfPath) {
   if (col && col.n === 3 && col.interp !== 'constant' && col.interp !== 'uniform') {
     // RGB into the RGBA 'color' layer, opaque
     corner({ ...col, _name: 'color' }, 3, 4, 1);
-  } else if (col && col.n === 3 && !mats.length) {
+  } else if (col && flatTint(src) && !mats.length && !(bound && !src.lost)) {
     // a constant or per-face display colour paints the faces
     for (let f = 0; f < fc.length; f++) {
       const mf = faceOf[f];
