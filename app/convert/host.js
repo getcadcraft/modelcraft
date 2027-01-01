@@ -312,8 +312,7 @@ export function reportNotes(got, read) {
   const solids = (read && read.solids) || [];
   const out = [['opened', { label: got.label }]];
   if (bodies > solids.length) out.push(['bodies', { bodies, shown: solids.length }]);
-  const q = Math.max(((read && read.tol) || 0) * 0.05, 1e-9);
-  const open = solids.filter((s) => s.kind !== 'surface' && !closes(s.positions, s.indices, q)).length;
+  const open = solids.filter((s) => s.kind !== 'surface' && !closes(s.positions, s.indices, s.weld || Math.max((read.tol || 0) * 0.05, 1e-9))).length;
   if (open) out.push(['open', { n: open }]);   // a shape that does not close has no volume to compare
   const engine = got.measure && Number.isFinite(got.measure.volume) ? got.measure.volume : null;
   if (!open && engine && solids.length === bodies && !solids.some((s) => s.kind === 'surface')) {

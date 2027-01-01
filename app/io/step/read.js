@@ -10,7 +10,7 @@
  *     schema: 'AP203' | 'AP214' | 'AP242' | 'other', schemaName, unitMm (length unit in mm), angle (plane-angle unit in radians),
  *     solids: [{ name, kind: 'brep' | 'faceted' | 'tessellated' | 'surface', positions: Float64Array (mm), indices: Uint32Array,
  *               triFace: Uint32Array (each triangle's face, 0-based in the solid), faceIds (each face's instance number: pmi.js), faces,
- *               failedFaces, instance (how many times placed) }],
+ *               failedFaces, instance (how many times placed), weld (mm: corners closer than this are one where the triangles are joined) }],
  *               surfs: per face its exact surface where the file gives an elementary one, else null (0.9.1, mm, placed like the
  *               positions): { type: 'plane', n, o } | { type: 'cylinder', o, d, r } | { type: 'cone', o (apex), d (towards the wide
  *               end), k (radius per unit along d) } | { type: 'sphere', c, r } | { type: 'torus', c, d, R, r }
@@ -653,15 +653,44 @@ export function readStep(input, { tol = null, wires: wantWires = false, curves: 
 
   // ---- topology → triangles
   const vertexPt =(id) => { const v = get(id); if (!v) return null; if (v.type === 'VERTEX_POINT') return point(ref(v.params[1])); return null; };
+  const REP_TYPES = new Set(['SHAPE_REPRESENTATION', 'ADVANCED_BREP_SHAPE_REPRESENTATION', 'MANIFOLD_SURFACE_SHAPE_REPRESENTATION', 'FACETED_BREP_SHAPE_REPRESENTATION', 'GEOMETRICALLY_BOUNDED_SURFACE_SHAPE_REPRESENTATION', 'TESSELLATED_SHAPE_REPRESENTATION', 'SHAPE_REPRESENTATION_WITH_PARAMETERS']);
+  /** A box that grows with each point; size() is its diagonal (0: fewer than two points). */
+  const boxOf = () => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    let n = 0;
+    const put = (k, v) => { if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; };
+    return { add(x, y, z) { n++; put(0, x); put(1, y); put(2, z); }, size: () => (n > 1 ? Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : 0) };
+  };
+  /** The points that only place something: the file's own origin, and where an assembly puts its parts ({ ids, spread: how far apart those are }).
+   *  They are no part of a shape. With the origin counted, a 2 mm pin 100 m from it was 100 m long: coarse, and its corners merged. */
+  const placingPoints = () => {
+    const ids = new Set(), ends = [boxOf(), boxOf()];
+    const at = (x) => { const e = get(ref(x)); return e && e.type === 'AXIS2_PLACEMENT_3D' ? ref(e.params[1]) : null; };
+    const put = (x, box = null) => { const id = at(x); if (id === null) return; ids.add(id); const p = box && point(id); if (p) box.add(p[0], p[1], p[2]); };
+    for (let i = 0; i < ix.count; i++) {
+      const t = ix.names[ix.types[i]], rep = REP_TYPES.has(t);
+      if (!rep && t !== '' && t !== 'ITEM_DEFINED_TRANSFORMATION' && t !== 'MAPPED_ITEM' && t !== 'REPRESENTATION_MAP') continue;
+      const e = get(ix.ids[i]);
+      if (!e) continue;
+      if (t === 'ITEM_DEFINED_TRANSFORMATION') { put(e.params[2], ends[0]); put(e.params[3], ends[1]); }
+      else if (t === 'MAPPED_ITEM') put(e.params[2], ends[1]);
+      else if (t === 'REPRESENTATION_MAP') put(e.params[0]);
+      else { const items = (rep ? e : part(e, 'REPRESENTATION'))?.params?.[1]; if (Array.isArray(items)) for (const x of items) put(x); }
+    }
+    // (a writer may use one record for the origin and for a corner, or for a circle's center)
+    if (ids.size) for (const id of byType(new Set(['VERTEX_POINT', 'AXIS1_PLACEMENT', 'CIRCLE', 'ELLIPSE', 'CYLINDRICAL_SURFACE', 'CONICAL_SURFACE', 'SPHERICAL_SURFACE', 'TOROIDAL_SURFACE', 'DEGENERATE_TOROIDAL_SURFACE']))) { const e = get(id); if (e) ids.delete(at(e.params[1]) ?? ref(e.params[1])); }
+    return { ids, spread: Math.max(ends[0].size(), ends[1].size()) };
+  };
   // the model's size, from its vertices: the chord tolerance
   let size = 0;
   if (tol === null) {
-    let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], n = 0;
+    const all = boxOf(), own = boxOf(), placing = placingPoints();
     // every point of the file (vertices, placements, control points): a whole sphere has one vertex, its centre is a placement
     // but not the 2D points of the curves in a face's (u, v) (pcurves): those are parameters, an angle in radians among them,
     // and taken as lengths they set the tolerance by the file's unit (FX.545: a file in metres came in 30 times coarser)
-    for (const id of byType(new Set(['CARTESIAN_POINT']))) { const c = get(id)?.params?.[1]; if (Array.isArray(c) && c.length === 2) continue; const p = point(id); if (!p) continue; n++; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); } }
-    size = n > 1 ? Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) : 100;
+    for (const id of byType(new Set(['CARTESIAN_POINT']))) { const c = get(id)?.params?.[1]; if (Array.isArray(c) && c.length === 2) continue; const p = point(id); if (!p) continue; all.add(p[0], p[1], p[2]); if (!placing.ids.has(id)) own.add(p[0], p[1], p[2]); }
+    size = all.size();
+    if (own.size() > all.size() * 1e-10) size = Math.min(size, own.size() + placing.spread);
     if (!(size > 0)) size = 100;
     tol = Math.max(size * 4e-4, 1e-4);
   }
@@ -860,7 +889,6 @@ export function readStep(input, { tol = null, wires: wantWires = false, curves: 
 
   // ---- where the solids are: representations, their links and placements (ISO 10303-43)
   const SOLID_TYPES = new Set(['MANIFOLD_SOLID_BREP', 'BREP_WITH_VOIDS', 'FACETED_BREP', 'SHELL_BASED_SURFACE_MODEL', 'TESSELLATED_SOLID', 'TESSELLATED_SHELL']);
-  const REP_TYPES = new Set(['SHAPE_REPRESENTATION', 'ADVANCED_BREP_SHAPE_REPRESENTATION', 'MANIFOLD_SURFACE_SHAPE_REPRESENTATION', 'FACETED_BREP_SHAPE_REPRESENTATION', 'GEOMETRICALLY_BOUNDED_SURFACE_SHAPE_REPRESENTATION', 'TESSELLATED_SHAPE_REPRESENTATION', 'SHAPE_REPRESENTATION_WITH_PARAMETERS']);
   const M4 = (F) => [F.x[0], F.x[1], F.x[2], 0, F.y[0], F.y[1], F.y[2], 0, F.z[0], F.z[1], F.z[2], 0, F.o[0], F.o[1], F.o[2], 1];
   const mm = (a, b) => { const r = new Array(16).fill(0); for (let c = 0; c < 4; c++) for (let rr = 0; rr < 4; rr++) for (let k = 0; k < 4; k++) r[c * 4 + rr] += a[k * 4 + rr] * b[c * 4 + k]; return r; };
   const inv = (m) => { const R = [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]], t = [m[12], m[13], m[14]]; return [R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, -(R[0] * t[0] + R[3] * t[1] + R[6] * t[2]), -(R[1] * t[0] + R[4] * t[1] + R[7] * t[2]), -(R[2] * t[0] + R[5] * t[1] + R[8] * t[2]), 1]; };
@@ -963,12 +991,15 @@ export function readStep(input, { tol = null, wires: wantWires = false, curves: 
     seenKey.add(k);
     const s = solidMesh(id);
     if (!s || !s.idx.length) continue;
-    const pos = new Float64Array(s.pos.length);
+    const pos = new Float64Array(s.pos.length), box = boxOf();
     for (let i = 0; i < s.pos.length; i += 3) {
       const x = s.pos[i], y = s.pos[i + 1], z = s.pos[i + 2];
       pos[i] = T[0] * x + T[4] * y + T[8] * z + T[12]; pos[i + 1] = T[1] * x + T[5] * y + T[9] * z + T[13]; pos[i + 2] = T[2] * x + T[6] * y + T[10] * z + T[14];
+      box.add(pos[i], pos[i + 1], pos[i + 2]);
     }
-    solids.push({ name: s.name, kind: s.kind, positions: pos, indices: Uint32Array.from(s.idx), triFace: Uint32Array.from(s.tf), surfs: (s.fsurf || []).map((x) => placeSurf(x, T)), faces: s.faces, faceIds: s.faceIds, ...(s.faceNames?.some(Boolean) ? { faceNames: s.faceNames } : {}), failedFaces: s.failed, solid: id, T, ...(path?.length ? { path } : {}), ...coloursOf(s, over) });   // SU.615: T = where the file placed this copy (16 numbers, column-major, mm); step-batch.js shares one part between copies
+    // by the solid's own size (in a file with parts far apart a small part's corners were all one), or as coarse as the file says it is
+    const weld = Math.max(Math.min(tol * 0.05, box.size() * 4e-4, Math.max(box.size() * 1e-4, uncertainty)), 1e-9);
+    solids.push({ name: s.name, kind: s.kind, weld, positions: pos, indices: Uint32Array.from(s.idx), triFace: Uint32Array.from(s.tf), surfs: (s.fsurf || []).map((x) => placeSurf(x, T)), faces: s.faces, faceIds: s.faceIds, ...(s.faceNames?.some(Boolean) ? { faceNames: s.faceNames } : {}), failedFaces: s.failed, solid: id, T, ...(path?.length ? { path } : {}), ...coloursOf(s, over) });   // SU.615: T = where the file placed this copy (16 numbers, column-major, mm); step-batch.js shares one part between copies
   }
   counts.solids = new Set(solids.map((s) => s.solid)).size;
   counts.instances = solids.length;
