@@ -161,7 +161,7 @@ const bounds = (m) => m.bounds() || { min: [0, 0, 0], max: [0, 0, 0] };
 /** A copy with its normals per vertex (for moving along them). */
 const vnormals = (m) => O.vertexNormals(m);
 /** A mesh from triangles (positions, indices), sharp where faces bend more than `deg`; `paint`: each triangle's, when painted. */
-function fromTris(pos, tri, deg = 30, paint = null, maps = null) {
+function fromTris(pos, tri, deg = 30, paint = null, maps = null, weld = true) {
   const pts = [], faces = [];
   for (let i = 0; i < pos.length / 3; i++) pts.push([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
   for (let i = 0; i < tri.length; i += 3) faces.push([tri[i], tri[i + 1], tri[i + 2]]);
@@ -171,9 +171,10 @@ function fromTris(pos, tri, deg = 30, paint = null, maps = null) {
   const make = () => (paint ? Mesh.fromArrays({ nv: pts.length, nf: faces.length, p: pos, fc: new Int32Array(faces.length).fill(3), fi: Int32Array.from(tri), fm: paint.map((c) => (c ? paints.indexOf(c) : -1)), paints, attrs: uv })
     : Mesh.fromLists(pts, faces));
   let m = make();
-  // corners at one place become one; where a cut face would not allow that (parts touching along a line), they stay as they are
-  if (!paint) O.mergeByDistance(m, 1e-9, null);
-  else try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); }
+  // corners at one place become one; where a cut face would not allow that (parts touching along a line), they stay as they are. Without
+  // `weld` the triangles are joined as they should be already, and corners that only meet in one place stay apart
+  if (weld && !paint) O.mergeByDistance(m, 1e-9, null);
+  else if (weld) try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); }
   const lim = Math.cos((deg * Math.PI) / 180), A = [0, 0, 0], B = [0, 0, 0];
   for (let h = 0; h < m.nh; h++) { const t = m.hTw[h]; if (m.heDead(h) || t < h) continue; m.faceNormal(m.hF[h], A); m.faceNormal(m.hF[t], B); if (dot(A, B) < lim) { m.hFl[h] |= FL_SHARP; m.hFl[t] |= FL_SHARP; } }
   return m;
@@ -322,9 +323,10 @@ export function noise3(x, y, z, seed = 1) {
 
 // ---- decimate: quadric edge collapse (Garland and Heckbert, "Surface Simplification Using Quadric Error Metrics", 1997) ----
 /**
- * opts (MW.512, the import's Reduce; the Decimate modifier passes none): `lock` (Uint8Array per vertex: a locked vertex never moves and is
+ * opts (MW.512, the import's Reduce; the Decimate modifier passes no `lock`): `lock` (Uint8Array per vertex: a locked vertex never moves and is
  * never merged into an unlocked one, two locked ones are never joined: borders, material edges, creases and UV seams stay where they are),
- * `manifold` (a collapse that would pinch a closed surface, the link condition, is skipped), `guard` (MW.812, Decimate by triangle count:
+ * `manifold` (a collapse that would pinch a closed surface, the link condition, is skipped; corners in one place that share an edge are
+ * joined first), `guard` (MW.812, Decimate by triangle count:
  * a collapse that would let the surface pass through or touch itself is skipped, an end of the edge is tried when its middle will not do, and
  * the edges are gone over again while any collapse still succeeds; the result can then hold more than `target`). Returns {pos, tri, keep (the input triangle
  * each output triangle came from), vsrc (the input vertex each output vertex stands for)}.
@@ -355,6 +357,8 @@ export function decimateTris(pos, tri, target, opts = {}) {
     const fn = norm(cross(sub(B, A), sub([P[c * 3], P[c * 3 + 1], P[c * 3 + 2]], A))), n = norm(cross(sub(B, A), fn)), d = -dot(n, A);
     for (const v of [a, b]) for (let r = 0; r < 4; r++) addQ(v, n[0] * 10, n[1] * 10, n[2] * 10, d * 10);
   }
+  // joining two corners in one place moves nothing; done first, the faces of no area between them are no hindrance to the other edges
+  const samePlace = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]) < 1e-9;
   const cost = (a, b) => {
     const o = new Float64Array(10);
     for (let i = 0; i < 10; i++) o[i] = Q[a * 10 + i] + Q[b * 10 + i];
@@ -363,7 +367,7 @@ export function decimateTris(pos, tri, target, opts = {}) {
     const e = o[0] * x * x + 2 * o[1] * x * y + 2 * o[2] * x * z + 2 * o[3] * x + o[4] * y * y + 2 * o[5] * y * z + 2 * o[6] * y + o[7] * z * z + 2 * o[8] * z + o[9];
     // guarded: among edges that cost nothing (flat faces) the short ones go first, so no corner gathers hundreds of slivers
     const tie = opts.guard ? 1e-9 * ((P[a * 3] - P[b * 3]) ** 2 + (P[a * 3 + 1] - P[b * 3 + 1]) ** 2 + (P[a * 3 + 2] - P[b * 3 + 2]) ** 2) : 0;
-    return { e: Math.max(0, e) + tie, p: [x, y, z] };
+    return { e: opts.manifold && samePlace(a, b) ? -1 : Math.max(0, e) + tie, p: [x, y, z] };
   };
   // a heap of candidate edges (lazy: stale entries are skipped)
   const heap = [];
@@ -420,10 +424,10 @@ export function decimateTris(pos, tri, target, opts = {}) {
     if (lock) { if (lock[a] && lock[b]) continue; if (lock[b]) [a, b] = [b, a]; }   // the locked one stays
     // an entry made before its ends' quadrics grew is put back at today's cost
     const { e, p } = cost(a, b);
-    if (e > e0 * (1 + 1e-9) + 1e-18) { push(e, a, b); continue; }
+    if (e > e0 + Math.abs(e0) * 1e-9 + 1e-18) { push(e, a, b); continue; }
     if (opts.manifold && !linkOk(a, b)) continue;
-    let q = flips(a, b, p) ? null : p;
-    if (guard) {
+    let q = e < 0 || !flips(a, b, p) ? p : null;
+    if (guard && e >= 0) {
       // a curved wall shrinks under the middle of an edge; an end of it lies on the surface as it came
       const spots = lock && (lock[a] || lock[b]) ? [p] : [p, at(a), at(b)];
       q = spots.find((x) => !flips(a, b, x) && !meetsWall(a, b, x)) || null;
@@ -455,6 +459,65 @@ export function decimateTris(pos, tri, target, opts = {}) {
     }
   }
   return { pos: Float64Array.from(outP), tri: Uint32Array.from(outT), keep: Int32Array.from(keep), vsrc: Int32Array.from(vsrc) };
+}
+
+/**
+ * The triangles of the faces, joined as the faces are, in place in `tri` (from trianglesOf). Mesh.triangulate makes them to be drawn: it
+ * leaves out a face of no area (two corners in one place, as Bevel can leave them) and a corner in a straight side, can turn a triangle
+ * over that is hardly wider than a line, and a face that crosses itself may miss one. Here every corner gets its triangle, every side of a
+ * face is used once and every line across it by two triangles of that face only.
+ */
+function joinTris(m, tri) {
+  const T = m.triangulate({ hidden: true }), P = m.P, N = [0, 0, 0], taken = new Set(), key = (v, w) => v * m.nv + w;
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) taken.add(key(m.hV[h], m.head(h)));
+  for (let i = 0, e; i < T.n; i = e) {
+    for (e = i + 1; e < T.n && T.face[e] === T.face[i];) e++;
+    if (e - i < 2) continue;
+    const ring = m.faceCorners(T.face[i], []), n = ring.length, V = ring.map((h) => m.hV[h]), place = new Map(ring.map((h, k) => [h, k]));
+    const at = (k) => [P[V[k] * 3], P[V[k] * 3 + 1], P[V[k] * 3 + 2]];
+    // cut corners off one by one, the thinnest triangle first: those without a triangle so far, or all of them
+    const clip = (list, all) => {
+      const prev = V.map((_, k) => (k + n - 1) % n), next = V.map((_, k) => (k + 1) % n), cost = Array(n).fill(Infinity), gone = new Set();
+      const rate = (k) => {
+        const [p, q] = [prev[k], next[k]], [A, B, C] = [p, k, q].map(at), c = cross(sub(B, A), sub(C, A)), a = len(c);
+        // turned over, or with another corner inside: only when there is nothing better; a line that is there already: last
+        const within = (X) => [[A, B], [B, C], [C, A]].every(([x, y]) => dot(cross(sub(y, x), sub(X, x)), c) > 0);
+        let bad = a > 1e-12 && dot(c, N) < 0;
+        for (let x = next[q]; !bad && a > 1e-12 && x !== p; x = next[x]) bad = within(at(x));
+        cost[k] = a + (bad ? 1e30 : 0) + (V[p] === V[q] || (prev[p] !== q && (taken.has(key(V[p], V[q])) || taken.has(key(V[q], V[p])))) ? 1e60 : 0);
+      };
+      const used = new Set(all ? [] : list.flat());
+      for (let k = 0; k < n; k++) if (used.has(k)) gone.add(k); else rate(k);
+      while (list.length < n - 2) {
+        let k = -1;
+        for (let x = 0; x < n; x++) if (!gone.has(x) && (k < 0 || cost[x] < cost[k])) k = x;
+        if (k < 0) return;
+        const [p, q] = [prev[k], next[k]];
+        list.push([p, k, q]);
+        gone.add(k); next[p] = q; prev[q] = p;
+        for (const x of [p, q]) if (!gone.has(x)) rate(x);
+      }
+    };
+    const fits = (list) => {
+      const seen = new Set();
+      for (const t of list) for (let k = 0; k < 3; k++) { const s = t[k] * n + t[(k + 1) % 3]; if (seen.has(s)) return false; seen.add(s); }
+      for (let k = 0; k < n; k++) if (!seen.has(k * n + ((k + 1) % n))) return false;
+      for (const s of seen) { const x = Math.floor(s / n), y = s % n; if (y !== (x + 1) % n && (!seen.has(y * n + x) || V[x] === V[y] || taken.has(key(V[x], V[y])))) return false; }
+      return true;
+    };
+    m.faceNormalRaw(T.face[i], N);
+    let list = [];
+    for (let j = i; j < e; j++) {
+      const [a, b, c] = [0, 1, 2].map((k) => place.get(T.tri[j * 3 + k]));
+      if (a !== b) list.push((a < b && b < c) || (b < c && c < a) || (c < a && a < b) ? [a, b, c] : [a, c, b]);
+    }
+    if (list.length < n - 2) clip(list, false);
+    if (list.length < n - 2 || !fits(list)) clip(list = [], true);
+    list.forEach((t, j) => t.forEach((x, k) => {
+      tri[(i + j) * 3 + k] = V[x];
+      if (t[(k + 1) % 3] !== (x + 1) % n) taken.add(key(V[x], V[t[(k + 1) % 3]]));
+    }));
+  }
 }
 
 // ---- lattice: transfinite (Coons) volume interpolation of the cage's displacements ----
@@ -704,12 +767,16 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       const byCount = p.mode === 'count';
       if (!byCount && p.ratio >= 1) return mesh.clone();
       const t = trianglesOf(mesh), before = t.tri.length / 3;
+      let open = false;
+      for (let h = 0; h < mesh.nh && !open; h++) open = !mesh.heDead(h) && mesh.hTw[h] < 0;
+      joinTris(mesh, t.tri);
       const target = byCount ? p.count : Math.max(4, Math.round(before * p.ratio));
       info.decimate = { before, asked: target, got: before };
       if (byCount && target >= before) return mesh.clone();
-      const r = decimateTris(t.pos, t.tri, target, byCount ? { manifold: true, guard: true } : {});
+      const r = decimateTris(t.pos, t.tri, target, { manifold: true, guard: byCount });
       info.decimate.got = r.tri.length / 3;
-      return fromTris(r.pos, r.tri);
+      if (open) try { return fromTris(r.pos, r.tri); } catch { /* parts that touch along a line: they stay apart */ }
+      return fromTris(r.pos, r.tri, 30, null, null, false);
     }
     case 'smooth': { const m = mesh.clone(), vs = []; for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) vs.push(v); O.smoothVerts(m, vs, { factor: p.factor, repeat: p.repeat }); return m; }
     case 'lattice': {
