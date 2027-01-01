@@ -2006,6 +2006,8 @@ export function paintHex(c) {
   return c;
 }
 export const imageId = (c) => c.slice(4, c.indexOf('|'));
+/** What a paint needs a material of its own for: where an image lies on a face is in the face's texture coordinates, not in the material. */
+export const paintMaterial = (c) => (c && isImagePaint(c) ? 'img:' + imageId(c) + '|' + paintHex(c) : c || '');
 /** Bytes → base64 (no DOM: Node and the page alike), for Model.addImage. */
 export function toBase64(u8) {
   const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

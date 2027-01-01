@@ -19,7 +19,7 @@
  *   average colour; the picture itself is written only on a mesh with baked maps). Unpainted faces take "Default".
  * - Units: the model's own display unit (UnitScaleFactor says how long it is); axes: the model is Z up, the file is Y up.
  */
-import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
+import { faceTris, faceNormal, smoothNormals, paintHex, paintMaterial, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
 import { norm, len } from '../vec.js';
 import { writeFbx, unitOf } from './fbx-write.js';
 import { setMembers, leaveOutMember } from '../game-set-names.js';   // 0.14 MW.149
@@ -59,7 +59,7 @@ export function exportFbx(model, { name = 'Model', date = new Date(), gameSet, u
     return out;
   };
   const material = (paint, colored = false, maps = null) => {
-    const k = (paint || (colored ? '*' : '')) + (maps ? '|bk:' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + maps.uvSet : '');
+    const k = (paintMaterial(paint) || (colored ? '*' : '')) + (maps ? '|bk:' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + maps.uvSet : '');
     if (matOf.has(k)) return matOf.get(k);
     const hex = paint ? paintHex(paint) : null;
     const nm = !paint ? 'Default' : isImagePaint(paint) ? 'Texture ' + (model.images?.get(imageId(paint))?.name || imageId(paint)).replace(/\.[a-z]+$/i, '') : isMaterialPaint(paint) ? 'Material ' + paint.slice(4) : 'Colour ' + paint.slice(1).toLowerCase();
@@ -131,7 +131,10 @@ export function exportFbx(model, { name = 'Model', date = new Date(), gameSet, u
     const slot = new Map();
     // MW.633: baked maps go on every material of the mesh, naming the UV set they were baked into
     const maps = d.mesh && d.maps ? { ...d.maps, uvSet: d.maps.set === 'uv.1' && d.mesh.attrArray('uv') ? 'LightMapUV' : 'UVMap' } : null;
-    for (const p of triPaint) if (!slot.has(p)) { slot.set(p, order.length); order.push(material(p, !!COL, maps)); }
+    for (const p of triPaint) if (!slot.has(p)) {
+      const id = material(p, !!COL, maps), at = order.indexOf(id);   // paints with one image share a material
+      slot.set(p, at < 0 ? order.push(id) - 1 : at);
+    }
     const id = 'g' + meshes.length;
     meshes.push({ id, name: d.name || name, positions, normals, uvs: anyUv ? uvs : undefined, uvs2: UV1 ? uvs2 : undefined, colors: COL ? colors : undefined, indices, triMaterial: order.length > 1 ? triPaint.map((p) => slot.get(p)) : undefined });
     report.triangles += indices.length / 3;

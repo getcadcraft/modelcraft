@@ -20,7 +20,7 @@
  *   angle); area lamps have no punctual equivalent and are counted. Scenes → cameras (perspective: the vertical field of
  *   view; parallel: the view's height).
  */
-import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
+import { faceTris, faceNormal, smoothNormals, paintHex, paintMaterial, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
 import { len, norm, cross, sub, mmul, ident, translation } from '../vec.js';
 import { cornerColor } from '../mesh/paint.js';   // 0.14 MW.140: a corner never written is white
 import { t } from '../i18n.js';
@@ -76,7 +76,7 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
     return gltf.accessors.length - 1;
   };
 
-  // ---- materials (one per paint) and textures (one per image)
+  // ---- materials (one per color, material or image) and textures (one per image)
   const texOf = new Map();
   const texture = (id) => {
     if (texOf.has(id)) return texOf.get(id);
@@ -95,7 +95,7 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
   };
   const matOf = new Map();
   const material = (paint, maps = null) => {
-    const k = (paint || '') + (maps ? '|' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + (maps.set || '') : '');
+    const k = paintMaterial(paint) + (maps ? '|' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + (maps.set || '') : '');
     if (matOf.has(k)) return matOf.get(k);
     const pbr = { metallicFactor: 0, roughnessFactor: 0.9 };
     let name = 'Default';   // i18n-ignore: written into the file
@@ -155,8 +155,15 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
   const meshFor = (def, dflt) => {
     const key = def.id + '|' + (dflt || '');
     if (meshOf.has(key)) return meshOf.get(key);
-    const byPaint = new Map();
-    const B = (paint) => { const k = paint || ''; if (!byPaint.has(k)) byPaint.set(k, { paint, b: bucket() }); return byPaint.get(k).b; };
+    const byPaint = new Map(), seen = new Map();   // by paintMaterial; and by the paint as it is, which is asked for per triangle
+    const B = (paint) => {
+      let b = seen.get(paint);
+      if (b) return b;
+      const k = paintMaterial(paint);
+      if (!byPaint.has(k)) byPaint.set(k, { paint, b: bucket() });
+      seen.set(paint, b = byPaint.get(k).b);
+      return b;
+    };
     if (def.mesh) {
       const M = def.mesh;
       const { tri, face } = M.triangulate({ hidden: false });
