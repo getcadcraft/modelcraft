@@ -9,7 +9,10 @@
  *     root: Node, protos: Map<key, Node>, materials: Map<path, Material>, lights: [Light], cameras: [Cam], notes, frame }
  *   Node { path, name, displayName, type, kind, matrix (local, 16, column-major), visible, children: [Node],
  *          mesh: Mesh | null, proto: key | null, data: {name: plain value}, material: path | null }
- *   Mesh  meshOf()'s shape + faceMaterials: Int32Array (index into mesh.materials) | null, materials: [path]
+ *          (material: on an instance, the one that reaches the instance prim itself, from it or from above it: the parts of
+ *          the prototype with no material of their own take it. The prototype holds only what is bound below that prim)
+ *   Mesh  meshOf()'s shape + faceMaterials: Int32Array (index into mesh.materials) | null, materials: [path], lost: bool
+ *          (bound to a material that is not there)
  *   Material { path, name, openpbr: {OpenPBR names}, texture: asset path | null, from: 'openpbr' | 'standard_surface' | 'preview' }
  *   Light { path, name, kind: 'point' | 'spot' | 'area' | 'distant' | 'dome', matrix (world, metres), color (linear), intensity,
  *           exposure, radius, width, height, angle, on, data }
@@ -30,13 +33,15 @@ export function sceneOf(stage, { time, purposes = ['default', 'render'] } = {}) 
   const keep = (prim) => prim.defined && prim.active && purposes.includes(purposeOf(prim));
 
   const materialAt = (path) => (!path ? null : materials.has(path) ? path : readMaterial(stage, path, materials, time));
-  const bindingOf = (prim) => {
-    for (let p = prim; p && p.path !== '/'; p = p.parent) {
+  let inside = null;   // the instance whose shared contents are being read: what reaches them from there on up is that instance's alone
+  const targetOf = (prim) => {
+    for (let p = prim; p && p !== inside && p.path !== '/'; p = p.parent) {
       const rel = p.props.get('material:binding');
-      if (rel && rel.targets.length) return materialAt(rel.targets[0]);
+      if (rel && rel.targets.length) return rel.targets[0];
     }
     return null;
   };
+  const homes = new Map();   // prototype → the path of the instance it was read from
 
   const build = (prim, inProto) => {
     if (!keep(prim) || prim.typeName === 'Scope' && prim.name === 'Looks' && !prim.children.some((c) => c.typeName !== 'Material')) return null;
@@ -44,7 +49,7 @@ export function sceneOf(stage, { time, purposes = ['default', 'render'] } = {}) 
     const node = {
       path: prim.path, name: prim.name, displayName: prim.meta.get('displayName')?.v || prim.name, type: prim.typeName,
       kind: prim.meta.get('kind')?.v || '', matrix: localMatrix(prim, time).m, reset: localMatrix(prim, time).reset,
-      visible: visibleOf(prim, time), children: [], mesh: null, proto: null, data: dataOf(prim, time), material: null,
+      visible: visibleOf(prim, time, inside), children: [], mesh: null, proto: null, data: dataOf(prim, time), material: null,
     };
     if (LIGHTS[prim.typeName]) { lights.push(lightOf(prim, time, mul(frame, worldMatrix(prim, time)), node.data)); return null; }
     if (prim.typeName === 'Camera') { cameras.push(cameraOf(prim, time, mul(frame, worldMatrix(prim, time)), stage.meta.metersPerUnit)); return null; }
@@ -53,14 +58,21 @@ export function sceneOf(stage, { time, purposes = ['default', 'render'] } = {}) 
       if (!protos.has(prim.instanceKey)) {
         const proto = { ...node, path: prim.instanceKey, matrix: IDENT(), children: [] };
         protos.set(prim.instanceKey, proto);
+        inside = prim;
         for (const c of prim.children) { const k = build(c, true); if (k) proto.children.push(k); }
-        if (GEOM.has(prim.typeName)) proto.mesh = meshWithMaterials(prim, time, bindingOf, materialAt);
+        if (GEOM.has(prim.typeName)) proto.mesh = meshWithMaterials(prim, time, targetOf, materialAt);
+        inside = null;   // an instance inside an instance is read in place (inProto), so there is never an outer one to go back to
+        homes.set(prim.instanceKey, prim.path);
       }
       node.proto = prim.instanceKey;
+      let target = targetOf(prim);
+      // a material that is part of the prototype has a path in every copy: read once, in the first
+      if (target && target.startsWith(prim.path + '/')) target = homes.get(prim.instanceKey) + target.slice(prim.path.length);
+      node.material = materialAt(target);
       return node;
     }
     if (GEOM.has(prim.typeName)) {
-      node.mesh = meshWithMaterials(prim, time, bindingOf, materialAt);
+      node.mesh = meshWithMaterials(prim, time, targetOf, materialAt);
       if (!node.mesh) notes.push('mesh ' + prim.path);
     }
     if (prim.typeName === 'PointInstancer') { pointInstances(prim, node, time, build, protos); return node; }
@@ -75,11 +87,12 @@ export function sceneOf(stage, { time, purposes = ['default', 'render'] } = {}) 
 
 const IDENT = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
-function meshWithMaterials(prim, time, bindingOf, materialAt) {
+function meshWithMaterials(prim, time, targetOf, materialAt) {
   const m = meshOf(prim, time);
   if (!m) return null;
   m.materials = [];
-  const whole = bindingOf(prim);
+  const target = targetOf(prim), whole = materialAt(target);
+  m.lost = !!target && !whole;   // bound to a material the file does not have
   const subsets = prim.children.filter((c) => c.typeName === 'GeomSubset' && valueAt(c.props.get('familyName'))?.v === 'materialBind');
   if (subsets.length) {
     const fm = new Int32Array(m.counts.length).fill(-1);
