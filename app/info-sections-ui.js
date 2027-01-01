@@ -4,6 +4,7 @@
  * mountInfoSections(ctx) is called once by mountInfo(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables mountInfo() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { thousandsWords } from './typed-number.js';
 import { exactDef } from './curves/round.js';
 import { gridLabelRow } from './grid-label-ui.js';
 import { binWord } from './grid-bin-words.js';
@@ -210,8 +211,8 @@ export function mountInfoSections(ctx) {
         const ms = el('input', { type: 'text', id: 'mc-texscale', className: 'mc-input', value: cur + '%', spellcheck: false, autocomplete: 'off', title: mnt.t('app.info.matscale.title'), dataset: { comma: '' } });   // MW.1746: data-comma reads 2,5
         ms.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === ms) ms.select(); }, 0); });
         ms.addEventListener('change', () => {
-          const v = parseFloat(ms.value.replace(',', '.').replace('%', ''));
-          if (!(v >= 1 && v <= 100000)) { print(mnt.t('app.info.matscale.bad')); ms.value = cur + '%'; return; }
+          const v = thousandsWords(ms.value) ? NaN : parseFloat(ms.value.replace(',', '.').replace('%', ''));
+          if (!(v >= 1 && v <= 100000)) { print(thousandsWords(ms.value) || mnt.t('app.info.matscale.bad')); ms.value = cur + '%'; return; }
           model.change(mnt.t('app.undo.matscale'), (m) => { const dd = m.def(d.id); if (v === 100) delete dd.texScale; else dd.texScale = v / 100; }, [d.id]);
           afterHistory(); scheduleInfo();
         });

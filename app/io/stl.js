@@ -13,6 +13,7 @@
  *   importStl(model, stl, name, { unit = 'mm' }) → { def, report }   one welded mesh definition in a group; STL has no unit:
  *                                                                     millimetres unless told (ModelCraft writes millimetres)
  *   exportStl(model, { color = true }) → { bytes, report }           binary, millimetres, Z up; VisCAM colours when faces are painted
+ *   stlReach(model, { unit }) → { reach, step }      how far the faces reach from the origin, and the steps an STL file's 32-bit numbers make there (meters)
  */
 import { Mesh } from '../mesh.js';
 import { markSharp } from './obj.js';
@@ -21,6 +22,7 @@ import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
 import { unitFor, perMeter, UNIT_WORD } from './mesh-unit.js';   // 0.16 MW.1714
 import { stlUnitNote } from './meshfmt/unit-note.js';
 import { t } from '../i18n.js';
+import { stepAt } from './far.js';
 import { decodeParts, partsOf, isParts } from '../textin.js';   // 0.10 PERF.20: ASCII STL is read a part at a time
 
 const MAX_TRIS = 20000000;
@@ -149,6 +151,13 @@ export function importStl(model, stl, name, { unit = 'mm' } = {}) {
   report.faces = mesh.faceCount;
   report.vertices = mesh.vertexCount;
   return { def: top, report };
+}
+
+export function stlReach(model, { unit = 'auto' } = {}) {
+  const k = perMeter(unitFor('stl', unit));
+  let reach = 0;
+  worldFaces(model, (cs) => { for (const c of cs) for (const v of c.pos) if (Math.abs(v) > reach) reach = Math.abs(v); });
+  return { reach, step: stepAt(reach * k) / k };
 }
 
 export function exportStl(model, { color = true, up = 'auto', unit = 'auto' } = {}) {   // up (0.16 MW.1142): 'y' stands the file on the Y axis; unit (MW.1714)

@@ -6,7 +6,7 @@
  *
  *   toScene(model, { mode: 'cached-first' | 'ours', tol, maxTriangles }) → {
  *     userText [{ key, value }] (the document's),
- *     units { name, metres }, layers [{ index, name (path "Parent::Child"), color '#rrggbb', visible }],
+ *     units { name, metres }, layers [{ index, name (path "Parent::Child"), color '#rrggbb' or null, visible }],
  *     items [Item], blocks Map(id → { id, name, items [Item] }),
  *     report { meshes, faces, curves, instances, blocks, hidden,
  *              surfaces { cached, ours {kind → faces}, notRead {kind → faces} },
@@ -24,6 +24,10 @@ import { msg } from './messages.js';
 import { meshTriangles, tessellateBrep, tessellateExtrusion, newStats } from './tess.js';
 
 const hex = (c) => '#' + [0, 1, 2].map((k) => (c[k] & 255).toString(16).padStart(2, '0')).join('');
+/** A layer that is write3dm's black stand-in for "no color" (write.js): its id's second group is 0003. Older files hold one such layer,
+ *  "Default", whose second group is 0001 (as nurbs/from3dm.js reads them). */
+const noColor = (l, lone) => !l.color[0] && !l.color[1] && !l.color[2]
+  && (/^4D573934-0003-/i.test(l.id || '') || (lone && l.name === 'Default' && /^4D573934-0001-/i.test(l.id || '')));
 const CURVES = new Set(['nurbsCurve', 'lineCurve', 'polylineCurve', 'arcCurve', 'polyCurve']);
 const SURFACE_ONLY = new Set(['nurbsSurface', 'planeSurface', 'revSurface', 'sumSurface']);
 
@@ -36,7 +40,7 @@ export function toScene(model, { mode = 'cached-first', tol = null, maxTriangles
   const stats = newStats();
   const report = { meshes: 0, faces: 0, curves: 0, instances: 0, blocks: 0, hidden: 0, surfaces: stats, skipped: { ...model.unread }, unreadable: model.unreadable, missingBlocks: 0, linkedBlocks: 0, mitered: 0, capped: 0, userText: 0 };
   const notes = model.notes.slice();
-  const layers = model.layers.map((l, i) => ({ index: i, name: l.path || l.name || String(i + 1), color: hex(l.color), visible: l.visible && l.shownByParent !== false, material: l.material }));
+  const layers = model.layers.map((l, i) => ({ index: i, name: l.path || l.name || String(i + 1), color: noColor(l, model.layers.length === 1) ? null : hex(l.color), visible: l.visible && l.shownByParent !== false, material: l.material }));
   const materialColor = (i) => { const m = model.materials[i]; return m && m.diffuse ? hex(m.diffuse) : null; };
   const colorOf = (a) => {
     const L = layers[a.layer];

@@ -17,7 +17,6 @@
  * numbers zero: made by an edit after the layer was added) counts as white.
  */
 import { Sculptor } from './sculpt.js';
-import { paintFromLinear } from '../io/ply.js';
 import { apply } from '../vec.js';
 
 export const MODES = ['paint', 'blend', 'smooth', 'erase'];
@@ -47,6 +46,12 @@ export function hexToColor(hex) {
   return [srgbToLinear(((n >> 16) & 255) / 255), srgbToLinear(((n >> 8) & 255) / 255), srgbToLinear((n & 255) / 255), 1];
 }
 export const colorToHex = (c) => '#' + [0, 1, 2].map((k) => Math.round(linearToSrgb(Math.min(1, Math.max(0, c[k]))) * 255).toString(16).padStart(2, '0')).join('');
+
+/** The nearest of 4,096 colours (4 bits a channel) as '#rrggbb', from linear RGB. */
+export function paintFromLinear(r, g, b) {
+  const q = (c) => { const v = Math.round(linearToSrgb(Math.min(1, Math.max(0, c))) * 15) * 17; return v.toString(16).padStart(2, '0'); };
+  return '#' + q(r) + q(g) + q(b);
+}
 
 /** Corner h of a color layer's array into out (4 numbers); a corner never written is white. */
 export function cornerColor(a, h, out = [0, 0, 0, 0]) {

@@ -59,6 +59,8 @@ When ModelCraft runs in a language that writes decimals with a comma, a single n
 
 {{ui:Settings}} › {{ui:ModelCraft}} › {{ui:Typing numbers}} switches the rule off. It is on at the start.
 
+In other languages a box for one plain number takes `2,5` as 2.5 too. A price, a volume, a weight, a material scale or the size of a shape is refused when it is typed as `1,000`, which could mean 1000 or 1.000: type it without the comma. The number of copies to scatter may be typed as `1,000`.
+
 ## Calculations
 
 Any length can be a calculation: add `+`, subtract `-`, multiply `*`, divide `/`, and use brackets. No calculator needed.

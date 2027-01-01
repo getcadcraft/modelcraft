@@ -3203,7 +3203,7 @@ export class Model {
     return iid;
   }
 
-  /** Explode an instance into its parent: its geometry joins the parent's. Returns the new selection. */
+  /** Explode an instance into its parent: its geometry joins the parent's, and what had no color of its own keeps the instance's. Returns the new selection. */
   explode(def, iid) {
     const inst = def.insts.get(iid);
     if (!inst) return [];
@@ -3222,9 +3222,9 @@ export class Model {
       for (const f of src.faces.values()) {
         let loops = f.loops.map((l) => l.map(cv));
         if (mirror) loops = loops.map((l) => l.reverse());
-        out.push({ t: 'f', id: fAdd(def, loops, f.color, undefined, f.hidden) });
+        out.push({ t: 'f', id: fAdd(def, loops, f.color || inst.color, undefined, f.hidden) });
       }
-      for (const child of src.insts.values()) { const id = nid(def); def.insts.set(id, { ...child, m: mmul(m, child.m) }); out.push({ t: 'i', id }); }
+      for (const child of src.insts.values()) { const id = nid(def); def.insts.set(id, { ...child, m: mmul(m, child.m), ...(inst.color && !child.color ? { color: inst.color } : {}) }); out.push({ t: 'i', id }); }
       cleanup(def);
     }
     this.purge();

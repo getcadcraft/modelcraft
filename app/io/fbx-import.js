@@ -31,6 +31,7 @@ import { mmul, ident, apply, applyDir, norm, invert, len } from '../vec.js';
 import { cleanScene, imagePaint, toBase64 } from '../model.js';
 import { markSharp } from './obj.js';
 import { sniffImage } from './gltf-read.js';
+import { linearToHex } from './gltf-import.js';
 import { tgaToPng } from './tga.js';
 import { fbxToOpenPBR } from './pbr.js';
 import { child, kids, FbxError } from './fbx-parse.js';
@@ -181,7 +182,7 @@ export function importFbx(model, scene, name) {
     if (paintOf.has(mat.id)) return paintOf.get(mat.id);
     const p = mat.props;
     const col = vec3(p, 'DiffuseColor', vec3(p, 'Diffuse', null)) || vec3(p, 'Maya|baseColor', null) || [0.8, 0.8, 0.8];
-    const hex = '#' + col.map((c) => Math.round(Math.min(1, Math.max(0, c)) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
+    const hex = linearToHex(col);
     let paint = hex;
     const link = (mat.links || []).find((l) => /DiffuseColor|Diffuse|baseColor|base_color/i.test(l.prop) && l.obj.type === 'Texture') || (mat.links || []).find((l) => l.obj.type === 'Texture' && !mapSlot(l.prop) && !/Bump/i.test(l.prop));
     const video = link ? link.obj.children.find((c) => c.type === 'Video' && c.image) : null;

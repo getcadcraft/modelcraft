@@ -13,6 +13,7 @@
  * (keeping a shape goes to My shapes) is shown for the moment while hidden; the stored choice does not change.
  * Recently used (0.15 MW.837) shows the last things placed, with the sizes of shapes and letters; the list is in the same store.
  */
+import { countTyped, thousandsWords } from './typed-number.js';
 import { Tool, registerTool } from './tools.js';
 import { mmul, norm, dot, sub, ident, apply } from './vec.js';
 import { parseLength, formatLength } from './units.js';
@@ -139,7 +140,7 @@ function takeTypedFit() {
   if (!input || input.value === sizeText(p, cur.sizes.fit, active.h.units)) return true;
   const typed = input.value;
   applySizes();
-  return /^\s*\d*[.,]?\d+\s*$/.test(typed) || parseLength(typed.trim().replace(',', '.'), active.h.units) !== null;
+  return !thousandsWords(typed) && (/^\s*\d*[.,]?\d+\s*$/.test(typed) || parseLength(typed.trim().replace(',', '.'), active.h.units) !== null);
 }
 function useForAll() {
   const h = active?.h;
@@ -637,6 +638,7 @@ function applySizes() {
     if (Number.isFinite(v) && (v < p.min || v > p.max)) { showSizes(); h.print(shWord('sh.roof.bad.angle', { name: shWord('sh.size.' + p.k), min: p.min, max: p.max })); return; }
   }
   const { sizes, errors } = typedSizes(cur.id, fields, (text, p) => {
+    if (thousandsWords(text)) return p.int && /^\s*\d/.test(text) ? countTyped(text) : null;   // 1,000: a count is a thousand, a size is refused
     const s = text.trim().replace(',', '.');
     if (p.choices) return Number(s);
     if (text === sizeText(p, cur.sizes[p.k], h.units)) return cur.sizes[p.k];   // not typed in: keep every digit
@@ -667,7 +669,7 @@ function applySizes() {
   cur.sizes = clampSizes(cur.id, kept);
   fitLine = null;
   showSizes();
-  if (errors.length) { h.print(t('sh.size.bad', { names: errors.map((k) => shWord('sh.size.' + (shapeSizes(cur.id).find((p) => p.k === k)?.word || k))).join(', ') })); return; }
+  if (errors.length) { h.print(thousandsWords(...errors.map((k) => fields[k])) || t('sh.size.bad', { names: errors.map((k) => shWord('sh.size.' + (shapeSizes(cur.id).find((p) => p.k === k)?.word || k))).join(', ') })); return; }
   if (last && last.id === cur.id) {
     const { step, id, path, local } = last, sz = { ...cur.sizes };
     let iid = null, at = local;

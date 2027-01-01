@@ -20,6 +20,7 @@
  */
 import { Camera } from './camera.js';
 import { cleanScene } from './model.js';
+import { clearSpot, drawArea, boxesOver, watchOver, NAMES_KEEP_OFF } from './clear-spot.js';
 
 export const PANES = ['top', 'persp', 'front', 'right'];
 const GAP = 4;
@@ -37,7 +38,7 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
   const saved = new Array(4).fill(null);   // each pane's camera JSON (the active pane's lives in `cam`)
   let kept = null;   // while single: { active, cams } of the four views last shown or read from the file; `active` is the one `cam` stands for
   let panes = [];   // [{ i, box, canvas, ctx, label }] for the inactive ones; the active pane has only a frame
-  let frame = null, labels = [], ro = null, stageObs = null;
+  let frame = null, labels = [], ro = null, stageObs = null, unwatch = null;
 
   const fitted = (k) => {
     const c = new Camera(); c.setSize(cam.w, cam.h);
@@ -47,14 +48,8 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
   };
   const withPersp = (j, persp) => ({ ...j, persp });
 
-  /** The drawing area inside the stage: a layout reserves space for its tool strip, tabs and bars (--ws-sl, --ws-st + --ws-vt …); no layout = all of it. */
-  function area() {
-    const cs = getComputedStyle(stage), px = (n) => parseFloat(cs.getPropertyValue(n)) || 0;
-    const l = px('--ws-sl'), r = px('--ws-sr'), tp = px('--ws-st') + px('--ws-vt'), b = px('--ws-sb') + px('--ws-vb');
-    return { x: l, y: tp, w: Math.max(1, (stage.clientWidth || 1) - l - r), h: Math.max(1, (stage.clientHeight || 1) - tp - b) };
-  }
   function rects() {
-    const A = area(), w = Math.max(1, Math.floor((A.w - GAP) / 2)), h = Math.max(1, Math.floor((A.h - GAP) / 2));
+    const A = drawArea(stage), w = Math.max(1, Math.floor((A.w - GAP) / 2)), h = Math.max(1, Math.floor((A.h - GAP) / 2));
     return PANES.map((_, i) => ({ x: A.x + (i % 2) * (w + GAP), y: A.y + Math.floor(i / 2) * (h + GAP), w, h }));
   }
   // !important: a layout pins the canvases with !important too (.ws-stage > .ws-fill)
@@ -66,7 +61,15 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
     place(gl, R[active]); place(over, R[active]);
     for (const p of panes) place(p.box, R[p.i]);
     place(frame, R[active]);
-    labels.forEach((l, i) => { l.style.left = R[i].x + 8 + 'px'; l.style.top = R[i].y + 6 + 'px'; });
+    placeNames(R);
+  }
+  /** Each name at the top left of its view, beside a button that is there already (the selection filter's); a view with no room for it goes without. */
+  function placeNames(R = rects()) {
+    const taken = boxesOver(stage, NAMES_KEEP_OFF);
+    labels.forEach((l, i) => {
+      const at = { x: R[i].x + 8, y: R[i].y + 6, w: l.offsetWidth, h: l.offsetHeight }, to = clearSpot(at, R[i], taken, { gap: 6, down: 20 });
+      l.style.left = (to || at).x + 'px'; l.style.top = (to || at).y + 'px'; l.style.visibility = to ? '' : 'hidden';
+    });
   }
 
   function build() {
@@ -121,6 +124,7 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
       stage.classList.add('mc-four');
       build();
       ro = new ResizeObserver(layoutAll); ro.observe(stage); stageObs = new MutationObserver(layoutAll); stageObs.observe(stage, { attributes: true, attributeFilter: ['style', 'class'] });
+      unwatch = watchOver(stage, () => placeNames());   // the filter's words change, the cube moves
       view.panes = { drawOthers };
     } else {
       // leaving the layout: the perspective camera that was there before comes back
@@ -132,7 +136,7 @@ export function createViewports({ stage, gl, over, view, cam, bbox, t = (k) => k
   }
   function end() {
     layout = 'single'; active = 1;
-    ro?.disconnect(); ro = null; stageObs?.disconnect(); stageObs = null; view.panes = null;
+    ro?.disconnect(); ro = null; stageObs?.disconnect(); stageObs = null; unwatch?.(); unwatch = null; view.panes = null;
     teardown();
     stage.classList.remove('mc-four');
     for (const n of [gl, over]) for (const k of ['left', 'top', 'width', 'height', 'right', 'bottom', 'inset']) n.style.removeProperty(k);

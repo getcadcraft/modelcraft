@@ -69,7 +69,7 @@ Import and export, glTF 2.0.
   - **Skinned characters** come in standing as the file rests them; their bones and animations, and morph targets, are counted and not kept yet.
   - **Compressed files** (Draco, meshopt) and quantized data are read. The decoders load only for a file that needs them.
   - Points and lines are counted and left out (a mesh holds faces). KTX2 textures are left out; the faces keep their color.
-- **Export** (`.glb`): glTF 2.0 binary, meters, Y up. One mesh per definition, so components stay shared. Meshes keep their normals, texture coordinates and vertex colors; a [second UV set](topic:uv#a-second-uv-set-for-baked-light) is written as TEXCOORD_1; faces joined by [soft edges](topic:soften) carry smooth normals. Colors and materials become materials (a material as its color); imported textures are written as textures. Lamps that are on become point and spot lights (area lamps have no glTF equivalent and are left out); scenes become cameras. Loose edges are left out.
+- **Export** (`.glb`): glTF 2.0 binary, meters, Y up. One mesh per definition, so components stay shared. Meshes keep their normals, texture coordinates and vertex colors; a [second UV set](topic:uv#a-second-uv-set-for-baked-light) is written as TEXCOORD_1; faces joined by [soft edges](topic:soften) carry smooth normals. Colors and materials become materials (a material as its color); imported textures are written as textures. Lamps that are on become point and spot lights (area lamps have no glTF equivalent and are left out); scenes become cameras. Loose edges are left out. A shape that lies more than 1 km from the origin of its group is written near 0, and its node moves it back, so it keeps its sizes. That works for a shape that lies out there as a whole: one that reaches from the origin to far away is written as it is, so make the far part a group of its own.
 - **Limit:** files up to 300 MB; about 130 million numbers of geometry.
 
 ## STL (.stl)
@@ -77,7 +77,7 @@ Import and export, glTF 2.0.
 Import and export.
 
 - **Import:** binary or ASCII. STL has no unit: it is read as **millimeters**, the way printers and ModelCraft's own export write it; a PartCraft or ModelCraft STL whose header names meters or inches is read in that unit. Corners at the same point are joined, so a closed part comes in as a closed [mesh](topic:meshes). Colors in the file (the VisCAM / SolidView and the Materialize conventions) paint the faces.
-- **Export,** for 3D printing: binary STL, **millimeters** (unless you choose another [unit](topic:formats#the-unit-of-mesh-files-and-gltf-text)), Z up. Triangles only: groups and loose edges are left out. Painted faces carry their color in the VisCAM / SolidView convention, which other programs ignore if they don't read it. Export closed solids for a clean print.
+- **Export,** for 3D printing: binary STL, **millimeters** (unless you choose another [unit](topic:formats#the-unit-of-mesh-files-and-gltf-text)), Z up. Triangles only: groups and loose edges are left out. Painted faces carry their color in the VisCAM / SolidView convention, which other programs ignore if they don't read it. Export closed solids for a clean print. An STL file keeps about seven digits, so more than 1 km from the origin its points sit on coarse steps (about a tenth of a millimeter at 1 km, half a millimeter at 5 km): the status bar says so, and a model near the origin has its true sizes.
 
 ## NASTRAN mesh (.nas, .bdf)
 
@@ -129,7 +129,7 @@ Import; export in the lab build. `.3dm` files hold NURBS models: polysurfaces, s
 Import and export, for meshes with colors (scans, 3D printing in color, other modelers).
 
 - **Import:** ASCII and binary. Faces become a [mesh](topic:meshes) with their normals, texture coordinates and vertex colors kept; each face is painted the nearest of 4,096 colors so you see the colors now. PLY has no unit or axis convention: coordinates come in as they are (meters, Z up). A PLY with points only is a point cloud: it opens with the Point clouds add-on, which snaps and measures on its points (so do LAS, LAZ, E57, XYZ, PTS, PCD and PTX). See [Open a point cloud scan](topic:point-clouds).
-- **Export:** binary PLY with positions, normals and colors (and texture coordinates when the model has them), in meters, Z up.
+- **Export:** binary PLY with positions, normals and colors (and texture coordinates when the model has them), in meters, Z up. A model reaching more than 1 km from the origin has its positions written as double, so they stay exact.
 
 ## OpenSCAD scripts (.scad)
 
@@ -252,6 +252,7 @@ Import as lines on the ground (hatches and 3D faces as faces); export as describ
 
 - **Read:** lines, polylines (with arcs), 3D polylines, circles, arcs, and block references including arrays, from model space. Invisible objects (such as the hidden states of a dynamic block) are left out. Curves become 48 straight pieces per full turn.
 - **Read since 0.4:** splines and ellipses (as edges), text, multiline text and attribute values (as edges in a single-stroke lettering), hatches (faces with holes), 3D faces and solid fills (faces), and dimensions (drawn from the drawing's own dimension blocks).
+- **Blocks:** 3D faces and solids in a block take its whole placement: its height, its scale in each direction, its tilt and its mirroring. Lines, curves, text and hatches go on the ground as they are seen from above, also when they are drawn on a tilted plane. Solid fills lie flat at their own elevation. A hatch, solid fill or text plate standing upright has no area from above: it is left out and counted.
 - **Read since 0.7:** 3D solids, regions and bodies (their ACIS data, DWG and DXF of every version), each as its own group, closed ones as solids. Faces on surfaces other than planes, cylinders, cones, spheres, tori and simple spline surfaces are left out and listed.
 - **Not read:** points, tables, multileaders, images, and anything in paper space.
 - **Units:** taken from the drawing when it says. If not, ModelCraft asks.

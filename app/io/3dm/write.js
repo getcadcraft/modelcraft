@@ -4,7 +4,8 @@
  * write.js — cc-3dm (MW.948): a .3dm file (archive version 50, opened by version 5 and later) from plain exact geometry:
  * B-reps with trims, NURBS curves and surfaces, meshes, layers and object names and colors. DOM-free, no dependency. The
  * chunk and record layouts are the ones read.js / objects.js read, written the other way round. Every number is 64-bit
- * except a mesh's vertex list (32-bit, as the format's plain mesh record holds it).
+ * except a mesh's vertex list (32-bit, as the format's plain mesh record holds it): where that rounds a point by more than the
+ * file's tolerance (a site's coordinates), the record also holds the points in 64 bits.
  *
  *   write3dm({ application, tolerance, layers: [{ name, color? [r,g,b], parent? (index), hidden? }], objects: [object],
  *              userText: [{ key, value }] (the document's) }) → Uint8Array   (millimeters)
@@ -280,19 +281,32 @@ function normalsOf(m, nv) {
 
 function crc32(bytes) { let x = 0xffffffff; for (let i = 0; i < bytes.length; i++) x = CRC_TABLE[(x ^ bytes[i]) & 0xff] ^ (x >>> 8); return (x ^ 0xffffffff) >>> 0; }
 
-function mesh(o, m, userText) {
+/** The end of a mesh record that also holds its points in 64 bits (record 3.7), as another library writes it: nothing else is set. */
+function exactPoints(o, P, stored) {
+  const nil = '00000000-0000-0000-0000-000000000000', V = new Uint8Array(P.length * 8), dv = new DataView(V.buffer);
+  for (let i = 0; i < P.length; i++) dv.setFloat64(i * 8, P[i], true);
+  o.i32(0); o.uuid(nil); stored(null);   // no packed texture, no texture made by a mapping
+  o.chunk(TC.ANON, () => { o.i32(1); o.i32(1); o.uuid(nil); o.u32(0); for (let i = 0; i < 16; i++) o.f64(i % 5 ? 0 : 1); o.i32(0); });   // the mapping: none
+  for (let i = 0; i < 4; i++) o.u8(0);   // manifold, oriented and solid: not worked out; no polygons of triangles
+  o.bool(true);
+  o.chunk(TC.ANON, () => { o.i32(1); o.i32(0); o.u32(P.length / 3); stored(V); });
+}
+
+function mesh(o, m, userText, tolerance) {
   const P = m.positions, I = m.indices, nv = P.length / 3, nf = I.length / 3;
   const size = nv < 256 ? 1 : nv < 65536 ? 2 : 4;
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   const V = new Uint8Array(nv * 12), dv = new DataView(V.buffer);
+  let off = 0;   // how far 32 bits move a point
   for (let i = 0; i < nv * 3; i++) {
     if (!Number.isFinite(P[i])) throw new Error('3dm.number');
     dv.setFloat32(i * 4, P[i], true);
-    const v = Math.fround(P[i]); if (v < lo[i % 3]) lo[i % 3] = v; if (v > hi[i % 3]) hi[i % 3] = v;
+    const v = Math.fround(P[i]); off = Math.max(off, Math.abs(v - P[i])); if (v < lo[i % 3]) lo[i % 3] = v; if (v > hi[i % 3]) hi[i % 3] = v;
   }
   const stored = (bytes) => { o.u32(bytes ? bytes.length : 0); if (bytes) { o.u32(crc32(bytes)); o.u8(0); o.bytes(bytes); } };
   record(o, 'mesh', () => {
-    o.u8(0x30); o.i32(nv); o.i32(nf);
+    const exact = off > tolerance && Number.isFinite(off);
+    o.u8(exact ? 0x37 : 0x30); o.i32(nv); o.i32(nf);
     for (let i = 0; i < 10; i++) o.f64(UNSET);
     for (const v of [...lo, ...hi]) o.f32(v);
     for (const v of [1, 1, 1, -1, -1, -1, 1, 1, -1, -1]) o.f32(v);   // normal and texture boxes: not set
@@ -305,6 +319,7 @@ function mesh(o, m, userText) {
     stored(nv ? V : null);
     stored(normalsOf(m, nv));
     for (let i = 0; i < 3; i++) stored(null);   // texture points, curvatures, colors
+    if (exact) exactPoints(o, P, stored);
   }, userText);
 }
 
@@ -316,14 +331,15 @@ const idOf = (kind, i) => '4D573934-' + kind.toString(16).padStart(4, '0') + '-4
 /** Layers named as paths ("Parent::Child", as the reader gives them) back as a tree: every flat layer with "::" in its name
  *  becomes a chain of layers. → { layers, map } where map[i] is where the given layer i ended up. */
 export function nestedLayers(flat) {
-  const layers = [], at = new Map();
+  const layers = [], at = new Map(), chained = new Set();   // chained: made for a layer below it, not given yet
   const map = (flat || []).map((l) => {
     const names = String(l.name || 'Default').split('::').filter(Boolean);
     let parent, path = '', i = 0;
     names.forEach((name, n) => {
       path += '::' + name;
       i = at.get(path);
-      if (i === undefined) { i = layers.push({ name, ...(parent !== undefined ? { parent } : {}), ...(n === names.length - 1 && l.color ? { color: l.color } : {}) }) - 1; at.set(path, i); }
+      if (i === undefined) { i = layers.push({ name, ...(parent !== undefined ? { parent } : {}), ...(n === names.length - 1 && l.color ? { color: l.color } : {}) }) - 1; at.set(path, i); if (n < names.length - 1) chained.add(i); }
+      else if (n === names.length - 1 && chained.delete(i) && l.color) layers[i].color = l.color;
       parent = i;
     });
     return i;
@@ -370,7 +386,7 @@ export function write3dm({ application = 'CadCraft', tolerance = 0.001, layers =
       if (x.type === 'brep') record(o, 'brep', () => brep(o, x.brep), own);
       else if (x.type === 'curve') curve(o, x.curve, own);
       else if (x.type === 'surface') surface(o, x.surface, own);
-      else mesh(o, x, own);
+      else mesh(o, x, own, tolerance);
       o.chunk(TC.ATTRIBUTES, () => {
         o.u8(0x20); o.uuid(idOf(2, i)); o.i32(x.layer >= 0 && x.layer < lays.length ? x.layer : 0);
         // items in rising order, only those that differ from the default

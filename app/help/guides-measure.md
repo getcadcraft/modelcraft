@@ -72,7 +72,7 @@ To draw over an animated GIF frame by frame, use [Trace a moving picture](topic:
 
 
 To set the 3D camera to a photograph instead (so the model's axes lie on the photo), use [Match photo](topic:match-photo).
-{{ui:Views}} › {{ui:Reference pictures...}} opens a section in the side panel for pictures you want to draw over: a photo, a scanned plan, a sketch. Choose the plane first ({{ui:Ground}}, {{ui:Front wall}}, {{ui:Right wall}}, or {{ui:Selected face}} after you select a face), then {{ui:Add a picture...}} (PNG, JPEG or WebP; a big picture is cut to 2048 pixels on its long side).
+{{ui:Views}} › {{ui:Reference pictures...}} opens the **Reference pictures** section in the side panel, also when it is folded, for pictures you want to draw over: a photo, a scanned plan, a sketch. Choose the plane first ({{ui:Ground}}, {{ui:Front wall}}, {{ui:Right wall}}, or {{ui:Selected face}} after you select a face), then {{ui:Add a picture...}} (PNG, JPEG or WebP; a big picture is cut to 2048 pixels on its long side).
 
 - **Kept in the file, not in the model.** The picture is saved with the model, but it is never a solid or a face, never snapped to or picked, and never in an export or a render. A picture of the view (a screenshot you save) shows what is on screen, pictures included, so hide them first if you do not want them there.
 - **See-through, hide, lock.** The slider sets how see-through it is; {{ui:Hide}} stops drawing it; {{ui:Lock}} stops {{ui:Move}}, {{ui:Scale}}, typed changes and flips until you unlock it.

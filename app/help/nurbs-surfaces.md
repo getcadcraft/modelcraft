@@ -16,6 +16,8 @@ Open it from the right-hand panel: {{ui:Surfaces}} › {{ui:Open the Surfaces pa
 2. Pick them: click them in the 3D view, or press **Pick** (or the edge and end buttons) beside each one in the list. For an edge, click near that edge of the surface.
 3. Check the options (degree, tolerance, continuity, …) and press **Make**.
 
+Type numbers without a thousands mark: `1000`, not `1,000`. Most boxes for one number take `2,5` as well as `2.5`, but `1,000` could mean a thousand or one, so the panel refuses it, names both numbers and changes nothing. In a language that writes decimals with a comma, `1,000` is 1 (see [A decimal comma](topic:value-box#a-decimal-comma)). In a box for several numbers, such as `x, y, z`, a comma goes between the numbers.
+
 Curves from points take the points typed one per line (`x, y, z` in mm), or **Pick points in the view**: each click uses the same snapping as the drawing tools; press <kbd>Enter</kbd> or double-click to finish, <kbd>Esc</kbd> to stop.
 
 ## Curves
@@ -311,7 +313,7 @@ Saved files keep the opened edges. STEP writes the sheet as one open shell; the 
 
 The panel has its own **Undo** and **Redo** (one step per command). The surfaces are saved in the `.modelcraft` file with the model; they are not part of the model's own undo, like the file's materials.
 
-**STEP…** (AP242) and **IGES…** save the curves and surfaces exactly as they are (B-spline curves and surfaces, nothing turned into triangles). A STEP file is written in the model’s unit (see [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file)), an IGES file in millimeters. Each surface is its own face, with its trim; a solid is written as one closed shell, each edge shared by its two faces as other CAD programs expect (the status line says how many solids went out that way). In IGES the same solid is one manifold solid B-rep (entity 186 over closed shell 514, faces 510, loops 508, one edge list 504 and one vertex list 502); a solid whose faces do not pair up edge for edge is written as separate faces, and the line says so. **Import…** reads such a solid back as a solid, from STEP and from IGES. It reads curves and surfaces written this way, and `.ccnurbs` patch sets; other programs' STEP solids open with File › Import as meshes.
+**STEP…** (AP242) and **IGES…** save the curves and surfaces exactly as they are (B-spline curves and surfaces, nothing turned into triangles). A STEP file is written in the model’s unit (see [The unit of a STEP file](topic:export-model#the-unit-of-a-step-file)), an IGES file in millimeters. Each surface is its own face, with its trim; a solid is written as one closed shell, each edge shared by its two faces as other CAD programs expect (the status line says how many solids went out that way). In IGES the same solid is one manifold solid B-rep (entity 186 over closed shell 514, faces 510, loops 508, one edge list 504 and one vertex list 502); a solid whose faces do not pair up edge for edge is written as separate faces, and the line says so. **Import…** reads such a solid back as a solid, from STEP and from IGES. A side that runs to a point, such as the side of a cone or a nose, comes back whole from a STEP file saved here, at any tilt and in any unit. In 0.17 and earlier a tilted one could come in with that side missing. The file itself was right: import it again. It reads curves and surfaces written this way, and `.ccnurbs` patch sets; other programs' STEP solids open with File › Import as meshes.
 
 **.3dm…** (lab build) saves them for free-form modelers, in millimeters: curves and untrimmed surfaces with their own control points and knots, a trimmed surface with its holes, and each solid as one solid whose faces share their edges where their boundaries meet point for point. Trim edges run as they do here, as straight pieces between points of the surface, except rims that follow a surface's own edge circle, which stay exact circles. The files were checked with an open library for the format, not yet in a modeling program.
 
@@ -335,7 +337,7 @@ Select a mesh object made of quads (for example **Add › Grid** in the Mesh wor
 
 ## Open a .3dm with exact surfaces
 
-{{ui:Import…}} in the Surfaces panel takes a `.3dm` file as well as STEP, IGES and `.ccnurbs`. Opening a `.3dm` in the app also offers **With exact surfaces**. Either way the file's own geometry comes in, one Undo step:
+{{ui:Import…}} in the Surfaces panel takes a `.3dm` file as well as STEP, IGES and `.ccnurbs`. Opening a `.3dm` in the app also offers **With exact surfaces**, which opens the {{ui:Surfaces}} section of the right-hand panel if it is folded. Either way the file's own geometry comes in, one Undo step:
 
 - **Curves** (lines, arcs, circles, polylines, NURBS, joined curves) as NURBS curves with the same points.
 - **Surfaces** (NURBS, planes, revolutions, sums, extrusions and their flat caps) as NURBS surfaces with the same points. Each face keeps its trim: the trim loops are fine polygons drawn on the exact surface, as every trim here is.
@@ -428,6 +430,8 @@ The list is saved in the `.modelcraft` file and is there again when the file is 
 ## Unfold a whole body
 
 **Unfold body** (in the lab; in the Surfaces group) lays the whole body flat for paper, card or sheet: joined pieces with cut lines, fold lines, glue tabs and matching numbers. It reads the built part (PartCraft) or the selected mesh, or everything shown (ModelCraft), in millimeters. Nothing in the model is changed.
+
+In ModelCraft, when the model shows no body, or what is selected in it has no faces, it takes the solid in the panel's **Solids** list instead, by the triangles **Add to the model** would make. It takes one solid: with several in the list, hide all but the one to unfold with the eye beside each name. When the model does show a body, add the solid with **Add to the model** and select it there first.
 
 1. Press **Unfold body**. The pieces are drawn: black lines are cut, blue dashed lines are mountain folds, red dash-dot lines are valley folds, thin gray lines are the gentle bends of curved sides.
 2. Click a fold line to cut there, or a cut edge to join there. Shift+click a cut edge to move its tabs to the other side. **Automatic cuts** forgets these choices.

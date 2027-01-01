@@ -10,6 +10,7 @@
  * 0.16 MW.1371: "Lamp base" (baseSolids): base, cover and clamp bar for a bought holder, with the shade and bulb drawn over it.
  * 0.15: two straight pieces (at the foot, at the mouth) within the height, with a line saying their inside widths.
  */
+import { numberTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 import { vaseSolid, saucerSolid, lidSolid, straightFacts, BODIES, SECTIONS, PATTERNS } from './vase-solid.js';
 import { shadeSolid, nightSolids, baseSolids, SOCKETS, bulbShape, bulbGap } from './lamp-solid.js';
@@ -111,7 +112,7 @@ export function openVaseDialog(ctx) {
     num1('baseH', 'vase.baseh'), num1('lipH', 'vase.liph'), num1('lipGap', 'vase.lipgap'),
   ];
 
-  const num = (key, what) => { const v = Number(String(f[key].value).replace(',', '.')); if (!Number.isFinite(v)) throw Object.assign(new Error(what), { code: 'num', what: key }); return v; };
+  const num = (key, what) => { const v = numberTyped(f[key].value); if (!Number.isFinite(v)) throw Object.assign(new Error(what), { code: 'num', what: key }); return v; };
   const len = (key) => { const v = parseLength(f[key].value, u); if (v === null || !(v * 1000 >= 0)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v * 1000; };
   const read = () => {
     const o = {
@@ -146,7 +147,7 @@ export function openVaseDialog(ctx) {
       else if ((k === 'circle' || k === 'footStraight' || k === 'mouthStraight') && String(e.value).trim() === '') out[k] = 0;
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = v * 1000; }
       else if (e.tagName === 'SELECT') out[k] = e.value;
-      else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
+      else { const v = numberTyped(e.value); if (Number.isFinite(v)) out[k] = v; }
     }
     try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* storage off */ }
   };
@@ -478,7 +479,7 @@ export function openVaseDialog(ctx) {
     } catch (e) {
       line.textContent = ''; gapLine.textContent = '';
       draw([]);
-      err.textContent = e.code === 'num' ? t('vase.err.num', { what: t('vase.f.' + String(e.what).toLowerCase()) }) : e.code === 'nooutline' ? t('vase.err.nooutline') : say(e);
+      err.textContent = e.code === 'num' ? [t('vase.err.num', { what: t('vase.f.' + String(e.what).toLowerCase()) }), thousandsWords(f[e.what]?.value)].filter(Boolean).join(' ') : e.code === 'nooutline' ? t('vase.err.nooutline') : say(e);
     }
   };
   /** The triangle count the full-size build will have (the preview is coarser): counted from the real sizes, no mesh made. */

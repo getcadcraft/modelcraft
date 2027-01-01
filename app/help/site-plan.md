@@ -26,7 +26,7 @@ ModelCraft can bring in the lines of a 2D CAD drawing, a site plan or a floor pl
 - Lines, polylines (including their arcs), circles and arcs, and blocks with everything in them, from **model space** only. Curves become short straight pieces.
 - Lines, polylines, arcs, circles, ellipses and splines land flat on the ground, as edges.
 - **Hatches** become faces on the ground, with their islands as holes, so you can push/pull a hatched area straight away.
-- **3D faces** and solid fills become faces; 3D faces keep their heights.
+- **3D faces** and solid fills become faces; 3D faces keep their heights, in blocks too.
 - **Text** (by default; see below for the other choices) (single-line text, multiline text and attribute values) is drawn as edges in a simple single-stroke lettering, at the text's own height, angle and alignment. Its font is not the drawing's, so the words may run a little longer or shorter. Characters the lettering has no shape for are drawn as small boxes and counted.
 - **Dimensions** (by default) are drawn as the drawing shows them (their lines, arrowheads and text, as edges and faces).
 

@@ -6,19 +6,14 @@
  */
 import * as i18n from "./i18n.js";
 import { pngName } from './viewimage.js';
-import { exportGltf } from './io/gltf-write.js';
+import { part } from './io-parts.js';   // PERF.51: the writers load when an export first needs one
 import { cleanUnit, unitFor, gltfUnit, UNIT_TABLE } from './io/mesh-unit.js';   // 0.16 MW.1714
 import { glbToGltf } from './io/meshfmt/gltf-text.js';
 import { uw } from './mesh-unit-words.js';
-import { exportDAE, exportIFC, exportIFCReport, exportDXF, toDwgModel, cadExportInfo } from './io.js';
 import { cleanScene } from './model.js';   // 0.14 MW.390: the ready cameras save scenes
 import { el } from './ui-util.js';   // 0.14 MW.389
 import { cleanExportChoice, FACES_AS, SUBDIV_AS } from './drawing-data.js';
-import { exportObj } from './io/obj.js';
 import { cleanUp, upFor, follows } from './io/mesh-up.js';   // 0.16 MW.1142
-import { exportStl } from './io/stl.js';
-import { exportPly } from './io/ply.js';
-import { exportFbx } from './io/fbx-export.js';   // 0.13 ORS5.2
 import { hasGameSet } from './game-set-names.js';   // 0.14 MW.149
 import { formatLength } from './units.js';   // 0.14 MW.282: the scale bars
 
@@ -45,6 +40,15 @@ export function mountExport(ctx) {
   const unitNow = kept('[data-export-unit]', 'modelcraft.meshUnit', cleanUnit, 'mw1714.unit.set');
   const gltfNow = kept('[data-export-gltf-unit]', 'modelcraft.gltfUnit', gltfUnit, 'mw1714.gltf.set');
   const unitSaid = (k) => { const u = unitFor(k, unitNow()); return u === UNIT_TABLE[k] ? '' : ' ' + uw('mw1714.said', { unit: uw('mw1714.name.' + u) }); };
+  /** A model so far from the origin that an STL file's numbers are coarse there: said, with the size of their steps. */
+  const stlFarNote = async () => {
+    const { FAR } = await import('./io/far.js'), bb = model.bbox();
+    if (!bb || ![...bb.min, ...bb.max].some((v) => Math.abs(v) >= FAR)) return '';   // nothing out there: no second walk over the faces
+    const { stlReach } = await import('./io/stl.js'), { reach, step } = stlReach(model, { unit: unitNow() });
+    if (reach < FAR) return '';
+    const inch = ['in', 'ft-in', 'ft', 'yd', 'mi', 'mil'].includes(model.units);
+    return ' ' + ctx.t('app.export.stl.far', { far: formatLength(reach, model.units), step: +(step * (inch ? 1 / 0.0254 : 1000)).toPrecision(2), unit: ctx.unitWords(inch ? 'in' : 'mm') });
+  };
   const upSaid = (k) => (follows(k) ? ' ' + ctx.t('io.export.up.said', { axis: upFor(k, upNow()).toUpperCase() }) : '');
   ST.liveView = null;   // 0.7 RT.3 (session realtime): the live view, one at a time
   root.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', async () => {
@@ -160,15 +164,15 @@ export function mountExport(ctx) {
       // 0.10 PERF.38: glTF, DAE and OBJ are written in the worker pool (file-text.js exportFile); without one, here
       const w = kind === 'glb' || kind === 'gltf' || kind === 'dae' || kind === 'obj' ? await exportInWorker(kind === 'gltf' ? 'glb' : kind, { gameSet, up: upNow(), unit: unitNow(), gltfUnit: gltfNow() }) : null;
       if (kind === 'glb' || kind === 'gltf') {
-        const bytes = w ? w.bytes : exportGltf(model, { gameSet, unit: gltfNow() }).bytes, mm = gltfNow() === 'mm' ? ' ' + uw('mw1714.said.gltfmm') : '';
+        const bytes = w ? w.bytes : (await part('gltf')).exportGltf(model, { gameSet, unit: gltfNow() }).bytes, mm = gltfNow() === 'mm' ? ' ' + uw('mw1714.said.gltfmm') : '';
         if (kind === 'glb') download(bytes, base() + '.glb', 'model/gltf-binary'); else download(glbToGltf(bytes), base() + '.gltf', 'model/gltf+json');
         if (kind === 'gltf') { print(uw('mw1714.done.gltf', { file: base() + '.gltf' }) + mm); return; }
       }
-      else if (kind === 'dae') download(w ? w.text : exportDAE(model, { name: base(), up: upNow() }), base() + '.dae', 'model/vnd.collada+xml');
+      else if (kind === 'dae') download(w ? w.text : (await part('io')).exportDAE(model, { name: base(), up: upNow() }), base() + '.dae', 'model/vnd.collada+xml');
       else if (kind === 'obj') {
         // 0.7 XF.3 (io/obj.js): meshes with their UVs and normals; colours as a .mtl beside it (M8); with imported textures,
         // the .obj, the .mtl and the pictures go out together as one .zip
-        const r = w ? { obj: w.text, ...w.extra } : exportObj(model, { base: base(), up: upNow(), unit: unitNow() });
+        const r = w ? { obj: w.text, ...w.extra } : (await part('obj')).exportObj(model, { base: base(), up: upNow(), unit: unitNow() });
         if (!r.mtl) download(r.obj, base() + '.obj', 'text/plain');
         else if (!r.images.length) { download(r.obj, base() + '.obj', 'text/plain'); setTimeout(() => download(r.mtl, r.mtlName, 'text/plain'), 400); }
         else {
@@ -181,8 +185,8 @@ export function mountExport(ctx) {
         const brushed = w ? r.brushed : r.report.brushed;   // 0.15 MW.746: say how many colors the brushed paint became
         if (brushed) print(ctx.t('io.export.obj.brushed', { n: brushed }));
       }
-      else if (kind === 'stl') download(exportStl(model, { up: upNow(), unit: unitNow() }).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
-      else if (kind === 'ply') { const r = exportPly(model, { up: upNow() }); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
+      else if (kind === 'stl') download((await part('stl')).exportStl(model, { up: upNow(), unit: unitNow() }).bytes, base() + '.stl', 'model/stl');   // 0.7 XF.3: with VisCAM colours when painted
+      else if (kind === 'ply') { const r = (await part('ply')).exportPly(model, { up: upNow() }); download(r.bytes, base() + '.ply', 'application/octet-stream'); print(ctx.t('io.export.ply', { file: base() + '.ply', faces: r.report.faces })); }
       else if (kind === 'scad') {   // 0.16 MW.1195: a script of polyhedrons, millimeters, Z up (io/mesh-writers.js)
         const W = await import('./io/mesh-writers.js');
         let r; try { r = W.exportScad(model, { name: base() }); } catch (e) { print(ctx.t('io.export.mesh.failed', { error: e && e.message ? e.message : String(e) })); return; }
@@ -210,7 +214,7 @@ export function mountExport(ctx) {
       else if (kind === 'fbx' || kind === 'fbx-z') {
         // 0.13 ORS5.2 (io/fbx-export.js over lib/fbx): meshes, normals, UVs, base colours, names and hierarchy, in the model's own unit, Y up; 0.16 MW.1104: 'fbx-z' writes it Z up
         const zUp = kind === 'fbx-z';
-        const r = exportFbx(model, { name: base(), gameSet, up: zUp ? 'Z' : 'Y' });
+        const r = (await part('fbx')).exportFbx(model, { name: base(), gameSet, up: zUp ? 'Z' : 'Y' });
         // MW.633: with baked maps, a .zip: the .fbx (pictures inside it too) and the pictures beside it
         const zipped = r.pictures.length > 0, file = base() + (zipped ? '.zip' : '.fbx');
         const zip = zipped ? (await import('./bcf.js')).zip : null;
@@ -221,7 +225,7 @@ export function mountExport(ctx) {
         return;
       }
       else if (kind === 'ifc') {
-        const r = exportIFCReport(model, { name: base(), lights: lightsTick() });
+        const r = (await part('io')).exportIFCReport(model, { name: base(), lights: lightsTick() });
         download(r.text, base() + '.ifc', 'application/x-step');
         ST.ifcLights = r.report.lights;   // 0.14 MW.394
         if (r.report.elements) {   // 0.14 MW.313: with building classes, say what was written
@@ -233,6 +237,7 @@ export function mountExport(ctx) {
       }
       else if (kind === 'ifc43') {
         // 0.11 IFC43.2: the same IFC4 file, moved to IFC 4.3 (ifc/export-schema.js → convert.js, loaded now); never saved as 4.3 unless it is
+        const { exportIFC } = await part('io');
         const { exportInSchema, noteLines } = await import('./ifc/export-schema.js');
         const r = await exportInSchema(exportIFC(model, { name: base(), lights: lightsTick() }), 'IFC4X3_ADD2');
         if (r.refused) { print(ctx.t('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
@@ -243,6 +248,7 @@ export function mountExport(ctx) {
       else if (kind === 'dxf' || kind === 'dwg') {
         // CAD programs: 3D faces, lines, groups and components as blocks, in the model's unit (0.4 M2)
         // 0.14 MW.389: how faces are written (3D faces, one mesh per group, edges only) and, for subdivided objects, smooth result or control cage; remembered
+        const { exportDXF, toDwgModel, cadExportInfo } = await part('io');   // before the question: a part that does not load is said at once
         let fc = cleanExportChoice((() => { try { return JSON.parse(localStorage.getItem('modelcraft.cadFaces') || 'null'); } catch { return null; } })());
         {
           const sub = cadExportInfo(model).subdivided;
@@ -277,7 +283,8 @@ export function mountExport(ctx) {
         return;
       }
       if (kind === 'stl') window.ccLessons?.emit('print.export');   // MW.223
-      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'stl' || kind === 'ply' || kind === 'obj' || kind === 'dae' ? upSaid(kind) : '') + (kind === 'stl' || kind === 'obj' ? unitSaid(kind) : '') + (kind === 'glb' && gltfNow() === 'mm' ? ' ' + uw('mw1714.said.gltfmm') : '') + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : ''));
+      const far = kind === 'stl' ? await stlFarNote() : '';
+      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'stl' || kind === 'ply' || kind === 'obj' || kind === 'dae' ? upSaid(kind) : '') + (kind === 'stl' || kind === 'obj' ? unitSaid(kind) : '') + (kind === 'glb' && gltfNow() === 'mm' ? ' ' + uw('mw1714.said.gltfmm') : '') + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : '') + far);
     } catch (err) { print(ctx.t('app.export.failed', { error: err.message })); }
   }));
 }

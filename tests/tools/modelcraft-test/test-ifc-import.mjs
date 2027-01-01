@@ -4,7 +4,7 @@
  * test-ifc-import.mjs — ModelCraft opens IFC (io/ifc-read.js + io/ifc-graft.js) on BimCraft's sample house: levels, named
  * elements with tags, classes and read-only data, shared shapes, Undo, save and reload, a model far from the origin, and
  * ModelCraft's own IFC read back. No browser, no solid engine (openings are cut in the page: browser-ifc-import.mjs).
- *   node tools/modelcraft-test/test-ifc-import.mjs
+ *   node tools/modelcraft-test/test-ifc-import.mjs      (SAMPLE_IFC=<file>: where BimCraft's app/samples/sample-house.ifc is, when BimCraft is not beside this app)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,9 @@ const open = async (bytes, m = new Model()) => {
 };
 const elements = (m) => { const out = []; for (const d of m.defs.values()) for (const i of d.insts.values()) if (i.ifc) out.push(i); return out; };
 
-const sample = fs.readFileSync(path.join(ROOT, 'public_html/assets/apps/bimcraft/dev/samples/sample-house.ifc'));
+const SAMPLE = process.env.SAMPLE_IFC || path.join(ROOT, 'public_html/assets/apps/bimcraft/dev/samples/sample-house.ifc');
+if (!fs.existsSync(SAMPLE)) { console.log('no sample house at ' + SAMPLE + ' (it is in the bimcraft repository, app/samples: give its path in SAMPLE_IFC)'); process.exit(2); }
+const sample = fs.readFileSync(SAMPLE);
 const { m, r } = await open(sample);
 assert.equal(r.report.elements, 48);
 assert.deepEqual(m.storeys.map((s) => s.name), ['Level 1', 'Level 2']);
@@ -84,7 +86,7 @@ console.log('  ok   damaged input is refused; bad IFC data in a model file is dr
 // ---- layers: the sample house with IfcPresentationLayerAssignment records over its wall and slab representations ----
 const { retag } = await load('io/ifc-graft.js');
 const { cleanLayer, MAX_LAYERS } = await load('io/ifc-read.js');
-const text = fs.readFileSync(path.join(ROOT, 'public_html/assets/apps/bimcraft/dev/samples/sample-house.ifc'), 'utf8');
+const text = fs.readFileSync(SAMPLE, 'utf8');
 const repsOf = (cls) => {
   const out = [];
   for (const mm of text.matchAll(new RegExp('^#\\d+=' + cls + '\\((?:[^,]*,){6}(#\\d+)', 'gm'))) {

@@ -177,7 +177,17 @@ export async function mountModelcraftLayouts({ root, t, mc, frame = null }) {
       const b = root.querySelector('.mc-tools [data-tool="' + CSS.escape(s.tool || 'select') + '"]');
       return { title: s.tool && s.tool !== 'select' ? s.toolLabel : spanText(b) || t('ui.tool.select'), text: b?.title || '' };
     },
-    showProperties() { const h = $('[data-info-h]'); h?.scrollIntoView({ block: 'nearest' }); h?.closest('section')?.querySelector('input, select, button')?.focus({ preventScroll: true }); },
+    // the Properties button: Entity info to the front and the cursor in its first field. Never on a button (Reverse face, which Space would press),
+    // a tick box or a list (Tag, where a shortcut letter would pick another one). In a layout Entity info is the Properties palette, behind a tab
+    // or an icon or always in view; in a window of its own it is in no panel, and there is nothing to switch
+    showProperties() {
+      const pal = infoBody?.closest('.ws-palettes'), rail = pal?.querySelector('[data-ws-rail="properties"]');
+      if (rail) rail.click(); else if (pal?.querySelector('[data-ws-lower="properties"]')) ctx?.palette('properties');
+      $('[data-info-h]')?.scrollIntoView({ block: 'nearest' });   // a layout without palettes keeps the heading
+      const field = [...(infoBody?.querySelectorAll('input:not([type="checkbox"], [type="radio"]), textarea') || [])].find((n) => !n.disabled && !n.readOnly && n.getClientRects().length);
+      (field || infoBody)?.scrollIntoView({ block: 'nearest' });
+      field?.focus({ preventScroll: true });
+    },
     slots: {
       level: { label: t('ui.style'), nodes: () => [$('[data-style-mode]')].filter(Boolean) },
       detail: { label: t('ui.style'), nodes: () => [$('[data-style-mode]')].filter(Boolean) },

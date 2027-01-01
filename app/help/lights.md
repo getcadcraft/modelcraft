@@ -19,7 +19,7 @@ The new lamp is selected in {{ui:Lights}}, ready to change.
 
 ## Change a lamp
 
-Click a lamp's name in {{ui:Lights}}, or its mark in the view with {{ui:Select}}. Then:
+Click a lamp's name in {{ui:Lights}}, or its mark in the view with {{ui:Select}} (the {{ui:Lights}} section opens if it is folded). Then:
 
 | Setting | What it does |
 |---|---|
