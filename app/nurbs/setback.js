@@ -533,7 +533,7 @@ function buildInside(jobs, faces, trimOf, tol) {
       if (!done.has(key)) {
         done.add(key);
         if (!(far[i].to - s[i] > 1e-6)) fail('nurbs.err.setback_long', { name: key, max: Math.max(0, Math.floor(far[i].to * 100) / 100) });
-        out.push({ surface: strip(c, i, job.sphere ? c.edges[i].r : s[i], far[i].to), job: jn });
+        out.push({ surface: strip(c, i, job.sphere ? c.edges[i].r : s[i], far[i].to), job: jn, edge: e });
       }
     }
   });
@@ -673,7 +673,7 @@ function applyAt(doc, solidId, jobs, { tol = B.TOL, samples = 96 } = {}) {
       }
       if (!done) fail('nurbs.err.setback_face', { name: c.faces.join(', ') });
     }
-    for (const q of built.surfaces) if (jobs[q.job] === job) added.push({ surface: q.surface, trim: null, job: reports.length, round: true });
+    for (const q of built.surfaces) if (jobs[q.job] === job) added.push({ surface: q.surface, trim: null, job: reports.length, round: true, edge: q.edge });
     if (job.sphere) {
       added.push({ surface: sphereOctant(c), trim: null, job: reports.length });
       reports.push({ point: c.point, s, gap: 0, angle: 0, flat: false, count: 1 });
@@ -700,7 +700,7 @@ function applyAt(doc, solidId, jobs, { tol = B.TOL, samples = 96 } = {}) {
   const used = new Set([...doc.items.map((i) => i.id), ...B.solids(doc).map((x) => x.id)]);
   let n = doc.items.length + 1;
   const nextId = () => { while (used.has('s' + n)) n++; used.add('s' + n); return 's' + n; };
-  const news = added.map((a) => { const it = { id: nextId(), name: sol.name || '', kind: 'surface', surface: S.cleanSurface(a.surface) }; if (a.trim) it.trim = T.cleanTrim(a.trim, it.surface); if (!a.round) (reports[a.job].faces ||= []).push(it.id); else (reports[a.job].rounds ||= []).push(it.id); return it; });
+  const news = added.map((a) => { const it = { id: nextId(), name: sol.name || '', kind: 'surface', surface: S.cleanSurface(a.surface) }; if (a.trim) it.trim = T.cleanTrim(a.trim, it.surface); Object.assign(it, a.edge ? jobs[a.job].edgeLook?.(a.edge) : jobs[a.job].look);   /* MW.1742 */ if (!a.round) (reports[a.job].faces ||= []).push(it.id); else (reports[a.job].rounds ||= []).push(it.id); return it; });
   const ids = [...sol.faces.filter((x) => !gone.has(x)), ...news.map((x) => x.id)];
   const solids = B.solids(doc).map((x) => (x.id === solidId ? { id: x.id, name: x.name, faces: ids } : x));
   const links = doc.links.filter((l) => !gone.has(l.a) && !gone.has(l.b));

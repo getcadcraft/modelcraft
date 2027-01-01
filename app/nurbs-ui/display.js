@@ -87,8 +87,8 @@ export class NurbsDisplay {
   }
   /** Diverging colours for Gaussian curvature: blue (K < 0, saddle) · white (flat) · red (K > 0, dome), symmetric about zero. */
   paintCurvature() {
-    let max = 0;
-    for (const o of this.surfaces()) for (const k of o.geometry.userData.K || []) if (Number.isFinite(k)) max = Math.max(max, Math.abs(k));
+    let max = 0;   // MW.1742: of the surfaces that show: a hidden one does not set the scale
+    for (const o of this.surfaces()) if (o.visible) for (const k of o.geometry.userData.K || []) if (Number.isFinite(k)) max = Math.max(max, Math.abs(k));
     this.kRange = { min: -max, max };
     for (const o of this.surfaces()) {
       const K = o.geometry.userData.K, col = o.geometry.getAttribute('color');

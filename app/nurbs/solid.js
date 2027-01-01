@@ -750,11 +750,12 @@ export function lookFrom(doc, it) {
   return color ? { color } : {};
 }
 
-/** Surfaces into the doc (fresh ids), then one solid of them (blend.js builds its fillet tools and thickened solids with it). */
+/** Surfaces into the doc (fresh ids), then one solid of them (blend.js builds its fillet tools and thickened solids with it).
+ *  `look` (lookFrom) is what every face gets; a face of the list with a `look` of its own gets that instead. */
 export function addFaces(doc, list, name, tol, { topology = false, weld = null, gap = null, brep = null, look = {} } = {}) {
   const used = new Set([...doc.items.map((i) => i.id), ...solids(doc).map((b) => b.id)]);
-  const items = list.map(({ surface, trim, name: n, aka }) => {
-    const it = { id: nextItemId(doc, used), name: cleanName(n || name), kind: 'surface', surface: S.cleanSurface(surface), ...look };
+  const items = list.map(({ surface, trim, name: n, aka, look: own }) => {
+    const it = { id: nextItemId(doc, used), name: cleanName(n || name), kind: 'surface', surface: S.cleanSurface(surface), ...(own || look) };
     const tr = trim ? T.cleanTrim(trim, it.surface) : null;
     if (tr) it.trim = tr;
     if (Array.isArray(aka) && aka.length) { const a = akaOf(it.name, [{ name: '', aka: aka.map(cleanName) }]); if (a.length) it.aka = a; }   // 0.12 phase 3c: the other names it answers to
