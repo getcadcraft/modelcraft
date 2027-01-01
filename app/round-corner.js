@@ -13,7 +13,8 @@
  *
  * What is built. A round of radius r on an edge is the arc tangent to both faces: it leaves each face r / tan(φ/2) from
  * the edge (φ = the angle between the faces), the same on an outside and an inside edge. At a corner:
- *   one picked edge               the end face takes the arc
+ *   one picked edge               the end face takes the arc; where a face beside the edge turns back there (an inside corner) the
+ *                                 corner stays and the cut ends square to the edge
  *   two picked, one sharp         the two rounds meet on the plane through the sharp edge
  *   three picked, all one kind    a ball patch: part of the sphere of radius r at the meeting point of the three round axes
  *   three picked, mixed           a torus patch (ring radius 2r, tube r) when the odd edge stands square to the face the
@@ -163,14 +164,11 @@ function build(S, E, size, chamfer, segs) {
       want.set(c.fid + '|' + w, Math.abs(sn) > 1e-6 ? o.s / sn : 0);
     }
     const maxS = Math.max(...keys.map((k) => E.get(k).s));
-    // one picked edge that ends where a face beside it turns back (an inside corner): that face and the end face meet on the
-    // line of their sharp edge, run on past the corner, and the corner itself goes
-    const past = (d, s) => keys.length === 1 && deg === 3 && d < 0 && d >= -2 * s;
     const along = new Map();   // w → the longest distance wanted on that sharp edge
     for (const c of cs) for (const w of [c.prev, c.next]) {
       if (sel(w)) continue;
       const d = want.get(c.fid + '|' + w);
-      if (d !== undefined && (d > 0 || past(d, maxS))) along.set(w, d > 0 ? Math.max(along.get(w) || 0, d) : d);
+      if (d > 0) along.set(w, Math.max(along.get(w) || 0, d));
       else if (!along.has(w)) along.set(w, 0);
     }
     for (const [w, d] of along) if (!d && !cs.some((c) => (c.prev === w || c.next === w) && want.has(c.fid + '|' + w))) along.set(w, maxS);
@@ -193,8 +191,7 @@ function build(S, E, size, chamfer, segs) {
         if (d > 0) {
           const own = slide(w, d), far = along.get(w) > d + 1e-9 ? slide(w, along.get(w)) : null;
           list = far ? (ein ? [own, far] : [far, own]) : [own];
-        } else if (past(d, o.s)) list = [slide(w, d)];
-        else {   // the face turns back past the edge (a reflex corner): keep the corner, step square off the picked edge
+        } else {   // the face turns back past the edge (a reflex corner): keep the corner, step square off the picked edge
           nf.stays = true;
           const q = keyOf(add(V, mul(tin(o, c.fid), o.s)));
           list = ein ? [q, oldKey(v)] : [oldKey(v), q];
@@ -334,7 +331,7 @@ function build(S, E, size, chamfer, segs) {
 
   // the ball and torus patches
   const known = new Set();
-  let upTo = 0;   // faces only come in at the end of the list
+  let upTo = 0;   // until the spikes are dropped, faces only come in at the end of the list
   const have = () => { for (; upTo < out.length; upTo++) for (const l of out[upTo].loops) for (let i = 0; i < l.length; i++) known.add(l[i] + '>' + l[(i + 1) % l.length]); return known; };
   const patch = (v, polys) => {
     const s = have(), color = corners.get(v).map((c) => c.fid).reduce((a, b) => (areaOf(a) >= areaOf(b) ? a : b));
@@ -370,7 +367,10 @@ function build(S, E, size, chamfer, segs) {
     }
   }
 
-  if (usedUp && !dropSpikes(out, pts, clean)) return { ok: false };
+  if (usedUp) {
+    if (!dropSpikes(out, out.filter((f) => f.kind === 'face'), pts, clean)) return { ok: false };
+    known.clear(); upTo = 0;
+  }
 
   // whatever is still open is a corner's own hole: chain the border and close it
   const back = (s) => (s[0] === 'n' ? s : Number(s));
@@ -382,7 +382,7 @@ function build(S, E, size, chamfer, segs) {
     }
     return open;
   };
-  const open = border();
+  const open = border(), caps = out.length;
   for (const start of [...open.keys()]) {
     while (open.get(start)?.length) {
       const loop = [start];
@@ -414,17 +414,18 @@ function build(S, E, size, chamfer, segs) {
       for (let i = 0; i < loop.length; i++) out.push({ loops: [[loop[i], loop[(i + 1) % loop.length], mid]], color, kind: chamfer ? 'cap' : 'round' });
     }
   }
+  if (out.length > caps && !dropSpikes(out, out.slice(caps), pts, clean)) return { ok: false };
   return { ok: true, pts, faces: out };
 }
 
 /**
  * Two rounds that use up a face meet on a line: where the face was there, a spike of no width is left, and where they meet at one
- * point only, the face is pinched there. The spikes go and a pinched face becomes two. → false where that cannot be done.
+ * point only, the face is pinched there. So is the face that closes a corner where an edge runs straight on into a side. The
+ * spikes go and a pinched face becomes two. `of` = the faces of `out` that can have them. → false where that cannot be done.
  */
-function dropSpikes(out, pts, clean) {
+function dropSpikes(out, of, pts, clean) {
   const cuts = new Map();   // 'a>b' → [[how far along, corner]]: the corners of a face that lie on a side of it
-  for (const f of out) {
-    if (f.kind !== 'face') continue;
+  for (const f of of) {
     for (const [li, l] of f.loops.entries()) for (let i = 0; i < l.length; i++) {
       const a = l[i], b = l[(i + 1) % l.length], A = pts.get(a), d = sub(pts.get(b), A), L = dot(d, d);
       for (const [lj, q] of f.loops.entries()) for (const u of q) {
@@ -439,8 +440,8 @@ function dropSpikes(out, pts, clean) {
   }
   const between = (a, b) => [...(cuts.get(a + '>' + b) || []), ...(cuts.get(b + '>' + a) || []).map(([t, u]) => [1 - t, u])].sort((x, y) => x[0] - y[0]).map(([, u]) => u).filter((u, i, all) => all.indexOf(u) === i);
   if (cuts.size) for (const f of out) f.loops = f.loops.map((l) => l.flatMap((a, i) => [a, ...between(a, l[(i + 1) % l.length])]));
-  for (const f of out.slice()) {
-    if (f.kind !== 'face' || f.loops.every((l) => new Set(l).size === l.length)) continue;
+  for (const f of of) {
+    if (f.loops.every((l) => new Set(l).size === l.length)) continue;
     const parts = [];
     for (const l of f.loops) {
       const way = [];
@@ -472,14 +473,6 @@ function closedSoup(faces) {
   return s.size > 0;
 }
 
-/** Every face lies in one plane: a bent one has no clear inside, and the solid tools refuse the solid. */
-function allFlat(faces, pts) {
-  return faces.every((f) => {
-    const p = f.loops[0].map((k) => pts.get(k)), n = norm(newell(p));
-    return f.loops.every((l) => l.every((k) => Math.abs(dot(n, sub(pts.get(k), p[0]))) < 1e-6));
-  });
-}
-
 export function roundCorner(def, edgeIds, { size, chamfer = false, segments = 8, m = null } = {}) {
   if (!(size > 0) || !Number.isFinite(size)) return { ok: false, code: 'size', max: 0 };
   const S = read(def, m);
@@ -487,7 +480,7 @@ export function roundCorner(def, edgeIds, { size, chamfer = false, segments = 8,
   const picked = pickedEdges(S, def, edgeIds);
   if (picked.code) return { ok: false, code: picked.code };
   const segs = chamfer ? 1 : Math.max(2, Math.min(24, Math.round(segments) || 8));
-  const tryAt = (s) => { const r = build(S, picked.E, s, chamfer, segs); return r.ok && closedSoup(r.faces) && allFlat(r.faces, r.pts) ? r : null; };
+  const tryAt = (s) => { const r = build(S, picked.E, s, chamfer, segs); return r.ok && closedSoup(r.faces) ? r : null; };
   const r = tryAt(size);
   if (!r) {
     let lo = 0, hi = size;
