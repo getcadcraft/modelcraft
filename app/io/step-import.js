@@ -25,11 +25,10 @@ export function readStepFile(bytes, opts) { return readStep(bytes instanceof Uin
 export function importStep(model, read, name) {
   const report = { solids: 0, faces: 0, vertices: 0, curves: 0, schema: read.schema === 'other' ? 'STEP' : read.schema, notes: read.notes.map((n) => t(n.key, n.vars)), skipped: {} };
   const top = model.newDef('group', cleanName(name, 'STEP import'));   // i18n-ignore: a fallback for a file with no name
-  const q = Math.max(read.tol * 0.05, 1e-9);   // corners closer than this are one (a face's edge points meet its neighbour's)
   const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   read.solids.forEach((s, si) => {
     const keyOf = new Map(), pts = [];
-    const P = s.positions, nV = P.length / 3;
+    const P = s.positions, nV = P.length / 3, q = s.weld || Math.max((read.tol || 0) * 0.05, 1e-9);   // corners closer than q are one (a face's edge points meet its neighbour's)
     const map = new Int32Array(nV);
     for (let v = 0; v < nV; v++) {
       const k = Math.round(P[v * 3] / q) + ',' + Math.round(P[v * 3 + 1] / q) + ',' + Math.round(P[v * 3 + 2] / q);

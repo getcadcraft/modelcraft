@@ -22,6 +22,20 @@ export const MAX_ANGLE = Math.PI / 24;   // 7.5° a segment on round curves and 
 
 // ---- edges ------------------------------------------------------------------------------------------------------------
 
+/**
+ * Is the edge from a to b the whole closed curve? A file may give its two ends separate vertices that differ a little: by the tolerance,
+ * or by a hundred-thousandth of the curve's radius. But never by more than a thousandth of that radius: a large model's tolerance took the
+ * ends of a small arc for one point, and the arc for a full circle.
+ */
+function closedEdge(curve, a, b, tol) {
+  const gap = len(sub(a, b)), near = tol * 1e-3;
+  if (!gap || gap > Math.max(near, 0.01) || !curve.range) return !gap;
+  const [u, w] = curve.range;
+  let r = 0;
+  for (let k = 1; k < 8; k++) r = Math.max(r, len(sub(curve.at(u + (w - u) * k / 8), a)) / 2);
+  return gap <= Math.min(Math.max(near, Math.min(r * 1e-5, 0.01)), r * 1e-3);
+}
+
 export function edgePoints(curve, a, b, sameSense, tol) {
   if (curve.kind === 'line') return [a, b];
   if (curve.kind === 'polyline') {
@@ -34,7 +48,7 @@ export function edgePoints(curve, a, b, sameSense, tol) {
   }
   const P = curve.period;
   let t0 = curve.project(a), t1 = curve.project(b);
-  const same = len(sub(a, b)) <= tol * 1e-3;
+  const same = closedEdge(curve, a, b, tol);
   if (same && !P && curve.range) {
     // a closed edge on a curve that is not periodic (its first and last points meet): the whole curve, one way or the other
     [t0, t1] = sameSense ? [curve.range[0], curve.range[1]] : [curve.range[1], curve.range[0]];
