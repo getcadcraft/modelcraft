@@ -8,6 +8,7 @@
  *   openBlockBuildDialog({root, t, model, path, sel, units, formatLength, parseLength, formatVolume, say, B, limits:{tris, faces},
  *                         isSolid(iid), tris(iid), nameOf(iid), copy(text) → Promise, save(text, file, type), place(res, {hide, iids}), done(r|null)})
  */
+import { numberTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 
 export const EACH_MAX = 2000, SPIN_CELLS = 50000;
@@ -92,7 +93,7 @@ export function openBlockBuildDialog(ctx) {
       if (over > 1) return { limit2: true, size: tidy(s * Math.sqrt(over) * 1.05, true), tris: worst };
       return { kind: k, g, cell: s, count: g.filled, tris: bt.tris.length, pieces: bt.pieces, touching: bt.touching, counts: null };
     }
-    const sc = Number(String(f.scale.value).replace(',', '.'));
+    const sc = numberTyped(f.scale.value);
     const pitch = val('pitch', f.pitch), course = val('course', f.course);
     const sd = val('stud-d', f.sd), sh = val('stud-h', f.sh);
     if (![pitch, course, sd, sh].every((v) => v !== null && v > 0) || !(sc > 0) || !Number.isFinite(sc) || sd >= pitch) return { bad: true };
@@ -143,7 +144,7 @@ export function openBlockBuildDialog(ctx) {
       try { r = run(); } catch (e) { r = { bad: true, e }; }
       if (my !== seq) return;
       list.textContent = '';
-      if (r.bad) { line.textContent = ''; err.textContent = t('bb.bad'); return; }
+      if (r.bad) { line.textContent = ''; err.textContent = (k === 'bricks' && thousandsWords(f.scale.value)) || t('bb.bad'); return; }
       if (r.empty) { line.textContent = ''; err.textContent = t('bb.err.empty'); return; }
       if (r.limit) { line.textContent = ''; err.textContent = t('bb.err.many', { size: typeable(r.size), n: B.MAX_CELLS }); return; }
       if (r.limit2) { line.textContent = ''; err.textContent = t('bb.err.big', { tris: r.tris, size: typeable(r.size) }); return; }
