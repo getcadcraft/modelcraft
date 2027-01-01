@@ -5,9 +5,12 @@
  * Written after the algorithm of mapbox/earcut (ISC licence, © Mapbox): holes are bridged into
  * the outer ring, then ears are clipped; when clipping stalls, local self-intersections are
  * cured and the polygon is split along a valid diagonal. The z-order hash is left out (faces
- * here are small).
+ * here are small). One step is our own: a corner that lies in a straight line between its neighbors is left out while ears are
+ * clipped, and put back at the end (putBack), so the triangles meet every piece of the outline.
  *
  *   earcut(flat, holeIndices) → [i0, i1, i2, …]   flat = [x0, y0, x1, y1, …] (2D)
+ *   every triangle turns counterclockwise (x right, y up), whichever way the outline runs. Rely on that, not on a triangle's own
+ *   area: where corners lie in a line but for the last digits, its sign is chance, and one triangle turned over is a crack
  *
  * The functions below follow mapbox/earcut closely, so its licence applies to them:
  * ISC License — Copyright (c) 2016, Mapbox.
@@ -22,6 +25,7 @@
  */
 
 export function earcut(data, holeIndices = [], dim = 2) {
+  left = [];
   const hasHoles = holeIndices.length;
   const outerLen = hasHoles ? holeIndices[0] * dim : data.length;
   let outerNode = linkedList(data, 0, outerLen, dim, true);
@@ -29,7 +33,40 @@ export function earcut(data, holeIndices = [], dim = 2) {
   if (!outerNode || outerNode.next === outerNode.prev) return triangles;
   if (hasHoles) outerNode = eliminateHoles(data, holeIndices, outerNode, dim);
   earcutLinked(outerNode, triangles, dim, 0);
-  return triangles;
+  return left.length ? putBack(data, dim, triangles) : triangles;
+}
+
+let left = [];   // the corners the running call has left out of a line, each with its neighbors then: [a, b, c]
+
+/**
+ * The triangles with the corners that were left out of a straight line. Without them the triangle beside that line has one long
+ * side where the faces next to it, or the triangles across, have two short ones: a crack. So the long side is divided there.
+ * A line with no triangle beside it, as where two outlines lie on each other, keeps a triangle of no area.
+ */
+function putBack(data, dim, triangles) {
+  const N = data.length / dim, at = new Map(), same = new Int32Array(N);   // corners in one place count as one
+  for (let i = 0; i < N; i++) { const k = (data[i * dim] + 0) + ',' + (data[i * dim + 1] + 0); if (!at.has(k)) at.set(k, i); same[i] = at.get(k); }
+  const tris = [], sides = new Map(), side = (a, b) => same[a] * N + same[b];
+  const note = (i) => { for (let k = 0; k < 3; k++) sides.set(side(tris[i][k], tris[i][(k + 1) % 3]), i); };
+  for (let i = 0; i < triangles.length; i += 3) { tris.push(triangles.slice(i, i + 3)); note(tris.length - 1); }
+  const far = (a, b) => Math.hypot(data[a * dim] - data[b * dim], data[a * dim + 1] - data[b * dim + 1]);
+  // each as [u, v, w]: u → v its long side, w the corner between them; those left out last lie beside a triangle first
+  let wait = left.map(([a, b, c]) => { const ab = far(a, b), bc = far(b, c), ca = far(c, a); return ca >= ab && ca >= bc ? [c, a, b] : ab >= bc ? [a, b, c] : [b, c, a]; }).reverse();
+  for (let more = true; more && wait.length;) {
+    more = false;
+    wait = wait.filter(([u, v, w]) => {
+      const i = sides.get(side(v, u));
+      if (i === undefined) return true;
+      const t = tris[i], k = [0, 1, 2].find((j) => side(t[j], t[(j + 1) % 3]) === side(v, u));
+      if (k === undefined) return true;   // that one was divided since
+      const x = t[(k + 2) % 3], [b, a] = [t[k], t[(k + 1) % 3]];
+      tris[i] = [b, w, x]; note(i);
+      tris.push([w, a, x]); note(tris.length - 1);
+      more = true;
+      return false;
+    });
+  }
+  return [...tris, ...wait].flat();
 }
 
 function linkedList(data, start, end, dim, clockwise) {
@@ -50,6 +87,7 @@ function filterPoints(start, end) {
   do {
     again = false;
     if (!p.steiner && (equals(p, p.next) || area(p.prev, p, p.next) === 0)) {
+      if (!p.gone && !equals(p, p.next) && !equals(p, p.prev) && !equals(p.prev, p.next)) left.push([p.prev.i, p.i, p.next.i]);
       removeNode(p);
       p = end = p.prev;
       if (p === p.next) break;
@@ -266,8 +304,8 @@ function insertNode(i, x, y, last) {
   else { p.next = last.next; p.prev = last; last.next.prev = p; last.next = p; }
   return p;
 }
-function removeNode(p) { p.next.prev = p.prev; p.prev.next = p.next; }
-const createNode = (i, x, y) => ({ i, x, y, prev: null, next: null, steiner: false });
+function removeNode(p) { p.next.prev = p.prev; p.prev.next = p.next; p.gone = true; }   // (a hole's bridge may be looked at again after it has gone)
+const createNode = (i, x, y) => ({ i, x, y, prev: null, next: null, steiner: false, gone: false });
 
 function signedArea(data, start, end, dim) {
   let sum = 0;

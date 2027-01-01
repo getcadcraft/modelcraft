@@ -67,6 +67,30 @@ for (const l of [rect(0, 0, 3, 2), rect(0, 0, 3, 2).reverse(), [[0, 0], [2, 0], 
   ok(!cracks && !flipped, 'turned mesh faces with corners in line: their triangles meet every piece of the outline', cracks + ' with cracks of 200');
 }
 
+// ── a plate in a 3DM file with no triangles of its own ──
+{
+  const { read3dm } = await load('io/3dm/index.js'), { write3dm } = await load('io/3dm/write.js'), { tessellateBrep } = await load('io/3dm/tess.js');
+  /** The plate under `loops` (outer outline first, holes the other way round), h thick, as the writer takes it. */
+  const plate = (loops, h) => {
+    const b = { vertices: [], edges: [], surfaces: [], faces: [] }, line = (p, q) => ({ kind: 'line', dim: 2, a: p, b: q, t: [0, 1] });
+    const vert = (x, y, z) => b.vertices.push({ p: [x, y, z], tol: 0 }) - 1, edge = (i, j) => b.edges.push({ curve: { kind: 'line', a: b.vertices[i].p, b: b.vertices[j].p, t: [0, 1] }, vi: [i, j], tol: 0 }) - 1;
+    const face = (o, x, y, u, v, rev, list) => b.faces.push({ surface: b.surfaces.push({ kind: 'plane', o, x, y, u, v }) - 1, rev, loops: list.map((trims, k) => ({ outer: !k, trims: trims.map(([p, q, e, vertices, back]) => ({ curve: line(p, q), edge: e, vertices, rev: !!back, iso: 0, tol: 0 })) })) });
+    const at = [0, h].map((z) => loops.map((l) => l.map(([x, y]) => vert(x, y, z)))), rim = at.map((s) => s.map((ids) => ids.map((v, i) => edge(v, ids[(i + 1) % ids.length])))), up = loops.map((l, k) => l.map((_, i) => edge(at[0][k][i], at[1][k][i])));
+    const size = [0, 1].map((c) => [Math.min(...loops[0].map((p) => p[c])), Math.max(...loops[0].map((p) => p[c]))]);
+    for (const s of [0, 1]) face([0, 0, s * h], [1, 0, 0], [0, 1, 0], ...size, !s, loops.map((l, k) => l.map((p, i) => { const j = (i + 1) % l.length; return [p, l[j], rim[s][k][i], [at[s][k][i], at[s][k][j]]]; })));
+    loops.forEach((l, k) => l.forEach((p, i) => {
+      const j = (i + 1) % l.length, q = l[j], long = Math.hypot(q[0] - p[0], q[1] - p[1]), [a, c, d, e] = [at[0][k][i], at[0][k][j], at[1][k][j], at[1][k][i]];
+      face([...p, 0], [(q[0] - p[0]) / long, (q[1] - p[1]) / long, 0], [0, 0, 1], [0, long], [0, h], false, [[[[0, 0], [long, 0], rim[0][k][i], [a, c]], [[long, 0], [long, h], up[k][j], [c, d]], [[long, h], [0, h], rim[1][k][i], [d, e], true], [[0, h], [0, 0], up[k][i], [e, a], true]]]);
+    }));
+    return b;
+  };
+  for (const [what, loops] of [['one hole', [rect(0, 0, 70, 50), hole(10, 10, 15, 10)]], ['two holes side by side', [rect(0, 0, 70, 50), hole(10, 10, 15, 10), hole(40, 10, 15, 10)]], ['four holes in two rows', [rect(0, 0, 70, 50), hole(10, 10, 15, 10), hole(40, 10, 15, 10), hole(10, 30, 15, 10), hole(40, 30, 15, 10)]]]) {
+    const r = tessellateBrep(read3dm(write3dm({ objects: [{ type: 'brep', brep: plate(loops, 5) }] })).objects[0].geom, { tol: 0.01 });
+    const open = leftOver(threes(Array.from(r.indices)));
+    ok(r.indices.length && !open, 'a 3DM plate with ' + what + ' opens without cracks', open + ' open sides');
+  }
+}
+
 // ── walls ──
 const wall = (windows, { wide = 7, size = 1, turn = null } = {}) => {
   const m = new M.Model(), at = turn ? V.rotation(V.norm(turn.axis), turn.angle) : V.ident();
