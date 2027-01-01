@@ -431,6 +431,8 @@ The list is saved in the `.modelcraft` file and is there again when the file is 
 
 **Unfold body** (in the lab; in the Surfaces group) lays the whole body flat for paper, card or sheet: joined pieces with cut lines, fold lines, glue tabs and matching numbers. It reads the built part (PartCraft) or the selected mesh, or everything shown (ModelCraft), in millimeters. Nothing in the model is changed.
 
+In ModelCraft, when the model shows no body, or what is selected in it has no faces, it takes the solid in the panel's **Solids** list instead, by the triangles **Add to the model** would make. It takes one solid: with several in the list, hide all but the one to unfold with the eye beside each name. When the model does show a body, add the solid with **Add to the model** and select it there first.
+
 1. Press **Unfold body**. The pieces are drawn: black lines are cut, blue dashed lines are mountain folds, red dash-dot lines are valley folds, thin gray lines are the gentle bends of curved sides.
 2. Click a fold line to cut there, or a cut edge to join there. Shift+click a cut edge to move its tabs to the other side. **Automatic cuts** forgets these choices.
 3. Choose tabs on or off, their width and shape (trapezoid, triangle or square), edge numbers, and whether the bend lines go into the files.

@@ -1232,11 +1232,18 @@ export function mountSurfacesPanel(box, host) {
 
   // a render can remove the focused field, whose blur fires its change, which renders again: never nest, render once more after
   let rendering = false, again = false;
-  /** 0.16 MW.945: the whole body (the mesh the Scan group reads) unfolded into flat pieces (unfold.js, loaded on first use). */
+  /** 0.16 MW.945: the whole body (the mesh the Scan group reads) unfolded into flat pieces (unfold.js, loaded on first use). With no such
+   *  mesh, the one solid the list shows, by the triangles the host's bake takes. */
   async function unfoldBody() {
-    error = null;
-    const mesh = host.scan.get();
-    if (!mesh) { error = { key: 'nurbs.err.net_empty' }; render(); return; }
+    const told = error; error = null;
+    let mesh = host.scan.get();
+    if (!mesh) {
+      const list = N.solid.solids(S.doc), shown = list.filter((b) => N.solid.facesOf(S.doc, b.id).some((f) => !N.doc.itemHidden(S.doc, f)));
+      if (shown.length !== 1) error = shown.length ? { key: 'nurbs.err.net_several', vars: { n: shown.length } } : { key: list.length ? 'nurbs.err.net_hidden' : 'nurbs.err.net_empty' };
+      else try { mesh = N.solid.mesh(S.doc, shown[0].id); } catch (e) { error = e && e.code ? { key: e.code, vars: e.vars } : { key: 'nurbs.ui.err.failed', vars: { error: String(e?.message || e) } }; }
+    }
+    if (told || error) render();   // the words of the last try go when this one works
+    if (!mesh) return;
     const { openUnfold } = await import('./unfold.js');
     openUnfold({ N, t, mesh, save: (name, text, type) => host.save(name, text, type), say: (text) => host.print?.(text), fmt });
   }
