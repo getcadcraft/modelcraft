@@ -160,47 +160,52 @@ function joined(make, join, notes, loose = false) {
  * what lies behind the side that meets has its partner there.
  */
 function pairCopies(m, dist, copyOf) {
-  const SAME = 1e-9, copies = new Map(), near = new Map();   // near: vertex → copy → {d: how far its nearest vertex there is, at: it, or those}
-  const gap = (lo, hi, a, b) => Math.hypot(Math.max(lo[0] - b[0], 0, a[0] - hi[0]), Math.max(lo[1] - b[1], 0, a[1] - hi[1]), Math.max(lo[2] - b[2], 0, a[2] - hi[2]));
+  // the vertices at one place, in clusters with one of each copy: two of one copy, as where two of its parts touch, each go with
+  // those that run on to the same places
+  const places = [], byKey = new Map(), placeOf = new Int32Array(m.nv).fill(-1), map = new Map();
   for (let v = 0; v < m.nv; v++) {
     if (m.vertDead(v) || m.vHe[v] < 0) continue;
-    const c = copyOf(v), p = P3(m, v);
-    let C = copies.get(c);
-    if (!C) copies.set(c, C = { vs: [], min: p.slice(), max: p.slice(), tree: null });
-    C.vs.push(v);
-    for (let k = 0; k < 3; k++) { C.min[k] = Math.min(C.min[k], p[k]); C.max[k] = Math.max(C.max[k], p[k]); }
+    const p = P3(m, v), k = p.map((x) => Math.round(x * 1e8)).join();
+    let i = byKey.get(k);
+    if (i === undefined) { i = places.length; byKey.set(k, i); places.push({ p, vs: [], sets: [], copy: copyOf(v) }); }
+    places[i].vs.push(v); placeOf[v] = i;
+    if (places[i].copy !== copyOf(v)) places[i].copy = -2;
   }
-  for (const [a, A] of copies) for (const [b, B] of copies) {
-    if (a === b || gap(B.min, B.max, A.min, A.max) > dist) continue;
-    let last = -1;   // the vertex before it has its nearest about here
-    for (const v of A.vs) {
-      const p = P3(m, v), to = (w) => len(sub(P3(m, w), p));
-      if (gap(B.min, B.max, p, p) > dist) continue;
-      B.tree ||= new BoxTree(Float64Array.from(B.vs.flatMap((w) => { const q = P3(m, w); return [...q, ...q]; })));
-      let d = last < 0 ? dist : Math.min(dist, to(last)), hit = -1;
-      B.tree.walk((lo, hi) => gap(lo, hi, p, p) <= d, (i) => { const x = to(B.vs[i]); if (x <= d) { d = x; hit = B.vs[i]; } return false; });
-      if (hit < 0) continue;
-      const at = [];
-      last = hit;
-      B.tree.walk((lo, hi) => gap(lo, hi, p, p) <= d + SAME, (i) => { at.push(B.vs[i]); return false; });
-      if (!near.has(v)) near.set(v, new Map());
-      near.get(v).set(b, { d, at });
+  const next = Array.from({ length: m.nv }, () => null), to = (v) => next[v] || new Set();
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) { const v = m.hV[h], w = m.head(h); (next[v] ||= new Set()).add(placeOf[w]); (next[w] ||= new Set()).add(placeOf[v]); }
+  for (const q of places) {
+    const many = new Set(q.vs.map(copyOf)).size < q.vs.length;
+    for (const v of q.vs) {
+      const c = copyOf(v), fit = (s) => [...to(v)].filter((x) => to(s.v).has(x)).length;
+      let free = null, best = -1;
+      if (q.copy === -2) for (const s of q.sets) if (!s.copies.has(c)) { const x = many ? fit(s) : 0; if (x > best) { best = x; free = s; } if (!many) break; }
+      if (free) { free.copies.add(c); map.set(v, free.v); } else q.sets.push({ v, copies: new Set([c]), up: null });
     }
   }
-  const pairs = [], least = (v) => Math.min(...[...near.get(v).values()].map((x) => x.d)) + SAME;
-  for (const [v, to] of near) for (const { at } of to.values()) for (const w of at) {
-    const d = len(sub(P3(m, v), P3(m, w))), back = near.get(w)?.get(copyOf(v));
-    if (v < w && back && d <= back.d + SAME && (d <= least(v) || d <= least(w))) pairs.push([d, v, w]);
+  // a place that only one copy has goes to the nearest of another
+  const box = (list) => new BoxTree(Float64Array.from(list.flatMap((q) => [...q.p, ...q.p]))), tree = box(places).group(Int32Array.from(places, (q) => q.copy));
+  const own = new Map(), pairs = [];
+  for (const q of places) if (q.copy !== -2) { if (!own.has(q.copy)) own.set(q.copy, { list: [], tree: null }); }
+  for (const q of places) for (const c of new Set(q.vs.map(copyOf))) own.get(c)?.list.push(q);
+  for (const q of places) {
+    if (q.copy === -2) continue;
+    const { d, at } = tree.nearest(q.p, dist, q.copy), mine = own.get(q.copy);
+    for (const i of at) {
+      const o = places[i], x = (mine.tree ||= box(mine.list)).nearest(o.p, d);
+      if (x.at.length && x.d < d - 1e-9) continue;   // that one has a nearer one here
+      for (const a of q.sets) for (const b of o.sets) pairs.push([d, Math.min(a.v, b.v), Math.max(a.v, b.v), a, b]);
+    }
   }
   pairs.sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]);
-  const up = new Map(), held = new Map(), map = new Map();
-  const find = (v) => { let r = v; while (up.has(r)) r = up.get(r); return r; }, of = (r) => held.get(r) || new Set([copyOf(r)]);
-  for (const [, v, w] of pairs) {
-    const x = find(v), y = find(w), to = Math.min(x, y), from = Math.max(x, y), T = of(to), F = of(from);
-    if (to === from || [...F].some((c) => T.has(c))) continue;   // one vertex of each copy
-    up.set(from, to); held.set(to, new Set([...T, ...F]));
+  const find = (s) => { while (s.up) s = s.up; return s; };
+  for (const [, , , a, b] of pairs) {
+    const x = find(a), y = find(b), into = x.v < y.v ? x : y, from = x.v < y.v ? y : x;
+    if (into === from || [...from.copies].some((c) => into.copies.has(c))) continue;   // one vertex of each copy
+    from.up = into;
+    for (const c of from.copies) into.copies.add(c);
   }
-  for (const v of near.keys()) { const r = find(v); if (r !== v) map.set(v, r); }
+  const root = new Map(places.flatMap((q) => q.sets.map((s) => [s.v, find(s).v])));
+  for (const q of places) for (const v of q.vs) { const r = root.get(map.get(v) ?? v); if (r !== v) map.set(v, r); }
   return map;
 }
 /** How far the farthest point of a Map vertex → vertex goes. */
@@ -216,11 +221,21 @@ function reachFrom(m, k) {
 /**
  * The points of a mesh that Mirror across axis `k` joins with their own image: those within `dist` of the plane, but not one that
  * has a neighbor nearer to the plane, straight on the way there: so a thin piece keeps its thickness and a fine mesh its rows.
+ * A border that runs along the plane may go up and down: there only one that the border passes on its way to the plane is left out.
  */
 function onMirror(m, k, dist) {
   const reach = reachFrom(m, k), out = [], off = (v) => Math.abs(m.P[v * 3 + k]), behind = new Uint8Array(m.nv);
+  const back = new Map(), on = new Map();
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h) && m.hTw[h] < 0) { back.set(m.head(h), m.hV[h]); on.set(m.hV[h], m.head(h)); }
+  // does the border come down to v from a, straight, and from farther than one point up?
+  const down = (a, v, b, way) => a !== undefined && b !== undefined && off(a) > off(v) && off(v) > off(b) && off(a) - off(b) > 0.6 * len(sub(P3(m, a), P3(m, b))) && (off(a) > dist || off(way.get(a) ?? v) > off(a));
   for (let h = 0; h < m.nh; h++) {
     if (m.heDead(h)) continue;
+    if (m.hTw[h] < 0) {
+      const v = m.hV[h], a = back.get(v), b = m.head(h);
+      if (down(a, v, b, back) || down(b, v, a, on)) behind[v] = 1;
+      continue;
+    }
     const v = m.hV[h], w = m.head(h), d = off(v) - off(w), l = len(sub(P3(m, v), P3(m, w)));
     if (d > l / 2) behind[v] = 1; else if (-d > l / 2) behind[w] = 1;
   }

@@ -8,6 +8,8 @@
  *   t.ray(o, d, cb, tmax = Infinity)      cb(i) for every item whose box the ray o + t·d (0 ≤ t ≤ tmax) passes through;
  *                                         tmax may be {t}, read as it goes (a nearest-hit search shortens it)
  *   t.walk(test(lo, hi) → bool, cb)       cb(i) for every item whose box passes test(lo, hi) (each [x, y, z]; nodes are tested the same way)
+ *   t.nearest(p, max, skip)             {d, at}: how far the nearest item is from p (max at most), and every item that near;
+ *                                         after t.group(of) (of[i] = the number of item i's group) not those of group `skip`
  *   t.min / t.max                         the box of everything ([x, y, z]; null when empty)
  */
 const LEAF = 6;
@@ -77,6 +79,40 @@ export class BoxTree {
       else stack.push(c, a);
     }
     return false;
+  }
+  group(of) {
+    const tags = new Int32Array(this.count), { kid, idx } = this;   // the group of everything in a node, or -2
+    for (let id = this.count - 1; id >= 0; id--) {
+      const a = kid[id * 2], c = kid[id * 2 + 1];
+      if (a >= 0) { tags[id] = tags[a] === tags[c] ? tags[a] : -2; continue; }
+      const s = -1 - a;
+      tags[id] = c ? of[idx[s]] : -2;
+      for (let k = s + 1; k < s + c; k++) if (of[idx[k]] !== tags[id]) tags[id] = -2;
+    }
+    this.of = of; this.tags = tags;
+    return this;
+  }
+  nearest(p, max, skip = -1) {
+    const { nb, kid, idx, boxes, of, tags } = this, TIE = 1e-9, stack = [], far = (a, o) => Math.hypot(Math.max(a[o] - p[0], 0, p[0] - a[o + 3]), Math.max(a[o + 1] - p[1], 0, p[1] - a[o + 4]), Math.max(a[o + 2] - p[2], 0, p[2] - a[o + 5]));
+    let d = max, at = [];
+    if (this.n) stack.push([0, far(nb, 0)]);
+    while (stack.length) {
+      const [id, g] = stack.pop(), a = kid[id * 2], c = kid[id * 2 + 1];
+      if (g > d + TIE || (skip >= 0 && tags[id] === skip)) continue;
+      if (a >= 0) {
+        const l = [a, far(nb, a * 6)], r = [c, far(nb, c * 6)];
+        if (l[1] < r[1]) stack.push(r, l); else stack.push(l, r);
+        continue;
+      }
+      for (let k = -1 - a; k < -1 - a + c; k++) {
+        const i = idx[k], x = skip >= 0 && of[i] === skip ? Infinity : far(boxes, i * 6);
+        if (x > d + TIE || x > max) continue;
+        if (x < d - TIE) at = [];
+        if (x < d) d = x;
+        at.push([x, i]);
+      }
+    }
+    return { d, at: at.filter(([x]) => x <= d + TIE).map(([, i]) => i) };
   }
   box(min, max, cb) {
     return this.walk((lo, hi) => lo[0] <= max[0] && hi[0] >= min[0] && lo[1] <= max[1] && hi[1] >= min[1] && lo[2] <= max[2] && hi[2] >= min[2], cb);

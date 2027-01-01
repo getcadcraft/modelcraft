@@ -5770,7 +5770,7 @@
   "app.mod.lattice.made": "A lattice cage was added: open it in the Mesh workspace and move its points to bend the mesh.",
   "app.mod.note.bevel": "Bevel could not cut some edges here; it shows the mesh without it.",
   "app.mod.note.failed": "One modifier does not work on this mesh; it shows without that modifier.",
-  "app.mod.note.join": "The pieces could not be merged: an edge would have more than two faces. They stay separate.",
+  "app.mod.note.join": "Some pieces could not be merged without opening the mesh, leaving faces on top of each other or changing its volume. They stay as they were.",
   "app.mod.note.solidify": "Solidify could not close the rim here.",
   "app.mod.note.boolean_target": "Boolean: pick an object to cut or join.",
   "app.mod.note.boolean_later": "Boolean: loading the solid modeler; the mesh shows without it for a moment.",

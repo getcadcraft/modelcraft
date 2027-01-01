@@ -230,38 +230,36 @@ export function mergeInto(m, map, { walls = null } = {}) { if (map.size) remap(m
 /**
  * The faces of `m` that lie back to back with others once the vertices in `map` are merged (`adds` = the `touched` faces as they
  * will be). A flat side goes as a whole, however each of the two is divided into faces: what counts is that they have the same
- * border. Of what is left, a face goes with one that has its corners the other way round. Sheets stay: a side goes only when
- * it has a neighbor at every edge.
+ * border. Of what is left, a face goes with one that has its corners the other way round. Only the sides of closed parts go: one
+ * of an open shell is a sheet that shows.
  */
 function backToBack(m, map, touched, adds, { copyOf = null, reach = Infinity }) {
   const merged = new Set(map.values()), after = new Map(touched.map((f) => [f, null])), cs = [], gone = new Set();
   for (const a of adds) after.set(a.from, a.verts);
   for (let f = 0; f < m.nf; f++) if (!m.faceDead(f) && !after.has(f) && m.faceCorners(f, cs).some((h) => merged.has(m.hV[h]))) after.set(f, m.faceVerts(f, []));
   const first = (f) => P3(m, m.hV[m.fHe[f]]), copy = (f) => (copyOf ? copyOf(m.hV[m.fHe[f]]) : f);
-  let parts = null;
+  const b = m.bounds(), level = Math.max(1e-7, 2e-7 * Math.max(...b.min.map(Math.abs), ...b.max.map(Math.abs)));   // 32-bit corners are off by that
+  const parts = solidParts(m);
   // may these two go: not the two sides of one thin solid, or of a thin wall round a hollow, that the merging presses together
   const fit = (f, g) => {
-    if (copy(f) === copy(g)) return false;
+    if (copy(f) === copy(g) || !parts.closed(f) || !parts.closed(g)) return false;
     if (reach === Infinity) return true;
     const behind = dot(sub(first(f), first(g)), m.faceNormal(f, [0, 0, 0]));
     if (behind <= 1e-9) return true;
     if (behind > reach) return false;
-    parts ||= solidParts(m);
     return parts.of(f) !== parts.of(g) && parts.volume(f) > 0 && parts.volume(g) > 0;
   };
   // the flat sides
   const seen = new Set(), sides = [], byRim = new Map();
   for (const f0 of after.keys()) {
     if (seen.has(f0)) continue;
-    const n = m.faceNormal(f0, [0, 0, 0]), p0 = first(f0), faces = [f0], rim = new Set();
-    let open = false;
     seen.add(f0);
+    if (!parts.closed(f0)) continue;
+    const n = m.faceNormal(f0, [0, 0, 0]), p0 = first(f0), faces = [f0], rim = new Set();
     for (let i = 0; i < faces.length; i++) for (const h of m.faceCorners(faces[i], [])) {
-      const g = m.hTw[h] < 0 ? -1 : m.hF[m.hTw[h]];
-      if (g < 0) open = true;
-      else if (!seen.has(g) && dot(m.faceNormal(g, [0, 0, 0]), n) > 0.999 && m.faceVerts(g, []).every((v) => Math.abs(dot(sub(P3(m, v), p0), n)) <= 1e-7)) { seen.add(g); faces.push(g); }
+      const g = m.hF[m.hTw[h]];
+      if (!seen.has(g) && dot(m.faceNormal(g, [0, 0, 0]), n) > 0.999 && m.faceVerts(g, []).every((v) => Math.abs(dot(sub(P3(m, v), p0), n)) <= level)) { seen.add(g); faces.push(g); }
     }
-    if (open) continue;
     for (const f of faces) { const l = after.has(f) ? after.get(f) : m.faceVerts(f, []); if (l) l.forEach((v, i) => { const w = l[(i + 1) % l.length]; if (!rim.delete(w + '>' + v)) rim.add(v + '>' + w); }); }
     if (!rim.size) continue;
     const s = { f: f0, faces, used: false, back: [...rim].map((x) => x.split('>').reverse().join('>')).sort().join() }, k = [...rim].sort().join();
@@ -283,33 +281,22 @@ function backToBack(m, map, touched, adds, { copyOf = null, reach = Infinity }) 
     const g = other.has(f) ? undefined : (at.get(key(l.slice().reverse())) || []).find((x) => x !== f && !other.has(x) && fit(f, x));
     if (g !== undefined) { other.set(f, g); other.set(g, f); }
   }
-  const done = new Set();
-  for (const f0 of other.keys()) {
-    if (done.has(f0)) continue;
-    const patch = [f0];
-    let open = false;
-    done.add(f0);
-    for (let i = 0; i < patch.length; i++) for (const h of m.faceCorners(patch[i], [])) {
-      const g = m.hTw[h] < 0 ? -1 : m.hF[m.hTw[h]];
-      if (g < 0) open = true;
-      else if (other.has(g) && !done.has(g)) { done.add(g); patch.push(g); }
-    }
-    if (!open) for (const f of patch) { gone.add(f); gone.add(other.get(f)); }
-  }
+  for (const f of other.keys()) gone.add(f);
   return gone;
 }
-/** The connected parts of a mesh: of(face) → its part's number, volume(face) → that part's volume (below zero round a hollow). */
+/** The connected parts of a mesh: of(face) → its part's number, closed(face), volume(face) → that part's volume (below zero round a hollow). */
 function solidParts(m) {
   const up = Int32Array.from({ length: m.nf }, (_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   for (let h = 0; h < m.nh; h++) if (!m.heDead(h) && m.hTw[h] >= 0) up[find(m.hF[h])] = find(m.hF[m.hTw[h]]);
-  const b = m.bounds(), c = mul(add(b.min, b.max), 0.5), volume = new Map(), N = [0, 0, 0];
+  const b = m.bounds(), c = mul(add(b.min, b.max), 0.5), volume = new Map(), open = new Set(), N = [0, 0, 0];
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h) && m.hTw[h] < 0) open.add(find(m.hF[h]));
   for (let f = 0; f < m.nf; f++) {
     if (m.faceDead(f)) continue;
     const vs = m.faceVerts(f, []), mid = mul(vs.reduce((s, v) => add(s, sub(P3(m, v), c)), [0, 0, 0]), 1 / vs.length), r = find(f);
     m.faceNormalRaw(f, N);
     volume.set(r, (volume.get(r) || 0) + dot(N, mid) / 6);
   }
-  return { of: find, volume: (f) => volume.get(find(f)) };
+  return { of: find, closed: (f) => !open.has(find(f)), volume: (f) => volume.get(find(f)) };
 }
 /** Re-make every face that uses a vertex in `map` (old → new), dropping repeated corners and faces left too small. `walls`: see mergeInto. */
 function remap(m, map, walls = null) {

@@ -21,7 +21,7 @@ const sheet = (n, z = 0, x0 = 0) => { const p = [], f = []; for (let j = 0; j <=
 const facts = (m) => {
   let open = 0, volume = 0;
   const of = new Map();
-  const find = (x) => { while (of.get(x) !== x) x = of.get(x); return x; };
+  const find = (x) => { while (of.get(x) !== x) { of.set(x, of.get(of.get(x))); x = of.get(x); } return x; };
   for (let f = 0; f < m.nf; f++) if (!m.faceDead(f)) of.set(f, f);
   for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) { if (m.hTw[h] < 0) open++; else of.set(find(m.hF[h]), find(m.hF[m.hTw[h]])); }
   const T = m.triangulate(), P = (k) => { const v = m.hV[T.tri[k]] * 3; return [m.P[v], m.P[v + 1], m.P[v + 2]]; };
@@ -109,6 +109,34 @@ is(thin(box(0, 0, 0, 0.02, 0.02, 0.02), ['array', { count: 2, rel: [0, 0, 0], ab
   is(run(join(box(0, 0, 0), label, box(1, 0, 0)), ['weld', {}]), { faces: 13, pieces: 3, notes: 'join' }, 'a sheet between two boxes that touch: no face is lost, and a note says they stay apart');
   const low = Mesh.fromLists([[0, 3, 0], [1, 3, 0], [1, 4, 0], [0, 4, 0]], [[0, 1, 2, 3]]);
   is(run(join(box(0, 0, 0), low), ['mirror', { x: false, z: true }]), { faces: 11, pieces: 2, volume: 2, notes: '' }, 'a sheet on the mirror plane beside a box: the box is joined, the sheet not doubled');
+}
+
+// ── open shells, and parts of one object side by side ──
+{
+  const join = (...m) => { const t = Mesh.fromArrays(m[0].toArrays()); for (const x of m.slice(1)) t.appendMesh(x); return t; };
+  const without = (m, side) => { const N = [0, 0, 0], p = [], f = []; for (let v = 0; v < m.nv; v++) p.push([m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]]); for (let k = 0; k < m.nf; k++) { m.faceNormal(k, N); if (!side.every((x, i) => Math.abs(x - N[i]) < 1e-9)) f.push(m.faceVerts(k, [])); } return Mesh.fromLists(p, f); };
+  is(run(without(box(0, 0, 0), [0, 0, 1]), ['mirror', { x: false, z: true }]), { faces: 10 }, 'a cup with an open top, mirrored at its bottom: the bottom stays');
+  is(run(without(box(0, 0, 0), [0, -1, 0]), ['array', { count: 3, merge: true }]), { faces: 15, pieces: 3, notes: 'join' }, 'three rooms with an open front: the walls between them stay, and a note says that they are not one');
+  // two boxes on top of each other on either side, in two orders
+  const [L1, L2, R1, R2] = [box(0, 0, 0), box(0, 0, 1), box(1, 0, 0), box(1, 0, 1)];
+  const counts = [[L1, L2, R1, R2], [L1, L2, R2, R1], [R2, L1, L2, R1]].map((l) => run(join(...l), ['array', { count: 2, merge: true }]));
+  ok(counts.every((r) => r.faces === 44 && !r.open && r.volume === 8), 'boxes side by side in one object: joined where the copies meet, in whatever order they come', counts.map((r) => r.faces));
+}
+{
+  // a dense half ball whose border goes up and down by up to 0.3 mm: closed, and no slower for it
+  const r = 0.02, n = 320, rings = 80, p = [[0, 0, r]], f = [], at = (j, i) => 1 + (j - 1) * n + (i % n);
+  for (let j = 1; j <= rings; j++) for (let i = 0; i < n; i++) { const a = j * Math.PI / 2 / rings, b = i * 2 * Math.PI / n; p.push([r * Math.sin(a) * Math.cos(b), r * Math.sin(a) * Math.sin(b), j < rings ? r * Math.cos(a) + 0.0004 : 0.0003 * Math.abs(Math.sin(i * 7.3))]); }
+  for (let i = 0; i < n; i++) { f.push([0, at(1, i), at(1, i + 1)]); for (let j = 1; j < rings; j++) f.push([at(j, i), at(j + 1, i), at(j + 1, i + 1), at(j, i + 1)]); }
+  is(run(Mesh.fromLists(p, f), ['mirror', { x: false, z: true }]), { faces: 2 * f.length, open: 0, pieces: 1, notes: '' }, 'a dense half with an uneven border: closed along the plane');
+}
+{
+  // a slanted bar at building size, its corners 32-bit floats and its sides in other triangles at the two ends
+  const turn = (q) => { const a = 0.7, [x, y, z] = q; return [(x * Math.cos(a) - y * Math.sin(a)) * 20, (x * Math.sin(a) + y * Math.cos(a)) * 20, z * 20].map(Math.fround); };
+  const m = box(0, 0, 0), p = [], f = [];
+  for (let v = 0; v < m.nv; v++) p.push(turn([m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]]));
+  for (let k = 0; k < m.nf; k++) { const l = m.faceVerts(k, []); f.push([l[0], l[1], l[2]], [l[0], l[2], l[3]]); }
+  const o = turn([0, 0, 0]), e = turn([1, 0, 0]);
+  is(run(Mesh.fromLists(p, f), ['array', { count: 3, abs: e.map((x, k) => x - o[k]), rel: [0, 0, 0], merge: true }]), { faces: 28, open: 0, pieces: 1, notes: '' }, 'three slanted blocks of 20 m: one bar');
 }
 
 // ── what Apply puts in place ──
