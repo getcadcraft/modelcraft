@@ -4756,6 +4756,8 @@
     "one": "Copied {n} item. Ctrl+V pastes (the copy follows the cursor), Ctrl+Shift+V pastes in place.",
     "other": "Copied {n} items. Ctrl+V pastes (the copy follows the cursor), Ctrl+Shift+V pastes in place."
   },
+  "app.copy.this_tab": "Other tabs cannot paste it: this browser could not store it.",
+  "app.copy.no_pictures": "Other tabs paste it without its pictures: they are too large to store.",
   "app.paste.none": "Nothing to paste: copy something first (Ctrl+C).",
   "app.paste.failed": "Could not paste: {error}",
   "app.paste.inplace": "Pasted in place.",
@@ -15070,6 +15072,7 @@
   "sh.mine.nosel": "Select something first, then keep it here.",
   "sh.mine.empty": "Nothing kept yet. Select things in the model, give them a name and press Keep selection.",
   "sh.mine.kept": "Kept {name} in My shapes (in this browser only).",
+  "sh.mine.kept_plain": "Kept {name} in My shapes (in this browser only), without its pictures: they are too large to keep here.",
   "sh.mine.renamed": "Renamed.",
   "sh.mine.deleted": "Removed {name} from My shapes. Copies already in the model stay.",
   "sh.mine.gone": "That kept shape is not there any more.",

@@ -15,6 +15,7 @@ import { connected, paintFaces, paintInstance, faceNormal, intersectFaces, hideS
 import { dist, sub, cross, dot, norm } from './vec.js';
 import { alignFrameToFace, alignFrameToMeshFace, alignFrameToAxes, faceAxes, resetFrame } from './frame-face.js';   // 0.14 MW.473
 import { formatVolume } from './units.js';
+import { storeClip, clipToPaste } from './clip-store.js';
 import { levelSteps } from './camera.js';   // MW.1782
 import { mountMyObjectsMc } from './my-objects-mc.js';   // 0.13 PO.3: My objects
 
@@ -497,10 +498,9 @@ export function mountActions(ctx) {
 
   // ---- clipboard ----
   ST.clip = null;
-  window.modelcraft.clip = () => ST.clip || readClip();
-  function readClip() {
-    try { const c = JSON.parse(localStorage.getItem('modelcraft.clipboard') || 'null'); return c && c.format === 'modelcraft-clip' ? c : null; } catch { return null; }
-  }
+  ST.clipText = '';   // ST.clip as other tabs see it
+  const store = () => { try { return localStorage; } catch { return null; } };
+  window.modelcraft.clip = () => ST.clip || clipToPaste(store(), null, '');
   function copySelection() {
     tools.escape();
     const sel = host.sel.filter((x) => x.t !== 'g' && x.t !== 'd' && x.t !== 's');
@@ -508,15 +508,15 @@ export function mountActions(ctx) {
     const c = model.copyClip(host.path, sel);
     if (!c) { print(ctx.t('app.copy.empty')); return false; }
     ST.clip = c;
-    try { localStorage.setItem('modelcraft.clipboard', JSON.stringify(c)); } catch { /* too big or private window: this tab still has it */ }
-    print(ctx.t('app.copy.done', { n: sel.length }));
+    const kept = storeClip(store(), c);   // too big or a private window: this tab still has it
+    ST.clipText = kept.text;
+    print([ctx.t('app.copy.done', { n: sel.length }), kept.left === 'all' ? ctx.t('app.copy.this_tab') : kept.left ? ctx.t('app.copy.no_pictures') : ''].filter(Boolean).join(' '));
     return true;
   }
   function startPaste(inPlace) {
     tools.escape();
     // another tab may have copied since: the newest of this tab's and the shared one
-    const shared = readClip();
-    const c = shared && (!ST.clip || shared.source !== ST.clip.source || JSON.stringify(shared) !== JSON.stringify(ST.clip)) ? shared : ST.clip;
+    const c = clipToPaste(store(), ST.clip, ST.clipText);
     if (!c) { print(ctx.t('app.paste.none')); return; }
     hideHint();
     if (inPlace) {

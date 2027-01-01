@@ -57,7 +57,7 @@ For a model built from boards, [Cut list](topic:cut-list) lists the groups and c
 
 ## Rearrange in the Outliner
 
-Drag a row in the {{ui:Outliner}} to change where it belongs. Nothing moves in the view: a group keeps its place in the model.
+Drag a row in the {{ui:Outliner}} to change where it belongs. Nothing moves in the view: a group keeps its place in the model, and with it its name, its own color, its tag, building class and data.
 
 - **Into a group:** drop it on the middle of a group's row (the row gets a dashed outline). It goes inside, last.
 - **In a different order:** drop it on the top or bottom edge of a row (a line shows there). It goes just before or after that row, inside the same group as that row, so this also puts it into a group at a chosen place.

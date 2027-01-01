@@ -876,7 +876,7 @@ function keepSelection(input) {
   const r = keepMine(localStorage, input.value, clip, pic);
   if (!r.ok) { h.print(t('sh.mine.err.' + kebab(r.error))); return; }
   input.value = '';
-  h.print(t('sh.mine.kept', { name: r.list.find((e) => e.id === r.id).name }));
+  h.print(t(r.plain ? 'sh.mine.kept_plain' : 'sh.mine.kept', { name: r.list.find((e) => e.id === r.id).name }));
   cur.group = 'mine'; cur.query = '';
   forMoment = hiddenTabs().includes('mine');
   redrawTabs();   // another window may have changed the choice

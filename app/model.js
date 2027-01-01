@@ -2328,11 +2328,11 @@ export class Model {
     this.images.set(id, { name: cleanText(name, 120), mime, data, avg: isColor(avg) ? avg.toLowerCase() : null });
     return id;
   }
-  /** The images some face or placement still uses, for the file. A mesh definition's faces are read from the mesh shown
+  /** The images some face or placement (of `defs`) still uses, for the file. A mesh definition's faces are read from the mesh shown
    *  (0.10 PERF.38: never through the push/pull copy its `faces` getter builds, seconds at 500k faces on every autosave). */
-  imagesJSON() {
+  imagesJSON(defs = this.defs.values()) {
     const used = new Set();
-    for (const d of this.defs.values()) {
+    for (const d of defs) {
       if (d.mesh) {
         // 0.11 PERF.7: the paints the living faces use, read once each (a regular expression per face was 0.1 to 0.2 s at 500k faces)
         const ms = d.shown, fm = ms.fMat, ff = ms.fFl, seen = new Uint8Array(ms.paints.length);
@@ -2429,7 +2429,8 @@ export class Model {
     src.def.insts.delete(iid);
     const nidd = this.place(dst.def, inst.def, m);
     const ni = dst.def.insts.get(nidd);
-    for (const k of ['name', 'color', 'hidden', 'tag', 'rule', 'secStyle', 'buildUp']) if (inst[k] !== undefined) ni[k] = inst[k];
+    // everything it carries goes with it, but what belongs to the group it left: its folder, and its part in a color split there
+    for (const k of Object.keys(inst)) if (!['def', 'm', 'folder', 'colorSplit', 'colorSplitHid'].includes(k)) ni[k] = inst[k];
     return nidd;
   }
   /**
@@ -3318,7 +3319,7 @@ export class Model {
    * The selection `sel` of the open context `path` as a clipboard: {format 'modelcraft-clip', version, source
    * (this model's uid), units, m (world matrix of the copy's origin = its lowest corner), box (its bounds about
    * that origin), top (the copied geometry and placements as one definition), defs (every group/component
-   * definition it uses)}. Plain JSON: it can go through localStorage to another tab. Null when nothing to copy.
+   * definition it uses), tags (its tags that have a color of their own), images (the pictures on it)}. Plain JSON: it can go through localStorage to another tab. Null when nothing to copy.
    */
   copyClip(path, sel) {
     const scratch = new Model();
@@ -3336,11 +3337,27 @@ export class Model {
       for (const i of d.insts.values()) if (!need.has(i.def) && scratch.def(i.def)) { need.set(i.def, scratch.def(i.def)); visit(scratch.def(i.def), depth + 1); }
     };
     visit(top, 0);
+    const worn = new Set([top, ...need.values()].flatMap((d) => [...d.insts.values()].map((i) => i.tag))), tags = scratch.tags.filter((g) => g.color && worn.has(g.name)).map((g) => ({ name: g.name, color: g.color }));
+    const images = this.images.size ? this.imagesJSON([top, ...need.values()]) : [];
     return {
       format: 'modelcraft-clip', version: 1, source: this.uid, units: this.units,
       m: mmul(ctx.m, inst.m), box: scratch.bbox(top, ident()),
       top: defToJSON(top), defs: [...need.values()].map((d) => defToJSON(d)),
+      ...(tags.length ? { tags } : {}), ...(images.length ? { images } : {}),
     };
+  }
+  /** The pictures of a clipboard into this model. → the clip, its paints naming them as this model does (a picture may have another id here). */
+  pasteImages(clip) {
+    const ids = new Map();
+    let total = 0;
+    for (const im of Array.isArray(clip.images) ? clip.images.slice(0, 256) : []) {
+      if (typeof im?.id !== 'string' || typeof im.data !== 'string' || (total += im.data.length) > 96e6) continue;
+      if (clip.source === this.uid && this.images.has(im.id)) continue;   // its own picture, perhaps edited since
+      try { const id = this.addImage(im); if (id !== im.id) ids.set(im.id, id); } catch { /* not a picture: its paint shows its color from afar */ }
+    }
+    if (!ids.size) return clip;
+    const { images: _images, ...rest } = clip;
+    return JSON.parse(JSON.stringify(rest), (k, v) => (typeof v !== 'string' ? v : isImagePaint(v) && ids.has(imageId(v)) ? 'img:' + ids.get(imageId(v)) + v.slice(v.indexOf('|')) : (k === 'normal' || k === 'occlusion' || k === 'image') && ids.has(v) ? ids.get(v) : v));
   }
   /**
    * Paste clipboard `clip` into the open context `path`, its origin at world matrix `m`; returns the pasted
@@ -3354,6 +3371,7 @@ export class Model {
     if (clip.defs.length > 10000) fail(t('m3d.model.the_copy_is_too_big'));
     const ctx = this.context(path);
     if (!ctx) fail(t('m3d.model.the_open_group_is_gone'));
+    clip = this.pasteImages(clip);
     const same = clip.source === this.uid;
     const ids = new Set(clip.defs.map((d) => d && d.id));
     const map = new Map(), reused = new Set();
@@ -3388,15 +3406,17 @@ export class Model {
     }
     const remap = (j) => ({ ...j, ...(j.dyn ? { dyn: ids.has(j.dyn.src) ? { ...j.dyn, src: map.get(j.dyn.src) } : null } : {}), ...(j.mods && !Array.isArray(j.mods) ? { mods: ids.has(j.mods.src) ? { ...j.mods, src: map.get(j.mods.src) } : null } : {}), insts: (Array.isArray(j.insts) ? j.insts : []).map((i) => {
       if (!i || !ids.has(i.def)) fail(t('m3d.model.an_instance_points_at_a_missing'));
-      const { pins: _pins, ...rest } = i;   // 0.14 MW.466: a pasted copy starts unpinned
-      return { ...rest, def: map.get(i.def) };
+      const { pins: _pins, folder, ...rest } = i;   // 0.14 MW.466: a pasted copy starts unpinned
+      return { ...rest, ...(same && folder && this.folder(folder) ? { folder } : {}), def: map.get(i.def) };   // another model's folder of that number is not this one
     }) });
     // a new definition may get the very id the copied one had (another model, or after Undo): it is filled all the same
     for (const dj of clip.defs) if (!reused.has(dj.id) && dj.kind !== 'mesh') defFromJSON(this.defs.get(map.get(dj.id)), remap(dj), fail);
     const tmp = this.newDef('group', 'Paste');
     defFromJSON(tmp, remap(clip.top), fail);
     const iid = this.place(ctx.def, tmp.id, mmul(ctx.inv, m));
+    const mine = new Set(this.tags);
     this.ensureTags();
+    for (const g of Array.isArray(clip.tags) ? clip.tags.slice(0, 1000) : []) { const own = typeof g?.name === 'string' && typeof g.color === 'string' && this.tag(g.name); if (own && !mine.has(own)) this.setTagColor(own.name, g.color); }   // a tag that is new here keeps its color
     return this.explode(ctx.def, iid);
   }
 
