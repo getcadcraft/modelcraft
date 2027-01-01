@@ -162,6 +162,14 @@ for (const [r, n] of [[0.0004, 64], [0.007, 360], [0.05, 720]]) {
   ok(d.faces.size === 1 && d.verts.size === n + 3, 'the lines across a sheet with one gently curved side erased: the curve keeps its points', d.faces.size + ' ' + d.verts.size);
 }
 
+// the wall of a whole cylinder is one smooth surface, but no flat side, though its directions add up to nothing
+{
+  const n = 72, at = (i, z) => [Math.cos(2 * Math.PI * i / n) / 20, Math.sin(2 * Math.PI * i / n) / 20, z], wall = [];
+  for (let i = 0; i < n; i++) wall.push([at(i, 0), at(i + 1, 0), at(i + 1, 0.1)], [at(i, 0), at(i + 1, 0.1), at(i, 0.1)]);
+  const r = S.smoothIds(wall);
+  ok(new Set(r.ids).size === 1 && !r.flat.length, 'the wall of a cylinder is not taken as a flat side', r.flat.length);
+}
+
 // ── one flat side in two parts ──
 const WASM = path.join(ROOT, 'public_html/assets/vendor/manifold-3d/current/manifold.js');
 if (!fs.existsSync(WASM)) console.log('note  manifold-3d has not been fetched: the solid tools are not run');

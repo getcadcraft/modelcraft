@@ -181,12 +181,14 @@ export function smoothIds(tris, base = 1, side = null) {
   const all = new Map();
   tris.forEach(([a, b, c], i) => {
     const n = cross(sub(b, a), sub(c, a)), q = all.get(ids[i]);
-    if (!q) all.set(ids[i], { n, side: side?.[i], one: !!side, lo: Infinity, hi: -Infinity });
+    if (!q) all.set(ids[i], { n, area: 0, side: side?.[i], one: !!side, lo: Infinity, hi: -Infinity });
     else { q.n = add(q.n, n); if (q.one && side[i] !== q.side) q.one = false; }
+    all.get(ids[i]).area += Math.hypot(...n);
   });
-  for (const q of all.values()) q.n = norm(q.n);
+  // (round a whole circle the directions add up to nothing: that is no plane)
+  for (const q of all.values()) { q.bent = Math.hypot(...q.n) < 0.99 * q.area; q.n = norm(q.n); }
   tris.forEach((tri, i) => { const q = all.get(ids[i]); if (!q.one) for (const p of tri) { const d = dot(q.n, p); if (d < q.lo) q.lo = d; if (d > q.hi) q.hi = d; } });
-  return { ids, next: base + num.size, flat: [...all].filter(([, q]) => q.one || q.hi - q.lo <= 2e-6).map(([id]) => id) };
+  return { ids, next: base + num.size, flat: [...all].filter(([, q]) => q.one || (!q.bent && q.hi - q.lo <= 2e-6)).map(([id]) => id) };
 }
 
 /** A manifold result as triangles: back from 32-bit floats, each corner on a 1 µm grid of the model (exact sizes stay exact), relative to o again. */
