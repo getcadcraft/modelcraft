@@ -252,6 +252,7 @@ Import as lines on the ground (hatches and 3D faces as faces); export as describ
 
 - **Read:** lines, polylines (with arcs), 3D polylines, circles, arcs, and block references including arrays, from model space. Invisible objects (such as the hidden states of a dynamic block) are left out. Curves become 48 straight pieces per full turn.
 - **Read since 0.4:** splines and ellipses (as edges), text, multiline text and attribute values (as edges in a single-stroke lettering), hatches (faces with holes), 3D faces and solid fills (faces), and dimensions (drawn from the drawing's own dimension blocks).
+- **Blocks:** 3D faces and solids in a block take its whole placement: its height, its scale in each direction, its tilt and its mirroring. Lines, curves, text and hatches go on the ground as they are seen from above, also when they are drawn on a tilted plane. Solid fills lie flat at their own elevation. A hatch, solid fill or text plate standing upright has no area from above: it is left out and counted.
 - **Read since 0.7:** 3D solids, regions and bodies (their ACIS data, DWG and DXF of every version), each as its own group, closed ones as solids. Faces on surfaces other than planes, cylinders, cones, spheres, tori and simple spline surfaces are left out and listed.
 - **Not read:** points, tables, multileaders, images, and anything in paper space.
 - **Units:** taken from the drawing when it says. If not, ModelCraft asks.

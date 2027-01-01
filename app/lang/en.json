@@ -6611,6 +6611,7 @@
   "m3d.io.dimension_nested_too_deep": "DIMENSION (nested too deep)",
   "m3d.io.insert_missing_block": "INSERT (missing block)",
   "m3d.io.insert_nested_too_deep": "INSERT (nested too deep)",
+  "m3d.io.fill_edge_on": "hatch, solid fill or text plate standing upright",
   "m3d.io.this_drawing_has_more_than_200": "This drawing has more than 200,000 hatches and 3D faces: too big to bring in here.",
   "m3d.io.this_model_is_too_big_to": "This model is too big to export as DXF or DWG (more than 2 million objects).",
   "m3d.io.references_to_other_files": "references to other files",

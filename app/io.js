@@ -546,18 +546,19 @@ function base64(s) {
 // ---------------------------------------------------------------------------
 // Site plans: DXF (group-code reading adapted from CadCraft's dxf.js; only what a site plan needs)
 // and DWG (the drawing model cc-dwg's readDwg returns, read by dwg-reader.js). Both are first read into one plain shape,
-//   {insUnits, ents, blocks: Map(NAME → {base: [x, y], ents})}
+//   {insUnits, ents, blocks: Map(NAME → {base: [x, y, z], ents})}
 // with entities
 //   {t: 'line', a, b} · {t: 'poly', vs: [{p: [x, y], b: bulge}], closed} · {t: 'circle', c, r}
-//   {t: 'arc', c, r, a0, a1} (radians, counter-clockwise) · {t: 'insert', block, x, y, sx, sy, rot, cols, rows, dc, dr}
-//   {t: 'curve', kind: 'spline'|'ellipse', pts, closed} (sampled already) · {t: 'face', pts: [[x, y, z]…]} (3DFACE, SOLID)
+//   {t: 'arc', c, r, a0, a1} (radians, counter-clockwise) · {t: 'insert', block, x, y, sx, sy, sz, rot, cols, rows, dc, dr}
+//   {t: 'curve', kind: 'spline'|'ellipse', pts, closed} (sampled already) · {t: 'face', pts: [[x, y, z]…], flat?} (3DFACE; SOLID = flat)
 //   {t: 'hatch', loops: [[[x, y]…]…]} (boundary loops, sampled) · {t: 'text', lines, h, wf, oblique, rot, x, y, attach?,
 //   hAlign?, vAlign?, ax?, ay?, width?, spacing?} (TEXT, MTEXT, visible ATTRIBs) · {t: 'dim', block} (a dimension, drawn from
 //   its own block) · {t: 'skip', what} (counted as not imported) · {t: 'paper'} (paper space) · {t: 'none'} (nothing to draw)
-// (a mirrored object coordinate system, extrusion z < 0, is already applied), and siteEdges() turns
+// (points as the file has them, [x, y] or [x, y, z]; `at` = the matrix of the object coordinate system and height they are in, when
+// that is not the drawing's own: ocsAt()), and siteEdges() turns
 // that into edges on the ground: arcs and circles as 48 segments per turn, splines 12 per knot span, blocks expanded,
 // text in strokefont.js's single-stroke font; hatches become faces on the ground (with their holes) and 3D faces keep
-// their heights (0.4 M1).
+// their heights (0.4 M1). In a block, 3D faces and solids take its whole placement: height, scale in Z and tilt too.
 
 const DXF_UNITS = { 1: ['in', 0.0254], 2: ['ft', 0.3048], 3: ['mi', 1609.344], 4: ['mm', 0.001], 5: ['cm', 0.01], 6: ['m', 1], 7: ['km', 1000], 10: ['yd', 0.9144] };
 const UNIT_M = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048 };
@@ -622,7 +623,7 @@ export function parseDXF(text) {
             i++;
             const g = group();
             const bname = val(g, 2) || '';
-            const base = [num(g, 10), num(g, 20)];
+            const base = [num(g, 10), num(g, 20), num(g, 30)];
             const list = readList(false);
             if (isEnd('ENDBLK')) { i++; group(); }
             if (bname && !/^\*(model|paper)_space/i.test(bname)) blocks.set(bname.toUpperCase(), { base, ents: list });
@@ -647,59 +648,56 @@ function dxfEnt(type, g, follow, top) {
 function dxfEnt0(type, g, follow, top) {
   if (top && val(g, 67) === '1') return { t: 'paper' };
   if (val(g, 60) === '1') return NONE;   // invisible (e.g. a dynamic block's other visibility states)
-  const f = num(g, 230, 1) < 0;
-  const X = (x) => (f ? -x : x);
+  const dir = [num(g, 210), num(g, 220), num(g, 230, 1)];
+  const on = (z, e) => inOcs(e, dir, z);
   switch (type) {
-    case 'LINE': return { t: 'line', a: [num(g, 10), num(g, 20)], b: [num(g, 11), num(g, 21)] };
+    case 'LINE': return { t: 'line', a: [num(g, 10), num(g, 20), num(g, 30)], b: [num(g, 11), num(g, 21), num(g, 31)] };
     case 'LWPOLYLINE': {
       const vs = [];
       for (const [c, v] of g) {
-        if (c === 10) vs.push({ p: [X(parseFloat(v)), 0], b: 0 });
+        if (c === 10) vs.push({ p: [parseFloat(v), 0], b: 0 });
         else if (c === 20 && vs.length) vs[vs.length - 1].p[1] = parseFloat(v);
-        else if (c === 42 && vs.length) vs[vs.length - 1].b = (f ? -1 : 1) * parseFloat(v);
+        else if (c === 42 && vs.length) vs[vs.length - 1].b = parseFloat(v);
       }
-      return vs.length >= 2 && vs.every((x) => x.p.every(Number.isFinite)) ? { t: 'poly', vs, closed: (parseInt(val(g, 70) ?? '0', 10) & 1) === 1 } : NONE;
+      return vs.length >= 2 && vs.every((x) => x.p.every(Number.isFinite)) ? on(num(g, 38), { t: 'poly', vs, closed: (parseInt(val(g, 70) ?? '0', 10) & 1) === 1 }) : NONE;
     }
     case 'POLYLINE': {
       const flags = parseInt(val(g, 70) ?? '0', 10);
       if (flags & (16 | 64)) return { t: 'skip', what: 'POLYLINE (mesh)' };
       const vs = (follow || []).filter((s) => s.type === 'VERTEX' && !(parseInt(val(s.g, 70) ?? '0', 10) & 16))
-        .map((s) => ({ p: [X(num(s.g, 10)), num(s.g, 20)], b: (f ? -1 : 1) * num(s.g, 42) }));
-      return vs.length >= 2 ? { t: 'poly', vs, closed: (flags & 1) === 1 } : NONE;
+        .map((s) => (flags & 8 ? { p: [num(s.g, 10), num(s.g, 20), num(s.g, 30)], b: 0 } : { p: [num(s.g, 10), num(s.g, 20)], b: num(s.g, 42) }));
+      if (vs.length < 2) return NONE;
+      const e = { t: 'poly', vs, closed: (flags & 1) === 1 };
+      return flags & 8 ? e : on(num(g, 30), e);   // a 3D polyline is in the drawing's own coordinates
     }
-    case 'CIRCLE': { const r = num(g, 40); return r > 0 ? { t: 'circle', c: [X(num(g, 10)), num(g, 20)], r } : NONE; }
+    case 'CIRCLE': { const r = num(g, 40); return r > 0 ? on(num(g, 30), { t: 'circle', c: [num(g, 10), num(g, 20)], r }) : NONE; }
     case 'ARC': {
-      let a0 = num(g, 50) * Math.PI / 180, a1 = num(g, 51) * Math.PI / 180;
-      if (f) [a0, a1] = [Math.PI - a1, Math.PI - a0];
       const r = num(g, 40);
-      return r > 0 ? { t: 'arc', c: [X(num(g, 10)), num(g, 20)], r, a0, a1 } : NONE;
+      return r > 0 ? on(num(g, 30), { t: 'arc', c: [num(g, 10), num(g, 20)], r, a0: num(g, 50) * Math.PI / 180, a1: num(g, 51) * Math.PI / 180 }) : NONE;
     }
     case 'INSERT': {
-      let rot = num(g, 50) * Math.PI / 180, sx = num(g, 41, 1), x = num(g, 10);
-      if (f) { x = -x; rot = Math.PI - rot; sx = -sx; }
-      return {
-        t: 'insert', block: (val(g, 2) || '').toUpperCase(), x, y: num(g, 20), sx, sy: num(g, 42, 1), rot,
+      return on(num(g, 30), {
+        t: 'insert', block: (val(g, 2) || '').toUpperCase(), x: num(g, 10), y: num(g, 20), sx: num(g, 41, 1), sy: num(g, 42, 1), sz: num(g, 43, 1) || 1, rot: num(g, 50) * Math.PI / 180,
         cols: parseInt(val(g, 70) ?? '1', 10), rows: parseInt(val(g, 71) ?? '1', 10), dc: num(g, 44), dr: num(g, 45),
         attribs: (follow || []).filter((a) => a.type === 'ATTRIB').map((a) => dxfEnt('ATTRIB', a.g, null, false)).filter((a) => a.t === 'text'),
         attrData: (follow || []).filter((a) => a.type === 'ATTRIB').map((a) => [val(a.g, 2) || '', cleanDxfText(val(a.g, 1) ?? '')]).filter((a) => a[0] || a[1]),
-      };
+      });
     }
     case 'ATTDEF': case 'SEQEND': return NONE;
-    case 'ATTRIB': return (parseInt(val(g, 70) ?? '0', 10) & 1) ? NONE : dxfText(g, f, 74);
-    case 'TEXT': return dxfText(g, f, 73);
+    case 'ATTRIB': return (parseInt(val(g, 70) ?? '0', 10) & 1) ? NONE : on(num(g, 30), dxfText(g, 74));
+    case 'TEXT': return on(num(g, 30), dxfText(g, 73));
     case 'MTEXT': {
       let raw = '';
       for (const [c, v] of g) if (c === 3) raw += v; else if (c === 1) raw += v;
       const value = cleanMtext(raw);
       const h = num(g, 40);
       if (!value.trim() || !(h > 0)) return NONE;
-      let rot = num(g, 50);   // radians in MTEXT
-      if (val(g, 11) !== undefined) rot = Math.atan2(num(g, 21), num(g, 11));
-      return { t: 'text', lines: value.split('\n'), h, wf: 1, oblique: 0, rot, x: X(num(g, 10)), y: num(g, 20), attach: parseInt(val(g, 71) ?? '1', 10) || 1, width: num(g, 41), spacing: num(g, 44, 1) || 1, mirror: f };
+      const along = val(g, 11) !== undefined ? [num(g, 11), num(g, 21), num(g, 31)] : null;   // else group 50: radians in MTEXT
+      return mtextEnt({ t: 'text', lines: value.split('\n'), h, wf: 1, oblique: 0, attach: parseInt(val(g, 71) ?? '1', 10) || 1, width: num(g, 41), spacing: num(g, 44, 1) || 1 }, [num(g, 10), num(g, 20), num(g, 30)], along, num(g, 50), dir);
     }
     case 'ELLIPSE': {
-      const c = [num(g, 10), num(g, 20)], maj = [num(g, 11), num(g, 21)], ratio = num(g, 40, 1);
-      return ellipseCurve(c, maj, ratio, num(g, 41), num(g, 42, 2 * Math.PI), num(g, 230, 1) < 0);
+      const c = [num(g, 10), num(g, 20), num(g, 30)], maj = [num(g, 11), num(g, 21), num(g, 31)], ratio = num(g, 40, 1);
+      return ellipseCurve(c, maj, ratio, num(g, 41), num(g, 42, 2 * Math.PI), dir);
     }
     case 'SPLINE': {
       const flags = parseInt(val(g, 70) ?? '0', 10), degree = parseInt(val(g, 71) ?? '3', 10);
@@ -707,23 +705,25 @@ function dxfEnt0(type, g, follow, top) {
       for (const [c, v] of g) {
         const x = parseFloat(v);
         if (c === 40) knots.push(x); else if (c === 41) weights.push(x);
-        else if (c === 10) ctrl.push([x, 0]); else if (c === 20 && ctrl.length) ctrl[ctrl.length - 1][1] = x;
-        else if (c === 11) fit.push([x, 0]); else if (c === 21 && fit.length) fit[fit.length - 1][1] = x;
+        else if (c === 10) ctrl.push([x, 0, 0]); else if ((c === 20 || c === 30) && ctrl.length) ctrl[ctrl.length - 1][c / 10 - 1] = x;
+        else if (c === 11) fit.push([x, 0, 0]); else if ((c === 21 || c === 31) && fit.length) fit[fit.length - 1][(c - 1) / 10 - 1] = x;
       }
       return splineCurve(degree, knots, ctrl, weights.length === ctrl.length ? weights : null, fit, (flags & 1) === 1);
     }
     case '3DFACE': case 'SOLID': case 'TRACE': {
       const P = [0, 1, 2, 3].map((k) => [num(g, 10 + k), num(g, 20 + k), num(g, 30 + k)]);
-      if (type !== '3DFACE') { for (const q of P) { q[0] = X(q[0]); q[2] = num(g, 38, q[2]); } [P[2], P[3]] = [P[3], P[2]]; }
-      return faceEnt(P);
+      if (type === '3DFACE') return faceEnt(P);
+      for (const q of P) q[2] = num(g, 38, q[2]);
+      [P[2], P[3]] = [P[3], P[2]];
+      return on(0, faceEnt(P, true));   // its height is in its points
     }
     case 'HATCH': {
       const loops = dxfHatchLoops(g);
-      return loops.length ? { t: 'hatch', loops: f ? loops.map((l) => l.map(([x, y]) => [-x, y])) : loops } : NONE;
+      return loops.length ? on(num(g, 30), { t: 'hatch', loops }) : NONE;
     }
     case 'DIMENSION': case 'ARC_DIMENSION': case 'LARGE_RADIAL_DIMENSION': {
       const b = val(g, 2), kind = (parseInt(val(g, 70) ?? '0', 10) || 0) & 7;
-      const lin = type === 'DIMENSION' && kind <= 1 && !f && val(g, 13) !== undefined && val(g, 14) !== undefined ? { a: [num(g, 13), num(g, 23)], b: [num(g, 14), num(g, 24)], d: [num(g, 10), num(g, 20)], ang: kind === 0 && val(g, 50) !== undefined ? num(g, 50) * Math.PI / 180 : null } : null;
+      const lin = type === 'DIMENSION' && kind <= 1 && !ocsAt(dir, 0) && val(g, 13) !== undefined && val(g, 14) !== undefined ? { a: [num(g, 13), num(g, 23), num(g, 33)], b: [num(g, 14), num(g, 24), num(g, 34)], d: [num(g, 10), num(g, 20), num(g, 30)], ang: kind === 0 && val(g, 50) !== undefined ? num(g, 50) * Math.PI / 180 : null } : null;
       return b ? { t: 'dim', block: b.toUpperCase(), ...(lin ? { lin } : {}) } : { t: 'skip', what: 'DIMENSION' };
     }
     case '3DSOLID': case 'REGION': case 'BODY': return { t: 'acis', type, groups: g, handle: (val(g, 5) || '').toUpperCase() };   // 0.7 D7.25: read in siteEdges
@@ -732,16 +732,15 @@ function dxfEnt0(type, g, follow, top) {
 }
 
 /** TEXT / ATTRIB group codes → a text entity. */
-function dxfText(g, f, vCode) {
+function dxfText(g, vCode) {
   const value = cleanDxfText(val(g, 1) ?? '');
   const h = num(g, 40);
   if (!value.trim() || !(h > 0)) return NONE;
-  const X = (x) => (f ? -x : x);
   const hAlign = parseInt(val(g, 72) ?? '0', 10) || 0, vAlign = parseInt(val(g, vCode) ?? '0', 10) || 0;
   const hasAlign = val(g, 11) !== undefined;
   return {
     t: 'text', lines: [value], h, wf: num(g, 41, 1) || 1, oblique: num(g, 51) * Math.PI / 180, rot: num(g, 50) * Math.PI / 180,
-    x: X(num(g, 10)), y: num(g, 20), hAlign, vAlign, ax: hasAlign ? X(num(g, 11)) : X(num(g, 10)), ay: hasAlign ? num(g, 21) : num(g, 20), mirror: f,
+    x: num(g, 10), y: num(g, 20), hAlign, vAlign, ax: hasAlign ? num(g, 11) : num(g, 10), ay: hasAlign ? num(g, 21) : num(g, 20),
   };
 }
 
@@ -797,7 +796,7 @@ export function importDWG(model, dwg, name = 'Site plan', opts = {}) {
     if (/^\*model_space$/i.test(bn)) { ms = b; continue; }
     // entities of a paper space (sheet) are counted, never drawn
     if (/^\*paper_space/i.test(bn)) { paper += Array.isArray(b.entities) ? b.entities.length : 0; continue; }
-    if (bn) blocks.set(bn.toUpperCase(), { base: [fin(b.base?.x), fin(b.base?.y)], ents: (Array.isArray(b.entities) ? b.entities : []).map(dwgEnt) });
+    if (bn) blocks.set(bn.toUpperCase(), { base: [fin(b.base?.x), fin(b.base?.y), fin(b.base?.z)], ents: (Array.isArray(b.entities) ? b.entities : []).map(dwgEnt) });
   }
   const ents = (Array.isArray(ms?.entities) ? ms.entities : []).map(dwgEnt);
   for (let k = 0; k < paper; k++) ents.push({ t: 'paper' });
@@ -805,7 +804,10 @@ export function importDWG(model, dwg, name = 'Site plan', opts = {}) {
   return siteEdges(model, { insUnits: Number.isInteger(iu) ? iu : 0, ents, blocks }, name, opts);
 }
 const fin = (x, d = 0) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+/** A height as it counts: one no drawing has (1e20, 1e99: junk some files hold) is 0. */
+const heightOf = (z) => (Math.abs(z) < 1e12 ? z : 0);
 const xy = (p) => (p && Number.isFinite(p.x) && Number.isFinite(p.y) ? [p.x, p.y] : null);
+const xyz = (p) => (p && Number.isFinite(p.x) && Number.isFinite(p.y) ? [p.x, p.y, fin(p.z)] : null);
 
 /** One DWG entity as the plain shape above, carrying its layer and handle (0.14 MW.389: kept on the groups the import makes). */
 function dwgEnt(e) {
@@ -815,62 +817,57 @@ function dwgEnt(e) {
 }
 function dwgEnt0(e) {
   if (!e || typeof e !== 'object' || e.invisible) return NONE;
-  const f = !!e.extrusion && e.extrusion.z < -0.5;
-  const X = (p) => (p && f ? [-p[0], p[1]] : p);
-  const verts = (list, flip, skipFrame) => (Array.isArray(list) ? list : [])
-    .filter((v) => v && !(skipFrame && (v.flags & 16)))
-    .map((v) => { const q = xy(v); return { p: q && flip ? X(q) : q, b: flip ? (f ? -1 : 1) * fin(v.bulge) : 0 }; })
-    .filter((v) => v.p);
+  const dir = [fin(e.extrusion?.x), fin(e.extrusion?.y), fin(e.extrusion?.z, 1)];
+  const on = (z, r) => inOcs(r, dir, fin(z));
+  const verts = (list, skipFrame, at = xy) => (Array.isArray(list) ? list : []).filter((v) => v && !(skipFrame && (v.flags & 16)))
+    .map((v) => ({ p: at(v), b: at === xy ? fin(v.bulge) : 0 })).filter((v) => v.p);
   switch (e.type) {
-    case 'LINE': { const a = xy(e.start), b = xy(e.end); return a && b ? { t: 'line', a, b } : NONE; }
-    case 'LWPOLYLINE': { const vs = verts(e.vertices, true, false); return vs.length >= 2 ? { t: 'poly', vs, closed: !!e.closed } : NONE; }
-    case 'POLYLINE_2D': { const vs = verts(e.vertices, true, true); return vs.length >= 2 ? { t: 'poly', vs, closed: !!e.closed } : NONE; }
-    case 'POLYLINE_3D': { const vs = verts(e.vertices, false, true); return vs.length >= 2 ? { t: 'poly', vs, closed: !!e.closed } : NONE; }
+    case 'LINE': { const a = xyz(e.start), b = xyz(e.end); return a && b ? { t: 'line', a, b } : NONE; }
+    case 'LWPOLYLINE': { const vs = verts(e.vertices, false); return vs.length >= 2 ? on(e.elevation, { t: 'poly', vs, closed: !!e.closed }) : NONE; }
+    case 'POLYLINE_2D': { const vs = verts(e.vertices, true); return vs.length >= 2 ? on(e.elevation, { t: 'poly', vs, closed: !!e.closed }) : NONE; }
+    case 'POLYLINE_3D': { const vs = verts(e.vertices, true, xyz); return vs.length >= 2 ? { t: 'poly', vs, closed: !!e.closed } : NONE; }
     case 'POLYLINE_PFACE': case 'POLYLINE_MESH': return { t: 'skip', what: 'POLYLINE (mesh)' };
-    case 'CIRCLE': { const c = X(xy(e.center)); return c && e.radius > 0 ? { t: 'circle', c, r: e.radius } : NONE; }
+    case 'CIRCLE': { const c = xy(e.center); return c && e.radius > 0 ? on(e.center.z, { t: 'circle', c, r: e.radius }) : NONE; }
     case 'ARC': {
-      const c = X(xy(e.center));
-      let a0 = fin(e.startAngle), a1 = fin(e.endAngle);
-      if (f) [a0, a1] = [Math.PI - a1, Math.PI - a0];
-      return c && e.radius > 0 ? { t: 'arc', c, r: e.radius, a0, a1 } : NONE;
+      const c = xy(e.center);
+      return c && e.radius > 0 ? on(e.center.z, { t: 'arc', c, r: e.radius, a0: fin(e.startAngle), a1: fin(e.endAngle) }) : NONE;
     }
     case 'INSERT': case 'MINSERT': {
       const p = xy(e.insert);
       if (!p || !e.block) return NONE;
-      let x = p[0], rot = fin(e.rotation), sx = fin(e.scale?.x, 1) || 1;
-      if (f) { x = -x; rot = Math.PI - rot; sx = -sx; }
-      return {
-        t: 'insert', block: String(e.block).toUpperCase(), x, y: p[1], sx, sy: fin(e.scale?.y, 1) || 1, rot,
+      return on(e.insert.z, {
+        t: 'insert', block: String(e.block).toUpperCase(), x: p[0], y: p[1], sx: fin(e.scale?.x, 1) || 1, sy: fin(e.scale?.y, 1) || 1, sz: fin(e.scale?.z, 1) || 1, rot: fin(e.rotation),
         cols: fin(e.cols, 1), rows: fin(e.rows, 1), dc: fin(e.colSpacing), dr: fin(e.rowSpacing),
         attribs: (Array.isArray(e.attribs) ? e.attribs : []).map(dwgEnt).filter((a) => a.t === 'text'),
         attrData: (Array.isArray(e.attribs) ? e.attribs : []).filter((a) => a && typeof a === 'object' && (a.tag || a.value)).map((a) => [String(a.tag ?? ''), cleanDxfText(String(a.value ?? ''))]),
-      };
+      });
     }
     case 'ATTDEF': return NONE;
     case 'ATTRIB': case 'TEXT': {
       if (e.type === 'ATTRIB' && (e.flags & 1)) return NONE;
       const value = cleanDxfText(e.value ?? '');
       if (!value.trim() || !(e.height > 0)) return NONE;
-      const ins = X(xy(e.insert)), al = X(xy(e.align) || xy(e.insert));
-      return ins ? { t: 'text', lines: [value], h: e.height, wf: fin(e.widthFactor, 1) || 1, oblique: fin(e.oblique), rot: fin(e.rotation), x: ins[0], y: ins[1], hAlign: fin(e.hAlign), vAlign: fin(e.vAlign), ax: al[0], ay: al[1], mirror: f } : NONE;
+      const ins = xy(e.insert), al = xy(e.align) || ins;
+      return ins ? on(e.elevation ?? e.insert.z, { t: 'text', lines: [value], h: e.height, wf: fin(e.widthFactor, 1) || 1, oblique: fin(e.oblique), rot: fin(e.rotation), x: ins[0], y: ins[1], hAlign: fin(e.hAlign), vAlign: fin(e.vAlign), ax: al[0], ay: al[1] }) : NONE;
     }
     case 'MTEXT': {
       const value = cleanMtext(e.value ?? '');
-      const ins = xy(e.insert);
+      const ins = xyz(e.insert);
       if (!value.trim() || !(e.height > 0) || !ins) return NONE;
-      const rot = e.xAxis && (e.xAxis.x || e.xAxis.y) ? Math.atan2(e.xAxis.y, e.xAxis.x) : fin(e.rotation);
-      return { t: 'text', lines: value.split('\n'), h: e.height, wf: 1, oblique: 0, rot, x: ins[0], y: ins[1], attach: fin(e.attach, 1) || 1, width: fin(e.width), spacing: fin(e.lineSpacing, 1) || 1 };
+      return mtextEnt({ t: 'text', lines: value.split('\n'), h: e.height, wf: 1, oblique: 0, attach: fin(e.attach, 1) || 1, width: fin(e.width), spacing: fin(e.lineSpacing, 1) || 1 }, ins, xyz(e.xAxis), fin(e.rotation), dir);
     }
-    case 'ELLIPSE': { const c = xy(e.center), m = xy(e.majorAxis); return c && m ? ellipseCurve(c, m, fin(e.ratio, 1), fin(e.startParam), fin(e.endParam, 2 * Math.PI), f) : NONE; }
+    case 'ELLIPSE': { const c = xyz(e.center), m = xyz(e.majorAxis); return c && m ? ellipseCurve(c, m, fin(e.ratio, 1), fin(e.startParam), fin(e.endParam, 2 * Math.PI), dir) : NONE; }
     case 'SPLINE': {
-      const P = (a) => (Array.isArray(a) ? a.map(xy).filter(Boolean) : []);
+      const P = (a) => (Array.isArray(a) ? a.map(xyz).filter(Boolean) : []);
       return splineCurve(fin(e.degree, 3), Array.isArray(e.knots) ? e.knots : [], P(e.control), Array.isArray(e.weights) ? e.weights : null, P(e.fit), !!e.closed);
     }
     case '3DFACE': case 'SOLID': case 'TRACE': {
       const P = (e.points || []).slice(0, 4).map((q) => (q && Number.isFinite(q.x) && Number.isFinite(q.y) ? [q.x, q.y, fin(q.z)] : null));
       if (P.length < 3 || P.some((q) => !q)) return NONE;
-      if (e.type !== '3DFACE') { for (const q of P) { if (f) q[0] = -q[0]; q[2] = fin(e.elevation, q[2]); } if (P.length === 4) [P[2], P[3]] = [P[3], P[2]]; }
-      return faceEnt(P);
+      if (e.type === '3DFACE') return faceEnt(P);
+      for (const q of P) q[2] = fin(e.elevation, q[2]);
+      if (P.length === 4) [P[2], P[3]] = [P[3], P[2]];
+      return on(0, faceEnt(P, true));   // its height is in its points
     }
     case 'HATCH': {
       const loops = [];
@@ -887,32 +884,48 @@ function dwgEnt0(e) {
         }
       }
       const ok = loops.filter((l) => l.length >= 3);
-      return ok.length ? { t: 'hatch', loops: f ? ok.map((l) => l.map(([x, y]) => [-x, y])) : ok } : NONE;
+      return ok.length ? on(e.elevation, { t: 'hatch', loops: ok }) : NONE;
     }
     case '3DSOLID': case 'REGION': case 'BODY': return { t: 'acis', type: e.type, acis: e.acis || null };   // 0.7 D7.25: read in siteEdges
     default:
       if (/^DIMENSION_|^ARC_DIMENSION$|^LARGE_RADIAL_DIMENSION$/.test(e.type) && e.block) {
         // a linear or aligned dimension also keeps what is needed to make it a dimension of our own (0.14 MW.389)
         const a = e.xline1, b = e.xline2, d = e.defPoint;
-        const ok = (e.type === 'DIMENSION_LINEAR' || e.type === 'DIMENSION_ALIGNED') && xy(a) && xy(b) && xy(d) && !f;
-        return { t: 'dim', block: String(e.block).toUpperCase(), ...(ok ? { lin: { a: xy(a), b: xy(b), d: xy(d), ang: e.type === 'DIMENSION_LINEAR' && Number.isFinite(e.angle) ? e.angle : null } } : {}) };
+        const ok = (e.type === 'DIMENSION_LINEAR' || e.type === 'DIMENSION_ALIGNED') && xy(a) && xy(b) && xy(d) && !ocsAt(dir, 0);
+        return { t: 'dim', block: String(e.block).toUpperCase(), ...(ok ? { lin: { a: xyz(a), b: xyz(b), d: xyz(d), ang: e.type === 'DIMENSION_LINEAR' && Number.isFinite(e.angle) ? e.angle : null } } : {}) };
       }
       return { t: 'skip', what: String(e.type === 'UNKNOWN' ? e.dxfName || 'unknown' : /DIMENSION/.test(e.type) ? 'DIMENSION' : e.type || 'unknown').slice(0, 40) };
   }
 }
 
-// ---- curves shared by the DXF and DWG paths (plain 2D points, drawing units)
+// ---- shared by the DXF and DWG paths (plain points, drawing units)
+/** The plain entity e, read in the object coordinate system of the extrusion direction `dir` at the height z there. */
+function inOcs(e, dir, z) {
+  const at = e === NONE ? null : ocsAt(dir, z);
+  if (at) e.at = at;
+  return e;
+}
+/** An MTEXT: unlike a TEXT its point and its direction `along` (none: the angle rot) are in the drawing's own coordinates, and only its plane is the extrusion's. */
+function mtextEnt(e, p, along, rot, dir) {
+  const o = ocsAt(dir, 0);
+  if (!o) return Object.assign(e, { x: p[0], y: p[1], rot: along && (along[0] || along[1]) ? Math.atan2(along[1], along[0]) : rot }, p[2] ? { at: ocsAt(dir, p[2]) || undefined } : {});
+  const n = [o[8], o[9], o[10]];
+  let x = along && len(along) > 1e-9 ? norm(along) : applyDir(o, [Math.cos(rot), Math.sin(rot), 0]);
+  x = sub(x, mul(n, dot(x, n)));   // square to the plane
+  x = len(x) > 1e-9 ? norm(x) : [o[0], o[1], o[2]];
+  return Object.assign(e, { x: 0, y: 0, rot: 0, at: [...x, 0, ...cross(n, x), 0, ...n, 0, ...p, 1] });
+}
 const SPLINE_PER_SPAN = 12;
-/** An ellipse (WCS centre, major axis, ratio, parameters) as a sampled curve; flip = extrusion facing down. */
-function ellipseCurve(c, maj, ratio, t0, t1, flip) {
-  if (!(Math.hypot(maj[0], maj[1]) > 0) || !(ratio > 0)) return NONE;
-  const mn = flip ? [maj[1] * ratio, -maj[0] * ratio] : [-maj[1] * ratio, maj[0] * ratio];
+/** An ellipse (WCS centre, major axis, ratio, parameters) as a sampled curve, in the plane of the extrusion direction `dir`. */
+function ellipseCurve(c, maj, ratio, t0, t1, dir) {
+  if (!(len(maj) > 0) || !(ratio > 0)) return NONE;
+  const o = ocsAt(dir, 0), mn = mul(cross(o ? [o[8], o[9], o[10]] : [0, 0, 1], maj), ratio);
   let sw = t1 - t0;
   while (sw <= 0) sw += 2 * Math.PI;
   const full = Math.abs(sw - 2 * Math.PI) < 1e-9;
   const n = Math.max(4, Math.ceil(sw / (2 * Math.PI / CIRCLE_SEGS)));
   const pts = [];
-  for (let k = 0; k <= (full ? n - 1 : n); k++) { const t = t0 + (sw * k) / n; pts.push([c[0] + maj[0] * Math.cos(t) + mn[0] * Math.sin(t), c[1] + maj[1] * Math.cos(t) + mn[1] * Math.sin(t)]); }
+  for (let k = 0; k <= (full ? n - 1 : n); k++) { const t = t0 + (sw * k) / n; pts.push(c.map((v, i) => v + maj[i] * Math.cos(t) + mn[i] * Math.sin(t))); }
   return { t: 'curve', kind: 'ellipse', pts, closed: full };
 }
 /** A NURBS curve (de Boor) sampled per knot span; without control points, the fit points joined. */
@@ -929,16 +942,17 @@ function splineCurve(degree, knots, ctrl, weights, fit, closed) {
 function fitCurve(F, closed) {
   const n = F.length;
   if (n < 3) return F.slice();
-  const at = (i) => (closed ? F[(i + n) % n] : i < 0 ? [2 * F[0][0] - F[1][0], 2 * F[0][1] - F[1][1]] : i >= n ? [2 * F[n - 1][0] - F[n - 2][0], 2 * F[n - 1][1] - F[n - 2][1]] : F[i]);
+  const past = (a, b) => a.map((v, i) => 2 * v - b[i]);
+  const at = (i) => (closed ? F[(i + n) % n] : i < 0 ? past(F[0], F[1]) : i >= n ? past(F[n - 1], F[n - 2]) : F[i]);
   const out = [];
   const spans = closed ? n : n - 1;
   for (let i = 0; i < spans; i++) {
     const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-    const tj = (a, b) => Math.max(1e-12, Math.sqrt(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    const tj = (a, b) => Math.max(1e-12, Math.sqrt(len(a.map((v, m) => b[m] - v))));
     const t1 = tj(p0, p1), t2 = t1 + tj(p1, p2), t3 = t2 + tj(p2, p3);
     for (let k = 0; k < SPLINE_PER_SPAN; k++) {
       const t = t1 + ((t2 - t1) * k) / SPLINE_PER_SPAN;
-      const L = (a, b, ta, tb) => [0, 1].map((m) => ((tb - t) * a[m] + (t - ta) * b[m]) / (tb - ta));
+      const L = (a, b, ta, tb) => a.map((v, m) => ((tb - t) * v + (t - ta) * b[m]) / (tb - ta));
       const A1 = L(p0, p1, 0, t1), A2 = L(p1, p2, t1, t2), A3 = L(p2, p3, t2, t3);
       const B1 = L(A1, A2, 0, t2), B2 = L(A2, A3, t1, t3);
       out.push(L(B1, B2, t1, t2));
@@ -956,16 +970,16 @@ function nurbsPts(p, U, P, W) {
     let k = p;
     while (k < n - 1 && u >= U[k + 1]) k++;
     const d = [];
-    for (let j = 0; j <= p; j++) { const q = P[k - p + j], w = W ? W[k - p + j] || 1 : 1; d.push([q[0] * w, q[1] * w, w]); }
+    for (let j = 0; j <= p; j++) { const q = P[k - p + j], w = W ? W[k - p + j] || 1 : 1; d.push([q[0] * w, q[1] * w, (q[2] || 0) * w, w]); }
     for (let r = 1; r <= p; r++) {
       for (let j = p; j >= r; j--) {
         const i = k - p + j, den = U[i + p - r + 1] - U[i];
         const al = den > 0 ? (u - U[i]) / den : 0;
-        d[j] = [0, 1, 2].map((m) => (1 - al) * d[j - 1][m] + al * d[j][m]);
+        d[j] = [0, 1, 2, 3].map((m) => (1 - al) * d[j - 1][m] + al * d[j][m]);
       }
     }
-    const w = d[p][2] || 1;
-    return [d[p][0] / w, d[p][1] / w];
+    const w = d[p][3] || 1;
+    return [d[p][0] / w, d[p][1] / w, d[p][2] / w];
   };
   const out = [];
   for (let k = p; k < n; k++) {
@@ -976,12 +990,12 @@ function nurbsPts(p, U, P, W) {
   out.push(point(b - (b - a) * 1e-12));
   return out.length >= 2 && out.length < 200000 ? out : null;
 }
-/** Four corners (the last may repeat the third) → a face entity, or nothing when degenerate. */
-function faceEnt(P) {
+/** Four corners (the last may repeat the third) → a face entity, or nothing when degenerate. `flat`: a solid fill, drawn flat at its own elevation. */
+function faceEnt(P, flat = false) {
   const q = [];
   for (const x of P) if (!q.length || Math.hypot(x[0] - q[q.length - 1][0], x[1] - q[q.length - 1][1], x[2] - q[q.length - 1][2]) > 1e-12) q.push(x);
   while (q.length > 1 && Math.hypot(q[0][0] - q[q.length - 1][0], q[0][1] - q[q.length - 1][1], q[0][2] - q[q.length - 1][2]) <= 1e-12) q.pop();
-  return q.length >= 3 ? { t: 'face', pts: q } : NONE;
+  return q.length >= 3 ? { t: 'face', pts: q, ...(flat ? { flat } : {}) } : NONE;
 }
 /** A hatch loop ({poly: [{p, b}]} or {edges: [line | arc | ell | spline]}) → its points (closed, last ≠ first). */
 function loopPoints(l) {
@@ -1038,9 +1052,14 @@ function siteEdges(model, plan, name, opts = {}) {
   let acdsMap = null;
   const MAX_SEGS = 2000000, MAX_TEXT_SEGS = 400000;
   let textSegs = 0;
-  // 2D affine [a, b, c, d, e, f]: x' = a x + c y + e, y' = b x + d y + f
-  const T = (m, p) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
-  const Tmul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  // placements are 4 × 4 (column-major, drawing units). T: where a point is seen from above, which is where lines, text and hatches go on the
+  // ground; flat(a, b, c, d, e, f) is x' = a x + c y + e, y' = b x + d y + f
+  const T = (m, p) => { const z = heightOf(p[2]); return [m[0] * p[0] + m[4] * p[1] + m[8] * z + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * z + m[13]]; };
+  const flat = (a, b, c, d, e, f) => [a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, e, f, 0, 1];
+  /** The placement of an entity's own points: what it is in, then its object coordinate system. */
+  const placed = (m, e) => (e.at ? mmul(m, e.at) : m);
+  // a plane standing upright is seen from above as a line: a hatch or fill in it has no area on the ground
+  const edgeOn = (m) => Math.abs(m[0] * m[5] - m[1] * m[4]) <= 1e-9 * len([m[0], m[1], m[2]]) * len([m[4], m[5], m[6]]);
   const seg = (m, p, q) => {
     const a = T(m, p), b = T(m, q);
     if (a[0] === b[0] && a[1] === b[1]) return;
@@ -1063,7 +1082,9 @@ function siteEdges(model, plan, name, opts = {}) {
     return arcPts(c, r, Math.atan2(p[1] - c[1], p[0] - c[0]), 4 * Math.atan(b));
   };
   const run = (m, pts) => { for (let j = 0; j + 1 < pts.length; j++) seg(m, pts[j], pts[j + 1]); };
-  const P3 = (m, p) => { const a = T(m, p); return [a[0] * k, a[1] * k, (p[2] || 0) * k]; };
+  const P3 = (m, p) => apply(m, [p[0], p[1], heightOf(p[2])]).map((x) => x * k);   // 3D faces and solids: the whole placement
+  // a hatch: on the ground; a solid fill: flat at its own elevation, which counts downwards when it is seen from below
+  const onPlan = (m, p) => { const a = T(m, p); return [a[0] * k, a[1] * k, heightOf(p[2]) * (m[10] < 0 ? -k : k)]; };
   // text: the lines in strokefont.js's font, placed by the entity's alignment (TEXT) or attachment (MTEXT)
   const text = (m, e, plate = false) => {
     const lh = e.h * 1.667 * (e.spacing || 1);
@@ -1100,12 +1121,13 @@ function siteEdges(model, plan, name, opts = {}) {
       }
     }
     const cs = Math.cos(rot), sn = Math.sin(rot);
-    const M = Tmul(m, [cs * (e.mirror ? -1 : 1), sn * (e.mirror ? -1 : 1), -sn, cs, px, py]);
+    const M = mmul(m, flat(cs, sn, -sn, cs, px, py));
     report.texts++;
     shaped.forEach((sh, r) => {
       const dx = e.attach ? (ox === 1 ? -sh.width / 2 : ox === 2 ? -sh.width : 0) : ox, dy = oy - r * lh;
       if (plate) {   // flat faces: one plate the size of the line's words
-        if (sh.width > 0) { polys.push([[dx, dy], [dx + sh.width, dy], [dx + sh.width, dy + e.h], [dx, dy + e.h]].map((q) => { const a = T(M, q); return [a[0] * k, a[1] * k, 0]; })); report.textPlates++; }
+        if (sh.width > 0 && edgeOn(M)) skip(t('m3d.io.fill_edge_on'));
+        else if (sh.width > 0) { polys.push([[dx, dy], [dx + sh.width, dy], [dx + sh.width, dy + e.h], [dx, dy + e.h]].map((q) => { const a = T(M, q); return [a[0] * k, a[1] * k, 0]; })); report.textPlates++; }
         return;
       }
       if (sh.missing) report.skipped[t('m3d.io.character_no_glyph_drawn_as_a')] = (report.skipped[t('m3d.io.character_no_glyph_drawn_as_a')] || 0) + sh.missing;
@@ -1135,7 +1157,7 @@ function siteEdges(model, plan, name, opts = {}) {
     const d = T(m, lin.d);
     if (lin.ang !== null) {   // a linear dimension measures along its own direction
       const dir = [Math.cos(lin.ang), Math.sin(lin.ang)];
-      const w = [m[0] * dir[0] + m[2] * dir[1], m[1] * dir[0] + m[3] * dir[1]], wl = Math.hypot(w[0], w[1]) || 1;
+      const w = [m[0] * dir[0] + m[4] * dir[1], m[1] * dir[0] + m[5] * dir[1]], wl = Math.hypot(w[0], w[1]) || 1;
       const u = [w[0] / wl, w[1] / wl], L = (b[0] - a[0]) * u[0] + (b[1] - a[1]) * u[1];
       b = [a[0] + u[0] * L, a[1] + u[1] * L];
     }
@@ -1148,8 +1170,9 @@ function siteEdges(model, plan, name, opts = {}) {
     const n = vs.length;
     for (let j = 0; j < (closed ? n : n - 1); j++) run(m, bulgePts(vs[j].p, vs[(j + 1) % n].p, vs[j].b));
   };
-  const draw = (list, m, depth) => {
+  const draw = (list, m0, depth) => {
     for (const e of list) {
+      const m = placed(m0, e);
       if (depth === 0 && ch.data && e.layer && e.t !== 'insert') layersSeen.add(e.layer);
       switch (e.t) {
         case 'paper': report.paperSpace++; break;
@@ -1166,7 +1189,15 @@ function siteEdges(model, plan, name, opts = {}) {
         }
         case 'curve': report[e.kind === 'spline' ? 'splines' : 'ellipses']++; run(m, e.closed ? [...e.pts, e.pts[0]] : e.pts); break;
         case 'text': textAs(m, e); break;
-        case 'face': report.faces3d++; polys.push(e.pts.map((p) => P3(m, p))); break;
+        case 'face': {
+          report.faces3d++;
+          if (e.flat) { if (edgeOn(m)) skip(t('m3d.io.fill_edge_on')); else polys.push(e.pts.map((p) => onPlan(m, p))); break; }
+          const pts = e.pts.map((p) => P3(m, p));
+          if (pts.some((p) => p.some((x) => Math.abs(x) >= 1e7))) throw new Error(t('m3d.io.this_drawing_reaches_more_than_10'));
+          // a mirrored block: the face still looks outward (the first corner stays first: a face that is not flat is split from it)
+          polys.push(det3(m) < 0 ? [pts[0], ...pts.slice(1).reverse()] : pts);
+          break;
+        }
         case 'hatch': {
           report.hatches++;
           if (ch.hatch === 'leave') { report.hatchesLeft++; break; }
@@ -1179,7 +1210,7 @@ function siteEdges(model, plan, name, opts = {}) {
             if (inside.length % 2 === 0) outers.push({ l, holes: [] });
             else { const host = inside.sort((x, y) => x.A - y.A)[0]; const o = outers.find((q) => q.l === host); if (o) o.holes.push(l); }
           }
-          for (const o of outers) polys.push({ loops: [o.l, ...o.holes].map((q) => q.pts.map((p) => P3(m, [p[0], p[1], 0]))) });
+          if (edgeOn(m)) skip(t('m3d.io.fill_edge_on')); else for (const o of outers) polys.push({ loops: [o.l, ...o.holes].map((q) => q.pts.map((p) => onPlan(m, p))) });
           break;
         }
         case 'acis': {
@@ -1198,7 +1229,7 @@ function siteEdges(model, plan, name, opts = {}) {
           acisTris += r.triangles || 0;
           if (r.limited) acisLimited ??= r;
           for (const x of r.notDrawn) acisND.push(x);
-          for (const b of r.bodies) solidDefs.push(acisGroup(model, b, (p) => { const a = T(m, p); return [a[0] * k, a[1] * k, (p[2] || 0) * k]; }, e.type));
+          for (const b of r.bodies) solidDefs.push(acisGroup(model, b, (p) => P3(m, p), e.type, det3(m) < 0));
           break;
         }
         case 'dim': {
@@ -1221,15 +1252,15 @@ function siteEdges(model, plan, name, opts = {}) {
           const s0 = segs, p0 = polys;
           if (mine) { segs = []; polys = []; }
           const cs = Math.cos(e.rot), sn = Math.sin(e.rot);
-          // translate(x,y) · rotate · scale · translate(−base)
-          const RS = [cs * e.sx, sn * e.sx, -sn * e.sy, cs * e.sy, e.x, e.y];
-          const local = Tmul(RS, [1, 0, 0, 1, -b.base[0], -b.base[1]]);
+          // translate(x, y) · rotate · scale · translate(−base), in the insert's own coordinate system
+          const RS = [cs * e.sx, sn * e.sx, 0, 0, -sn * e.sy, cs * e.sy, 0, 0, 0, 0, e.sz, 0, e.x, e.y, 0, 1];
+          const local = mmul(RS, translation([-b.base[0], -b.base[1], -heightOf(b.base[2])]));
           const cols = Math.max(1, e.cols || 1), rows = Math.max(1, e.rows || 1);
           for (let r = 0; r < Math.min(rows, 1000); r++) for (let c = 0; c < Math.min(cols, 1000); c++) {
             const off = [cs * c * e.dc - sn * r * e.dr, sn * c * e.dc + cs * r * e.dr];
-            draw(b.ents, Tmul(m, Tmul([1, 0, 0, 1, off[0], off[1]], local)), depth + 1);
+            draw(b.ents, mmul(m, mmul(translation([off[0], off[1], 0]), local)), depth + 1);
           }
-          for (const a of e.attribs || []) textAs(m, a);   // attribute values are placed in the insert's own space
+          for (const a of e.attribs || []) textAs(placed(m0, a), a);   // attribute values are beside the insert, not in the block
           if (mine) {
             dataGroups.push({ segs, polys, drawing: cleanDrawing({ layer: e.layer, block: e.block, handle: e.handle, attribs: e.attrData }) });
             segs = s0; polys = p0;
@@ -1240,7 +1271,7 @@ function siteEdges(model, plan, name, opts = {}) {
       }
     }
   };
-  draw(plan.ents, [1, 0, 0, 1, 0, 0], 0);
+  draw(plan.ents, ident(), 0);
   if (polys.length > 200000) throw new Error(t('m3d.io.this_drawing_has_more_than_200'));
   const def = polys.length ? meshDef(model, polys, cleanName(name), 'group', segs) : edgesDef(model, segs, cleanName(name));
   report.edges = def.edges.size;
@@ -1279,9 +1310,9 @@ export function addDrawingExtras(model, extras, wm = ident()) {
 /**
  * One body cc-acis read (positions in drawing units) → its own group: flat faces as one face each with their holes,
  * curved faces as their triangles with the edges inside a face soft, so only the solid's own edges show. `W` maps a
- * drawing point to meters. (0.7 D7.25)
+ * drawing point to meters; `mirror`: W turns left into right, so every ring is read the other way round. (0.7 D7.25)
  */
-function acisGroup(model, b, W, type) {
+function acisGroup(model, b, W, type, mirror = false) {
   const n = b.positions.length / 3, V = new Array(n);
   for (let i = 0; i < n; i++) {
     V[i] = W([b.positions[3 * i], b.positions[3 * i + 1], b.positions[3 * i + 2]]);
@@ -1292,13 +1323,13 @@ function acisGroup(model, b, W, type) {
   b.faces.forEach((f, fi) => {
     if (!f.planar || !f.loops) return;
     // flat: one face per outer loop, with its holes (meshDef refuses a ring that repeats a corner: then the triangles)
-    const groups = f.loops.map((g) => g.map((r) => r.map(W)));
+    const groups = f.loops.map((g) => g.map((r) => (mirror ? r.map(W).reverse() : r.map(W))));
     if (groups.every((g) => g.every((r) => r.length >= 3 && new Set(r.map((p) => p.map((x) => Math.round(x * 1e5)).join(','))).size === r.length))) {
       for (const g of groups) polys.push({ loops: g });
       done.add(fi);
     }
   });
-  for (let i = 0; i < T.length; i += 3) if (!done.has(F[i / 3])) polys.push([V[T[i]], V[T[i + 1]], V[T[i + 2]]]);
+  for (let i = 0; i < T.length; i += 3) if (!done.has(F[i / 3])) polys.push(mirror ? [V[T[i]], V[T[i + 2]], V[T[i + 1]]] : [V[T[i]], V[T[i + 1]], V[T[i + 2]]]);
   const d = meshDef(model, polys, model.uniqueName ? model.uniqueName(type) : type, 'group');
   // the solid's own edges: between two of its faces, or open; every other edge (inside a curved face) soft
   const vk = (p) => p.map((x) => Math.round(x * 1e5)).join(',');
@@ -1367,6 +1398,23 @@ export function nearestAci(hex) {
   for (let i = 1; i < 256; i++) { const c = ACI[i]; const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < bd) { bd = d; best = i; } }
   return best;
 }
+/** The x and y axes of the object coordinate system of an extrusion direction n (unit length): the arbitrary axis algorithm of the DXF reference. */
+function ocsAxes(n) {
+  const ax = norm(Math.abs(n[0]) < 1 / 64 && Math.abs(n[1]) < 1 / 64 ? cross([0, 1, 0], n) : cross([0, 0, 1], n));
+  return [ax, cross(n, ax)];
+}
+/**
+ * That system at the height z in it, as a matrix; null when it is the drawing's own system at height 0. A direction of no length counts as
+ * straight up.
+ */
+function ocsAt(dir, z) {
+  const l = len(dir), h = heightOf(z);
+  let n = l > 1e-9 && Number.isFinite(l) ? mul(dir, 1 / l) : [0, 0, 1];
+  if (Math.abs(n[0]) < 1e-12 && Math.abs(n[1]) < 1e-12) n = [0, 0, Math.sign(n[2])];   // rounding in the file
+  if (!h && n[2] === 1) return null;
+  const [ax, ay] = ocsAxes(n);
+  return [...ax, 0, ...ay, 0, ...n, 0, ...mul(n, h), 1];
+}
 /** A placement as an INSERT: {ins (OCS), scale [x, y, z], rot (radians), n (extrusion)}, or null when it is not a turn + scale. */
 export function insertOf(m, k) {
   const c = [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]];
@@ -1375,10 +1423,7 @@ export function insertOf(m, k) {
   const r = c.map((v, i) => mul(v, 1 / s[i]));
   if (Math.abs(dot(r[0], r[1])) > 1e-9 || Math.abs(dot(r[0], r[2])) > 1e-9 || Math.abs(dot(r[1], r[2])) > 1e-9) return null;
   if (dot(cross(r[0], r[1]), r[2]) < 0) { s[2] = -s[2]; r[2] = mul(r[2], -1); }
-  const n = r[2];
-  // the arbitrary axis algorithm (DXF reference): the OCS of this extrusion direction
-  const ax = norm(Math.abs(n[0]) < 1 / 64 && Math.abs(n[1]) < 1 / 64 ? cross([0, 1, 0], n) : cross([0, 0, 1], n));
-  const ay = cross(n, ax);
+  const n = r[2], [ax, ay] = ocsAxes(n);
   const T = [m[12] * k, m[13] * k, m[14] * k];
   return { ins: [dot(T, ax), dot(T, ay), dot(T, n)], scale: s, rot: Math.atan2(dot(r[0], ay), dot(r[0], ax)), n };
 }
