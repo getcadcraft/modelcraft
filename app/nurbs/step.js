@@ -717,10 +717,15 @@ export function trimFromLoops(surf, list, uvOf = null, side = 0) {
       uv0 = [r.u, r.v];
       raw.push([r.u, r.v]); free.push(-1);
     }
-    const n0 = raw.length, from = free.findIndex((x) => x < 0);
-    if (!offSurface && from >= 0) {
+    // MW.1740: a bound through a pole starts at the first point past it. Along a pinched side every turn is the same point, so only
+    // there may the turn be picked anew. Started part way along, the end of the list and its start are one piece, and a point on the
+    // seam reads as 0 or as 1 by its last digit: the two could lie a whole turn apart, the bound did not close, and it cut the whole
+    // side of a tilted cone away. (A face that lies across the seam does not fit the patch in one piece: it is read as before.)
+    const n0 = raw.length, first = free.findIndex((x) => x < 0), past = free.findIndex((x, i) => x < 0 && free[(i + n0 - 1) % n0] >= 0);
+    const lay = (from) => {
       const marks = [];
       let lift = null;
+      L = [];
       for (let i = 0; i < n0; i++) {
         const j = (from + i) % n0, p = raw[j], fr = free[j];
         const after = i > 0 && marks[i - 1] >= 0;
@@ -742,6 +747,11 @@ export function trimFromLoops(surf, list, uvOf = null, side = 0) {
         }
         L = out;
       }
+    };
+    const across = (k, lo, hi, wraps) => { if (!wraps) return false; let min = Infinity, max = -Infinity; for (const p of L) { if (p[k] < min) min = p[k]; if (p[k] > max) max = p[k]; } const P = hi - lo; return max + Math.ceil((lo - min) / P - 1e-9) * P > hi + 1e-6 * P; };
+    if (!offSurface && first >= 0) {
+      lay(past < 0 ? first : past);
+      if (past >= 0 && past !== first && (across(0, ua, ub, wrapU) || across(1, va, vb, wrapV))) lay(first);
     } else if (!offSurface) offSurface = true;   // every point on a pole: no bound
     // a bound that goes once ROUND a closed direction (the rim of a band with no seam edge written) does not close in (u, v): it
     // is kept as it is, for the band below
