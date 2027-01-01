@@ -38,6 +38,8 @@ The keys shown are the push-pull ones; with the Modeler style picked in [ModelCr
 
 The {{ui:Views}} menu has {{ui:Iso}}, {{ui:Top}}, {{ui:Front}}, {{ui:Right}}, {{ui:Back}}, {{ui:Left}} and {{ui:Bottom}}, each fitted to the model, and {{ui:Perspective}}, which switches between perspective and parallel projection.
 
+{{ui:Four views}} in the same menu shows Top, Perspective, Front and Right at once; click a view to work in it. The name of each view is at its top left; in Top it stands beside the **Select: All** button.
+
 ## The 3D view
 
 The middle of the screen. The red, green and blue lines are the axes: red and green lie on the ground, blue points up, and **north is the green axis**. Where they meet is the origin.

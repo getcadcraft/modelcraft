@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -35,12 +36,26 @@ const same = (a, b) => a.length === b.length && Buffer.compare(Buffer.from(a.buf
 
 const files = [];
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(glb|gltf)$/i.test(e.name)) files.push(p); } };
-walk('/var/www/CADCRAFT/testfiles/gltf-corpus');
+const CORPUS = '/var/www/CADCRAFT/testfiles/gltf-corpus';
+if (fs.existsSync(CORPUS)) walk(CORPUS); else console.log('  (skipped: ' + CORPUS + ' missing)');
 files.sort();
+// files of our own, so that a glTF and an OBJ are compared where the corpus is not at hand: two meshes, one of them painted, and a component placed twice
+const OWN = fs.mkdtempSync(path.join(os.tmpdir(), 'import-job-'));
+process.on('exit', () => fs.rmSync(OWN, { recursive: true, force: true }));
+{
+  const { makePrimitive } = await imp('mesh/primitives.js'), { exportGltf } = await imp('io/gltf-write.js'), { exportObj } = await imp('io/obj.js');
+  const m = new M.Model(), at = (x) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1];
+  m.change('own', (x) => {
+    const a = x.newMeshDef(makePrimitive('cube', { size: 1 }), 'Painted'), b = x.newMeshDef(makePrimitive('cylinder', { r: 0.5, h: 2, segs: 24 }), 'Round');
+    a.mesh.begin(); const red = a.mesh.paintIndex('#ff0000'); a.mesh.setFaceMat(0, red); a.mesh.setFaceMat(1, red); a.mesh.end();
+    x.place(x.root, a.id, at(0)); x.place(x.root, b.id, at(3)); x.place(x.root, b.id, at(6));
+  });
+  fs.writeFileSync(path.join(OWN, 'own.glb'), exportGltf(m).bytes); fs.writeFileSync(path.join(OWN, 'own.obj'), exportObj(m, { base: 'own' }).obj);
+}
 const extra = ['/var/www/CADCRAFT/testfiles/generated/m3d/m3d-50k-faces.glb', '/var/www/CADCRAFT/testfiles/generated/m3d/m3d-50k-faces.obj',
   '/var/www/CADCRAFT/forks/work/ref/manifold-3.5.4/test/models/hull-body.obj', '/var/www/CADCRAFT/forks/work/ref/manifold-3.5.4/test/models/Offset1.obj'];
 if (!QUICK) extra.push('/var/www/CADCRAFT/testfiles/generated/m3d/m3d-500k-faces.glb', '/var/www/CADCRAFT/testfiles/generated/m3d/m3d-500k-faces.obj');
-const list = (QUICK ? files.filter((_, i) => i % 6 === 0) : files).concat(extra.filter((f) => fs.existsSync(f)));
+const list = [path.join(OWN, 'own.glb'), path.join(OWN, 'own.obj')].concat(QUICK ? files.filter((_, i) => i % 6 === 0) : files, extra.filter((f) => fs.existsSync(f)));
 
 /** A model that already holds a placed mesh and an image, so the import's ids and image ids are not the first. */
 async function busyModel() {
@@ -52,7 +67,7 @@ async function busyModel() {
 
 let same_n = 0, skipped = 0, page_only = 0;
 for (const f of list) {
-  const name = path.relative('/var/www/CADCRAFT', f);
+  const name = f.startsWith(OWN) ? path.basename(f) : path.relative('/var/www/CADCRAFT', f);
   const kind = /\.obj$/i.test(f) ? 'obj' : 'gltf';
   const dir = path.dirname(f);
   const bytes = new Uint8Array(fs.readFileSync(f));
@@ -128,7 +143,7 @@ function readJsonExt(u8) { try { const t = new TextDecoder().decode(u8.subarray(
   ok(JSON.stringify(a.toJSON()) === JSON.stringify(walk(a).toJSON()), 'a face removed: the same JSON');
 }
 // a .glb that is cut short: the importer's own words, from the worker
-const cut = new Uint8Array(fs.readFileSync(files.find((f) => /\.glb$/i.test(f)))).slice(0, 400);
+const cut = new Uint8Array(fs.readFileSync(list.find((f) => /\.glb$/i.test(f)))).slice(0, 400);
 const bad = await J.importJob({ kind: 'gltf', bytes: cut.buffer, name: 'cut', lang });
 ok(typeof bad.fail === 'string' && bad.fail.length > 5, 'a broken glb comes back as a message: ' + bad.fail);
 // STL and PLY (0.16): the worker's read gives the same model as the reader run on the page

@@ -66,6 +66,8 @@ export function plantOf(model, def, species = null, stage = 'mature') {
   const [min, max] = box(), [pmin, pmax] = box();
   const first = parts[0], m = first.inst.m;
   extent([...first.d.verts.values()].map((v) => [0, 1, 2].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r])), min, max);
+  // 0.17 drew the fern and the agave with their leaves starting 13 to 15 % up: one in a saved file keeps its height
+  if (/^shrub-(fern|agave)$/.test(item.slug) && min[2] > 0.13 * max[2] && min[2] < 0.15 * max[2]) min[2] = 0;
   const P = first.part.P || first.part.positions;
   for (let i = 0; i < P.length; i += 3) extent([[P[i] / 1000, P[i + 1] / 1000, P[i + 2] / 1000]], pmin, pmax);
   const [imin, imax] = box();

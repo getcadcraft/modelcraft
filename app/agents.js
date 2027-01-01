@@ -33,7 +33,7 @@ import { renderTools } from './render-tools.js';
 import { lookTools } from './look-tools.js';
 import { photoTools } from './photo-tools.js';
 import { shelfTools, shapeInfo } from './shapes-shelf-agent.js';   // 0.16 MW.1438: the Shapes shelf
-import { modelLinkTools } from './link-mc.js';   // 0.9 SU.810b: a live link from a program that saves .3dm files
+import { modelLinkTools } from './link-tools-mc.js';   // 0.9 SU.810b: a live link from a program that saves .3dm files
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
 

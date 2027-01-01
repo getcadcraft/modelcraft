@@ -22,7 +22,7 @@
 import * as PL from './partlink/index.js';
 import { Mesh } from './mesh.js';
 import { geometryFromMesh, mergeCoplanar } from './model.js';
-import { worldFaces } from './io/ply.js';
+import { worldFaces } from './io/world-faces.js';
 
 export const TAG = 'bim:';
 const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];

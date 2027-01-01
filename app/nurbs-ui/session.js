@@ -37,6 +37,23 @@ const pairKey = (a, b) => [a, b].sort().join('|');
 export const EXTENTS = ['edge', 'whole', 'beyond'];   // MW.1731: nurbs/project.js
 export const LOFT_KINDS = ['free', 'normal', 'direction', 'tangent', 'curvature', 'G3'];   // MW.1713: G3 = curvature change
 
+// commas with three digits after each, as they mark thousands
+const GROUPED = /^[-+]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?(?:e[-+]?\d+)?$/i;
+/**
+ * What was typed in a box that takes one number: { v } or { error: { key, vars } } (`bad`: the key when it is no number). A comma is a
+ * decimal mark (2,5), except where it can mark thousands: 1,000 is a thousand to one person and one to another, so it is refused, not
+ * guessed. A host whose language writes decimals with a comma hands over the point (ModelCraft: decimal-comma.js). An empty box is 0, as before.
+ */
+export function readNumber(text, bad = 'nurbs.ui.err.number') {
+  const s = String(text ?? '').trim();
+  if (GROUPED.test(s)) {
+    const whole = s.replace(/,/g, ''), sure = /[,.].*[,.]/.test(s);   // 1,000,000 and 1,000.5 can only be thousands
+    return { error: sure ? { key: 'nurbs.ui.err.thousands', vars: { whole } } : { key: 'nurbs.ui.err.thousands_or_decimal', vars: { typed: s, whole, point: s.replace(',', '.') } } };
+  }
+  const v = Number(s.replace(',', '.'));
+  return Number.isFinite(v) ? { v } : { error: { key: bad } };
+}
+
 /** What each pick slot of a command is: the kind of thing and, for edges and ends, that a sub-part is needed. */
 function slots(N, cmdId, opts = null) {
   const cmd = N.tools.COMMANDS[cmdId];
@@ -486,7 +503,7 @@ export class Session {
       if (v && !(v.length === 3 && v.every(Number.isFinite))) return { key: 'nurbs.ui.err.points' };
     } else if (key === 'pointAt') { if (v !== 'start' && v !== 'end') return { key: 'nurbs.ui.err.option' }; }
     else if (key === 'tip') { if (v !== 'sharp' && v !== 'rounded') return { key: 'nurbs.ui.err.option' }; }
-    else if (key === 'fullness') { v = Number(String(value).trim().replace(',', '.')); if (!(v > 0 && v <= 100)) return { key: 'nurbs.ui.err.number' }; }
+    else if (key === 'fullness') { const r = readNumber(value); if (r.error) return r.error; v = r.v; if (!(v > 0 && v <= 100)) return { key: 'nurbs.ui.err.number' }; }
     else return { key: 'nurbs.ui.err.option' };
     if ((key === 'point' && !v !== !this.opts.point) || key === 'pointAt') this.picks = this.picks.filter((p) => !p.sub);   // the edge slots change
     this.opts[key] = v;
@@ -578,8 +595,8 @@ export class Session {
   setPoint(i, field, text) {
     const q = this.opts.points && this.opts.points[i];
     if (!q) return { key: 'nurbs.ui.err.option' };
-    const v = Number(String(text ?? '').trim().replace(',', '.'));
-    if (!Number.isFinite(v)) return { key: 'nurbs.ui.err.number' };
+    const { v, error } = readNumber(text);
+    if (error) return error;
     const next = { ...q };
     if (field === 'percent') { if (v < 0 || v > 100) return { key: 'nurbs.ui.err.range', vars: { min: 0, max: 100 } }; next.t = v / 100; delete next.joint; }
     else { if (v < 0 || v > 1e6) return { key: 'nurbs.ui.err.range', vars: { min: 0, max: 1e6 } }; next.radius = v; }
@@ -621,8 +638,8 @@ export class Session {
     if (field === 'on') set.on = !!text;
     else if (field === 'open') { set.open = !!text; return null; }
     else {
-      const s = String(text ?? '').trim(), v = s === '' ? '' : Number(s.replace(',', '.'));
-      if (v !== '' && !Number.isFinite(v)) return { key: 'nurbs.ui.err.number' };
+      const { v, error } = String(text ?? '').trim() === '' ? { v: '' } : readNumber(text);
+      if (error) return error;
       if (field === 'radius') {
         if (v !== '' && (v < 0.001 || v > 1e6)) return { key: 'nurbs.ui.err.range', vars: { min: 0.001, max: 1e6 } };
         if (v === '') delete this.edgeRadius[pair]; else this.edgeRadius[pair] = v;
@@ -713,11 +730,11 @@ export class Session {
     const kind = name === 'profiles' ? 'int' : fieldKind(name, this.N.tools.COMMANDS[this.cmd].options[name] ?? this.opts[name]);
     const s = String(text ?? '').trim();
     if (this.cmd === 'surface.fill_hole' && name === 'height') {   // MW.1538: any finite height, up or down
-      const v = Number(s.replace(',', '.'));
-      if (!s || !Number.isFinite(v) || Math.abs(v) > 1e6) return { key: 'nurbs.ui.err.number' };
+      const { v, error } = readNumber(s);
+      if (error) return error;
+      if (!s || Math.abs(v) > 1e6) return { key: 'nurbs.ui.err.number' };
       this.opts.height = v; this.onChange('pick'); return null;
     }
-    const num = (x) => { const v = Number(String(x).trim().replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
     let v;
     if (this.cmd === 'curve.formula' && FORMULA_TEXT.includes(name)) { if (s.length > 2000) return { key: 'nurbs.ui.err.option' }; this.opts[name] = s; return null; }   // MW.424: the library reads and words the text
     if (kind === 'continuity') { if (!this.continuityChoices(name).includes(s)) return { key: 'nurbs.ui.err.continuity' }; v = s; if (this.cmd === 'surface.fill_hole') { this.opts[name] = v; this.onChange('pick'); return null; } }
@@ -755,7 +772,7 @@ export class Session {
       this.opts[name] = s; this.picks.length = Math.min(this.picks.length, 1); this.onChange('pick'); return null;
     }
     else if (kind === 'extvary') { if (!['linear', 'smooth'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }
-    else if (kind === 'optnum') { v = s === '' ? '' : num(s); if (Number.isNaN(v)) return { key: 'nurbs.ui.err.number' }; }
+    else if (kind === 'optnum') { const r = s === '' ? { v: '' } : readNumber(s); if (r.error) return r.error; v = r.v; }
     else if (kind === 'sizeby') { if (!['points', 'spans'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }   // MW.1035
     else if (kind === 'method') { if (!['count', 'tolerance'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }   // MW.259
     else if (kind === 'match') { if (!['param', 'length'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }   // DC.131
@@ -763,13 +780,14 @@ export class Session {
     else if (kind === 'endmatch') { if (!['G0', 'G1', 'G2'].includes(s)) return { key: 'nurbs.ui.err.option' }; v = s; }
     else if (kind === 'bool') v = s === 'true' || s === '1' || s === 'on';
     else if (kind === 'vec3' || kind === 'pair') {
-      const parts = s.split(/[\s,;]+/).filter(Boolean).map(num);   // "0, 0, 10" or "0 0 10" (a decimal point, never a comma, inside a vector)
+      const parts = s.split(/[\s,;]+/).filter(Boolean).map((x) => readNumber(x).v ?? NaN);   // "0, 0, 10" or "0 0 10" (a decimal point, never a comma, inside a vector)
       const n = kind === 'vec3' ? 3 : 2;
       if (parts.length !== n || parts.some(Number.isNaN)) return { key: kind === 'vec3' ? 'nurbs.ui.err.vec3' : 'nurbs.ui.err.pair' };
       v = parts;
     } else {
-      v = num(s);
-      if (Number.isNaN(v)) return { key: 'nurbs.ui.err.number' };
+      const r = readNumber(s);
+      if (r.error) return r.error;
+      v = r.v;
       if (kind === 'int' && !Number.isInteger(v)) return { key: 'nurbs.ui.err.whole' };
       const lim = name === 'profiles' ? [2, 1000] : this.cmd === 'surface.rebuild' && name === 'tol' ? [0, 1000] : this.cmd === 'surface.rebuild' && (name === 'nu' || name === 'nv') ? [1, 1000] : this.cmd === 'surface.isocurve' && name === 'count' ? [1, 64] : this.cmd === 'curve.path' && name === 'radius' ? [0, 1e6] : this.cmd === 'surface.fromNet' && (name === 'sizeU' || name === 'sizeV') ? [0.001, 1e6] : this.cmd === 'surface.fromNet' && (name === 'degU' || name === 'degV') ? [1, 15] : LIMITS[name];
       if (lim && (v < lim[0] || v > lim[1])) return { key: 'nurbs.ui.err.range', vars: { min: lim[0], max: lim[1] } };
@@ -867,8 +885,8 @@ export class Session {
   }
   /** MW.1258: change the crown of a surface made by Patch: the patch is made again from its curves. → { ok, report } | { ok: false, error } */
   setCrown(id, text, label = 'surface.coons') {
-    const v = Number(String(text ?? '').trim().replace(',', '.'));
-    if (!String(text ?? '').trim() || !Number.isFinite(v)) return { ok: false, error: { key: 'nurbs.ui.err.number' } };
+    const { v, error } = readNumber(text);
+    if (error || !String(text ?? '').trim()) return { ok: false, error: error || { key: 'nurbs.ui.err.number' } };
     let r;
     try { r = this.N.tools.run(this.doc, 'surface.coons', { surface: id, crown: v }); } catch (e) {
       return { ok: false, error: { key: e && e.code ? e.code : 'nurbs.ui.err.failed', vars: (e && e.vars) || { error: String(e?.message || e) } } };

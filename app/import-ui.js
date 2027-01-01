@@ -7,7 +7,7 @@
 import { uw } from './mesh-unit-words.js';   // 0.16 MW.1714
 import { keepOriginal } from './convert/original.js';
 import { el } from './ui-util.js';
-import { importDXF, importDWG, importDAE, addDrawingExtras } from './io.js';
+import { part } from './io-parts.js';   // PERF.51: the readers load when a file first needs one
 import { Model } from './model.js';
 import { ident } from './vec.js';
 import * as i18n from './i18n.js';
@@ -16,6 +16,7 @@ import { sizeText } from './restore-mc.js';
 import { painted, orStopped, throwIfStopped, stoppedError } from './open-stop.js';
 import { carded } from './open-read.js';   // 0.16: the other formats read off the page, with Stop
 import { engineExtensions, extensionOf } from './convert/host.js';
+import { openSection } from './open-section.js';
 
 // 0.14 CVT.1: CAD formats read by the conversion engine (engine-import.js, loaded on the first such file)
 // 0.14 CVT.3 (lane B): mesh / scene formats read by the shared readers (./io/meshfmt/, master lib/meshfmt)
@@ -146,9 +147,7 @@ export function mountImport(ctx) {
       if (r.doc.items.length) {
         const got = panel.session.importDoc(r.doc, ctx.t('ccdm.app.undo'));
         if (!got.ok) { print(ctx.t(got.error.key, got.error.vars)); return; }
-        const box = document.querySelector('[data-nurbs]');   // the Surfaces section unfolds to show what came in
-        for (let n = box; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
-        box?.scrollIntoView({ block: 'nearest' });
+        openSection(document.querySelector('[data-nurbs-sec]'));   // the Surfaces section unfolds to show what came in
         if (!ctx.model.bbox()) {   // nothing else in the model: look at the surfaces (their control points, mm to meters)
           const seen = r.doc.items.filter((i) => !N.doc.itemHidden(r.doc, i));   // MW.1742: by what shows (all of them when nothing does)
           const P = (seen.length ? seen : r.doc.items).flatMap((i) => (i.kind === 'curve' ? i.curve.cvs : i.surface.cvs.flat()));
@@ -214,6 +213,7 @@ export function mountImport(ctx) {
         ctx.tagsDrawn = ''; afterHistory();   // the Tags panel lists the class tags
       } else if (ext === 'dxf' || ext === 'dwg') {
         // site plans: lines, polylines with bulges, circles, arcs and blocks → edges on the ground
+        const { importDXF, importDWG, addDrawingExtras } = await part('io');
         let read, dwgModel = null;   // dwgModel: 0.5 DB.11 (its dynamic blocks are listed after the import)
         if (ext === 'dxf') {
           const { plan } = await readOff('dxf');
@@ -297,6 +297,7 @@ export function mountImport(ctx) {
           + (un.annotations ? ' ' + ctx.t('app.import.skp.annos_not', { n: un.annotations }) : '')
           + ctx.skipped(rep));
       } else if (ext === 'dae') {
+        const { importDAE } = await part('io');
         const { doc } = await readOff('dae');
         r = model.change(ctx.t('app.undo.import_dae'), (m) => { const x = importDAE(m, doc, name); m.place(m.context(host.path).def, x.def.id, ident()); return x; }, [model.context(host.path).def.id]);
         const rep = r.report;
@@ -373,7 +374,7 @@ export function mountImport(ctx) {
         // 0.7 SU.810 (session 3dm): cc-3dm (io/3dm/) — meshes, polysurfaces (saved render meshes, else tessellated), curves, blocks, layers
         print(ctx.t('ccdm.app.reading', { file: file.name }));
         const { scene } = await readOff('3dm');
-        const { import3dm, importMessage } = await import('./io/3dm-import.js');
+        const { import3dm, importMessage } = await part('3dm');
         const s3 = scene.report;
         // MW.947: a file with curves or surfaces can come in as they are (the Surfaces panel) instead of as meshes
         if (s3.curves || s3.surfaces.cached || Object.keys(s3.surfaces.ours).length || Object.keys(s3.surfaces.notRead).length) {
@@ -400,7 +401,7 @@ export function mountImport(ctx) {
         if (ext === 'obj') {
           r = await importInWorker('obj', file, companions, name, ctx.t('app.undo.import_obj'));
           if (!r) {
-            const { readObj, importObj } = await import('./io/obj.js');
+            const { readObj, importObj } = await part('obj');
             const byName = new Map(companions.map((f) => [f.name.toLowerCase(), f]));
             const resolve = async (u) => { const f = byName.get(String(u).split(/[\\/]/).pop().toLowerCase()); return f ? bytesOf(f) : null; };
             const obj = await readObj(await bytesOf(file), { resolve });
@@ -410,7 +411,7 @@ export function mountImport(ctx) {
         } else if (ext === 'ply') {
           r = await importInWorker('ply', file, companions, name, ctx.t('app.undo.import_ply'));
           if (!r) {
-            const { readPly, importPly } = await import('./io/ply.js');
+            const { readPly, importPly } = await part('ply');
             const ply = readPly(await bytesOf(file));
             r = into(ctx.t('app.undo.import_ply'), (m) => importPly(m, ply, name));
           }
@@ -418,7 +419,7 @@ export function mountImport(ctx) {
         } else if (ext === 'stl') {
           r = await importInWorker('stl', file, companions, name, ctx.t('app.undo.import_stl'));
           if (!r) {
-            const { readStl, importStl } = await import('./io/stl.js');
+            const { readStl, importStl } = await part('stl');
             const stl = readStl(await bytesOf(file));
             r = into(ctx.t('app.undo.import_stl'), (m) => importStl(m, stl, name, { unit: stl.unit || 'mm' }));
           }

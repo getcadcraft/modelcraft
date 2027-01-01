@@ -109,11 +109,9 @@ for (const units of ['mm', 'ft-in', 'm']) {
   })();
   ok(after.tris === before.tris, 'same triangle count', before.tris + ' vs ' + after.tris);
   ok(before.lo.every((v, i) => near(v, after.lo[i], 1e-7)) && before.hi.every((v, i) => near(v, after.hi[i], 1e-7)), 'same bounding box (metres, Z up)', JSON.stringify([before.lo, before.hi]) + ' vs ' + JSON.stringify([after.lo, after.hi]));
-  // base colours: written scene-linear with the sRGB curve; the reader turns them back with a plain 2.2 power (fbx-import.js), so a
-  // colour comes back within 6 of 255 per channel. The unpainted faces come back as the one extra "Default" material (a grey).
-  const hexv = (h) => [1, 3, 5].map((o) => parseInt(h.slice(o, o + 2), 16));
-  const within = (a, b) => hexv(a).every((v, i) => Math.abs(v - hexv(b)[i]) <= 6);
-  ok(before.colours.every((c) => after.colours.some((d) => within(c, d))) && after.colours.length === before.colours.length + 1, 'same base colours (within 6/255) plus the Default grey', before.colours + ' vs ' + after.colours);
+  // base colours: written scene-linear with the sRGB curve and read back with its inverse, so they come back exactly. The unpainted faces
+  // come back as the one extra "Default" material (a grey).
+  ok(before.colours.every((c) => after.colours.includes(c)) && after.colours.length === before.colours.length + 1, 'same base colours plus the Default grey', before.colours + ' vs ' + after.colours);
   const dn = after.names;
   ok(['Cube', 'Cyl', 'Slab'].every((n) => dn.includes(n)), 'the drawn definitions keep their names', dn.join());
 
@@ -150,6 +148,22 @@ console.log('== painted colors (0.14 MW.140)');
   ok(nr > 0 && nb > 0 && !other && nr === nb * 5, 'painted colors go out as vertex colors and come back', JSON.stringify([nr, nb, other]));
   const paint = mesh && mesh.facePaint(0);
   ok(!paint || paint.toLowerCase() === '#ffffff', 'the material under them is white', String(paint));
+}
+
+console.log('== every shade of a color');
+{
+  const m = new M.Model(), want = [];
+  m.change('cubes', (x) => {
+    for (let v = 0; v < 256; v += 3) {
+      const h = (n) => (n & 255).toString(16).padStart(2, '0'), hex = '#' + h(v) + h(v + 1) + h(v + 2);
+      want.push(hex);
+      x.root.insts.get(x.place(x.root, x.newMeshDef(P.makePrimitive('cube', { size: 1 }), 'C').id, T(2 * v, 0, 0))).color = hex;
+    }
+  });
+  const sc = await readFbxScene(parseFbx(exportFbx(m, { name: 'Shades' }).bytes)), dst = new M.Model();
+  dst.change('import', () => { const r = importFbx(dst, sc, 'x.fbx'); dst.place(dst.root, r.def.id, I); });
+  const got = stats(dst).colours, lost = want.filter((c) => !got.includes(c));
+  ok(!lost.length && got.length === want.length, 'all 256 values of red, green and blue come back as they were', lost.length + ' lost: ' + lost.slice(0, 4) + ' / ' + got.slice(0, 4));
 }
 
 console.log('== a model with nothing drawn');

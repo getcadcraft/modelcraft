@@ -4,6 +4,7 @@
  * mountPaintLights(ctx) is called once by init(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables init() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { thousandsWords } from './typed-number.js';
 import * as THREE from 'three';
 import { mountPaintPreview } from './paint-preview.js';
 import { paintPreviewPlan } from './paint-preview-plan.js';   // 0.16: a color seen on the selection before the click
@@ -19,6 +20,7 @@ import { norm, cross, add, mul } from './vec.js';
 import { cleanBeams } from './beams-mc.js';   // 0.14 MW.597
 import { lampLux, lampLumens, sunLevelLux } from './render/lamp-photometry.js';   // 0.14 MW.394
 import { sunPosition } from './sun.js';
+import { openSection } from './open-section.js';
 import { isSolo, soloPlan, duplicateLight } from './lights-solo-mc.js';   // 0.13 ORS4.44: solo a lamp, duplicate a lamp
 
 export function mountPaintLights(mnt) {
@@ -229,9 +231,9 @@ export function mountPaintLights(mnt) {
   };
   scaleIn.addEventListener('focus', () => { if (host.selectSizeOnEntry?.() !== false) setTimeout(() => { if (document.activeElement === scaleIn) scaleIn.select(); }, 0); });
   scaleIn.addEventListener('change', () => {
-    const ds = scaleTargets(), v = parseFloat(scaleIn.value.replace(',', '.').replace('%', ''));
+    const ds = scaleTargets(), v = thousandsWords(scaleIn.value) ? NaN : parseFloat(scaleIn.value.replace(',', '.').replace('%', ''));
     if (!ds.length) return;
-    if (!(v >= 1 && v <= 100000)) { print(mnt.t('app.info.matscale.bad')); scaleSync(); return; }
+    if (!(v >= 1 && v <= 100000)) { print(thousandsWords(scaleIn.value) || mnt.t('app.info.matscale.bad')); scaleSync(); return; }
     model.change(mnt.t('app.undo.matscale'), (m) => { for (const d of ds) { const dd = m.def(d.id); if (v === 100) delete dd.texScale; else dd.texScale = v / 100; } }, ds.map((d) => d.id));
     mnt.afterHistory?.(); scheduleInfo(); view.invalidate();
     scaleIn.blur(); scaleSync();
@@ -549,7 +551,7 @@ export function mountPaintLights(mnt) {
     if (best === null) return;
     e.stopImmediatePropagation(); e.preventDefault();
     ST.selLight = best; renderLights(true); view.invalidate();
-    lightsSec.scrollIntoView({ block: 'nearest' });
+    openSection(lightsSec);   // where its settings are
     print(mnt.t('app.light.picked', { name: lightName(best, model.lights.get(best)) }));
   }, true);
 

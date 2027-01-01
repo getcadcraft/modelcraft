@@ -160,6 +160,14 @@ Each save is a new download, named `Untitled (1).modelcraft`, `Untitled (2).mode
 
 Some browsers and some embedded views refuse full screen. Use the browser's own full screen instead ({{pick:mac=Control-Command-F|windows linux=F11}}).
 
+## "The part of ModelCraft for this format could not be loaded."
+
+You exported or imported a format whose part ModelCraft had not downloaded yet, and there was no connection. No file was written and the model has not changed. {{ui:Save}} works without a connection.
+
+- Check your connection, then export or import again.
+- If it goes on while you are online, save the model, reload the page and open the model again: some browsers remember a download that failed until the page is reloaded.
+- Before you work without a connection, click {{ui:Save for offline}} in the app bar: then these parts are on your computer. See [Online and offline](topic:files#online-and-offline).
+
 ## ModelCraft does not open without a connection
 
 ModelCraft opens offline only after it was saved for offline use in that browser: the app bar's button must read {{ui:Offline ready}}. Open it while online and click {{ui:Save for offline}}. If the button reads {{ui:Could not save}}, click it again on a better connection; {{ui:Offline not available}} means this window (a private window, or a managed computer) cannot keep a copy. See [Working offline](common:offline).

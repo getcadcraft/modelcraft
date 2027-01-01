@@ -17,6 +17,7 @@
  * ctx = {root, t, units, formatLength, parseLength, cutTris, joinTris, letterTris, placeParts, say, done, edit}: edit is the
  * settings kept on a placed bin, to change that bin (no label plates are placed then).
  */
+import { numberTyped, thousandsWords } from './typed-number.js';
 import { el } from './ui-util.js';
 import { pref as platePref } from './plate-pieces-mc.js';   // 0.14 MW.474: One piece per plate
 import { textStrokes } from './strokefont.js';
@@ -489,7 +490,7 @@ export function openGridBinDialog(ctx) {
   f['row.pages'] = sections[0]; f['row.resetrow'] = sections[sections.length - 1];
 
   if (!(Number(S.scoopRad) > 0)) f.scoopRad.value = '';   // empty = the automatic size
-  const num = (key) => { const v = Number(String(f[key].value).replace(',', '.')); if (!Number.isFinite(v)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v; };
+  const num = (key) => { const v = numberTyped(f[key].value); if (!Number.isFinite(v)) throw Object.assign(new Error(key), { code: 'num', what: key }); return v; };
   const len = (key) => { const v = parseLength(f[key].value, u); if (v === null || !(v * 1000 >= 0)) throw Object.assign(new Error(key), { code: 'num', what: key }); return Math.round(v * 1e9) / 1e6; };
   const readFit = () => cleanFit(Object.fromEntries(FITKEYS.map((k) => [k, len(k)])));
   const read = () => {
@@ -523,7 +524,7 @@ export function openGridBinDialog(ctx) {
       else if (SIDES[k]) { const v = e.value.trim() === '' ? null : parseLength(e.value, u); out[k] = v !== null && v >= 0 ? Math.round(v * 1e9) / 1e6 : ''; }
       else if (LEN.includes(k)) { const v = parseLength(e.value, u); if (v !== null && v >= 0) out[k] = Math.round(v * 1e9) / 1e6; }
       else if (e.tagName === 'SELECT' || k === 'labelText') out[k] = e.value;
-      else { const v = Number(String(e.value).replace(',', '.')); if (Number.isFinite(v)) out[k] = v; }
+      else { const v = numberTyped(e.value); if (Number.isFinite(v)) out[k] = v; }
     }
     if (ownLabel !== null && out.label === 'none') out.label = ownLabel;   // an open box hid the choice; a holder picked there stays
     try { out.layout = layoutNow(); } catch { if (master) out.layout = master; }
@@ -698,7 +699,7 @@ export function openGridBinDialog(ctx) {
       }
     } catch (e) {
       line.textContent = ''; drawPlan(null);
-      err.textContent = e.code === 'num' ? t('gridbin.err.num', { what: t('gridbin.f.' + String(e.what).toLowerCase()) }) : say(e);
+      err.textContent = e.code === 'num' ? [t('gridbin.err.num', { what: t('gridbin.f.' + String(e.what).toLowerCase()) }), thousandsWords(f[e.what]?.value)].filter(Boolean).join(' ') : say(e);
     }
   };
   const changed = () => { clearTimeout(timer); timer = setTimeout(refresh, 150); };

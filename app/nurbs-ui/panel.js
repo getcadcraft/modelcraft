@@ -32,6 +32,8 @@
  *   }
  * Every change goes through the session (one history step); the host listens to session.onChange to redraw and save.
  */
+import { readNumber } from './session.js';
+
 const GROUPS = [
   ['nurbs.ui.g.curves', ['curve.points', 'curve.path', 'curve.arc3', 'curve.line', 'curve.cvs', 'curve.formula', 'curve.join', 'curve.split', 'curve.insertKnot', 'curve.removeKnot', 'curve.elevate', 'curve.reduce', 'curve.rebuild', 'curve.match', 'curve.blend', 'curve.tween', 'curve.edges', 'curve.project', 'curve.pull', 'curve.intersect']],
   ['nurbs.ui.g.surfaces', ['surface.loft', 'surface.planar', 'surface.ruled', 'surface.extrude', 'surface.revolve', 'surface.sweep1', 'surface.sweep2', 'surface.network', 'surface.coons', 'surface.fill_hole', 'surface.points', 'surface.fromNet', 'surface.offset', 'surface.extend', 'surface.rebuild', 'surface.insertKnot', 'surface.elevate', 'surface.reverseNormal', 'surface.fair', 'surface.isocurve', 'surface.unroll']],
@@ -259,6 +261,20 @@ export function mountSurfacesPanel(box, host) {
   let error = null, note = '', busy = false, lastScan = null, devOn = true, lastUnroll = null, paper = 'A4';
   const root = h('div', { class: 'nui', data: { nurbsPanel: '' } });
   box.replaceChildren(root);
+  // Tab out of a box whose new value draws the panel again: the control that was next is gone by then, so the one drawn in its place gets the focus
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+    const stops = () => [...root.querySelectorAll('button, input, select, textarea, summary')].filter((x) => !x.disabled && x.getClientRects().length);
+    const mark = (x) => x.id || (Object.keys(x.dataset).length ? x.tagName + JSON.stringify(x.dataset) : '');
+    const list = stops(), at = list.indexOf(e.target), next = at < 0 ? null : list[at + (e.shiftKey ? -1 : 1)];
+    if (!next || !mark(next)) return;
+    setTimeout(() => {   // after the browser has moved on
+      const page = root.ownerDocument;
+      if (next.isConnected || (page.activeElement && page.activeElement !== page.body)) return;
+      const same = stops().find((x) => mark(x) === mark(next));
+      same?.focus(); same?.select?.();
+    }, 0);
+  });
 
   /** The host's own button groups (host.groups), read at every draw: only well-formed ones, only commands the table has. */
   const extraGroups = () => {
@@ -267,6 +283,8 @@ export function mountSurfacesPanel(box, host) {
     if (!Array.isArray(list)) return [];
     return list.filter((g) => Array.isArray(g) && typeof g[0] === 'string' && Array.isArray(g[1])).map(([g, ids]) => [g, ids.filter((id) => typeof id === 'string' && N.tools.COMMANDS[id])]).filter(([, ids]) => ids.length);
   };
+  // a box was read: a refusal is shown, a value that is taken removes the one before it (without a redraw, so a click on its way still lands)
+  const taken = (e) => { error = e; if (e) render(); else root.querySelector('[data-nurbs-error]')?.remove(); };
   const say = (text) => { note = text; host.print?.(text); render(); };   // shown at once (a run has already redrawn before its line is known)
   const runIt = async () => {
     const cmd = S.cmd, def = N.tools.COMMANDS[cmd];
@@ -618,8 +636,10 @@ export function mountSurfacesPanel(box, host) {
     } catch (e) { return { ok: false, text: t(e && e.code ? e.code : 'nurbs.ui.err.failed', (e && e.vars) || { error: String(e?.message || e) }) }; }
   };
   const showPreview = () => { const el = root.querySelector('[data-nurbs-preview]'); if (!el) return; const p = previewLine(); el.textContent = p.text; el.dataset.nurbsPreview = p.ok ? 'ok' : 'error'; };
+  let typing = null;   // the number the box held before the typing the preview follows: it stays when what is typed is refused
+  const putBack = () => { if (typing && typing.opts === S.opts) S.opts[typing.name] = typing.v; typing = null; };
   function previewSoon(name, text) {
-    if (name) { const v = Number(String(text).replace(',', '.')); if (Number.isFinite(v)) S.opts[name] = v; }
+    if (name) { if (typing?.opts !== S.opts) typing = { opts: S.opts, name, v: S.opts[name] }; const r = readNumber(text); S.opts[name] = r.error ? typing.v : r.v; }
     clearTimeout(previewTimer); previewTimer = setTimeout(showPreview, 300);
   }
   /** MW.739: the host's reference points and sketch points, added to the point list from a list (a click in the view snaps to them too). */
@@ -648,7 +668,7 @@ export function mountSurfacesPanel(box, host) {
   function cornerBox() {
     const list = S.cornerList();
     if (!list.length) return null;
-    const act = (e) => { error = e; if (e) render(); };
+    const act = taken;
     const num = (id, label, value, placeholder, data, on) => [h('label', { for: id, text: label }), h('input', { id, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(value), placeholder: String(placeholder), data, onchange: (e) => on(e.target.value) })];
     const chamfer = S.cmd === 'solid.chamfer_edges';
     return h('div', { class: 'nui-corners', data: { nurbsCorners: '' } },
@@ -701,7 +721,7 @@ export function mountSurfacesPanel(box, host) {
   /** MW.1633: the Loft card's optional point: typed, picked in the view or taken from the host's points; at which end; how the tip is. */
   function loftPointBox() {
     if (S.cmd !== 'surface.loft') return null;
-    const p = S.opts.point, act = (e) => { error = e; if (e) render(); }, snake = (x) => x.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+    const p = S.opts.point, act = taken, snake = (x) => x.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
     const sel = (key, options) => h('select', { id: 'nui-loft-' + key, class: 'select-cc', data: { nurbsLoft: key }, onchange: (e) => act(S.setLoftPoint(key, e.target.value)) },
       ...options.map((o) => h('option', { value: o, selected: o === S.opts[key], text: t('nurbs.ui.loft.' + snake(key) + '.' + o) })));
     const box = h('input', { id: 'nui-loft-point', class: 'nui-input', type: 'text', value: p ? p.join(', ') : '', placeholder: 'x, y, z', data: { nurbsLoft: 'point' }, onchange: (e) => act(S.setLoftPoint('point', e.target.value)) });
@@ -737,7 +757,7 @@ export function mountSurfacesPanel(box, host) {
     const fields = S.fields().map((f) => {
       const id = 'nui-opt-' + f.name;
       let input;
-      const set = (text) => { const e = S.setOption(f.name, text); error = e; if (e) render(); };
+      const set = (text) => { putBack(); taken(S.setOption(f.name, text)); };
       if (f.kind === 'endpick' || f.kind === 'endmatch') {   // MW.755: an end of another curve, and how closely to follow it
         const self = S.opts.curve;
         const list = f.kind === 'endmatch' ? ['G0', 'G1', 'G2'].map((o) => [o, t('nurbs.ui.onsurf.match.' + o)])
@@ -760,9 +780,9 @@ export function mountSurfacesPanel(box, host) {
       h('p', { class: 'nui-need', text: t('nurbs.ui.fp.hint') }),
       ...S.opts.points.map((q, i) => h('div', { class: 'nui-field', data: { nurbsPointRow: String(i) } },
         h('label', { for: 'nui-fp-t' + i, text: Number.isInteger(q.joint) ? t('nurbs.ui.chain.joint_at', { n: q.joint }) : t('nurbs.ui.fp.at') }),
-        h('input', { id: 'nui-fp-t' + i, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(Math.round(q.t * 1e6) / 1e4), data: { nurbsPointAt: String(i) }, onchange: (e) => { error = S.setPoint(i, 'percent', e.target.value); if (error) render(); } }),
+        h('input', { id: 'nui-fp-t' + i, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(Math.round(q.t * 1e6) / 1e4), data: { nurbsPointAt: String(i) }, onchange: (e) => taken(S.setPoint(i, 'percent', e.target.value)) }),
         h('label', { for: 'nui-fp-r' + i, text: t('nurbs.ui.fp.radius') }),
-        h('input', { id: 'nui-fp-r' + i, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(q.radius), data: { nurbsPointRadius: String(i) }, onchange: (e) => { error = S.setPoint(i, 'radius', e.target.value); if (error) render(); } }),
+        h('input', { id: 'nui-fp-r' + i, class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(q.radius), data: { nurbsPointRadius: String(i) }, onchange: (e) => taken(S.setPoint(i, 'radius', e.target.value)) }),
         h('button', { type: 'button', class: 'nui-icon', 'aria-label': t('nurbs.ui.fp.remove'), title: t('nurbs.ui.fp.remove'), data: { nurbsPointRemove: String(i) }, onclick: () => S.removePoint(i) }, h('i', { class: 'bi bi-x', 'aria-hidden': 'true' })))),
       h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsPointAdd: '' }, onclick: () => { error = S.addPoint(); if (error) render(); } }, t('nurbs.ui.fp.add'))) : null;
     // MW.1137: a run of edges that flow into each other: the tick One setting along the chain, and a radius at each joint
@@ -883,10 +903,11 @@ export function mountSurfacesPanel(box, host) {
   const move = { dir: 'n', dist: '10' };
   const upTo = (x) => fmt(Math.ceil(x * 1e6) / 1e6, 6);   // the furthest the surface moved: rounded up, never under
   const poleLine = (r) => t('nurbs.ui.poles.done', { n: r.moved, d: fmt(r.distance, 6), dir: r.dir.toUpperCase(), max: upTo(r.max) });
+  const typedDistance = (text) => (String(text).trim() ? readNumber(text, 'nurbs.err.pole_value') : { error: { key: 'nurbs.err.pole_value' } });
   function runMove() {
-    const d = Number(String(move.dist).trim().replace(',', '.'));
-    if (!String(move.dist).trim() || !Number.isFinite(d)) { error = { key: 'nurbs.err.pole_value' }; render(); return; }
-    const r = S.movePoles(move.dir, d, t('nurbs.cmd.move_poles'));
+    const d = typedDistance(move.dist);
+    if (d.error) { error = d.error; render(); return; }
+    const r = S.movePoles(move.dir, d.v, t('nurbs.cmd.move_poles'));
     if (!r.ok) { error = r.error; render(); return; }
     error = null; say(poleLine(r.report));
   }
@@ -927,21 +948,21 @@ export function mountSurfacesPanel(box, host) {
 
   // MW.1749: the control point moves kept on the shown surface: change a distance, delete a move, or bake them all in. A host may give
   // the distance box (host.keptBox, e.g. one that takes a formula).
-  function keptChange(r, label) {
+  function keptChange(r, label, done = '') {
     if (r.error) { error = r.error; render(); return; }
-    error = null;
+    error = null; note = '';   // the line of an earlier move tells of a shape that is no longer there
     S.push(r.doc, label);
-    if (r.stale) say(t('nurbs.ui.kept.stale')); else render();
+    if (r.stale || done) say(r.stale ? t('nurbs.ui.kept.stale') : done); else render();
   }
   function keptSection(it) {
     const list = it.moves?.list;
     if (!list) return null;
-    const set = (m) => (d) => keptChange(N.moves.setDistance(S.doc, it.id, m.id, d, N.tools.movedNet), t('nurbs.ui.kept.undo_change'));
+    const set = (m, k) => (d) => keptChange(N.moves.setDistance(S.doc, it.id, m.id, d, N.tools.movedNet), t('nurbs.ui.kept.undo_change'), t('nurbs.ui.kept.changed', { n: k + 1, d: fmt(d, 6) }));
     const row = (m, k) => {
       const words = t('nurbs.ui.kept.move', { n: k + 1, p: m.poles.length, dir: m.dir.toUpperCase() });
-      const given = host.keptBox?.(m, set(m), words);
+      const given = host.keptBox?.(m, set(m, k), words);
       const box = given ? given.box : h('input', { id: 'nui-kept-' + m.id, class: 'nui-input', type: 'text', inputmode: 'decimal', value: fmt(m.distance, 6),
-        onchange: (e) => { const s = String(e.target.value).trim(), d = Number(s.replace(',', '.')); if (!s || !Number.isFinite(d)) { error = { key: 'nurbs.err.pole_value' }; render(); return; } set(m)(d); } });
+        onchange: (e) => { const d = typedDistance(e.target.value); if (d.error) { error = d.error; render(); return; } set(m, k)(d.v); } });
       box.dataset.nurbsKeptDistance = m.id;
       return [h('label', { for: box.id, text: given ? given.label : words }),
         h('div', { class: 'nui-row', data: { nurbsKeptMove: m.id } }, box,
@@ -999,7 +1020,7 @@ export function mountSurfacesPanel(box, host) {
       h('div', { class: 'nui-fields' },
         h('label', { for: 'nui-net-tol', text: t('nurbs.ui.net.tol') }),
         h('input', { id: 'nui-net-tol', class: 'nui-input', type: 'text', inputmode: 'decimal', value: String(net.tol), data: { nurbsNetTol: '' },
-          onchange: (e) => { const v = Number(e.target.value); if (v > 0 && v < 1e6) { net.tol = v; error = null; } else error = { key: 'nurbs.err.net_option' }; render(); } })),
+          onchange: (e) => { const r = readNumber(e.target.value, 'nurbs.err.net_option'); if (r.v > 0 && r.v < 1e6) { net.tol = r.v; error = null; } else error = r.error || { key: 'nurbs.err.net_option' }; render(); } })),
       h('div', { class: 'nui-row' },
         h('button', { type: 'button', class: 'btn-line btn-sm-cc', data: { nurbsNetCheck: '' }, onclick: () => {
           try { net.check = { id: it.id, geom: it.surface, r: N.tools.run(S.doc, 'surface.net_check', { surface: it.id, tol: net.tol }).report.netCheck }; error = null; netView({}); }
@@ -1211,11 +1232,18 @@ export function mountSurfacesPanel(box, host) {
 
   // a render can remove the focused field, whose blur fires its change, which renders again: never nest, render once more after
   let rendering = false, again = false;
-  /** 0.16 MW.945: the whole body (the mesh the Scan group reads) unfolded into flat pieces (unfold.js, loaded on first use). */
+  /** 0.16 MW.945: the whole body (the mesh the Scan group reads) unfolded into flat pieces (unfold.js, loaded on first use). With no such
+   *  mesh, the one solid the list shows, by the triangles the host's bake takes. */
   async function unfoldBody() {
-    error = null;
-    const mesh = host.scan.get();
-    if (!mesh) { error = { key: 'nurbs.err.net_empty' }; render(); return; }
+    const told = error; error = null;
+    let mesh = host.scan.get();
+    if (!mesh) {
+      const list = N.solid.solids(S.doc), shown = list.filter((b) => N.solid.facesOf(S.doc, b.id).some((f) => !N.doc.itemHidden(S.doc, f)));
+      if (shown.length !== 1) error = shown.length ? { key: 'nurbs.err.net_several', vars: { n: shown.length } } : { key: list.length ? 'nurbs.err.net_hidden' : 'nurbs.err.net_empty' };
+      else try { mesh = N.solid.mesh(S.doc, shown[0].id); } catch (e) { error = e && e.code ? { key: e.code, vars: e.vars } : { key: 'nurbs.ui.err.failed', vars: { error: String(e?.message || e) } }; }
+    }
+    if (told || error) render();   // the words of the last try go when this one works
+    if (!mesh) return;
     const { openUnfold } = await import('./unfold.js');
     openUnfold({ N, t, mesh, save: (name, text, type) => host.save(name, text, type), say: (text) => host.print?.(text), fmt });
   }
@@ -1226,6 +1254,7 @@ export function mountSurfacesPanel(box, host) {
     if (again) { again = false; queueMicrotask(render); }
   }
   function draw() {
+    typing = null;   // the boxes are drawn with what S.opts holds now, so nothing may be put back behind them
     const v = host.view;
     const kr = v.mode === 'curvature' && host.range ? host.range() : null;
     const cr = v.comb && host.combReport ? host.combReport() : null;

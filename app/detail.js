@@ -214,14 +214,16 @@ class Plant {
     p.indices.push(a, b, c, a, c, e, a, under, b, b, under, c);
     p.indices.push(a, e, under, under, e, c);
   }
-  /** A leaf without the fold's second underside (four triangles): for the thousands in a crown. */
+  /** A leaf without the fold's second underside (four triangles): for the thousands in a crown. A plant that stays in the model
+   *  (`solid`) gets the fold closed over instead, a real solid; still four, for detail-swap.js knows a saved plant by their number. */
   blade(p, at, dir, up, l, w, fold = 0.18) {
     const d = norm(dir);
     let s = cross(d, up);
     s = len(s) < 1e-6 ? sideOf(d) : norm(s);
     const n = cross(s, d), mid = add(at, mul(d, l * 0.45));
     const a = this.v(p, at), b = this.v(p, add(add(mid, mul(s, w / 2)), mul(n, w * fold))), c = this.v(p, add(at, mul(d, l))), e = this.v(p, add(add(mid, mul(s, -w / 2)), mul(n, w * fold)));
-    p.indices.push(a, b, c, a, c, e, a, c, b, a, e, c);
+    if (this.solid) p.indices.push(a, c, b, a, e, c, a, b, e, b, c, e);
+    else p.indices.push(a, b, c, a, c, e, a, c, b, a, e, c);
   }
   /** A ribbon that tapers to a point along `pts` (a blade of grass): four triangles a step, a hair thick. */
   ribbon(p, pts, side, width) {
@@ -1770,6 +1772,7 @@ export function lightPlant(slug) {
   const i = KINDS.findIndex((x) => x[0] === slug);
   if (i < 0) return null;
   const [, cat, form, [w, d, h], name] = KINDS[i], P = new Plant(hash(slug));
+  P.solid = true;
   const [leaf, flower] = [].concat(LOOK[slug]);
   const trunk = cat === 'tree' ? P.part('trunk', slug === 'tree-birch' ? '#d8d3c6' : '#6b5240') : null, crownPart = P.part('leaves', leaf);
   const cone = (z0, z1, r, seg = 12) => { const pts = [[0, 0, z0], [0, 0, z1]]; P.tube(crownPart, pts, [r, r * 0.06], seg); };
@@ -1799,7 +1802,7 @@ export function lightPlant(slug) {
   } else if (form === 'mat' || slug === 'cover-sedum' || slug === 'cover-conifer') {
     for (let k = 0; k < 6; k++) ball(P, crownPart, [Math.cos(k * GOLD) * w * 0.28 * Math.sqrt(k / 5), Math.sin(k * GOLD) * d * 0.28 * Math.sqrt(k / 5), h * 0.3], w * 0.24, d * 0.24, h * 0.55, 0.15);
   } else if (form === 'fern' || form === 'succulent') {
-    for (let k = 0; k < 18; k++) { const a = k * GOLD, el = 0.25 + (k / 18) * 1.1; P.blade(crownPart, [0, 0, h * 0.08], [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el), Math.sin(el)], [0, 0, 1], w * 0.52 * (1 - k / 45), w * 0.13, 0.25); }
+    for (let k = 0; k < 18; k++) { const a = k * GOLD, el = 0.25 + (k / 18) * 1.1; P.blade(crownPart, [0, 0, 0], [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el), Math.sin(el)], [0, 0, 1], w * 0.52 * (1 - k / 45), w * 0.13, 0.25); }
   } else {
     ball(P, crownPart, [0, 0, h * 0.45], w * 0.46, d * 0.46, h * 0.52);
     for (let k = 0; k < 3; k++) { const a = k * 2.1; ball(P, crownPart, [Math.cos(a) * w * 0.24, Math.sin(a) * d * 0.24, h * 0.36], w * 0.27, d * 0.27, h * 0.36, 0.15); }
