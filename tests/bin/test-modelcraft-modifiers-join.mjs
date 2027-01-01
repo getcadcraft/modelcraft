@@ -121,6 +121,8 @@ is(thin(box(0, 0, 0, 0.02, 0.02, 0.02), ['array', { count: 2, rel: [0, 0, 0], ab
   const [L1, L2, R1, R2] = [box(0, 0, 0), box(0, 0, 1), box(1, 0, 0), box(1, 0, 1)];
   const counts = [[L1, L2, R1, R2], [L1, L2, R2, R1], [R2, L1, L2, R1]].map((l) => run(join(...l), ['array', { count: 2, merge: true }]));
   ok(counts.every((r) => r.faces === 44 && !r.open && r.volume === 8), 'boxes side by side in one object: joined where the copies meet, in whatever order they come', counts.map((r) => r.faces));
+  const apart = [[L1, L2, R2, R1], [R2, L1, L2, R1]].map((l) => run(join(...l), ['array', { count: 2, rel: [0, 0, 0], abs: [2.0005, 0, 0], merge: true }]));
+  ok(apart.every((r) => r.faces === 44 && !r.open), 'and with half a millimeter between the copies', apart.map((r) => r.faces));
 }
 {
   // a dense half ball whose border goes up and down by up to 0.3 mm: closed, and no slower for it
@@ -137,6 +139,19 @@ is(thin(box(0, 0, 0, 0.02, 0.02, 0.02), ['array', { count: 2, rel: [0, 0, 0], ab
   for (let k = 0; k < m.nf; k++) { const l = m.faceVerts(k, []); f.push([l[0], l[1], l[2]], [l[0], l[2], l[3]]); }
   const o = turn([0, 0, 0]), e = turn([1, 0, 0]);
   is(run(Mesh.fromLists(p, f), ['array', { count: 3, abs: e.map((x, k) => x - o[k]), rel: [0, 0, 0], merge: true }]), { faces: 28, open: 0, pieces: 1, notes: '' }, 'three slanted blocks of 20 m: one bar');
+}
+
+// ── corners a hair off ──
+{
+  // an open panel of 4 x 6 squares, its border at the plane a little off it, more so at the corner
+  const panel = (off) => { const p = [], f = []; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 6; i++) p.push([i / 100, j ? j / 100 : off(i), 0]); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = j * 7 + i; f.push([a, a + 1, a + 8, a + 7]); } return Mesh.fromLists(p, f); };
+  for (const e of [1e-9, 1e-7, 1e-5, 9e-4]) is(run(panel((i) => (i ? 0 : e)), ['mirror', { x: false, y: true }]), { faces: 48, open: 28, pieces: 1, notes: '' }, `an open half whose corner is ${e} m off the plane: joined up to the corner`);
+  is(run(panel((i) => 1e-4 * Math.abs(Math.sin(i * 7.3))), ['mirror', { x: false, y: true }]), { faces: 48, open: 28, pieces: 1, notes: '' }, 'and one with every border point a little off');
+}
+for (const n of [6, 12, 36]) for (const e of [1e-8, 1e-7, 1e-6, 1e-5]) {
+  // pie slices round an axis that their tips miss by a hair, as 32-bit corners do
+  const a = Math.PI / n, ring = [[0, e], [Math.cos(a) / 20, -Math.sin(a) / 20], [Math.cos(a) / 20, Math.sin(a) / 20]], p = [0, 0.01].flatMap((z) => ring.map(([x, y]) => [x, y, z]));
+  is(run(Mesh.fromLists(p, [[2, 1, 0], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]]), ['array', { mode: 'radial', count: n, merge: true }]), { faces: 3 * n, open: 0, pieces: 1, notes: '' }, `${n} pie slices, their tips ${e} m off the axis: one disk`);
 }
 
 // ── what Apply puts in place ──

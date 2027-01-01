@@ -160,52 +160,62 @@ function joined(make, join, notes, loose = false) {
  * what lies behind the side that meets has its partner there.
  */
 function pairCopies(m, dist, copyOf) {
-  // the vertices at one place, in clusters with one of each copy: two of one copy, as where two of its parts touch, each go with
-  // those that run on to the same places
-  const places = [], byKey = new Map(), placeOf = new Int32Array(m.nv).fill(-1), map = new Map();
+  // the vertices at one place: within 1 µm, as 32-bit corners turned round an axis come back up to some tenths of one off it
+  const TOL = Math.min(dist, 1e-6), places = [], cells = new Map(), placeOf = new Int32Array(m.nv).fill(-1), cell = (...n) => n.join();
+  const near = (p, r) => {
+    const lo = p.map((x) => Math.floor((x - r) / (4 * TOL))), hi = p.map((x) => Math.floor((x + r) / (4 * TOL))), out = [];
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) for (const i of cells.get(cell(x, y, z)) || []) if (len(sub(places[i].p, p)) <= r) out.push(i);
+    return out;
+  };
   for (let v = 0; v < m.nv; v++) {
     if (m.vertDead(v) || m.vHe[v] < 0) continue;
-    const p = P3(m, v), k = p.map((x) => Math.round(x * 1e8)).join();
-    let i = byKey.get(k);
-    if (i === undefined) { i = places.length; byKey.set(k, i); places.push({ p, vs: [], sets: [], copy: copyOf(v) }); }
-    places[i].vs.push(v); placeOf[v] = i;
-    if (places[i].copy !== copyOf(v)) places[i].copy = -2;
-  }
-  const next = Array.from({ length: m.nv }, () => null), to = (v) => next[v] || new Set();
-  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) { const v = m.hV[h], w = m.head(h); (next[v] ||= new Set()).add(placeOf[w]); (next[w] ||= new Set()).add(placeOf[v]); }
-  for (const q of places) {
-    const many = new Set(q.vs.map(copyOf)).size < q.vs.length;
-    for (const v of q.vs) {
-      const c = copyOf(v), fit = (s) => [...to(v)].filter((x) => to(s.v).has(x)).length;
-      let free = null, best = -1;
-      if (q.copy === -2) for (const s of q.sets) if (!s.copies.has(c)) { const x = many ? fit(s) : 0; if (x > best) { best = x; free = s; } if (!many) break; }
-      if (free) { free.copies.add(c); map.set(v, free.v); } else q.sets.push({ v, copies: new Set([c]), up: null });
+    const p = P3(m, v);
+    let i = near(p, TOL)[0];
+    if (i === undefined) {
+      const k = cell(...p.map((x) => Math.floor(x / (4 * TOL))));
+      i = places.length; places.push({ p, vs: [], copies: new Set(), up: null });
+      if (cells.has(k)) cells.get(k).push(i); else cells.set(k, [i]);
     }
+    places[i].vs.push(v); places[i].copies.add(copyOf(v)); placeOf[v] = i;
   }
-  // a place that only one copy has goes to the nearest of another
-  const box = (list) => new BoxTree(Float64Array.from(list.flatMap((q) => [...q.p, ...q.p]))), tree = box(places).group(Int32Array.from(places, (q) => q.copy));
+  // a place that only one copy has goes to the nearest of another; one that several have takes in what is right beside it
+  const one = (q) => (q.copies.size === 1 ? [...q.copies][0] : -2);
+  const box = (list) => new BoxTree(Float64Array.from(list.flatMap((q) => [...q.p, ...q.p]))), tree = box(places).group(Int32Array.from(places, one));
   const own = new Map(), pairs = [];
-  for (const q of places) if (q.copy !== -2) { if (!own.has(q.copy)) own.set(q.copy, { list: [], tree: null }); }
-  for (const q of places) for (const c of new Set(q.vs.map(copyOf))) own.get(c)?.list.push(q);
-  for (const q of places) {
-    if (q.copy === -2) continue;
-    const { d, at } = tree.nearest(q.p, dist, q.copy), mine = own.get(q.copy);
-    for (const i of at) {
-      const o = places[i], x = (mine.tree ||= box(mine.list)).nearest(o.p, d);
-      if (x.at.length && x.d < d - 1e-9) continue;   // that one has a nearer one here
-      for (const a of q.sets) for (const b of o.sets) pairs.push([d, Math.min(a.v, b.v), Math.max(a.v, b.v), a, b]);
+  for (const q of places) if (q.copies.size === 1 && !own.has(one(q))) own.set(one(q), { list: [], tree: null });
+  for (const q of places) for (const c of q.copies) own.get(c)?.list.push(q);
+  places.forEach((q, i) => {
+    if (q.copies.size > 1) { for (const o of near(q.p, 3 * TOL)) if (o !== i) pairs.push([len(sub(places[o].p, q.p)), Math.min(i, o), Math.max(i, o)]); return; }
+    const { d, at } = tree.nearest(q.p, dist, one(q)), mine = own.get(one(q));
+    for (const o of at) {
+      const x = (mine.tree ||= box(mine.list)).nearest(places[o].p, d);
+      if (!x.at.length || x.d >= d - 1e-9) pairs.push([d, Math.min(i, o), Math.max(i, o)]);   // else that one has a nearer one here
     }
-  }
+  });
   pairs.sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]);
-  const find = (s) => { while (s.up) s = s.up; return s; };
-  for (const [, , , a, b] of pairs) {
-    const x = find(a), y = find(b), into = x.v < y.v ? x : y, from = x.v < y.v ? y : x;
-    if (into === from || [...from.copies].some((c) => into.copies.has(c))) continue;   // one vertex of each copy
+  const find = (q) => { while (q.up) q = q.up; return q; };
+  for (const [, a, b] of pairs) {
+    const x = find(places[a]), y = find(places[b]), into = x.vs[0] < y.vs[0] ? x : y, from = into === x ? y : x;
+    if (into === from || [...from.copies].some((c) => into.copies.has(c))) continue;   // one place of each copy
     from.up = into;
     for (const c of from.copies) into.copies.add(c);
   }
-  const root = new Map(places.flatMap((q) => q.sets.map((s) => [s.v, find(s).v])));
-  for (const q of places) for (const v of q.vs) { const r = root.get(map.get(v) ?? v); if (r !== v) map.set(v, r); }
+  // the vertices that meet, in clusters with one of each copy: two of one copy, as where two of its parts touch, each go with
+  // those that run on to the same places
+  const at = places.map(find), meet = new Map(), map = new Map(), next = new Map(), spot = (v) => at[placeOf[v]];
+  for (let v = 0; v < m.nv; v++) if (placeOf[v] >= 0) { const q = spot(v); if (meet.has(q)) meet.get(q).push(v); else meet.set(q, [v]); }
+  const many = new Set([...meet].filter(([q, vs]) => q.copies.size > 1 && vs.length > q.copies.size).map(([q]) => q));
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) for (const [v, w] of [[m.hV[h], m.head(h)], [m.head(h), m.hV[h]]]) if (many.has(spot(v))) { if (!next.has(v)) next.set(v, new Set()); next.get(v).add(spot(w)); }
+  for (const [q, vs] of meet) {
+    if (q.copies.size < 2) continue;
+    const sets = [], fit = (v, w) => [...next.get(v)].filter((x) => next.get(w).has(x)).length;
+    for (const v of vs) {
+      const c = copyOf(v);
+      let free = null, best = -1;
+      for (const x of sets) if (!x.copies.has(c)) { const n = many.has(q) ? fit(v, x.v) : 0; if (n > best) { best = n; free = x; } if (!many.has(q)) break; }
+      if (free) { free.copies.add(c); map.set(v, free.v); } else sets.push({ v, copies: new Set([c]) });
+    }
+  }
   return map;
 }
 /** How far the farthest point of a Map vertex → vertex goes. */
@@ -227,8 +237,9 @@ function onMirror(m, k, dist) {
   const reach = reachFrom(m, k), out = [], off = (v) => Math.abs(m.P[v * 3 + k]), behind = new Uint8Array(m.nv);
   const back = new Map(), on = new Map();
   for (let h = 0; h < m.nh; h++) if (!m.heDead(h) && m.hTw[h] < 0) { back.set(m.head(h), m.hV[h]); on.set(m.hV[h], m.head(h)); }
-  // does the border come down to v from a, straight, and from farther than one point up?
-  const down = (a, v, b, way) => a !== undefined && b !== undefined && off(a) > off(v) && off(v) > off(b) && off(a) - off(b) > 0.6 * len(sub(P3(m, a), P3(m, b))) && (off(a) > dist || off(way.get(a) ?? v) > off(a));
+  // does the border come down to v from a and on to b, each time more down than along, and from farther than one point up?
+  const falls = (a, b, part) => off(a) - off(b) > part * len(sub(P3(m, a), P3(m, b)));
+  const down = (a, v, b, way) => a !== undefined && b !== undefined && falls(a, v, 0.5) && falls(v, b, 0.5) && falls(a, b, 0.6) && (off(a) > dist || off(way.get(a) ?? v) > off(a));
   for (let h = 0; h < m.nh; h++) {
     if (m.heDead(h)) continue;
     if (m.hTw[h] < 0) {
