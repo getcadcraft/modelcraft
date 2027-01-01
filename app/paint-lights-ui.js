@@ -19,6 +19,7 @@ import { norm, cross, add, mul } from './vec.js';
 import { cleanBeams } from './beams-mc.js';   // 0.14 MW.597
 import { lampLux, lampLumens, sunLevelLux } from './render/lamp-photometry.js';   // 0.14 MW.394
 import { sunPosition } from './sun.js';
+import { openSection } from './open-section.js';
 import { isSolo, soloPlan, duplicateLight } from './lights-solo-mc.js';   // 0.13 ORS4.44: solo a lamp, duplicate a lamp
 
 export function mountPaintLights(mnt) {
@@ -549,7 +550,7 @@ export function mountPaintLights(mnt) {
     if (best === null) return;
     e.stopImmediatePropagation(); e.preventDefault();
     ST.selLight = best; renderLights(true); view.invalidate();
-    lightsSec.scrollIntoView({ block: 'nearest' });
+    openSection(lightsSec);   // where its settings are
     print(mnt.t('app.light.picked', { name: lightName(best, model.lights.get(best)) }));
   }, true);
 

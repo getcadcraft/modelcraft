@@ -337,7 +337,7 @@ Select a mesh object made of quads (for example **Add › Grid** in the Mesh wor
 
 ## Open a .3dm with exact surfaces
 
-{{ui:Import…}} in the Surfaces panel takes a `.3dm` file as well as STEP, IGES and `.ccnurbs`. Opening a `.3dm` in the app also offers **With exact surfaces**. Either way the file's own geometry comes in, one Undo step:
+{{ui:Import…}} in the Surfaces panel takes a `.3dm` file as well as STEP, IGES and `.ccnurbs`. Opening a `.3dm` in the app also offers **With exact surfaces**, which opens the {{ui:Surfaces}} section of the right-hand panel if it is folded. Either way the file's own geometry comes in, one Undo step:
 
 - **Curves** (lines, arcs, circles, polylines, NURBS, joined curves) as NURBS curves with the same points.
 - **Surfaces** (NURBS, planes, revolutions, sums, extrusions and their flat caps) as NURBS surfaces with the same points. Each face keeps its trim: the trim loops are fine polygons drawn on the exact surface, as every trim here is.
