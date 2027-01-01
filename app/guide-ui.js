@@ -7,6 +7,7 @@
 import { guideStep, GUIDE_STEPS } from './firstmodel.js';
 import { el } from './ui-util.js';
 import { connected } from './model.js';
+import { keepCubeClear } from './clear-spot.js';
 
 export function mountGuide(ctx) {
   const { ST, ui, model, host, blender, kb, print, setTool, hideHint, closeMenus, openPrintTool, print3d, focusView, confirmDiscard, root } = ctx;
@@ -15,6 +16,7 @@ export function mountGuide(ctx) {
   // way of doing it counts and Undo steps back. Opened from the Start modeling card or Views › Guided first model. ----
   const guideBox = root.querySelector('[data-guide]');
   ST.guideOn = false; ST.guideAt = -1; ST.guideVer = -1;
+  keepCubeClear(ui.stage);   // in a small window the view cube lay over the card's button
   function syncGuide(force) {
     if (!ST.guideOn || !guideBox) return;
     if (!force && ST.guideVer === model.version && ST.guideAt >= 0) return;

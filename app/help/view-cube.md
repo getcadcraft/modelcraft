@@ -60,6 +60,8 @@ Rest the pointer on the cube: a small dotted grip shows at its top edge. Drag th
 
 The place is kept as a fraction of the view, so it holds when the window changes size and the cube never leaves the view. Each view of a split window uses the same place, and this browser remembers it.
 
+When a card or a button lies where the cube sits, such as the [guided first model](topic:getting-started#let-modelcraft-guide-your-first-model) in a narrow window, the cube steps aside to the nearest free place and goes back when there is room again; your own place is kept. With no free place left, it goes under the card until you close the card. The axis icon does the same.
+
 With the keyboard: Tab to the grip, press {{key:Enter}} to start moving, use the arrow keys ({{key:Shift}} for bigger steps), then {{key:Enter}} to drop the cube or {{key:Esc}} to cancel.
 
 To put it back, double-click the grip or press **Reset place** (it shows while the cube is off its corner). Choosing the cube at the top or the bottom in {{ui:Settings}} also puts it in that corner and clears the free place.
