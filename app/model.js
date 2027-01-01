@@ -245,7 +245,7 @@ function copyInto(dst, src, m, paint = null) {
 }
 /**
  * A Mesh from a definition's own push/pull geometry (`def` may be any Def; `m` a matrix applied to its points). Faces
- * without holes become n-gons, faces with holes triangles; hard edges become sharp; paint per face (none = the
+ * without holes become n-gons, faces with holes, or with an outline that passes a corner twice, triangles; hard edges become sharp; paint per face (none = the
  * placement's); an image paint's placement becomes the corner UVs of layer 'uv'. Loose edges are counted, not kept.
  * → {mesh, loose, dropped}. `paintOf` gives the paint a face's mesh face takes, where that is not the one that places its UVs,
  * and `uvFor(paint, points)` a face's corner UVs, or null.
@@ -256,7 +256,7 @@ export function meshFromGeometry(def, m = null, paintOf = (c) => c, uvFor = (c, 
   const faces = [], paints = [], uvs = [], mirror = m && det3(m) < 0;
   let anyUV = false;
   for (const f of def.faces.values()) {
-    const loops = f.loops.length === 1 ? [f.loops[0]] : faceTris(def, f);
+    const loops = f.loops.length === 1 && new Set(f.loops[0]).size === f.loops[0].length ? [f.loops[0]] : faceTris(def, f);
     for (const l of loops) {
       let ring = l.map(vi);
       if (mirror) ring = ring.reverse();

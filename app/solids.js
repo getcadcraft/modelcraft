@@ -152,8 +152,8 @@ function outerBodies(bodies) {
  * 0.15 MW.629: which triangles of one solid are one smooth surface. Triangles that share an edge and bend less than 25° there
  * (the rule a pulled circle uses for its soft edges) get the same number; a box corner (90°) keeps its faces apart. The numbers
  * start at `base` so two solids never share one. → {ids, next, flat}. Manifold carries them through Union, Subtract and Intersect.
- * `side`: the face each triangle is of. `flat`: the numbers that stand for one face, or for several in one plane: after a cut,
- * when the corners lie on their grid, a flat side can no longer be told from a fine round.
+ * `side`: the face each triangle is of. `flat`: the numbers that stand for one face, or for several that lie in one plane, all of
+ * them together within 2 µm: after a cut, when the corners lie on their grid, a flat side can no longer be told from a fine round.
  */
 export function smoothIds(tris, base = 1, side = null) {
   const up = tris.map((_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
@@ -178,17 +178,15 @@ export function smoothIds(tris, base = 1, side = null) {
     if (nrm[p][0] * nrm[q][0] + nrm[p][1] * nrm[q][1] + nrm[p][2] * nrm[q][2] > COS) up[find(p)] = find(q);
   }
   const num = new Map(), ids = tris.map((_, i) => { const r = find(i); if (!num.has(r)) num.set(r, base + num.size); return num.get(r); });
-  const first = new Map(), bent = new Set();
-  if (side) ids.forEach((id, i) => {
-    const n = nrm[i], d = n[0] * tris[i][0][0] + n[1] * tris[i][0][1] + n[2] * tris[i][0][2], q = first.get(id);
-    if (!q) first.set(id, { n, d, side: side[i], all: true, even: true });
-    else {
-      if (side[i] !== q.side) q.all = false;
-      if (n[0] * q.n[0] + n[1] * q.n[1] + n[2] * q.n[2] < 1 - 1e-9 || Math.abs(d - q.d) > 1e-6) q.even = false;
-      if (!q.all && !q.even) bent.add(id);
-    }
+  const all = new Map();
+  tris.forEach(([a, b, c], i) => {
+    const n = cross(sub(b, a), sub(c, a)), q = all.get(ids[i]);
+    if (!q) all.set(ids[i], { n, side: side?.[i], one: !!side, lo: Infinity, hi: -Infinity });
+    else { q.n = add(q.n, n); if (q.one && side[i] !== q.side) q.one = false; }
   });
-  return { ids, next: base + num.size, flat: [...first.keys()].filter((id) => !bent.has(id)) };
+  for (const q of all.values()) q.n = norm(q.n);
+  tris.forEach((tri, i) => { const q = all.get(ids[i]); if (!q.one) for (const p of tri) { const d = dot(q.n, p); if (d < q.lo) q.lo = d; if (d > q.hi) q.hi = d; } });
+  return { ids, next: base + num.size, flat: [...all].filter(([, q]) => q.one || q.hi - q.lo <= 2e-6).map(([id]) => id) };
 }
 
 /** A manifold result as triangles: back from 32-bit floats, each corner on a 1 µm grid of the model (exact sizes stay exact), relative to o again. */

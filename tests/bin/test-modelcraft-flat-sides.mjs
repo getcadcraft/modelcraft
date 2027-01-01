@@ -206,6 +206,27 @@ else {
     m.redo();
     ok(JSON.stringify(m.toJSON()) === after, at + ': Redo gives the same');
   }
+  // a turned mesh, cut again and again
+  {
+    const { Mesh } = await load('mesh.js'), corners = [[0, 0, 0], [2, 0, 0], [2, 1, 0], [0, 1, 0], [0, 0, 0.1], [2, 0, 0.1], [2, 1, 0.1], [0, 1, 0.1]];
+    for (let seed = 1; seed <= 6; seed++) {
+      let s = seed * 7919 + 11, cur;
+      const R = () => (s = (s * 16807) % 2147483647) / 2147483647, m = new M.Model();
+      const T = V.mmul(V.translation([R(), R(), R()]), V.rotation(V.norm([R(), R(), R()]), R() * 2));
+      m.change('mesh', () => { cur = m.place(m.root, m.newMeshDef(Mesh.fromLists(corners, [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]), 'Board').id, T); });
+      let volume = 0.2, right = true;
+      for (let k = 0; k < 4 && right; k++) {
+        const w = 0.1 + R() * 0.1;
+        let b;
+        m.change('block', () => { b = block(m, 'B', w, 0.15, 1, V.mmul(T, V.mmul(V.translation([0.2 + k * 0.45, 0.2 + R() * 0.3, -0.5]), V.rotation([0, 0, 1], R())))); });
+        cur = S.solidOp(MF, m, [], 'subtract', [cur], [b]).iid;
+        const i = M.solidInfo(m.def(m.root.insts.get(cur).def));
+        volume -= w * 0.15 * 0.1;
+        right = i.closed && Math.abs(Math.abs(i.volume) - volume) < 1e-5;
+      }
+      ok(right, `a turned mesh board, seed ${seed}: closed after each of four holes, with the right volume`);
+    }
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);
