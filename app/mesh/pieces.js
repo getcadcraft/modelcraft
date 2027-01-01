@@ -92,6 +92,7 @@ export function replaceMesh(me, made) {
   const from = made === me ? me.clone() : made, all = [];
   for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
   if (all.length) me.removeFaces(all);
+  for (let v = 0; v < me.nv; v++) if (!me.vertDead(v)) me.setVertFlag(v, 1, true);   // loose points too
   me.appendMesh(from);
 }
 

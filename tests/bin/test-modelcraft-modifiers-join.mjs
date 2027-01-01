@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(ROOT, 'public_html/assets/apps/modelcraft/dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
-const { Mesh, MeshError } = await load('mesh.js'), { replaceMesh } = await load('mesh/pieces.js').catch(() => ({})), { MODS, newMod, cleanMods, evaluate } = await load('mesh/modifiers.js'), { mergeByDistance } = await load('mesh/ops.js');
+const { Mesh, MeshError, FL_SHARP } = await load('mesh.js'), { replaceMesh } = await load('mesh/pieces.js').catch(() => ({})), { MODS, newMod, cleanMods, evaluate } = await load('mesh/modifiers.js'), { mergeByDistance } = await load('mesh/ops.js');
 
 let pass = 0, fail = 0;
 const ok = (c, what, got = '') => { if (c) pass++; else { fail++; console.log('  FAIL  ' + what + (got === '' ? '' : ' - ' + JSON.stringify(got))); } };
@@ -73,11 +73,43 @@ const thin = (mesh, ...mods) => { try { const r = evaluate(mesh, cleanMods(mods.
 is(thin(plate(0.0008), ['array', { count: 3, rel: [1.2, 0, 0], merge: true }]), { faces: 18, open: 0, pieces: 3, volume: 12000, notes: '' }, 'Array with Merge, plates of 0.8 mm side by side: all there');
 is(thin(plate(0.0008), ['array', { count: 3, merge: true }]), { faces: 14, open: 0, pieces: 1, volume: 12000, notes: '' }, 'plates of 0.8 mm that touch are one plate');
 is(thin(plate(0.0008), ['array', { count: 3, rel: [0, 0, 1], merge: true }]), { faces: 14, open: 0, pieces: 1, volume: 12000, notes: '' }, 'and so they are in a stack');
+for (const t of [0.0001, 0.00035, 0.0005, 0.001]) is(thin(plate(t), ['array', { count: 10, rel: [0, 0, 1], merge: true }]), { faces: 42, open: 0, pieces: 1, volume: Math.round(5e7 * t), notes: '' }, `ten plates of ${t * 1000} mm in a stack: one block, every plate in it`);
+for (const t of [0.0005, 0.001]) is(thin(box(0, 0, 0, t, t, t), ['array', { count: 3, merge: true }]), { faces: 14, open: 0, pieces: 1, notes: '' }, `three cubes of ${t * 1000} mm: one bar`);
+{
+  const fine = (n, e) => { const id = new Map(), p = [], f = [], P = (q) => { const k = q.join(); if (!id.has(k)) { id.set(k, p.length); p.push(q.map((x) => x * e)); } return id.get(k); }; for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (const w of [0, n]) { const at = (a, b) => { const q = [0, 0, 0]; q[k] = w; q[(k + 1) % 3] = a; q[(k + 2) % 3] = b; return P(q); }, l = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]; f.push(w ? l : l.reverse()); } return [p, f]; };
+  for (const e of [0.0005, 0.001]) {
+    const [p, f] = fine(10, e);
+    is(thin(Mesh.fromLists(p, f), ['array', { count: 2, merge: true }]), { faces: 1000, open: 0, pieces: 1, volume: Math.round(2e3 * (e * 1e3) ** 3), notes: '' }, `a mesh of ${e * 1000} mm squares, Array: joined, each square as it was`);
+    const half = Mesh.fromLists(p, f.filter((l) => l.some((v) => p[v][0] > 1e-9)));
+    is(thin(half, ['mirror', {}]), { faces: 1000, open: 0, pieces: 1, volume: Math.round(2e3 * (e * 1e3) ** 3), notes: '' }, `and its half that is open at the plane, Mirror`);
+  }
+}
 for (const t of [0.0004, 0.0015, 0.003]) is(thin(plate(t), ['mirror', {}]), { faces: 10, open: 0, pieces: 1, volume: Math.round(1e7 * t), notes: '' }, `Mirror, a plate of ${t * 1000} mm with its edge on the plane: one plate`);
 is(thin(plate(0.0008), ['mirror', { x: false, z: true }]), { faces: 10, open: 0, pieces: 1, volume: 8000, notes: '' }, 'Mirror, a plate that lies on the plane: one plate, twice as thick');
 is(thin(plate(0.0008), ['weld', {}]), { faces: 2 }, 'Weld presses a plate of 0.8 mm flat, as before, and does not delete it');
-is(thin(box(0, 0, 0, 0.02, 0.02, 0.02), ['solidify', { thickness: 0.0005 }], ['weld', {}]), { faces: 12 }, 'nor a box with a wall of 0.5 mm');
+for (const t of [0.0005, 0.00004]) is(thin(box(0, 0, 0, 0.02, 0.02, 0.02), ['solidify', { thickness: t }], ['weld', {}]), { faces: 12 }, `nor a box with a wall of ${t * 1000} mm`);
+is(thin(plate(0.00004), ['weld', {}]), { faces: 2 }, 'nor a foil of 0.04 mm');
 is(thin(box(0, 0, 0, 0.02, 0.02, 0.02), ['array', { count: 2, rel: [0, 0, 0], abs: [0.02 - 1e-6, 0, 0] }], ['weld', {}]), { faces: 10, open: 0, pieces: 1, notes: '' }, 'Weld joins two boxes that reach into each other by a hair');
+
+// ── sides that touch, divided in other ways ──
+{
+  // a bar of three parts in triangles: on its right side the diagonals run as `way` says, on its left side always the same way
+  const bar = (way) => {
+    const p = [], f = [], at = (x, y, z) => x * 8 + y * 2 + z;
+    for (let x = 0; x < 2; x++) for (let y = 0; y < 4; y++) for (let z = 0; z < 2; z++) p.push([x, y, z]);
+    const quad = (a, b, c, d, o) => f.push(...(o ? [[b, c, d], [b, d, a]] : [[a, b, c], [a, c, d]]));
+    for (let y = 0; y < 3; y++) { quad(at(0, y, 0), at(0, y, 1), at(0, y + 1, 1), at(0, y + 1, 0), 0); quad(at(1, y, 0), at(1, y + 1, 0), at(1, y + 1, 1), at(1, y, 1), way[y]); quad(at(0, y, 1), at(1, y, 1), at(1, y + 1, 1), at(0, y + 1, 1), 0); quad(at(0, y, 0), at(0, y + 1, 0), at(1, y + 1, 0), at(1, y, 0), 0); }
+    quad(at(0, 0, 0), at(1, 0, 0), at(1, 0, 1), at(0, 0, 1), 0); quad(at(0, 3, 0), at(0, 3, 1), at(1, 3, 1), at(1, 3, 0), 0);
+    return Mesh.fromLists(p, f);
+  };
+  for (const way of [[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 1]]) is(run(bar(way), ['array', { count: 2, merge: true }]), { faces: 44, open: 0, pieces: 1, volume: 6, notes: '' }, `a side in triangles, diagonals ${way.join('')}: one solid`);
+}
+{
+  const join = (...m) => { const t = Mesh.fromArrays(m[0].toArrays()); for (const x of m.slice(1)) t.appendMesh(x); return t; }, label = Mesh.fromLists([[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], [[3, 2, 1, 0]]);
+  is(run(join(box(0, 0, 0), label, box(1, 0, 0)), ['weld', {}]), { faces: 13, pieces: 3, notes: 'join' }, 'a sheet between two boxes that touch: no face is lost, and a note says they stay apart');
+  const low = Mesh.fromLists([[0, 3, 0], [1, 3, 0], [1, 4, 0], [0, 4, 0]], [[0, 1, 2, 3]]);
+  is(run(join(box(0, 0, 0), low), ['mirror', { x: false, z: true }]), { faces: 11, pieces: 2, volume: 2, notes: '' }, 'a sheet on the mirror plane beside a box: the box is joined, the sheet not doubled');
+}
 
 // ── what Apply puts in place ──
 for (const [what, mesh, type, params] of [['Mirror of a sheet on its plane', sheet(3), 'mirror', { x: false, z: true }], ['Mirror with no axis', box(0, 0, 0), 'mirror', { x: false }]]) {
@@ -99,6 +131,17 @@ for (const [what, mesh, type, params] of [['Mirror of a sheet on its plane', she
   const r = evaluate(m, cleanMods([newMod('mirror')])).mesh, c = r.attrs.get('crease').col.a, on = new Set();
   for (let h = 0; h < r.nh; h++) if (!r.heDead(h) && c[h]) on.add([at(r.hV[h], r), at(r.head(h), r)].sort().join(' '));
   ok([...on].sort().join(' | ') === '-1,0,1 -2,0,1 | 1,0,1 2,0,1', 'a crease on one edge is on that edge of both halves', [...on]);
+}
+
+{
+  // also where the edge ends on the plane
+  const m = box(0, 0, 0), at = (v, x) => [x.P[v * 3], x.P[v * 3 + 1], x.P[v * 3 + 2]].join(), key = (x, h) => [at(x.hV[h], x), at(x.head(h), x)].sort().join(' ');
+  m.addAttr('crease', 'edge', 1);
+  for (let h = 0; h < m.nh; h++) if (key(m, h) === '0,0,1 1,0,1') { m.attrs.get('crease').col.a[h] = 1; m.hFl[h] |= FL_SHARP; }
+  const r = evaluate(m, cleanMods([newMod('mirror')])).mesh, c = r.attrs.get('crease').col.a, soft = new Set(), sharp = new Set();
+  for (let h = 0; h < r.nh; h++) if (!r.heDead(h)) { if (c[h]) soft.add(key(r, h)); if (r.hFl[h] & FL_SHARP) sharp.add(key(r, h)); }
+  ok([...soft].sort().join(' | ') === '-1,0,1 0,0,1 | 0,0,1 1,0,1', 'a crease that ends on the plane is on both halves', [...soft]);
+  ok(['-1,0,1 0,0,1', '0,0,1 1,0,1'].every((k) => sharp.has(k)), 'and so is a sharp mark', [...sharp]);
 }
 
 // ── Solidify ──

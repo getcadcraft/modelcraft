@@ -33,13 +33,13 @@ Every change is one undo step: {{key:Mod+Z}} takes it back.
 | --- | --- |
 | Scale | Scales about the object's origin, a factor for red, green and blue. On a group or component too. |
 | Mirror | Adds a mirrored copy across red, green or blue through the mesh's origin, and joins the halves where they meet: two sides that lie on each other go. A group or component takes it too, without joining. |
-| Array | Copies in a line (a step of its own size times the numbers you give, plus a fixed step), round an axis, or along a curve in the model. A group or component takes the line. |
+| Array | Copies in a line (a step of its own size times the numbers you give, plus a fixed step), round an axis, or along a curve in the model. {{ui:Join where copies meet}} makes one mesh of copies that touch: two sides that lie on each other go. A group or component takes the line, without joining. |
 | Subdivision surface | Smooths the mesh by Catmull-Clark subdivision. Sharp edges stay creased. Renders can use more levels than the view. |
 | Bevel | Rounds every edge sharper than the angle you give. |
 | Solidify | Gives a surface a thickness and closes the rim. A thickness below zero goes the other way. |
 | Boolean | Cuts away, joins or keeps the overlap with another object in the model. Both need to be closed solids. Faces keep their paint; cut faces take the other object's. |
 | Displace | Moves the surface in or out by smooth noise. The same seed gives the same bumps every time. |
-| Weld | Joins vertices closer than a distance. |
+| Weld | Joins vertices closer than a distance. Two solids in the mesh that touch become one: the two sides that lie on each other go. A part thinner than the distance is pressed flat, so type a smaller distance for thin parts. |
 | Decimate | Keeps a share of the triangles, or a number of them, removing the ones that change the shape least (see below). To reduce a file as it is imported, see [Reduce a heavy file as it comes in](topic:import-heavy-files). |
 | Smooth | Relaxes the vertices toward their neighbors. |
 | Lattice | Bends the mesh with a cage: move the cage's points and the mesh follows. |

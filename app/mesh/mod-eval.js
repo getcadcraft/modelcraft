@@ -342,7 +342,7 @@ export class ModEval {
     const work = this.base(def).faceCount * def.mods.reduce((k, m) => k * (m.on && m.type === 'subsurf' ? 4 ** m.params.levels : m.on && m.type === 'array' ? m.params.count : m.on && m.type === 'decimate' && m.params.mode === 'count' ? 10 : 1), 1);
     if (work <= INLINE_FACES || !this.poolFn || !this.jobUrl) {
       const r = this.now(def, { budget: this.faceBudget });
-      this.note(r.notes);
+      this.note(r.notes, def);
       this.cache.set(def.id, { key, mesh: r.mesh, notes: r.notes, info: r.info });
       return r.mesh;
     }
@@ -363,11 +363,12 @@ export class ModEval {
     const key = this.keyOf(def, true), c = this.cache.get(def.id + ':r');
     if (c && c.key === key) return c.mesh;
     const r = this.now(def, { render: true });
-    this.note(r.notes);
+    this.note(r.notes, def);
     this.cache.set(def.id + ':r', { key, mesh: r.mesh, notes: r.notes });
     return r.mesh;
   }
-  note(notes) { for (const n of notes) if (!this.said.has(n)) { this.said.add(n); this.onNote?.(n); } }
+  /** Say each note once for an object. */
+  note(notes, def) { for (const n of notes) { const k = def.id + ' ' + n; if (!this.said.has(k)) { this.said.add(k); this.onNote?.(n); } } }
   /** The stack in the pool, split round booleans (those run here). */
   async runAsync(def, key) {
     this.busy.set(def.id, key);
@@ -400,7 +401,7 @@ export class ModEval {
       await flush();
       if (this.busy.get(def.id) !== key) return;   // something newer was asked for
       this.cache.set(def.id, { key, mesh: cur, notes, info });
-      this.note(notes);
+      this.note(notes, def);
       this.onReady();
     } catch (e) {
       // the pool may be gone (no workers here): work it out on the page instead
