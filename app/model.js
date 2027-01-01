@@ -640,12 +640,12 @@ export function addEdge(def, p, q, opts = {}) {
   const a = vertexAt(def, p), b = vertexAt(def, q);
   if (a === b) return [];
   const A = def.verts.get(a), B = def.verts.get(b), u = sub(B, A), L2 = dot(u, u);
-  const stops = [{ s: 0, v: a }, { s: 1, v: b }];
+  const stops = [{ s: 0, v: a }, { s: 1, v: b }], met = new Map(), cell = (s) => Math.floor(s * Math.sqrt(L2) / EPS);   // met: the corners on the line, by where they are on it
   for (const [vid, P] of def.verts) {
     if (vid === a || vid === b) continue;
     const s = dot(sub(P, A), u) / L2;
     if (s <= 0 || s >= 1) continue;
-    if (dist(add(A, mul(u, s)), P) <= EPS) stops.push({ s, v: vid });
+    if (dist(add(A, mul(u, s)), P) <= EPS) { stops.push({ s, v: vid }); met.set(cell(s), vid); }
   }
   for (const [eid, e] of [...def.edges]) {
     if (e.a === a || e.a === b || e.b === a || e.b === b) continue;
@@ -653,9 +653,11 @@ export function addEdge(def, p, q, opts = {}) {
     const C = def.verts.get(e.a), D = def.verts.get(e.b), w = sub(D, C);
     const r = segSeg(A, u, C, w);
     if (!r) continue;
-    const v = vAdd(def, r.p);
+    // edges that cross each other right here share the corner
+    const at = cell(r.s), had = [at, at - 1, at + 1].map((c) => met.get(c)).find((x) => x !== undefined && dist(def.verts.get(x), r.p) <= EPS);
+    const v = had ?? vAdd(def, r.p);
     splitEdge(def, eid, v);
-    stops.push({ s: r.s, v });
+    if (had === undefined) { met.set(at, v); stops.push({ s: r.s, v }); }
   }
   stops.sort((x, y) => x.s - y.s);
   const ids = [], fresh = new Set();
@@ -673,7 +675,7 @@ export function addEdge(def, p, q, opts = {}) {
 /** Proper crossing of segments A + s·u and C + t·w (both strictly inside), coplanar within EPS. */
 function segSeg(A, u, C, w) {
   const n = cross(u, w), nn = dot(n, n);
-  if (nn < 1e-18 * dot(u, u) * dot(w, w)) return null;
+  if (nn <= 1e-18 * dot(u, u) * dot(w, w)) return null;   // parallel, or an edge of no length (0 = 0: what follows would be no number)
   const AC = sub(C, A);
   const s = dot(cross(AC, w), n) / nn, t = dot(cross(AC, u), n) / nn;
   const tolS = EPS / Math.sqrt(dot(u, u)), tolT = EPS / Math.sqrt(dot(w, w));
@@ -1852,7 +1854,7 @@ export function followMe(def, fid, pathEids) {
     if (Math.abs(nd) < 1e-9) throw new Error(t('m3d.model.the_path_turns_too_sharply_here'));
     ring = ring.map((L) => L.map((q) => add(q, mul(d, dot(n, sub(o, q)) / nd))));
     if (closed && k === nSeg) rings.push(rings[0]);
-    else rings.push(ring.map((L) => L.map((q) => vAdd(def, q))));
+    else rings.push(ring.map((L, l) => L.map((q, j) => ringCorner(def, q, rings[k - 1][l][j], closed && rings[0][l][j]))));
   }
   const added = [];
   for (let k = 0; k < nSeg; k++) {
@@ -1866,7 +1868,7 @@ export function followMe(def, fid, pathEids) {
       }
     }
   }
-  if (closed) def.faces.delete(fid);
+  if (closed) { def.faces.delete(fid); bareSides(def, [f]); }
   else added.push(fAdd(def, rings[nSeg].map((L) => L.slice()), f.color));
   // outward: the body's volume must come out positive
   const body = closed ? added : [fid, ...added];
@@ -1880,6 +1882,23 @@ export function followMe(def, fid, pathEids) {
     if (fs.length === 2 && fs.every((x) => mine.has(x)) && dot(faceNormal(def, def.faces.get(fs[0])), faceNormal(def, def.faces.get(fs[1]))) > Math.cos(25 * Math.PI / 180)) e.soft = true;
   }
   return { faces: added, closed };
+}
+
+/**
+ * The corner of a sweep's next ring at q. Where a bend uses up a side of the sweep, or the profile lies on the axis it turns
+ * about, q is where that corner was before (`was`, and `first` on a closed path): it is that corner, not a second one there.
+ */
+function ringCorner(def, q, was, first) {
+  for (const v of [was, first]) if (v && dist(def.verts.get(v), q) <= EPS) return v;
+  return vAdd(def, q);
+}
+/** The sides of profile faces that were taken out of a closed sweep go where no face is left on them: on the axis, or between two of them. */
+function bareSides(def, faces) {
+  const ef = edgeFaces(def);
+  for (const f of faces) for (const [a, b] of loopSegs(f)) {
+    const e = edgeBetween(def, a, b);
+    if (e !== null && !ef.has(key(a, b))) eRemove(def, e);
+  }
 }
 
 /**
@@ -1941,7 +1960,7 @@ export function followMeMany(def, fids, pathEids) {
     for (const v of vids) {
       const q = at[k - 1].get(v), moved = add(q, mul(d, dot(n, sub(o, q)) / nd));
       here.set(v, moved);
-      me.set(v, closed && k === nSeg ? v : vAdd(def, moved));
+      me.set(v, closed && k === nSeg ? v : ringCorner(def, moved, ids[k - 1].get(v), closed && v));
     }
     at.push(here); ids.push(me);
   }
@@ -1956,14 +1975,16 @@ export function followMeMany(def, fids, pathEids) {
       if (uses.get(key(a, b)) > 1) continue;
       for (let k = 0; k < nSeg; k++) {
         const q = [ids[k].get(a), ids[k].get(b), ids[k + 1].get(b), ids[k + 1].get(a)];
+        if (new Set(q).size < 3) continue;
         added.push(fAdd(def, [new Set(q).size === 4 ? q : [...new Set(q)]], f.color));
       }
     }
   }
   const colors = ok.map((id) => def.faces.get(id).color);
   if (closed) {
+    const gone = ok.map((id) => def.faces.get(id));
     for (const id of ok) def.faces.delete(id);
-    for (const [k, n] of uses) if (n > 1) { const [a, b] = k.split('|').map(Number); const e = edgeBetween(def, a, b); if (e !== null && !added.some((fid) => def.faces.get(fid).loops.some((L) => L.some((v, i) => key(v, L[(i + 1) % L.length]) === k)))) eRemove(def, e); }
+    bareSides(def, gone);
   } else {
     ok.forEach((id, i) => { const f = def.faces.get(id); added.push(fAdd(def, f.loops.map((L) => L.map((v) => ids[nSeg].get(v))), colors[i])); });
   }
