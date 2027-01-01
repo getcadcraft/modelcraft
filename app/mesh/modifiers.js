@@ -161,7 +161,10 @@ function joined(make, join, notes, loose = false) {
  */
 function pairCopies(m, dist, copyOf) {
   // the vertices at one place: within 1 µm, as 32-bit corners turned round an axis come back up to some tenths of one off it
-  const TOL = Math.min(dist, 1e-6), places = [], cells = new Map(), placeOf = new Int32Array(m.nv).fill(-1), cell = (...n) => n.join();
+  // (never nothing, and far away never less than what a number can tell apart there: the cells are counted through)
+  let far = 0;
+  for (const x of m.P.subarray(0, m.nv * 3)) far = Math.max(far, Math.abs(x));
+  const TOL = Math.max(Math.min(dist, 1e-6), 1e-9, far * 1e-12), places = [], cells = new Map(), placeOf = new Int32Array(m.nv).fill(-1), cell = (...n) => n.join();
   const near = (p, r) => {
     const lo = p.map((x) => Math.floor((x - r) / (4 * TOL))), hi = p.map((x) => Math.floor((x + r) / (4 * TOL))), out = [];
     for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) for (const i of cells.get(cell(x, y, z)) || []) if (len(sub(places[i].p, p)) <= r) out.push(i);
@@ -185,7 +188,7 @@ function pairCopies(m, dist, copyOf) {
   for (const q of places) if (q.copies.size === 1 && !own.has(one(q))) own.set(one(q), { list: [], tree: null });
   for (const q of places) for (const c of q.copies) own.get(c)?.list.push(q);
   places.forEach((q, i) => {
-    if (q.copies.size > 1) { for (const o of near(q.p, 3 * TOL)) if (o !== i) pairs.push([len(sub(places[o].p, q.p)), Math.min(i, o), Math.max(i, o)]); return; }
+    if (q.copies.size > 1) { for (const o of near(q.p, Math.min(3 * TOL, Math.max(dist, TOL)))) if (o !== i) pairs.push([len(sub(places[o].p, q.p)), Math.min(i, o), Math.max(i, o)]); return; }
     const { d, at } = tree.nearest(q.p, dist, one(q)), mine = own.get(one(q));
     for (const o of at) {
       const x = (mine.tree ||= box(mine.list)).nearest(places[o].p, d);

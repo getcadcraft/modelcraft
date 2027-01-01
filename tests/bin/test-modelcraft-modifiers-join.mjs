@@ -154,6 +154,9 @@ for (const n of [6, 12, 36]) for (const e of [1e-8, 1e-7, 1e-6, 1e-5]) {
   is(run(Mesh.fromLists(p, [[2, 1, 0], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]]), ['array', { mode: 'radial', count: n, merge: true }]), { faces: 3 * n, open: 0, pieces: 1, notes: '' }, `${n} pie slices, their tips ${e} m off the axis: one disk`);
 }
 
+is(run(box(0, 0, 0), ['array', { count: 2, dist: 0, merge: true }]), { faces: 10, open: 0, pieces: 1, notes: '' }, 'with a merge distance of 0, boxes that touch exactly are one');
+is(run(box(1e5, 0, 0), ['array', { count: 2, dist: 1e-12, merge: true }]), { faces: 10, open: 0, pieces: 1, notes: '' }, 'and with next to none, 100 km out');
+
 // ── what Apply puts in place ──
 for (const [what, mesh, type, params] of [['Mirror of a sheet on its plane', sheet(3), 'mirror', { x: false, z: true }], ['Mirror with no axis', box(0, 0, 0), 'mirror', { x: false }]]) {
   const had = mesh.faceCount, made = evaluate(mesh, cleanMods([{ ...newMod(type), params: { ...MODS[type].defaults, ...params } }])).mesh;
