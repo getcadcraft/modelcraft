@@ -349,10 +349,13 @@ export class ModEval {
     if (this.busy.get(def.id) !== key) this.runAsync(def, key);
     return c?.mesh || null;
   }
-  /** What shows already, when it is what applying the stack up to `upTo` would make (all of it, on, nothing lowered for the view), else null. */
+  /**
+   * What shows already, when it is what applying the stack up to `upTo` would make (all of it, on, nothing lowered for the view)
+   * and there was nothing to say about it, else null.
+   */
   done(def, upTo) {
     const c = this.cache.get(def.id);
-    return !def.soft && !def.grow && c && upTo === def.mods.length - 1 && def.mods.every((m) => m.on && m.view && m.render && m.type !== 'subsurf') && c.key === this.keyOf(def) ? c.mesh : null;
+    return !def.soft && !def.grow && c && !c.notes?.length && upTo === def.mods.length - 1 && def.mods.every((m) => m.on && m.view && m.render && m.type !== 'subsurf') && c.key === this.keyOf(def) ? c.mesh : null;
   }
   /** What renders (MESH_HOOKS.rendered): worked out at once on the page, kept until the mesh or stack changes. */
   rendered(def) {

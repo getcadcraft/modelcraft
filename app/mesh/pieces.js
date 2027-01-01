@@ -87,6 +87,14 @@ export function takeFaces(mesh, faces) {
   return Mesh.fromArrays(subset(a, starts(a), faces.filter((f) => at.has(f)).map((f) => at.get(f))));
 }
 
+/** Put mesh `made` in the place of all there is in `me`, inside its edit (`made` may be `me`, as modifiers that change nothing give). */
+export function replaceMesh(me, made) {
+  const from = made === me ? me.clone() : made, all = [];
+  for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
+  if (all.length) me.removeFaces(all);
+  me.appendMesh(from);
+}
+
 export function joinMeshes(list) {
   const parts = list.map((x) => ({ ...x, a: x.mesh.toArrays() }));
   let nv = 0, nf = 0, nc = 0;

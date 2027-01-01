@@ -26,7 +26,7 @@
  * References are to other definitions in the model ('d12'; a curve: 'd12/curve:7'); the page resolves them into this
  * mesh's own space (resolveRef in mod-eval.js) and passes plain arrays in `refs`.
  */
-import { Mesh, FL_SHARP, LIMITS } from '../mesh.js';
+import { Mesh, MeshError, FL_SHARP, LIMITS } from '../mesh.js';
 import * as O from './ops.js';
 import { wallGuard } from './decimate-guard.js';
 import { subdivide, limitPositions } from './subdiv.js';
@@ -114,6 +114,33 @@ export function refsOf(mods) {
 // ---- helpers ----
 const P3 = (m, v) => [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]];
 const norm = (a) => { const l = len(a); return l > 0 ? mul(a, 1 / l) : [0, 0, 0]; };
+/** The mesh `make` gives, its points joined by `join`. Where that would leave an edge with more than two faces, the pieces stay apart and a note says so. */
+function joined(make, join, notes) {
+  const m = make();
+  try { join(m); return m; } catch (e) {
+    if (!(e instanceof MeshError)) throw e;
+    if (!notes.includes('join')) notes.push('join');
+    return make();
+  }
+}
+/**
+ * The points of a mesh that Mirror across axis `k` joins with their own image: those within `dist` of the plane. A piece that is
+ * hardly thicker than that keeps its thickness: only the points nearer than a quarter of how far it reaches are taken. A piece
+ * flat on the plane is its own image: null when there is nothing else.
+ */
+function onMirror(m, k, dist) {
+  const up = Int32Array.from({ length: m.nv }, (_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) up[find(m.hV[h])] = find(m.head(h));
+  const far = new Float64Array(m.nv), out = [], off = (v) => Math.abs(m.P[v * 3 + k]);
+  for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) { const r = find(v); far[r] = Math.max(far[r], off(v)); }
+  let solid = false;
+  for (let v = 0; v < m.nv; v++) {
+    if (m.vertDead(v) || m.vHe[v] < 0 || far[find(v)] <= 1e-9) continue;
+    solid = true;
+    if (off(v) <= Math.min(dist, far[find(v)] / 4)) out.push(v);
+  }
+  return solid ? out : null;
+}
 const AX = { x: 0, y: 1, z: 2 };
 
 /**
@@ -141,10 +168,11 @@ export function combine(parts) {
         // a mirrored face: the corners in reverse, each keeping its own vertex's data; the edge flags shift by one
         const src = pt.flip ? c + ((n - q) % n) : c + q;
         fi[co + c + q] = vo + a.fi[src];
-        hf[co + c + q] = pt.flip ? a.hf[c + ((n - q - 1 + n) % n)] : a.hf[src];
+        const side = pt.flip ? c + ((n - q - 1 + n) % n) : src;
+        hf[co + c + q] = a.hf[side];
         for (let L = 0; L < names.length; L++) if (names[L].domain === 'corner' || names[L].domain === 'edge') {
-          const sl = a.attrs.find((M) => M.name === names[L].name), s = sl.size;
-          for (let j = 0; j < s; j++) attrs[L].data[(co + c + q) * s + j] = sl.data[src * s + j];
+          const sl = a.attrs.find((M) => M.name === names[L].name), s = sl.size, from = names[L].domain === 'edge' ? side : src;
+          for (let j = 0; j < s; j++) attrs[L].data[(co + c + q) * s + j] = sl.data[from * s + j];
         }
       }
       c += n;
@@ -161,7 +189,7 @@ const bounds = (m) => m.bounds() || { min: [0, 0, 0], max: [0, 0, 0] };
 /** A copy with its normals per vertex (for moving along them). */
 const vnormals = (m) => O.vertexNormals(m);
 /** A mesh from triangles (positions, indices), sharp where faces bend more than `deg`; `paint`: each triangle's, when painted. */
-function fromTris(pos, tri, deg = 30, paint = null, maps = null) {
+function fromTris(pos, tri, deg = 30, paint = null, maps = null, notes = null) {
   const pts = [], faces = [];
   for (let i = 0; i < pos.length / 3; i++) pts.push([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
   for (let i = 0; i < tri.length; i += 3) faces.push([tri[i], tri[i + 1], tri[i + 2]]);
@@ -172,8 +200,7 @@ function fromTris(pos, tri, deg = 30, paint = null, maps = null) {
     : Mesh.fromLists(pts, faces));
   let m = make();
   // corners at one place become one; where a cut face would not allow that (parts touching along a line), they stay as they are
-  if (!paint) O.mergeByDistance(m, 1e-9, null);
-  else try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); }
+  try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); notes?.push('join'); }
   const lim = Math.cos((deg * Math.PI) / 180), A = [0, 0, 0], B = [0, 0, 0];
   for (let h = 0; h < m.nh; h++) { const t = m.hTw[h]; if (m.heDead(h) || t < h) continue; m.faceNormal(m.hF[h], A); m.faceNormal(m.hF[t], B); if (dot(A, B) < lim) { m.hFl[h] |= FL_SHARP; m.hFl[t] |= FL_SHARP; } }
   return m;
@@ -584,9 +611,14 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       for (const ax of ['x', 'y', 'z']) {
         if (!p[ax]) continue;
         const k = AX[ax];
-        const part = cur.clone();
-        cur = combine([{ mesh: cur }, { mesh: part, map: (q) => { const r = q.slice(); r[k] = -r[k]; return r; }, flip: true }]);
-        if (p.merge) { const onPlane = []; for (let v = 0; v < cur.nv; v++) if (!cur.vertDead(v) && Math.abs(cur.P[v * 3 + k]) <= p.dist) onPlane.push(v); if (onPlane.length) O.mergeByDistance(cur, Math.max(p.dist * 2, 1e-12), onPlane); }
+        const half = cur, both = () => combine([{ mesh: half }, { mesh: half, map: (q) => { const r = q.slice(); r[k] = -r[k]; return r; }, flip: true }]);
+        if (!p.merge) { cur = both(); continue; }
+        if (!onMirror(half, k, p.dist)) continue;
+        cur = joined(both, (m) => {
+          const nv = m.nv / 2, map = new Map();
+          for (const v of onMirror(m, k, p.dist)) if (v < nv) { map.set(v + nv, v); m.P[v * 3 + k] = 0; }
+          O.mergeInto(m, map, { back: Infinity });
+        }, notes);
       }
       return cur;
     }
@@ -610,9 +642,8 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
         for (let i = 0; i < n; i++) parts.push({ mesh, map: (q) => add(q, mul(d, i)) });
       }
       if (!parts.length) return mesh.clone();
-      const out = combine(parts);
-      if (p.merge) O.mergeByDistance(out, p.dist, null);
-      return out;
+      if (!p.merge) return combine(parts);
+      return joined(() => combine(parts), (m) => { const nv = m.nv / parts.length; O.mergeByDistance(m, p.dist, null, { back: Infinity, copyOf: (v) => Math.floor(v / nv) }); }, notes);
     }
     case 'subsurf': {
       // the view's level comes down on a big mesh (adaptive: the computer's face budget); renders keep theirs, on the limit surface
@@ -630,13 +661,14 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       return m;
     }
     case 'solidify': {
-      const N = vnormals(mesh), t = p.thickness, o1 = (t * (p.offset + 1)) / 2, o2 = (t * (p.offset - 1)) / 2;
+      // a thickness below zero goes the other way: the copy further out along the normals is the outside all the same
+      const N = vnormals(mesh), t = p.thickness, [o2, o1] = [(t * (p.offset + 1)) / 2, (t * (p.offset - 1)) / 2].sort((a, b) => a - b);
       const along = (d) => (q, v) => [q[0] + N[v * 3] * d, q[1] + N[v * 3 + 1] * d, q[2] + N[v * 3 + 2] * d];
       // the vertex index is needed: shift copies by hand
       const outer = mesh.clone(), inner = mesh.clone();
       for (const [m, d] of [[outer, o1], [inner, o2]]) { const f = along(d); for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) { const q = f(P3(m, v), v); m.P[v * 3] = q[0]; m.P[v * 3 + 1] = q[1]; m.P[v * 3 + 2] = q[2]; } }
       const nvOuter = outer.toArrays().nv;
-      const out = combine([{ mesh: outer }, { mesh: inner, flip: true }]);
+      const two = () => combine([{ mesh: outer }, { mesh: inner, flip: true }]), out = two();
       if (p.rim) {
         // the open border of the outer copy, joined to the same border of the inner one
         const adds = [];
@@ -646,7 +678,7 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
           if (a >= nvOuter || b >= nvOuter) continue;
           adds.push({ verts: [b, a, a + nvOuter, b + nvOuter], mat: out.fMat[out.hF[h]], from: out.hF[h], corners: [out.hNx[h], h, h, out.hNx[h]] });
         }
-        try { out.replaceFaces([], adds); } catch (e) { notes.push('solidify'); }
+        try { out.replaceFaces([], adds); } catch (e) { notes.push('solidify'); return two(); }
       }
       return out;
     }
@@ -699,7 +731,7 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       info.pattern = r.info;
       return r.mesh;
     }
-    case 'weld': { const m = mesh.clone(); O.mergeByDistance(m, p.dist, null); return m; }
+    case 'weld': return joined(() => mesh.clone(), (m) => O.mergeByDistance(m, p.dist, null, { back: p.dist / 20 }), notes);
     case 'decimate': {
       const byCount = p.mode === 'count';
       if (!byCount && p.ratio >= 1) return mesh.clone();
@@ -709,7 +741,7 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       if (byCount && target >= before) return mesh.clone();
       const r = decimateTris(t.pos, t.tri, target, byCount ? { manifold: true, guard: true } : {});
       info.decimate.got = r.tri.length / 3;
-      return fromTris(r.pos, r.tri);
+      return fromTris(r.pos, r.tri, 30, null, null, notes);
     }
     case 'smooth': { const m = mesh.clone(), vs = []; for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) vs.push(v); O.smoothVerts(m, vs, { factor: p.factor, repeat: p.repeat }); return m; }
     case 'lattice': {
@@ -779,7 +811,11 @@ export function evaluate(mesh, mods, { render = false, refs = new Map(), manifol
   const notes = [], info = [];
   mods.forEach((m, i) => {
     if (i > upTo || !m.on || !(render ? m.render : m.view)) return;
-    cur = applyMod(cur, m, { render, ref: refs.get(i) || null, manifold, notes, budget, info: (info[i] = {}) });
+    try { cur = applyMod(cur, m, { render, ref: refs.get(i) || null, manifold, notes, budget, info: (info[i] = {}) }); } catch (e) {
+      // the view asks for this while it draws: a mesh one modifier cannot take shows without that modifier
+      if (!(e instanceof MeshError)) throw e;
+      notes.push('failed');
+    }
   });
   return { mesh: cur === mesh ? mesh : cur, notes, info };
 }

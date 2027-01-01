@@ -197,16 +197,32 @@ export function mergeVerts(m, verts, at = 'center') {
   m.setPos(keep, p[0], p[1], p[2]);
   return keep;
 }
-/** Merge vertices closer than `dist` (among `verts`, else all): → how many were merged away. */
-export function mergeByDistance(m, dist, verts = null) {
+/**
+ * Merge vertices closer than `dist` (among `verts`, else all): → how many were merged away. With `back`, two faces that come to
+ * lie back to back (the sides where two solids meet) go, and the solids are one; `back` is how far one may have reached into the
+ * other: the two sides of one thin plate that the merging presses together lie further behind each other, and stay. With
+ * `copyOf` (a vertex → the number of the copy it is in), only vertices of different copies merge, each with the nearest: what is
+ * thinner than `dist` stays as thick.
+ */
+export function mergeByDistance(m, dist, verts = null, { back = -1, copyOf = null } = {}) {
   const vs = verts ? [...new Set(verts)] : Array.from({ length: m.nv }, (_, i) => i);
   const live = vs.filter((v) => !m.vertDead(v));
-  const cell = Math.max(dist, 1e-9), grid = new Map(), map = new Map();
+  const cell = Math.max(dist, 1e-9), grid = new Map(), map = new Map(), copies = new Map();
   const kk = (x, y, z) => x + ',' + y + ',' + z;
   for (const v of live) {
     const p = P3(m, v), c = p.map((x) => Math.floor(x / cell));
     let hit = -1;
-    for (let dx = -1; dx <= 1 && hit < 0; dx++) for (let dy = -1; dy <= 1 && hit < 0; dy++) for (let dz = -1; dz <= 1 && hit < 0; dz++) {
+    if (copyOf) {
+      const mine = copyOf(v);
+      let best = dist;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        for (const w of grid.get(kk(c[0] + dx, c[1] + dy, c[2] + dz)) || []) {
+          const d = len(sub(P3(m, w), p));
+          if ((hit < 0 ? d <= best : d < best) && !copies.get(w).has(mine)) { hit = w; best = d; }
+        }
+      }
+      if (hit >= 0) copies.get(hit).add(mine); else copies.set(v, new Set([mine]));
+    } else for (let dx = -1; dx <= 1 && hit < 0; dx++) for (let dy = -1; dy <= 1 && hit < 0; dy++) for (let dz = -1; dz <= 1 && hit < 0; dz++) {
       for (const w of grid.get(kk(c[0] + dx, c[1] + dy, c[2] + dz)) || []) if (len(sub(P3(m, w), p)) <= dist) { hit = w; break; }
     }
     if (hit >= 0) { map.set(v, hit); continue; }
@@ -214,14 +230,45 @@ export function mergeByDistance(m, dist, verts = null) {
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(v);
   }
-  if (map.size) remap(m, map);
+  mergeInto(m, map, { back });
   return map.size;
 }
+/** Merge each vertex in `map` (old → the one it becomes). `back`: see mergeByDistance. */
+export function mergeInto(m, map, { back = -1 } = {}) { if (map.size) remap(m, map, back); }
+/**
+ * The faces that lie back to back with another once the vertices in `map` are merged (`adds` = the `touched` faces as they will
+ * be): both of each two, unless one lay more than `back` behind the other before. A sheet stays: only faces with a neighbor at
+ * every edge, as a side of a solid has, are among them.
+ */
+function backToBack(m, map, touched, adds, back) {
+  const key = (vs) => { let i = 0; for (let k = 1; k < vs.length; k++) if (vs[k] < vs[i]) i = k; return [...vs.slice(i), ...vs.slice(0, i)].join(); };
+  const merged = new Set(map.values()), old = new Set(touched), at = new Map(), other = new Map(), cs = [];
+  for (const a of adds) at.set(key(a.verts), a.from);
+  for (let f = 0; f < m.nf; f++) if (!m.faceDead(f) && !old.has(f) && m.faceCorners(f, cs).some((h) => merged.has(m.hV[h]))) at.set(key(cs.map((h) => m.hV[h])), f);
+  for (const a of adds) { const g = at.get(key(a.verts.slice().reverse())); if (g !== undefined && g !== a.from) { other.set(a.from, g); other.set(g, a.from); } }
+  if (!other.size) return new Set();
+  const mid = (f) => { const c = m.faceCorners(f, []).map((h) => P3(m, m.hV[h])); return mul(c.reduce(add, [0, 0, 0]), 1 / c.length); };
+  for (const [f, g] of [...other]) if (back < Infinity && dot(sub(mid(f), mid(g)), m.faceNormal(f, [0, 0, 0])) > back) { other.delete(f); other.delete(g); }
+  const gone = new Set(other.keys()), seen = new Set();
+  for (const f0 of other.keys()) {
+    if (seen.has(f0)) continue;
+    const patch = [f0];
+    let open = false;
+    seen.add(f0);
+    for (let i = 0; i < patch.length; i++) for (const h of m.faceCorners(patch[i], [])) {
+      const t = m.hTw[h], g = t < 0 ? -1 : m.hF[t];
+      if (g < 0) open = true;
+      else if (other.has(g) && !seen.has(g)) { seen.add(g); patch.push(g); }
+    }
+    if (open) for (const f of patch) { gone.delete(f); gone.delete(other.get(f)); }
+  }
+  return gone;
+}
 /** Re-make every face that uses a vertex in `map` (old → new), dropping repeated corners and faces left too small. */
-function remap(m, map) {
+function remap(m, map, back = -1) {
   const cs = [], touched = [];
   for (let f = 0; f < m.nf; f++) if (!m.faceDead(f) && m.faceCorners(f, cs).some((h) => map.has(m.hV[h]))) touched.push(f);
-  const adds = [];
+  let adds = [];
   for (const f of touched) {
     const corners = m.faceCorners(f, []);
     let vs = corners.map((h) => map.get(m.hV[h]) ?? m.hV[h]), keepC = corners.slice();
@@ -231,7 +278,9 @@ function remap(m, map) {
     if (out.length < 3 || new Set(out).size !== out.length) continue;
     adds.push({ verts: out, mat: m.fMat[f], from: f, corners: oc });
   }
-  m.replaceFaces(touched, adds, { keepLoose: false });
+  const gone = back >= 0 ? backToBack(m, map, touched, adds, back) : new Set();
+  adds = adds.filter((a) => !gone.has(a.from));
+  m.replaceFaces([...new Set([...touched, ...gone])], adds, { keepLoose: false });
   for (const [v] of map) if (!m.vertDead(v) && m.vHe[v] < 0) m.setVertFlag(v, 1, true);
 }
 

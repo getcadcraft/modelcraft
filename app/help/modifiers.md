@@ -32,11 +32,11 @@ Every change is one undo step: {{key:Mod+Z}} takes it back.
 | Modifier | What it does |
 | --- | --- |
 | Scale | Scales about the object's origin, a factor for red, green and blue. On a group or component too. |
-| Mirror | Adds a mirrored copy across red, green or blue through the mesh's origin, and joins the halves where they meet. A group or component takes it too, without joining. |
+| Mirror | Adds a mirrored copy across red, green or blue through the mesh's origin, and joins the halves where they meet: two sides that lie on each other go. A group or component takes it too, without joining. |
 | Array | Copies in a line (a step of its own size times the numbers you give, plus a fixed step), round an axis, or along a curve in the model. A group or component takes the line. |
 | Subdivision surface | Smooths the mesh by Catmull-Clark subdivision. Sharp edges stay creased. Renders can use more levels than the view. |
 | Bevel | Rounds every edge sharper than the angle you give. |
-| Solidify | Gives a surface a thickness and closes the rim. |
+| Solidify | Gives a surface a thickness and closes the rim. A thickness below zero goes the other way. |
 | Boolean | Cuts away, joins or keeps the overlap with another object in the model. Both need to be closed solids. Faces keep their paint; cut faces take the other object's. |
 | Displace | Moves the surface in or out by smooth noise. The same seed gives the same bumps every time. |
 | Weld | Joins vertices closer than a distance. |
