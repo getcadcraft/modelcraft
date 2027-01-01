@@ -75,7 +75,7 @@ To move a whole object without stretching it, select all of it first (triple-cli
 - {{key:Mod+Shift+V}} pastes in place, exactly where the copy came from — useful for moving something into a group you have opened.
 - {{key:Mod+D}} ({{key:Shift+D}} in the Modeler style) duplicates: a copy is made and moves with the pointer at once; click to put it down, type a distance, or press {{key:Esc}} to drop it. Right after, type `3x` for more copies in a row.
 
-A pasted group becomes a new group. A pasted component is another placement of the same component, so editing one still changes them all. Copies also paste into another ModelCraft tab in this browser (they come in as new definitions there). Pasted into another model, an object with modifiers previews as its plain mesh, without them. You cannot turn the copy before the click: put it down, then rotate it (see [Rotate and scale](topic:rotate-scale)).
+A pasted group becomes a new group. A pasted component is another placement of the same component, so editing one still changes them all. Copies also paste into another ModelCraft tab in this browser (they come in as new definitions there, with their pictures and tag colors). When a copy is too large to hand to other tabs, or its pictures are, the status bar says so; this tab still pastes all of it. Pasted into another model, an object with modifiers previews as its plain mesh, without them. You cannot turn the copy before the click: put it down, then rotate it (see [Rotate and scale](topic:rotate-scale)).
 
 ## A row of copies
 

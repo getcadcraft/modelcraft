@@ -164,7 +164,7 @@ export function mountPaintLights(mnt) {
     if (key.startsWith('mat:') && libMat(key.slice(4))) m = libMaterial(key.slice(4), { front: true, clipping: view.clip });
     else if (key.startsWith('img:') && model.images.has(key.slice(4))) m = imgMaterial(imageTexture(model.images.get(key.slice(4)), () => view.invalidate()), { front: true, clipping: view.clip });
     if (m) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; }
-    pbrMats.set(key, m);
+    if (m || !key.startsWith('img:')) pbrMats.set(key, m);   // (a picture that is not here yet may still come, with a paste)
     return m;
   };
   view.textures = {
@@ -174,7 +174,7 @@ export function mountPaintLights(mnt) {
       let m = null;
       if (key.startsWith('mat:') && libMat(key.slice(4))) m = libMaterial(key.slice(4), { lambert: true, front: true, clipping: view.clip });
       else if (key.startsWith('img:') && model.images.has(key.slice(4))) m = imageMaterial(key.slice(4));
-      texMats.set(key, m);
+      if (m || !key.startsWith('img:')) texMats.set(key, m);
       return m;
     },
     uv: (p, n, key) => planarUV(p, n, undefined, key && boxStretch(key)),   // MW.1585

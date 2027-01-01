@@ -138,7 +138,14 @@ export function loadMine(storage) {
 function save(storage, list) {
   try { storage.setItem(MINE_KEY, JSON.stringify(list)); return true; } catch { return false; }
 }
+const PICTURES_MAX = 500000;   // of which its pictures
+/** Keep a shape. Pictures that are too much for the store are left out: their faces show a flat color, and the result says plain. */
 export function keepMine(storage, name, clip, pic = []) {
+  if (!clip?.images) return keepOne(storage, name, clip, pic);
+  const { images, ...plain } = clip, r = JSON.stringify(images).length <= PICTURES_MAX ? keepOne(storage, name, clip, pic) : null;
+  return r?.ok ? r : { ...keepOne(storage, name, plain, pic), plain: true };
+}
+function keepOne(storage, name, clip, pic) {
   const nm = cleanName(name);
   if (!nm) return { ok: false, error: 'emptyName' };
   if (!goodClip(clip)) return { ok: false, error: 'noClip' };
