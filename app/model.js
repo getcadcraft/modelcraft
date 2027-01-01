@@ -443,7 +443,7 @@ function unflatten(def, tris) {
         continue;
       }
       const [p, q, r] = here, apex = tris[j].find((v) => v !== p && v !== q), one = [apex, q, r], two = [p, apex, r];
-      if (flat(one) || flat(two)) break;   // so every exchange leaves one triangle of no area fewer, and this ends
+      if (apex === undefined || flat(one) || flat(two)) break;   // so every exchange leaves one triangle of no area fewer, and this ends
       of.delete(p + '>' + q);
       of.delete(q + '>' + p);
       tris[i] = one;

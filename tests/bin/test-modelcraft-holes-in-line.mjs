@@ -51,6 +51,37 @@ outlined([[[0, 0], [4, 0], [4, 1], [3, 1], [3, 2], [2, 2], [2, 1], [1, 1], [1, 2
 // one turn, whichever way the outline runs: the callers rely on it
 for (const l of [rect(0, 0, 3, 2), rect(0, 0, 3, 2).reverse(), [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]], [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]].reverse()]) ok(threes(earcut(l.flat())).every((t) => area(t.map((i) => l[i])) > 0), 'every triangle turns counterclockwise');
 
+const random = (seed) => { let n = seed * 7919 + 11; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
+{
+  // also where the outline crosses itself, which is no proper face but can be drawn or imported
+  let back = 0;
+  for (let seed = 1; seed <= 3000; seed++) {
+    const R = random(seed), pts = Array.from({ length: 5 + Math.floor(R() * 8) }, () => [Math.floor(R() * 6), Math.floor(R() * 6)]);
+    if (threes(earcut(pts.flat())).some((t) => area(t.map((i) => pts[i])) < 0)) back++;
+  }
+  ok(!back, 'outlines that cross themselves: every triangle turns counterclockwise too', back + ' of 3000 with one that does not');
+}
+{
+  // walls with up to twelve windows, turned by any angle: windows lie in line but for the last digits, and some bridges run past a corner by a hair
+  let open = 0, wrong = 0;
+  for (let seed = 1; seed <= 12000; seed++) {
+    const R = random(seed), windows = [];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (R() < 0.7) windows.push(hole(1 + 2 * i, 1 + 2 * j, 1, 0.5 + 0.5 * Math.floor(R() * 2)));
+    const a = R() * 6, loops = [rect(0, 0, 9, 7), ...windows], pts = loops.flat().map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+    const tris = threes(earcut(pts.flat(), windows.map((_, i) => 4 + 4 * i))), want = loops.reduce((n, l) => n + area(l), 0);
+    if (leftOver(tris, loops.flatMap((_, k) => [0, 1, 2, 3].map((i) => [4 * k + i, 4 * k + (i + 1) % 4])))) open++;
+    if (Math.abs(tris.reduce((n, t) => n + area(t.map((i) => pts[i])), 0) - want) > 1e-9) wrong++;
+  }
+  ok(!open && !wrong, 'walls with windows at any angle: their triangles cover them and meet every piece of the outline', open + ' with cracks, ' + wrong + ' covered wrong, of 12,000');
+}
+{
+  // a face that runs out to a corner and back along the same line
+  const m = new M.Model(), d = m.root, ring = [[1.64, 1.52], [3.5599999999999996, 2.08], [-0.28, 0.96], [0.96, 0.28], [0, 0], [-0.28, 0.96], [3.5599999999999996, 2.08], [0.6799999999999999, 1.24], [2.88, 0.8400000000000001]];
+  let got;
+  try { m.change('face', () => M.fAdd(d, [ring.map(([x, y]) => M.vAdd(d, [x, y, 0]))])); got = M.faceTris(d, [...d.faces.values()][0]).length; } catch (e) { got = e.message; }
+  ok(got > 0, 'a face that runs out along a line and back has triangles', got);
+}
+
 // ── faces of a mesh ──
 {
   // steps of full and half height, with a corner at every unit, turned: many corners in line but for the last digits
@@ -89,6 +120,14 @@ for (const l of [rect(0, 0, 3, 2), rect(0, 0, 3, 2).reverse(), [[0, 0], [2, 0], 
     const open = leftOver(threes(Array.from(r.indices)));
     ok(r.indices.length && !open, 'a 3DM plate with ' + what + ' opens without cracks', open + ' open sides');
   }
+  let cracked = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const R = random(seed), a = R() * 6, holes = [];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) if (R() < 0.7) holes.push(hole(10 + 20 * i, 10 + 20 * j, 10, 10));
+    const turned = [rect(0, 0, 90, 50), ...holes].map((l) => l.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]));
+    if (leftOver(threes(Array.from(tessellateBrep(read3dm(write3dm({ objects: [{ type: 'brep', brep: plate(turned, 5) }] })).objects[0].geom, { tol: 0.01 }).indices)))) cracked++;
+  }
+  ok(!cracked, '3DM plates with holes in two rows, turned, open without cracks', cracked + ' of 40');
 }
 
 // ── walls ──

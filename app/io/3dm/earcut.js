@@ -5,8 +5,9 @@
  * Written after the algorithm of mapbox/earcut (ISC licence, © Mapbox): holes are bridged into
  * the outer ring, then ears are clipped; when clipping stalls, local self-intersections are
  * cured and the polygon is split along a valid diagonal. The z-order hash is left out (faces
- * here are small). One step is our own: a corner that lies in a straight line between its neighbors is left out while ears are
- * clipped, and put back at the end (putBack), so the triangles meet every piece of the outline.
+ * here are small). Three things are our own. A corner that lies in a straight line between its neighbors is left out while ears are
+ * clipped, and put back at the end (putBack), so the triangles meet every piece of the outline. An ear is not clipped where a corner
+ * lies on its side but for the last digits (HAIR). And the bridge to a hole stops at the first corner it meets (nearest).
  *
  *   earcut(flat, holeIndices) → [i0, i1, i2, …]   flat = [x0, y0, x1, y1, …] (2D)
  *   every triangle turns counterclockwise (x right, y up), whichever way the outline runs. Rely on that, not on a triangle's own
@@ -60,9 +61,10 @@ function putBack(data, dim, triangles) {
       const t = tris[i], k = [0, 1, 2].find((j) => side(t[j], t[(j + 1) % 3]) === side(v, u));
       if (k === undefined) return true;   // that one was divided since
       const x = t[(k + 2) % 3], [b, a] = [t[k], t[(k + 1) % 3]];
+      more = true;
+      if (same[x] === same[w]) { tris[i] = []; return false; }   // it runs out to the corner and back: nothing is left of it
       tris[i] = [b, w, x]; note(i);
       tris.push([w, a, x]); note(tris.length - 1);
-      more = true;
       return false;
     });
   }
@@ -102,7 +104,7 @@ function earcutLinked(ear, triangles, dim, pass) {
   let stop = ear;
   while (ear.prev !== ear.next) {
     const prev = ear.prev, next = ear.next;
-    if (isEar(ear)) {
+    if (isEar(ear, pass ? 0 : HAIR)) {
       triangles.push(prev.i, ear.i, next.i);
       removeNode(ear);
       ear = next.next;
@@ -119,15 +121,19 @@ function earcutLinked(ear, triangles, dim, pass) {
   }
 }
 
-function isEar(ear) {
+const HAIR = 1e-12;   // how far off a line (part of the length) a corner may lie by rounding, in a wall at an angle
+
+/** Can `ear` be cut off? Not with a corner inside, nor, to `tol`, with one on its sides: cut there, the outline would cross itself by a hair. */
+function isEar(ear, tol) {
   const a = ear.prev, b = ear, c = ear.next;
   if (area(a, b, c) >= 0) return false;
   const ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
   const x0 = Math.min(ax, bx, cx), y0 = Math.min(ay, by, cy), x1 = Math.max(ax, bx, cx), y1 = Math.max(ay, by, cy);
+  const e = tol * Math.max((ax - bx) ** 2 + (ay - by) ** 2, (bx - cx) ** 2 + (by - cy) ** 2, (cx - ax) ** 2 + (cy - ay) ** 2), g = Math.sqrt(tol * e);
   let p = c.next;
   while (p !== a) {
-    if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 &&
-        pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+    if (p.x >= x0 - g && p.x <= x1 + g && p.y >= y0 - g && p.y <= y1 + g &&
+        pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, p.x, p.y, e) && area(p.prev, p, p.next) >= 0) return false;
     p = p.next;
   }
   return true;
@@ -138,7 +144,9 @@ function cureLocalIntersections(start, triangles) {
   do {
     const a = p.prev, b = p.next.next;
     if (!equals(a, b) && intersects(a, p, p.next, b) && locallyInside(a, b) && locallyInside(b, a)) {
-      triangles.push(a.i, p.i, b.i);
+      // the outline crosses itself here, and the piece beyond the crossing can run the other way
+      const wide = Math.max((a.x - p.x) ** 2 + (a.y - p.y) ** 2, (b.x - p.x) ** 2 + (b.y - p.y) ** 2, (a.x - b.x) ** 2 + (a.y - b.y) ** 2);
+      if (area(a, p, b) > 1e-9 * wide) triangles.push(b.i, p.i, a.i); else triangles.push(a.i, p.i, b.i);
       removeNode(p);
       removeNode(p.next);
       p = start = b;
@@ -183,7 +191,7 @@ function eliminateHoles(data, holeIndices, outerNode, dim) {
 }
 
 function eliminateHole(hole, outerNode) {
-  const bridge = findHoleBridge(hole, outerNode);
+  const bridge = nearest(hole, findHoleBridge(hole, outerNode), outerNode);
   if (!bridge) return outerNode;
   const bridgeReverse = splitPolygon(bridge, hole);
   filterPoints(bridgeReverse, bridgeReverse.next);
@@ -225,6 +233,19 @@ function findHoleBridge(hole, outerNode) {
   return m;
 }
 
+/** The corner nearest the hole's own that lies on the way to `m` but for the last digits: a bridge past it would cut it off. */
+function nearest(hole, m, outerNode) {
+  if (!m) return m;
+  const dx = m.x - hole.x, dy = m.y - hole.y, L = dx * dx + dy * dy;
+  let best = m, least = 1, p = outerNode;
+  do {
+    const ux = p.x - hole.x, uy = p.y - hole.y, t = (ux * dx + uy * dy) / L;
+    if (t > 1e-9 && t < least - 1e-9 && Math.abs(ux * dy - uy * dx) < HAIR * L && locallyInside(p, hole)) { best = p; least = t; }
+    p = p.next;
+  } while (p !== outerNode);
+  return best;
+}
+
 const sectorContainsSector = (m, p) => area(m.prev, m, p.prev) < 0 && area(p.next, m, m.next) < 0;
 
 function getLeftmost(start) {
@@ -236,13 +257,13 @@ function getLeftmost(start) {
   return leftmost;
 }
 
-function pointInTriangle(ax, ay, bx, by, cx, cy, px, py) {
-  return (cx - px) * (ay - py) >= (ax - px) * (cy - py) &&
-         (ax - px) * (by - py) >= (bx - px) * (ay - py) &&
-         (bx - px) * (cy - py) >= (cx - px) * (by - py);
+function pointInTriangle(ax, ay, bx, by, cx, cy, px, py, e = 0) {
+  return (cx - px) * (ay - py) >= (ax - px) * (cy - py) - e &&
+         (ax - px) * (by - py) >= (bx - px) * (ay - py) - e &&
+         (bx - px) * (cy - py) >= (cx - px) * (by - py) - e;
 }
-function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px, py) {
-  return !(ax === px && ay === py) && pointInTriangle(ax, ay, bx, by, cx, cy, px, py);
+function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px, py, e) {
+  return !(ax === px && ay === py) && pointInTriangle(ax, ay, bx, by, cx, cy, px, py, e);
 }
 
 function isValidDiagonal(a, b) {
