@@ -7,7 +7,7 @@
  *   gameSet (0.14 MW.149): true writes levels of detail and collision shapes also on hidden tags, false leaves them out.
  *
  * - One glTF mesh per definition (and placement paint), one node per placement, under a root node that turns Z up into
- *   Y up — components stay shared. Push/pull faces are triangulated with their soft-edge normals; **mesh definitions**
+ *   Y up — components stay shared (a shape drawn far from its group's origin sits on a node of its own when the group holds other groups). Push/pull faces are triangulated with their soft-edge normals; **mesh definitions**
  *   (MD.1) write their own triangles with their corner normals (the `normal` layer, else smooth split at sharp edges),
  *   `uv` → TEXCOORD_0 and `uv.1` → TEXCOORD_1 (v turned back to run down, as glTF reads it), `color` → COLOR_0.
  * - Paints: a colour → baseColorFactor (linear); a library material → its colour; an imported image paint → the image
@@ -21,9 +21,10 @@
  *   view; parallel: the view's height).
  */
 import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV } from '../model.js';
-import { len, norm, cross, sub } from '../vec.js';
+import { len, norm, cross, sub, mmul, ident, translation } from '../vec.js';
 import { cornerColor } from '../mesh/paint.js';   // 0.14 MW.140: a corner never written is white
 import { t } from '../i18n.js';
+import { farShift } from './far.js';
 import { setMembers, leaveOutMember } from '../game-set-names.js';   // 0.14 MW.149
 
 const Z2Y = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1];
@@ -122,9 +123,10 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
   };
 
   // ---- one primitive from flat corner lists
-  const primitive = (b, paint, maps = null) => {
+  const primitive = (b, paint, maps = null, off = null) => {
     const n = b.pos.length / 3;
-    const attributes = { POSITION: accessor(k1 === 1 ? Float32Array.from(b.pos) : Float32Array.from(b.pos, (v) => v * k1), 'VEC3', 5126, 34962, true), NORMAL: accessor(Float32Array.from(b.nor), 'VEC3', 5126, 34962) };
+    const place = off ? (v, i) => (v - off[i % 3]) * k1 : (v) => v * k1;
+    const attributes = { POSITION: accessor(k1 === 1 && !off ? Float32Array.from(b.pos) : Float32Array.from(b.pos, place), 'VEC3', 5126, 34962, true), NORMAL: accessor(Float32Array.from(b.nor), 'VEC3', 5126, 34962) };
     if (b.uv && b.uv.length === n * 2) attributes.TEXCOORD_0 = accessor(Float32Array.from(b.uv), 'VEC2', 5126, 34962);
     if (b.uv1 && b.uv1.length === n * 2) attributes.TEXCOORD_1 = accessor(Float32Array.from(b.uv1), 'VEC2', 5126, 34962);
     if (b.col && b.col.length === n * 4) attributes.COLOR_0 = accessor(Float32Array.from(b.col), 'VEC4', 5126, 34962);
@@ -193,24 +195,26 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
         }
       }
     }
+    // a shape drawn far from its group's origin: its points near 0, and the whole meters in its node's matrix (64-bit there)
+    const off = farShift([...byPaint.values()].map(({ b }) => b.pos));
     const prims = [];
     const maps = def.mesh && def.maps ? { ...def.maps, both: !!(def.mesh.attrArray('uv') && def.mesh.attrArray('uv.1')) } : null;
-    for (const { paint, b } of byPaint.values()) if (b.idx.length) prims.push(primitive(b, paint, maps));
+    for (const { paint, b } of byPaint.values()) if (b.idx.length) prims.push(primitive(b, paint, maps, off));
     if (!prims.length) { meshOf.set(key, null); return null; }
     gltf.meshes.push({ name: def.name || 'Mesh', primitives: prims });   // i18n-ignore: written into the file
     report.meshes++;
-    meshOf.set(key, gltf.meshes.length - 1);
-    return gltf.meshes.length - 1;
+    const r = { mesh: gltf.meshes.length - 1, off };
+    meshOf.set(key, r);
+    return r;
   };
   const nodeFor = (def, m, name, depth, dflt = null) => {
     const node = { name: name || def.name || 'Node' };   // i18n-ignore: written into the file
-    if (m && !isIdent(m)) node.matrix = scaled(m).map((v) => (Math.abs(v) < 1e-15 ? 0 : v));
+    const place = (q) => { if (q && !isIdent(q)) node.matrix = scaled(q).map((v) => (Math.abs(v) < 1e-15 ? 0 : v)); };
+    place(m);
     gltf.nodes.push(node);
     const i = gltf.nodes.length - 1;
-    const mesh = meshFor(def, dflt);
-    if (mesh !== null) node.mesh = mesh;
+    const shape = meshFor(def, dflt), kids = [];
     if (depth < 64) {
-      const kids = [];
       const members = setMembers(model, def), off = model.hiddenTags();
       for (const [iid, inst] of def.insts) {
         if (inst.hidden || (members.has(iid) && leaveOutMember(inst, gameSet, off))) continue;
@@ -222,8 +226,15 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
           kids.push(k);
         }
       }
-      if (kids.length) node.children = kids;
     }
+    if (shape && shape.off && kids.length) {   // the groups in it stay where they are: only the shape moves
+      gltf.nodes.push({ name: node.name, mesh: shape.mesh, translation: shape.off.map((v) => v * k1) });
+      kids.unshift(gltf.nodes.length - 1);
+    } else if (shape) {
+      node.mesh = shape.mesh;
+      if (shape.off) place(mmul(m || ident(), translation(shape.off)));
+    }
+    if (kids.length) node.children = kids;
     return i;
   };
   gltf.nodes.push({ name: 'ModelCraft (Z up → Y up)', matrix: Z2Y, children: [] });   // i18n-ignore: written into the file

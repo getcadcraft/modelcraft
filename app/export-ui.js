@@ -45,6 +45,15 @@ export function mountExport(ctx) {
   const unitNow = kept('[data-export-unit]', 'modelcraft.meshUnit', cleanUnit, 'mw1714.unit.set');
   const gltfNow = kept('[data-export-gltf-unit]', 'modelcraft.gltfUnit', gltfUnit, 'mw1714.gltf.set');
   const unitSaid = (k) => { const u = unitFor(k, unitNow()); return u === UNIT_TABLE[k] ? '' : ' ' + uw('mw1714.said', { unit: uw('mw1714.name.' + u) }); };
+  /** A model so far from the origin that an STL file's numbers are coarse there: said, with the size of their steps. */
+  const stlFarNote = async () => {
+    const { FAR } = await import('./io/far.js'), bb = model.bbox();
+    if (!bb || ![...bb.min, ...bb.max].some((v) => Math.abs(v) >= FAR)) return '';   // nothing out there: no second walk over the faces
+    const { stlReach } = await import('./io/stl.js'), { reach, step } = stlReach(model, { unit: unitNow() });
+    if (reach < FAR) return '';
+    const inch = ['in', 'ft-in', 'ft', 'yd', 'mi', 'mil'].includes(model.units);
+    return ' ' + ctx.t('app.export.stl.far', { far: formatLength(reach, model.units), step: +(step * (inch ? 1 / 0.0254 : 1000)).toPrecision(2), unit: ctx.unitWords(inch ? 'in' : 'mm') });
+  };
   const upSaid = (k) => (follows(k) ? ' ' + ctx.t('io.export.up.said', { axis: upFor(k, upNow()).toUpperCase() }) : '');
   ST.liveView = null;   // 0.7 RT.3 (session realtime): the live view, one at a time
   root.querySelectorAll('[data-export]').forEach((b) => b.addEventListener('click', async () => {
@@ -277,7 +286,8 @@ export function mountExport(ctx) {
         return;
       }
       if (kind === 'stl') window.ccLessons?.emit('print.export');   // MW.223
-      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'stl' || kind === 'ply' || kind === 'obj' || kind === 'dae' ? upSaid(kind) : '') + (kind === 'stl' || kind === 'obj' ? unitSaid(kind) : '') + (kind === 'glb' && gltfNow() === 'mm' ? ' ' + uw('mw1714.said.gltfmm') : '') + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : ''));
+      const far = kind === 'stl' ? await stlFarNote() : '';
+      print(ctx.t(kind === 'ifc' && model.storeys.length ? 'app.export.done.ifc_storeys' : ['stl', 'ifc', 'dae'].includes(kind) ? 'app.export.done.' + kind : 'app.export.done', { file: base() + '.' + kind, n: model.storeys.length }) + (kind === 'stl' || kind === 'ply' || kind === 'obj' || kind === 'dae' ? upSaid(kind) : '') + (kind === 'stl' || kind === 'obj' ? unitSaid(kind) : '') + (kind === 'glb' && gltfNow() === 'mm' ? ' ' + uw('mw1714.said.gltfmm') : '') + (kind === 'ifc' && ST.ifcLights ? ' ' + ctx.t('ifc.lights.written', { n: ST.ifcLights }) : '') + far);
     } catch (err) { print(ctx.t('app.export.failed', { error: err.message })); }
   }));
 }

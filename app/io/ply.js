@@ -8,7 +8,7 @@
  *                      (linear) | null, uvs: Float32Array | null, faceIndex: Int32Array (CSR: faceStart), faceStart,
  *                      faceColors: Float32Array RGBA (linear) | null, comments: [string], notes }
  *   importPly(model, ply, name) → { def, report }       inside model.change(); one mesh definition in a group
- *   exportPly(model) → { bytes, report }                 binary little-endian: x y z, nx ny nz, red green blue alpha (uchar),
+ *   exportPly(model) → { bytes, report }                 binary little-endian: x y z (double in a model far from the origin), nx ny nz, red green blue alpha (uchar),
  *                                                        s t (when the model has UVs), faces as vertex_indices
  *
  * PLY says nothing about units or axes: coordinates come in and go out as they are (metres, Z up). Colours: 0–255 bytes or
@@ -21,6 +21,7 @@ import { det3 as det } from '../vec.js';
 import { markSharp } from './obj.js';
 import { toY, zy } from './mesh-up.js';   // 0.16 MW.1142
 import { t } from '../i18n.js';
+import { FAR } from './far.js';
 
 const MAX = 20000000;
 const TYPES = { char: ['getInt8', 1], int8: ['getInt8', 1], uchar: ['getUint8', 1], uint8: ['getUint8', 1], short: ['getInt16', 2], int16: ['getInt16', 2], ushort: ['getUint16', 2], uint16: ['getUint16', 2], int: ['getInt32', 4], int32: ['getInt32', 4], uint: ['getUint32', 4], uint32: ['getUint32', 4], float: ['getFloat32', 4], float32: ['getFloat32', 4], double: ['getFloat64', 8], float64: ['getFloat64', 8] };
@@ -327,14 +328,15 @@ export function exportPly(model, { up = 'auto' } = {}) {   // up (0.16 MW.1142):
     });
     faces.push(ix);
   });
+  const far = verts.some((v) => v.pos.some((x) => Math.abs(x) >= FAR));   // 32-bit numbers are too coarse there (far.js): 64-bit ones
   const wide = faces.some((f) => f.length > 255);   // a face of more than 255 corners needs a wider count
   // i18n-ignore-start: the PLY header, written into the file
   const head = ['ply', 'format binary_little_endian 1.0', yUp ? 'comment ModelCraft PLY export, meters, Y up' : 'comment ModelCraft PLY export, meters, Z up', 'element vertex ' + verts.length,   // i18n-ignore: written into the file
-    'property float x', 'property float y', 'property float z', 'property float nx', 'property float ny', 'property float nz',
+    ...['x', 'y', 'z'].map((a) => 'property ' + (far ? 'double ' : 'float ') + a), 'property float nx', 'property float ny', 'property float nz',
     'property uchar red', 'property uchar green', 'property uchar blue', 'property uchar alpha', ...(anyUV ? ['property float s', 'property float t'] : []),
     'element face ' + faces.length, 'property list ' + (wide ? 'int' : 'uchar') + ' int vertex_indices', 'end_header', ''].join('\n');
   // i18n-ignore-end
-  const vsize = 28 + (anyUV ? 8 : 0);
+  const vsize = 28 + (anyUV ? 8 : 0) + (far ? 12 : 0);
   let fbytes = 0;
   for (const f of faces) fbytes += (wide ? 4 : 1) + 4 * f.length;
   const h = new TextEncoder().encode(head);
@@ -343,12 +345,13 @@ export function exportPly(model, { up = 'auto' } = {}) {   // up (0.16 MW.1142):
   const dv = new DataView(out.buffer);
   let p = h.length;
   for (const v of verts) {
-    dv.setFloat32(p, v.pos[0], true); dv.setFloat32(p + 4, v.pos[1], true); dv.setFloat32(p + 8, v.pos[2], true);
+    if (far) { dv.setFloat64(p, v.pos[0], true); dv.setFloat64(p + 8, v.pos[1], true); dv.setFloat64(p + 16, v.pos[2], true); p += 12; }
+    else { dv.setFloat32(p, v.pos[0], true); dv.setFloat32(p + 4, v.pos[1], true); dv.setFloat32(p + 8, v.pos[2], true); }
     dv.setFloat32(p + 12, v.nor[0], true); dv.setFloat32(p + 16, v.nor[1], true); dv.setFloat32(p + 20, v.nor[2], true);
     const col = v.col || [204, 204, 204];
     out[p + 24] = col[0]; out[p + 25] = col[1]; out[p + 26] = col[2]; out[p + 27] = 255;
     if (anyUV) { dv.setFloat32(p + 28, v.uv ? v.uv[0] : 0, true); dv.setFloat32(p + 32, v.uv ? v.uv[1] : 0, true); }
-    p += vsize;
+    p += 28 + (anyUV ? 8 : 0);
   }
   for (const f of faces) {
     if (wide) { dv.setInt32(p, f.length, true); p += 4; } else out[p++] = f.length;
