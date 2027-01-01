@@ -56,11 +56,7 @@ import './viewimage.js';
 import './section-box-tool.js';   // 0.14 MW.317: registers the Section box tool
 import { formatLength, parseLength, formatVolume, localeUnits, UNIT_LABELS, setLengthPrecision } from './units.js';
 import { defaultUnit } from './unit-prefs.js';   // 0.7 UNITS: Settings › General › Units
-import './io.js';
-import './io/obj.js';      // 0.7 XF.3: OBJ + MTL with textures (io/; io.js's OBJ stays for the m3d copies)
-import './io/stl.js';
-import './io/ply.js';
-import './io/gltf-write.js';   // 0.7 XF.1: glTF with mesh UVs, textures, lamps and cameras (io/; io.js's exportGLB stays for the m3d copies)
+import { warmWriters } from './io-parts.js';   // PERF.51: the readers and writers of other programs' files (io.js, io/) load when first needed
 import { installSceneHost } from './plc-scene-mc.js';   // 0.8 XE.13: the soft PLC's 3D scene binding (Engines panel)
 import { mountUndoHook } from './undo-hook.js';   // 0.8 EG.77: tells Studio each finished step
 import { dynamicSummary } from './dwg-dynamic.js';   // 0.5 DB.11 (a byte-identical copy of BimCraft's)
@@ -1539,9 +1535,11 @@ function init(root) {
   setInterval(() => {
     if (model.version === ST.seenVersion) return;
     ST.seenVersion = model.version;
+    if (model.root.faces.size || model.root.insts.size || model.root.edges.size) warmWriters();   // PERF.51: there is something to export now: the writers come in quiet moments, so Export does not need the connection later
     if (model.dirty && keepCopy.forBase === base()) keepCopy.noteChanged();   // 0.14 MW.362: 'after a pause' restarts its pause
     if (model.dirty) { adoc.rename(base()); adoc.changed(); ST.copyPending = true; } else if (ST.copyPending) { adoc.clean(); ST.copyPending = false; }
   }, 500);
+  setTimeout(warmWriters, 10000);   // PERF.51: and with nothing drawn yet too, once the start is over: exporting goes on working when the connection is lost before the first line
   // automated browsers (tests that leave pages with edits open) see the dialog only when they ask: ?autosave=offer
   if (!navigator.webdriver || new URLSearchParams(location.search).get('autosave') === 'offer') autosave.offer({
     onRecover: async (rec) => {

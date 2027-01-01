@@ -6,20 +6,16 @@
  * file through the .3dm import and swaps it in under every placement of that link, so where the person put it, its tag and anything beside it stay.
  *
  *   applyLink(model, scene, { link, name, fold }) → { applied, created, instance, objects, meshes, faces, curves, notes, undo }
- *   linkedPlacements(model, link) → [{ def, id, inst }]
- *   modelLinkTools(app) → the tool definitions (agents.js)
+ *   linkedPlacements, modelLinkTools (link-tools-mc.js, the part read at start) and read3dmFile are exported here too
  */
-import { createLinkStore, linkTools } from './3dm-link/index.js';
-import { import3dm, read3dmFile } from './io/3dm-import.js';
+import { import3dm } from './io/3dm-import.js';
+import { linkedPlacements, modelLinkTools } from './link-tools-mc.js';
 import { t } from './i18n.js';
 
-const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+export { linkedPlacements, modelLinkTools };
+export { read3dmFile } from './io/3dm-import.js';
 
-export function linkedPlacements(model, link) {
-  const out = [];
-  for (const def of model.defs.values()) for (const [id, inst] of def.insts) if (inst.link === link) out.push({ def, id, inst });
-  return out;
-}
+const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 
 export function applyLink(model, scene, { link, name, fold = false }) {
   const label = 'Assistant: update linked ' + name;
@@ -37,21 +33,4 @@ export function applyLink(model, scene, { link, name, fold = false }) {
   const now = model.undoStack[model.undoStack.length - 1];
   if (fold && top && now !== top && top.label === label) { model.undoStack.pop(); top.a = now.a; }
   return { applied: true, created: r.created, instance: r.instance, objects: scene.items.length, meshes: r.report.meshes, faces: r.report.faces, curves: r.report.curves, placements: r.report.placements, units: scene.units ? scene.units.name : null, notes: r.report.notes, undo: label };
-}
-
-export function modelLinkTools(app) {
-  const { model } = app;
-  return linkTools({
-    app: 'ModelCraft',
-    store: createLinkStore(),
-    open: (bytes) => read3dmFile(bytes),
-    find: (link) => { const p = linkedPlacements(model, link); return p.length ? { placements: p.length, instance: p[0].id } : null; },
-    apply: async (scene, a) => {
-      const r = applyLink(model, scene, a);
-      app.changed();
-      if (app.say) app.say(t('ccdm.app.link_done', { name: a.name, meshes: r.meshes, faces: r.faces, curves: r.curves }) + (r.notes.length ? ' ' + t('ccdm.app.notes', { notes: r.notes.join(' ') }) : ''));
-      if (r.created && app.frame) app.frame();
-      return r;
-    },
-  });
 }
