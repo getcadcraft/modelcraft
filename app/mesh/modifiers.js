@@ -14,7 +14,8 @@
  * Modifiers (params): scale {factors [x, y, z], each 0.0001…10000, about the origin} · mirror {x, y, z, merge, dist} · array {count, mode linear|radial|curve, rel [x,y,z], abs [x,y,z],
  * axis, angle (degrees), merge, dist, curve (ref)} · subsurf {levels, renderLevels, adaptive (the view level comes down past `budget` faces),
  * limit (renders on the limit surface), flat (cut finer without rounding)} · bevel {width, segments, profile,
- * angle} · solidify {thickness, offset −1…1, rim} · boolean {op union|difference|intersect, target (ref)} · displace
+ * angle} · solidify {thickness, offset −1…1, rim, even (every wall as
+ * thick as asked; off in files from before it was there)} · boolean {op union|difference|intersect, target (ref)} · displace
  * {strength, scale, seed, dir normal|x|y|z} · weld {dist} · decimate {mode share|count, ratio, count} · smooth {factor, repeat} · lattice {cage
  * (ref)} · curve {curve (ref), axis x|y|z} · shrinkwrap {target (ref), offset} · deform {kind twist|bend|taper|stretch, axis x|y|z, angle (degrees,
  * twist and bend), factor (taper: end scale 0…100; stretch: −0.95…100, 0 = none), lo, hi (0…1 along the axis; the rest is carried rigidly), lockA, lockB
@@ -56,7 +57,7 @@ export const MODS = {
     clean: (p) => ({ count: int(p.count, 1, 1000, 3), mode: one(p.mode, ['linear', 'radial', 'curve'], 'linear'), rel: vec3(p.rel, [1, 0, 0]), abs: vec3(p.abs, [0, 0, 0]), axis: one(p.axis, ['x', 'y', 'z'], 'z'), angle: num(p.angle, -3600, 3600, 360), merge: bool(p.merge, false), dist: num(p.dist, 0, 10, 0.001), curve: ref(p.curve) }) },
   subsurf: { defaults: { levels: 1, renderLevels: 2, adaptive: true, limit: true, flat: false }, clean: (p) => ({ levels: int(p.levels, 0, 6, 1), renderLevels: int(p.renderLevels, 0, 6, 2), adaptive: bool(p.adaptive, true), limit: bool(p.limit, true), flat: bool(p.flat, false) }) },
   bevel: { defaults: { width: 0.02, segments: 2, profile: 0.5, angle: 30 }, clean: (p) => ({ width: num(p.width, 0, 1e4, 0.02), segments: int(p.segments, 1, 32, 2), profile: num(p.profile, 0, 1, 0.5), angle: num(p.angle, 0, 180, 30) }) },
-  solidify: { defaults: { thickness: 0.05, offset: -1, rim: true }, clean: (p) => ({ thickness: num(p.thickness, -1e4, 1e4, 0.05), offset: num(p.offset, -1, 1, -1), rim: bool(p.rim, true) }) },
+  solidify: { defaults: { thickness: 0.05, offset: -1, rim: true, even: true }, clean: (p) => ({ thickness: num(p.thickness, -1e4, 1e4, 0.05), offset: num(p.offset, -1, 1, -1), rim: bool(p.rim, true), even: bool(p.even, false) }) },
   boolean: { defaults: { op: 'difference', target: '' }, clean: (p) => ({ op: one(p.op, ['union', 'difference', 'intersect'], 'difference'), target: ref(p.target) }) },
   displace: { defaults: { strength: 0.05, scale: 1, seed: 1, dir: 'normal' }, clean: (p) => ({ strength: num(p.strength, -1e4, 1e4, 0.05), scale: num(p.scale, 1e-6, 1e6, 1), seed: int(p.seed, 0, 1e6, 1), dir: one(p.dir, ['normal', 'x', 'y', 'z'], 'normal') }) },
   weld: { defaults: { dist: 0.001 }, clean: (p) => ({ dist: num(p.dist, 0, 10, 0.001) }) },
@@ -630,10 +631,11 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       return m;
     }
     case 'solidify': {
-      const N = vnormals(mesh), t = p.thickness, o1 = (t * (p.offset + 1)) / 2, o2 = (t * (p.offset - 1)) / 2;
+      // the copy farther out keeps the way its faces look, whichever side a negative thickness puts it on
+      const t = p.thickness, [o2, o1] = [(t * (p.offset + 1)) / 2, (t * (p.offset - 1)) / 2].sort((a, b) => a - b);
+      // the vertex index is needed: shift copies by hand. A copy numbers its vertices anew where the mesh has gaps (after a Bevel)
+      const outer = mesh.clone(), inner = mesh.clone(), N = p.even ? O.evenNormals(outer, Math.abs(t)) : vnormals(outer);
       const along = (d) => (q, v) => [q[0] + N[v * 3] * d, q[1] + N[v * 3 + 1] * d, q[2] + N[v * 3 + 2] * d];
-      // the vertex index is needed: shift copies by hand
-      const outer = mesh.clone(), inner = mesh.clone();
       for (const [m, d] of [[outer, o1], [inner, o2]]) { const f = along(d); for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) { const q = f(P3(m, v), v); m.P[v * 3] = q[0]; m.P[v * 3 + 1] = q[1]; m.P[v * 3 + 2] = q[2]; } }
       const nvOuter = outer.toArrays().nv;
       const out = combine([{ mesh: outer }, { mesh: inner, flip: true }]);

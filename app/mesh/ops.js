@@ -531,6 +531,70 @@ export function bridgeLoops(m, edges) {
     throw new MeshError('bridge_dir');
   }
 }
+// ---- even walls ----
+/**
+ * Where a corner goes so that every face round it moves one unit along its own normal: [x, y, z], longer than 1 at an edge (the miter).
+ * `faces`: [x, y, z, weight], the faces' unit normals. Where no single point will do (more than three planes that do not meet in one),
+ * the nearest to all of them. null when the faces look against each other. A spike goes `EVEN_LIMIT` units at most.
+ */
+const EVEN_LIMIT = 10, PAIRS = [[0, 1], [0, 2], [1, 2]];
+export function evenOffset(faces) {
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], b = [0, 0, 0], d = [0, 0, 0];
+  for (const n of faces) for (let i = 0; i < 3; i++) { b[i] += n[3] * n[i]; for (let k = 0; k < 3; k++) A[i][k] += n[3] * n[i] * n[k]; }
+  // the principal directions of the normals (Jacobi); along one in which they hardly differ nothing is asked for
+  for (let turn = 0; turn < 12 && Math.abs(A[0][1]) + Math.abs(A[0][2]) + Math.abs(A[1][2]) > 1e-15 * (A[0][0] + A[1][1] + A[2][2]); turn++) for (const [p, q] of PAIRS) {
+    if (Math.abs(A[p][q]) < 1e-300) continue;
+    const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = (th < 0 ? -1 : 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+    for (let k = 0; k < 3; k++) { const x = A[k][p], y = A[k][q]; A[k][p] = c * x - s * y; A[k][q] = s * x + c * y; }
+    for (let k = 0; k < 3; k++) { const x = A[p][k], y = A[q][k]; A[p][k] = c * x - s * y; A[q][k] = s * x + c * y; }
+    for (let k = 0; k < 3; k++) { const x = V[k][p], y = V[k][q]; V[k][p] = c * x - s * y; V[k][q] = s * x + c * y; }
+  }
+  const most = Math.max(A[0][0], A[1][1], A[2][2]);
+  for (let e = 0; e < 3; e++) if (A[e][e] > 1e-3 * most) { const f = (b[0] * V[0][e] + b[1] * V[1][e] + b[2] * V[2][e]) / A[e][e]; for (let k = 0; k < 3; k++) d[k] += f * V[k][e]; }
+  const l = len(d);
+  if (l > EVEN_LIMIT) for (let k = 0; k < 3; k++) d[k] *= EVEN_LIMIT / l;
+  return faces.every((n) => dot(n, d) > 0.05) ? d : null;
+}
+/**
+ * evenOffset for every vertex (3 per vertex slot), its faces weighted by their angle there; the vertex normal where there is none. Two
+ * corners of a face that lie in one place, as Bevel or scaling a side to nothing can leave them, go the same way: that of all faces round
+ * the two. A face hardly higher than a line says nothing about the way: it counts only where there is no other. `size`: how far the
+ * corners are to go; next to that a face a thousandth as high is a line.
+ */
+export function evenNormals(m, size = 0) {
+  const out = Float64Array.from(vertexNormals(m)), at = new Map(), spare = new Map(), n = [0, 0, 0], one = new Map();
+  const first = (v) => { while (one.has(v)) v = one.get(v); return v; };
+  const note = (to, v, face) => { if (to.has(v)) to.get(v).push(face); else to.set(v, [face]); };
+  for (let f = 0; f < m.nf; f++) {
+    if (m.faceDead(f)) continue;
+    m.faceNormalRaw(f, n);
+    const V = m.faceVerts(f), p = V.map((v) => P3(m, v)), k = V.length, area = len(n), side = p.map((q, i) => len(sub(p[(i + 1) % k], q))), long = Math.max(...side);
+    const thin = !(area > long * Math.max(1e-9 * long, 1e-3 * size)), line = !(area > 1e-9 * long * long);
+    const join = (i, j) => { const x = first(V[i]), y = first(V[j]); if (x !== y) one.set(y, x); };
+    for (let i = 0; i < k; i++) if (side[i] < 1e-9) join(i, (i + 1) % k);
+    if (k === 4 || (thin && k < 200)) for (let i = 0; i < k; i++) for (let j = i + 2; j < k; j++) if (len(sub(p[i], p[j])) < 1e-9) join(i, j);
+    if (line) continue;
+    const u = norm(n);
+    for (let i = 0; i < k; i++) {
+      // the sides to the next corners that lie in another place; of corners in one place the first stands for all
+      let to = i, from = (i + k - 1) % k;
+      if (side[from] < 1e-9) continue;
+      while (side[to] < 1e-9 && (to + 1) % k !== i) to = (to + 1) % k;
+      const x = norm(sub(p[(to + 1) % k], p[i])), y = norm(sub(p[from], p[i])), w = Math.atan2(len(cross(x, y)), dot(x, y));
+      if (w > 0) note(thin ? spare : at, V[i], [...u, w]);
+    }
+  }
+  const all = new Map();
+  for (const some of [at, spare]) {
+    const more = new Map();
+    for (const [v, faces] of some) { const x = first(v); if (more.has(x)) more.get(x).push(...faces); else more.set(x, faces.slice()); }
+    for (const [v, faces] of more) if (!all.has(v)) all.set(v, faces);
+  }
+  for (const [v, faces] of all) all.set(v, evenOffset(faces));
+  for (const v of new Set([...at.keys(), ...spare.keys(), ...one.keys()])) { const d = all.get(first(v)); if (d) for (let k = 0; k < 3; k++) out[v * 3 + k] = d[k]; }
+  return out;
+}
+
 // ---- bevel ----
 /**
  * Bevel edges (each with a face on both sides) by `width` (metres) with `segments` steps on a curve whose roundness is
