@@ -49,13 +49,19 @@ function triangulate(pts) {
   const [u, v] = a[0] >= a[1] && a[0] >= a[2] ? [1, 2] : a[1] >= a[2] ? [0, 2] : [0, 1];
   const flat = []; for (const p of pts) flat.push(p[u], p[v]);
   const idx = earcut(flat, []);
-  const out = [];
+  return facing(pts, idx, n);   // the polygon's own facing
+}
+/** The triangles `idx` of `pts`, turned to face n: all of them alike, as one that is thin as a hair does not tell by itself. */
+export function facing(pts, idx, n) {
+  const tris = [];
+  let turn = 0;
   for (let k = 0; k + 2 < idx.length; k += 3) {
     const t = [pts[idx[k]], pts[idx[k + 1]], pts[idx[k + 2]]];
-    if (dot(newell(t), n) < 0) t.reverse();   // keep the polygon's own facing
-    out.push(t);
+    turn += dot(newell(t), n);
+    tris.push(t);
   }
-  return out;
+  if (turn < 0) for (const t of tris) t.reverse();
+  return tris;
 }
 
 /** The connected parts of each object, and whether each part is closed (every edge met the same number of times both ways). */
@@ -151,12 +157,7 @@ function capTriangles(loops, n) {
   for (const o of outers) {
     const pts = o.pts.slice(), flat = o.flat.flat(), holeAt = [];
     for (const h of o.holes) { holeAt.push(pts.length); pts.push(...h.pts); flat.push(...h.flat.flat()); }
-    const idx = earcut(flat, holeAt);
-    for (let k = 0; k + 2 < idx.length; k += 3) {
-      const t = [pts[idx[k]], pts[idx[k + 1]], pts[idx[k + 2]]];
-      if (dot(newell(t), n) < 0) t.reverse();
-      tris.push(t);
-    }
+    for (const t of facing(pts, earcut(flat, holeAt), n)) tris.push(t);
   }
   return tris;
 }

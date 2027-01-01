@@ -267,7 +267,6 @@ function sweep(S, curve, P, F) {
     if (dot(nrm, sub(P[a], S.pts[0].p)) < 0) for (let i = f0; i < F.length; i++) F[i].reverse();
   }
 }
-const ccw = (f, a, b, c) => (f[b * 2] - f[a * 2]) * (f[c * 2 + 1] - f[a * 2 + 1]) - (f[c * 2] - f[a * 2]) * (f[b * 2 + 1] - f[a * 2 + 1]);
 const inside = (p, L) => { let c = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) { const a = L[i], b = L[j]; if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /** Each vertex of a loop moved d along its outward side (mitred, limited to 4 × d at sharp corners). */
 function offsetLoop(L, d) {
@@ -319,12 +318,11 @@ function filled(loops, curve, P, F) {
     if (!prof.length) {
       const base = P.length;
       group.forEach((x) => x.L.forEach(([px, py]) => P.push([px, py, 0])));
-      for (let i = 0; i < tri.length; i += 3) F.push(ccw(flat, tri[i], tri[i + 1], tri[i + 2]) < 0 ? [base + tri[i], base + tri[i + 2], base + tri[i + 1]] : [base + tri[i], base + tri[i + 1], base + tri[i + 2]]);
+      for (let i = 0; i < tri.length; i += 3) F.push([base + tri[i], base + tri[i + 1], base + tri[i + 2]]);
       continue;
     }
     for (let i = 0; i < tri.length; i += 3) {
-      let [a, b, c] = [idx[tri[i]], idx[tri[i + 1]], idx[tri[i + 2]]];
-      if (ccw(flat, tri[i], tri[i + 1], tri[i + 2]) < 0) [b, c] = [c, b];   // the top faces up, the bottom down
+      const [a, b, c] = [idx[tri[i]], idx[tri[i + 1]], idx[tri[i + 2]]];   // the top faces up, the bottom down
       F.push([vAt(a[0], a[1], 1), vAt(b[0], b[1], 1), vAt(c[0], c[1], 1)]);
       F.push([vAt(c[0], c[1], 0), vAt(b[0], b[1], 0), vAt(a[0], a[1], 0)]);
     }

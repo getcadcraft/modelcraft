@@ -563,8 +563,7 @@ export class Mesh {
       const ts = earcut(flat);
       let made = 0;
       for (let i = 0; i + 2 < ts.length && made < cs.length - 2; i += 3, made++) {
-        const a = cs[ts[i]], b = cs[ts[i + 1]], c = cs[ts[i + 2]];
-        if (up(a, b, c)) put(f, a, b, c); else put(f, a, c, b);
+        put(f, cs[ts[i]], cs[ts[i + 1]], cs[ts[i + 2]]);   // all turn as the face does
       }
       for (; made < cs.length - 2; made++) put(f, cs[0], cs[0], cs[0]);   // a degenerate face: keep the count, draw nothing
     }

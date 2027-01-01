@@ -57,8 +57,7 @@ function triangles(cs) {
   const out = [];
   for (let i = 0; i < tri.length; i += 3) {
     const [a, b, c] = [tri[i], tri[i + 1], tri[i + 2]].map((k) => cs[k]);
-    const area = (b.pos[u] - a.pos[u]) * (c.pos[v] - a.pos[v]) - (b.pos[v] - a.pos[v]) * (c.pos[u] - a.pos[u]);
-    out.push(area * n[drop] >= 0 ? [a, b, c] : [a, c, b]);   // keep the face's own side
+    out.push(n[drop] >= 0 ? [a, b, c] : [a, c, b]);   // keep the face's own side
   }
   return out;
 }

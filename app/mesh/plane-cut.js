@@ -280,13 +280,8 @@ function holed(o) {
   for (const h of o.holes) { at.push(all.length); all.push(...h.pts); }
   for (const q of all) flat.push(q.u, q.w);
   const ids = earcut(flat, at), tris = [];
-  for (let i = 0; i + 2 < ids.length; i += 3) {
-    const t = [all[ids[i]], all[ids[i + 1]], all[ids[i + 2]]];
-    const s = (t[1].u - t[0].u) * (t[2].w - t[0].w) - (t[2].u - t[0].u) * (t[1].w - t[0].w);
-    if (s < 0) t.reverse();
-    tris.push(t);
-  }
-  // ear clipping leaves out a point that lies on a straight side: put it back, or the cap would not close
+  for (let i = 0; i + 2 < ids.length; i += 3) tris.push([all[ids[i]], all[ids[i + 1]], all[ids[i + 2]]]);
+  // ear clipping leaves out a point that lies in the place of another: put it on a side there, or the cap would not close
   const used = new Set();
   for (const t of tris) for (const q of t) used.add(q);
   for (const q of all) {

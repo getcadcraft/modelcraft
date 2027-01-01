@@ -297,12 +297,7 @@ function skinSoup(S, P, polys, p, info) {
 /** Triangles (indices) of a polygon with holes, each counter-clockwise in the plane. */
 function earTris(flat, holes, count) {
   const idx = earcut(flat, holes, 2), out = [];
-  for (let i = 0; i < idx.length; i += 3) {
-    let [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];
-    const ar = (flat[b * 2] - flat[a * 2]) * (flat[c * 2 + 1] - flat[a * 2 + 1]) - (flat[c * 2] - flat[a * 2]) * (flat[b * 2 + 1] - flat[a * 2 + 1]);
-    if (ar < 0) [b, c] = [c, b];
-    out.push([a, b, c]);
-  }
+  for (let i = 0; i < idx.length; i += 3) out.push([idx[i], idx[i + 1], idx[i + 2]]);
   return out;
 }
 

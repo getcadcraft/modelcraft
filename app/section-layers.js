@@ -14,7 +14,7 @@
  * (a band with material null).
  */
 import { earcut } from './earcut.js';
-import { cutPolys, vkey } from './io/view-cut.js';
+import { cutPolys, facing, vkey } from './io/view-cut.js';
 import { resolveStyle, tagStyleId } from './section-styles.js';
 
 export const LAYERS_MIN = 2, LAYERS_MAX = 12, BUILDUPS_MAX = 200, NAME_MAX = 60;
@@ -148,13 +148,7 @@ function faceTriangles(loops) {
   const [u, v] = a[0] >= a[1] && a[0] >= a[2] ? [1, 2] : a[1] >= a[2] ? [0, 2] : [0, 1];
   const pts = [], flat = [], holes = [];
   loops.forEach((l, i) => { if (i) holes.push(pts.length); for (const p of l) { pts.push(p); flat.push(p[u], p[v]); } });
-  const idx = earcut(flat, holes), out = [];
-  for (let k = 0; k + 2 < idx.length; k += 3) {
-    const t = [pts[idx[k]], pts[idx[k + 1]], pts[idx[k + 2]]];
-    if (dot(cross(sub(t[1], t[0]), sub(t[2], t[0])), n) < 0) t.reverse();
-    out.push(t);
-  }
-  return out;
+  return facing(pts, earcut(flat, holes), n);
 }
 
 /** Is the definition's own geometry a closed solid (every edge between two faces)? */
