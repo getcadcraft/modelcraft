@@ -245,15 +245,20 @@ export function softenSmooth(nd, polys, base = (c) => c) {
     for (let i = 0; i < l.length; i++) { const a = l[i], b = l[(i + 1) % l.length], k = a < b ? a + '|' + b : b + '|' + a; if (!ef.has(k)) ef.set(k, []); ef.get(k).push(fid); }
   }
   // a smooth surface that is one flat plane (a side of the input) may be merged into one face; a curved one keeps its triangles
-  const plane = new Map(), flat = new Map();
-  polys.forEach((tri, i) => {
-    const [a, b, c] = tri, u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n);
-    if (!l) return;
-    const nn = n.map((x) => x / l), d = nn[0] * a[0] + nn[1] * a[1] + nn[2] * a[2], id = polys.ids[i], q = plane.get(id);
-    if (!q) { plane.set(id, { n: nn, d }); flat.set(id, true); }
-    else if (nn[0] * q.n[0] + nn[1] * q.n[1] + nn[2] * q.n[2] < 1 - 1e-9 || Math.abs(d - q.d) > 1e-6) flat.set(id, false);
+  // (flat: all its corners within 10 µm of one plane, as the points of a cut can lie several µm off it; mergeCoplanar joins
+  // only what one plane holds. The plane is that of all its triangles together: one small triangle's own can lean so much that
+  // the far side of a turned board seemed to leave it)
+  const sum = new Map(), span = new Map(), flat = new Map();
+  polys.forEach(([a, b, c], i) => {
+    const n = cross(sub(b, a), sub(c, a)), id = polys.ids[i], s = sum.get(id);
+    sum.set(id, s ? (dot(s, n) < 0 ? sub(s, n) : add(s, n)) : n);
   });
+  for (const [id, n] of sum) { sum.set(id, norm(n)); span.set(id, [Infinity, -Infinity]); }
+  polys.forEach((tri, i) => {
+    const n = sum.get(polys.ids[i]), s = span.get(polys.ids[i]);
+    for (const p of tri) { const d = dot(n, p); if (d < s[0]) s[0] = d; if (d > s[1]) s[1] = d; }
+  });
+  for (const [id, [lo, hi]] of span) flat.set(id, hi - lo <= 1e-5);
   const merge = [];
   for (const [eid, e] of nd.edges) {
     const fs = ef.get(e.a < e.b ? e.a + '|' + e.b : e.b + '|' + e.a) || [];
