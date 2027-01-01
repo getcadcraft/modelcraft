@@ -151,9 +151,11 @@ function outerBodies(bodies) {
 /**
  * 0.15 MW.629: which triangles of one solid are one smooth surface. Triangles that share an edge and bend less than 25° there
  * (the rule a pulled circle uses for its soft edges) get the same number; a box corner (90°) keeps its faces apart. The numbers
- * start at `base` so two solids never share one. → {ids, next}. Manifold carries them through Union, Subtract and Intersect.
+ * start at `base` so two solids never share one. → {ids, next, flat}. Manifold carries them through Union, Subtract and Intersect.
+ * `side`: the face each triangle is of. `flat`: the numbers that stand for one face, or for several in one plane: after a cut,
+ * when the corners lie on their grid, a flat side can no longer be told from a fine round.
  */
-export function smoothIds(tris, base = 1) {
+export function smoothIds(tris, base = 1, side = null) {
   const up = tris.map((_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   const nrm = tris.map(([a, b, c]) => {
     const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -176,7 +178,17 @@ export function smoothIds(tris, base = 1) {
     if (nrm[p][0] * nrm[q][0] + nrm[p][1] * nrm[q][1] + nrm[p][2] * nrm[q][2] > COS) up[find(p)] = find(q);
   }
   const num = new Map(), ids = tris.map((_, i) => { const r = find(i); if (!num.has(r)) num.set(r, base + num.size); return num.get(r); });
-  return { ids, next: base + num.size };
+  const first = new Map(), bent = new Set();
+  if (side) ids.forEach((id, i) => {
+    const n = nrm[i], d = n[0] * tris[i][0][0] + n[1] * tris[i][0][1] + n[2] * tris[i][0][2], q = first.get(id);
+    if (!q) first.set(id, { n, d, side: side[i], all: true, even: true });
+    else {
+      if (side[i] !== q.side) q.all = false;
+      if (n[0] * q.n[0] + n[1] * q.n[1] + n[2] * q.n[2] < 1 - 1e-9 || Math.abs(d - q.d) > 1e-6) q.even = false;
+      if (!q.all && !q.even) bent.add(id);
+    }
+  });
+  return { ids, next: base + num.size, flat: [...first.keys()].filter((id) => !bent.has(id)) };
 }
 
 /** A manifold result as triangles: back from 32-bit floats, each corner on a 1 µm grid of the model (exact sizes stay exact), relative to o again. */
@@ -216,9 +228,10 @@ const LABELS = { union: 'app.solid.union', subtract: 'app.solid.subtract', inter
 /**
  * Edges between two triangles of one smooth input surface turn soft (0.15 MW.629); edges where different surfaces meet stay as
  * meshDef left them. → the soft edges mergeCoplanar may take out. An edge between two paints is never one of them (MW.1741), and
- * on a flat side it turns hard, so each paint is a face of its own.
+ * on a flat side it turns hard, so each paint is a face of its own. `one`, when given, gets those that lie inside one flat side
+ * of the input (polys.sides).
  */
-export function softenSmooth(nd, polys, base = (c) => c) {
+export function softenSmooth(nd, polys, base = (c) => c, one = null) {
   const two = new Map();   // vertex pair → the colors of the faces on it
   for (const f of nd.faces.values()) for (const l of f.loops) for (let i = 0; i < l.length; i++) {
     const k = pair(l[i], l[(i + 1) % l.length]);
@@ -265,7 +278,7 @@ export function softenSmooth(nd, polys, base = (c) => c) {
     if (fs.length !== 2) continue;
     if (of.has(fs[0]) && of.get(fs[0]) === of.get(fs[1])) {
       e.soft = true;
-      if (flat.get(of.get(fs[0]))) { if (!differs(e)) merge.push(eid); else if (!mapped(e)) delete e.soft; }
+      if (flat.get(of.get(fs[0]))) { if (!differs(e)) { merge.push(eid); if (polys.sides?.has(of.get(fs[0]))) one?.add(eid); } else if (!mapped(e)) delete e.soft; }
     } else if (e.soft && !(of.has(fs[0]) && flat.get(of.get(fs[0])) === false) && !(of.has(fs[1]) && flat.get(of.get(fs[1])) === false)) {
       if (!differs(e)) merge.push(eid); else if (!mapped(e)) delete e.soft;
     }
@@ -280,6 +293,7 @@ export function dress(polys, table) {
   if (!polys.ids) return polys;
   const a = polys.ids.map((i) => table.get(i));
   polys.ids = a.map((x) => x.smooth);
+  polys.sides = table.sides;
   polys.paint = a.map((x) => x.paint);
   return polys;
 }
@@ -292,7 +306,7 @@ export function dress(polys, table) {
  * went wrong stay as triangles; then the sides with two paints too; then every triangle stays.
  */
 export function painted(model, polys, name, color = undefined, bases = null, walls = true) {
-  const uncut = polys.uncut;   // the triangles before their paint cut them up
+  const uncut = polys.uncut, sides = polys.sides;   // the triangles before their paint cut them up; the surfaces that were one flat side
   // a wall of no width, as manifold, mend() or unwall() can leave one, goes before anything is built
   const bare = (list) => {
     const r = unfin(list);
@@ -306,7 +320,9 @@ export function painted(model, polys, name, color = undefined, bases = null, wal
   const soften = bases ? (c) => (bases.has(c) ? bases.get(c) : c) || color || null : undefined;
   const make = (list, paint, which = (nd, eids) => eids) => {
     const nd = meshDef(model, list.map((tri, i) => ({ loops: [tri], color: paint[i] })), name, 'group');
-    mergeCoplanar(nd, which(nd, softenSmooth(nd, list, soften)));
+    const one = new Set();
+    list.sides = sides;
+    mergeCoplanar(nd, which(nd, softenSmooth(nd, list, soften, one)), one);
     return nd;
   };
   // the triangles as they come, first: where that is sound, nothing needs mending
@@ -334,6 +350,7 @@ export function painted(model, polys, name, color = undefined, bases = null, wal
   if (open) {
     open.tris.paint = open.from.map((i) => polys.paint?.[i]);
     if (polys.ids) open.tris.ids = open.from.map((i) => polys.ids[i]);
+    open.tris.sides = sides;
     const nd = painted(model, open.tris, name, color, bases, false);
     const made = tried(nd, judge(open.tris, open.from.map((i) => colors[i]))(nd));
     if (made) return made;
@@ -709,7 +726,8 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
       // the object that is kept: a mesh among them keeps the mapping of its own UVs on every face
       const inst = def.insts.get(iid), solids = solidBodies(model, model.def(inst.def), inst.m, inst.color || null, into, bases, keeps && iid === keep[0]);
       for (const s of solids) {
-        const r = smoothIds(s.tris, nextId);
+        const r = smoothIds(s.tris, nextId, s.side);
+        for (const id of r.flat) table.sides.add(id);
         s.ids = r.ids.map((id, i) => table.id(id, s.paint[i]));
         nextId = r.next;
       }
@@ -722,6 +740,7 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
       const r = overlay(polys, polys.paint, { tris: on.flatMap((x) => x.tris), paint: on.flatMap((x) => x.paint) });
       if (!r) return polys;
       r.tris.ids = r.from.map((i) => polys.ids[i]);
+      r.tris.sides = polys.sides;
       r.tris.paint = r.paint;
       r.tris.uncut = polys;
       return r.tris;
@@ -788,6 +807,7 @@ export function solidOp(M, model, path, op, keep, cut = [], opts = {}) {
       const polys = skin.flat(), was = polys.map((tri) => at.get(tri));
       polys.ids = was.map((i) => all3.ids[i]);
       polys.paint = was.map((i) => all3.paint[i]);
+      polys.sides = all3.sides;
       like(keep[0], polys);
     } else {
       const A = keep.map(of), B = cut.map(of);

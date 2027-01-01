@@ -22,6 +22,7 @@ import { material, planarUV } from './render/materials.js';
 export function faceTable() {
   const list = [], by = new Map();
   return {
+    sides: new Set(),   // the smooth surfaces that were one flat side before the cut (smoothIds)
     id(smooth, paint) {
       const k = JSON.stringify([smooth, paint ?? null]);
       let i = by.get(k);

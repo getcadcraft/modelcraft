@@ -42,7 +42,7 @@ const two = (x, off) => {
   const at = (p) => [...d.verts].find(([, q]) => q.every((v, k) => Math.abs(v - p[k]) < 1e-4))[0];
   return { m, d, e: M.edgeBetween(d, at([x, 0, 0]), at([x + 1, 1, 0])) };
 };
-const ways = [['Erase', (d, e) => M.eraseEdges(d, [e])], ['merging', (d, e) => M.mergeCoplanar(d, [e])]];
+const ways = [['Erase', (d, e) => M.eraseEdges(d, [e])], ['merging', (d, e) => M.mergeCoplanar(d, [e], new Set([e]))]];
 for (const [way, run] of ways) for (const x of [0, 0.5, 5]) for (const off of [0, 3e-6, 1.2e-5]) {
   const { m, d, e } = two(x, off), what = `${way}, ${x} m out, ${off * 1e6} µm off`;
   ok(d.faces.size === 2 && d.edges.size === 5, what + ': two triangles to start with', d.faces.size + ' ' + d.edges.size);
@@ -68,7 +68,7 @@ for (const [way, run] of ways) for (const x of [0, 0.5, 5]) for (const off of [0
   const q = [quad(-0.4, 0.6), quad(0.6, 1), quad(1, 2)];
   for (const order of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
     const m = new M.Model(), d = M.meshDef(m, order.map((i) => q[i]), 'strip');
-    M.mergeCoplanar(d, [...d.edges.keys()]);
+    M.mergeCoplanar(d, [...d.edges.keys()], new Set(d.edges.keys()));
     ok(d.faces.size === 1 && !bare(d).length && d.edges.size === 4 && Math.abs(area(d) - 2.4) < 1e-6, `strip ${order.join()}: one face of the whole strip`, d.faces.size + ' ' + d.edges.size + ' ' + area(d));
   }
 }
@@ -78,9 +78,88 @@ for (const [what, n, size, T, bend] of [['turned plate', 20, 0.1, V.rotation(V.n
   const at = (i, j) => V.apply(T, [i * size, j * size, -bend * ((i - n / 2) ** 2 + (j - n / 2) ** 2)]).map((x) => (bend ? x : Math.round(x * 1e6) / 1e6)), tris = [];
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), e = at(i, j + 1); tris.push([a, b, c], [a, c, e]); }
   const m = new M.Model(), d = M.meshDef(m, tris, what), was = area(d);
-  M.mergeCoplanar(d, [...d.edges.keys()]);
+  M.mergeCoplanar(d, [...d.edges.keys()], new Set(d.edges.keys()));
   ok(!bare(d).length && Math.abs(area(d) - was) < 1e-5 * was, what + ': no face and no side is lost', bare(d).length + ' ' + area(d) / was);
   if (!bend) ok(d.faces.size === 1 && d.edges.size === 4, what + ': one face with four sides', d.faces.size + ' ' + d.edges.size);
+}
+
+// ── parts that lie on one side: what they share goes, in whatever order they come ──
+for (const order of ['top post post', 'post top post', 'post post top']) {
+  const quad = (x, y, w, up) => { const p = [[x, y, 0], [x + w, y, 0], [x + w, y + w, 0], [x, y + w, 0]], t = [[p[0], p[1], p[2]], [p[0], p[2], p[3]]]; return up ? t : t.map((q) => q.slice().reverse()); };
+  let k = 0;
+  const m = new M.Model(), d = M.meshDef(m, order.split(' ').flatMap((o) => (o === 'top' ? quad(0, 0, 1, true) : quad(0.1 + 0.5 * k++, 0.1, 0.2, false))), 'top and posts');
+  M.mergeCoplanar(d, [...d.edges.keys()]);
+  ok(d.faces.size === 1 && !bare(d).length && Math.abs(area(d) - 0.92) < 1e-9 && d.edges.size === 12, order + ': the ends of both posts are out of the top', d.faces.size + ' ' + area(d) + ' ' + d.edges.size);
+}
+
+// ── blocks that touch: nothing is lost where they do ──
+const box = ([x, y, z], [a, b, c]) => {
+  const p = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [x + (i & 1 ? a : 0), y + (i & 2 ? b : 0), z + (i & 4 ? c : 0)]);
+  return [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]].flatMap(([i, j, k, l]) => [[p[i], p[j], p[k]], [p[i], p[k], p[l]]]);
+};
+/** Does every side of a face run against another's? */
+const closed = (d) => {
+  const count = new Map();
+  for (const f of d.faces.values()) for (const l of f.loops) l.forEach((v, i) => { const k = v + '>' + l[(i + 1) % l.length]; count.set(k, (count.get(k) || 0) + 1); });
+  return !bare(d).length && [...count].every(([k, n]) => count.get(k.split('>').reverse().join('>')) === n);
+};
+// (measured here: where two blocks share an edge, solidInfo gives no volume)
+const volume = (d) => [...d.faces.values()].reduce((s, f) => s + M.faceTris(d, f).reduce((t, [a, b, c]) => t + V.dot(d.verts.get(a), V.cross(d.verts.get(b), d.verts.get(c))) / 6, 0), 0);
+{
+  // two that touch over a corner of each: their outlines cross, and neither lies in the other
+  const m = new M.Model(), d = M.meshDef(m, [...box([0.1, 0.2, 0.2], [0.3, 0.1, 0.2]), ...box([0.4, 0.2, 0.1], [0.1, 0.3, 0.2])], 'two blocks');
+  M.mergeCoplanar(d, [...d.edges.keys()]);
+  ok(closed(d) && Math.abs(volume(d) - 0.012) < 1e-9, 'two blocks that touch over a corner of each: both are whole', volume(d));
+}
+{
+  const bad = [];
+  let s = 1;
+  const pick = (n) => Math.floor((s = (s * 16807) % 2147483647) / 2147483647 * n);
+  for (let n = 0; n < 250; n++) {
+    const taken = new Set(), blocks = [], want = 2 + pick(4);
+    while (blocks.length < want) {
+      const at = [pick(6), pick(6), pick(6)], size = [1 + pick(3), 1 + pick(3), 1 + pick(3)], mine = [];
+      for (let x = 0; x < size[0]; x++) for (let y = 0; y < size[1]; y++) for (let z = 0; z < size[2]; z++) mine.push([at[0] + x, at[1] + y, at[2] + z].join());
+      if (!mine.some((c) => taken.has(c))) { mine.forEach((c) => taken.add(c)); blocks.push([at, size]); }
+    }
+    const mm = (p) => p.map((x) => Math.round(x * 100) / 1000), m = new M.Model(), d = M.meshDef(m, blocks.flatMap(([at, size]) => box([0, 0, 0], [1, 1, 1]).map((t) => t.map((p) => mm(p.map((x, k) => at[k] + x * size[k]))))), 'blocks');
+    M.mergeCoplanar(d, [...d.edges.keys()]);
+    if (!closed(d) || Math.abs(volume(d) - taken.size / 1000) > 1e-9) bad.push(n);
+  }
+  ok(!bad.length, '250 heaps of blocks that touch: closed, with the volume of their blocks', bad.length + ': ' + bad.slice(0, 9));
+}
+{
+  const open = [];
+  for (const at of [-0.1, -0.05, 0, 0.05, 0.1]) for (const len of [0.05, 0.1, 0.2]) for (const turned of [false, true]) {
+    const A = box([0, 0, 0], [0.1, 0.1, 0.1]), B = box([0.1, at, 0.1], [0.1, len, 0.1]), C = box([0.1, at, 0], [0.1, len, 0.1]);
+    for (const other of [B, C]) {
+      const m = new M.Model(), d = M.meshDef(m, turned ? [...other, ...A] : [...A, ...other], 'two blocks');
+      M.mergeCoplanar(d, [...d.edges.keys()]);
+      if (!closed(d)) open.push([at, len, turned, other === B]);
+    }
+  }
+  ok(!open.length, 'two blocks along one edge: closed in every place', JSON.stringify(open));
+}
+
+// ── a fine round is no flat side, and a gentle curve keeps its points ──
+for (const [r, n] of [[0.0004, 64], [0.007, 360], [0.05, 720]]) {
+  const at = (i, z) => [r * Math.cos(2 * Math.PI * i / n), r * Math.sin(2 * Math.PI * i / n), z], m = new M.Model(), d = m.newDef('group', 'rod'), what = `a circle of ${r * 1000} mm with ${n} sides`;
+  m.change('pull', () => { M.addPolygon(d, Array.from({ length: n }, (_, i) => at(i, 0)), [0, 0, 1]); M.pushPull(d, [...d.faces.keys()][0], 0.01); });
+  ok(d.faces.size === n + 2 && M.solidInfo(d).closed, what + ', pulled up: every side is there', d.faces.size);
+  const tris = Array.from({ length: n }, (_, i) => [[at(i, 0), at(i + 1, 0), at(i + 1, 0.01)], [at(i, 0), at(i + 1, 0.01), at(i, 0.01)]]).flat(), t = M.meshDef(m, tris, 'tube');
+  M.mergeCoplanar(t, [...t.edges.keys()]);
+  ok(t.faces.size === n && [...t.faces.values()].every((f) => f.loops[0].length === 4), what + ', given as triangles: every side is one face', t.faces.size);
+}
+{
+  const R = 20, n = 500, m = new M.Model(), d = m.root;
+  m.change('strips', () => {
+    const top = [], low = [];
+    for (let i = 0; i <= n; i++) { const x = 2 * (i / n - 0.5); top.push(M.vAdd(d, [x, 1 + Math.sqrt(R * R - x * x) - R, 0])); low.push(M.vAdd(d, [x, 0, 0])); }
+    for (let i = 0; i < n; i++) M.fAdd(d, [[low[i], low[i + 1], top[i + 1], top[i]]]);
+  });
+  const ef = M.edgeFaces(d), lines = [...d.edges].filter(([, e]) => (ef.get(pair(e.a, e.b)) || []).length === 2).map(([id]) => id);
+  m.change('erase', () => M.eraseEdges(d, lines));
+  ok(d.faces.size === 1 && d.verts.size === n + 3, 'the lines across a sheet with one gently curved side erased: the curve keeps its points', d.faces.size + ' ' + d.verts.size);
 }
 
 // ── one flat side in two parts ──

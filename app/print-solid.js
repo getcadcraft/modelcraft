@@ -162,7 +162,8 @@ export function solidFromTris(model, tris, name, { sharpDeg = 30, max = SOLID_MA
   const g = (x) => Math.round(x * 1e6) / 1e6;   // the 1 µm grid of solids.js: exact sizes stay exact, flat sides flat
   const polys = tris.map((t) => t.map((p) => [g(p[0]), g(p[1]), g(p[2])]));
   // MW.1741: the one without paint first, as before; the painted one then takes its place. Where that one cannot be made,
-  // the paint may still (its cuts change the triangles), but not for parts that run into each other flush: those are refused
+  // the paint may still (its cuts change the triangles), but not for parts that run into each other flush: refused without
+  // paint, they are refused with it
   if (paint?.some(Boolean)) {
     const bare = solidFromTris(model, tris, name, { sharpDeg, max, maxFaces });
     const made = (bare.def || !doubled(polys)) && paintedSolid(model, polys, paint, name, maxFaces);
