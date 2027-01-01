@@ -66,7 +66,7 @@ export function importSc(model, design, results, name) {
   design.bodies.forEach((body, bi) => {
     const r = results[bi];
     if (body.hidden) { skip(t('io.import.sc.hidden')); return; }
-    if (!r || r.error) { skip(t(r?.error?.code && has(r.error.code) ? r.error.code : 'io.import.sc.unread')); return; }
+    if (!r || r.error) { skip(t(r?.error?.code && has(r.error.code) ? r.error.code : 'io.import.sc.unread', r?.error?.vars)); return; }
     if (report.bodies >= MAX_BODIES) { skip(t('io.import.sc.toomany', { n: MAX_BODIES })); return; }
     const keyOf = new Map(), pts = [], P = r.positions, nV = P.length / 3, map = new Int32Array(nV);
     for (let v = 0; v < nV; v++) {

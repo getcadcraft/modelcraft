@@ -113,6 +113,7 @@ Import only. A SolidCraft design file saves the finished solids of the design be
 - **Import:** ModelCraft reads the saved solids and makes every body its own [mesh](topic:meshes) in a group named after the design, named and colored as in the design, placed as the design places it, in **millimeters**. Flat faces stay flat, curved faces become many small flat ones (within a small distance of the exact face), and a body that is closed in the file comes in closed, so it passes {{ui:Check for 3D printing…}}. One undo step.
 - **What stays in the file:** the design's dimensions and feature history do not come in, only the shapes. To change a dimension, open the file in PartCraft.
 - **Messages:** the status line says how many bodies came in and how many are closed, and names what was left out: hidden bodies, bodies that could not be read, face colors (one color per body comes in). A file with no saved solids, such as the plain `.solidcraft` text form, says so and adds nothing.
+- **Versions:** ModelCraft reads the body layout that SolidCraft 0.68 writes (the newest version we tried) and the one before it. Bodies saved in any other layout are left out, and the status line names the layout.
 
 ## .3dm
 
