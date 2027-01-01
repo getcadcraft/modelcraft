@@ -98,6 +98,26 @@ for (const chamfer of [true, false]) {   // every edge of the blocks with an ins
   ok(near(gone, 0.15 * 0.15, 1e-6), 'a slanted inside corner with a hole behind it: the cut is as long as the edge', gone);
 }
 
+// ── leaning walls: the cut ends on one flat face, also where the corner slides up a slanted edge on one side only ──
+{
+  let bent = 0, n = 0;
+  for (const lean of [-0.2, 0.1, 0.3]) for (const size of [0.05, 0.2]) for (const top of [false, true]) for (const back of [false, true]) {
+    const m = new M.Model(), d = m.root, L = RINGS.L, out = (o) => [[-o, -o], [2 + o, -o], [2 + o, 1 + o], [1 + o, 1 + o], [1 + o, 2 + o], [-o, 2 + o]];
+    let lo, hi;
+    m.change('make', () => {
+      lo = out(lean).map(([x, y]) => M.vAdd(d, [x, y, 0])); hi = L.map(([x, y]) => M.vAdd(d, [x, y, 1]));
+      M.fAdd(d, [lo.slice().reverse()]); M.fAdd(d, [hi.slice()]);
+      lo.forEach((_, i) => { const j = (i + 1) % 6; M.fAdd(d, [[lo[i], lo[j], hi[j], hi[i]]]); });
+    });
+    const ring = top ? hi : lo, faces = d.faces.size, r = RC.roundCorner(d, [M.edgeBetween(d, ring[3], ring[back ? 2 : 4])], { size, segments: 4 });
+    n++;
+    if (r.ok) m.change('round', () => RC.applyRound(d, r));
+    // four strips, and one face at the inside corner
+    if (!r.ok || d.faces.size !== faces + 5 || shape(d).off > 1e-6) bent++;
+  }
+  ok(!bent, 'leaning walls: the cut ends on one flat face at the inside corner', bent + ' of ' + n + ' do not');
+}
+
 // ── solids made of cubes: every kind of corner, every edge ──
 /** The solid of the cells of a 2 x 2 x 2 grid whose bits are set, its flat sides whole; null where it touches itself in an edge or a corner. */
 function cubes(bits) {
@@ -141,6 +161,16 @@ function cubes(bits) {
     if (!r.ok || !M.solidInfo(b.d).closed || s.off > 1e-6 || s.least < 1e-9 || minus(tris(b.m), tris(b.m)) === null) many.push(bits + (opt.chamfer ? ' C' : ' R'));
   }
   ok(!many.length, 'two edges of three at once: closed, flat, and the Solid tools take it', many.length + ' not: ' + many.slice(0, 5).join(', '));
+}
+
+// ── a cut of half a side that ends just on a corner of a step: made in place, and so in a copy that is turned and 2 km away ──
+{
+  const m = new M.Model(), d = m.root;
+  m.change('make', () => { M.addPolygon(d, [[1.3, 0], [2.6, 0], [2.6, 1], [0, 1], [0, 0.5], [1.3, 0.5]].map(([x, y]) => [x, y, 0]), [0, 0, 1]); M.pushPull(d, [...d.faces.keys()][0], 1.3); });
+  const e = edgeAt(d, [1.3, 0, 0], [2.6, 0, 0]);
+  let lost = 0;
+  for (let k = 0; k < 200; k++) if (!RC.roundCorner(d, [e], { size: 0.5, chamfer: true, m: k ? V.mmul(V.translation([1000, 2000, 5]), V.rotation(V.norm([1, 2, 3]), k * 0.37)) : null }).ok) lost++;
+  ok(!lost, 'a cut that ends on a corner of a step: made wherever the solid stands', lost + ' of 200 refused');
 }
 
 // ── a solid whose corners are a hair off their planes, as another tool leaves them, in a copy ten times the size ──

@@ -14,7 +14,7 @@
  * What is built. A round of radius r on an edge is the arc tangent to both faces: it leaves each face r / tan(φ/2) from
  * the edge (φ = the angle between the faces), the same on an outside and an inside edge. At a corner:
  *   one picked edge               the end face takes the arc; where a face beside the edge turns back there (an inside corner) the
- *                                 corner stays and the cut ends square to the edge
+ *                                 corner stays and the cut ends on a flat face through it, square to the edge where the walls are upright
  *   two picked, one sharp         the two rounds meet on the plane through the sharp edge
  *   three picked, all one kind    a ball patch: part of the sphere of radius r at the meeting point of the three round axes
  *   three picked, mixed           a torus patch (ring radius 2r, tube r) when the odd edge stands square to the face the
@@ -96,18 +96,20 @@ function build(S, E, size, chamfer, segs) {
   const pts = new Map(), weld = new Map();   // key → point; rounded place → key
   let nextKey = 1;
   const wk = (p) => Math.round(p[0] * 1e7) + ',' + Math.round(p[1] * 1e7) + ',' + Math.round(p[2] * 1e7);
+  // one place reached two ways can round to two cells when it lies on the border between them
+  const beside = (p) => {
+    if (!p.some((x) => Math.abs(x * 1e7 - Math.floor(x * 1e7) - 0.5) < 0.02)) return undefined;
+    for (let i = 0; i < 27; i++) { const id = weld.get(wk([p[0] + (i % 3 - 1) * 1e-9, p[1] + (Math.floor(i / 3) % 3 - 1) * 1e-9, p[2] + (Math.floor(i / 9) - 1) * 1e-9])); if (id !== undefined) return id; }
+    return undefined;
+  };
   const keyOf = (p) => {
     const k = wk(p);
-    let id = weld.get(k);
+    let id = weld.get(k) ?? beside(p);
     if (id === undefined) { id = 'n' + nextKey++; weld.set(k, id); pts.set(id, p); }
-    return id;
+    return oldKey(id);
   };
-  const oldKey = (v) => {
-    if (pts.has(v)) return v;
-    pts.set(v, P.get(v));
-    if (!weld.has(wk(P.get(v)))) weld.set(wk(P.get(v)), v);
-    return v;
-  };
+  const oldKey = (v) => { if (!pts.has(v)) pts.set(v, P.get(v)); return v; };
+  for (const [v, p] of P) if (!weld.has(wk(p))) weld.set(wk(p), v);   // a new point in the place of an old corner is that corner
   for (const e of E.values()) {
     e.s = chamfer ? size : size / Math.tan(e.phi / 2);
     e.ends = new Map();   // vertex → {p: points from f1's side to f2's}
@@ -269,6 +271,7 @@ function build(S, E, size, chamfer, segs) {
       let plane = null;
       if (nf.kind === 'end') plane = faces.get(nf.face).n;
       else if (nf.kind === 'miter') plane = nf.plane;
+      else if (nf.stays && nf.keys.length === 1) plane = norm(cross(sub(pts.get(k0), V), sub(pts.get(kn), V)));   // flat through the corner that stays and both ends of the arc
       if (plane && Math.abs(dot(plane, e.d)) < 1e-6) plane = null;
       const list = base.map((p, k) => {
         if (k === 0) return k0;
