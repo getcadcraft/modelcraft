@@ -36,8 +36,8 @@ function png(seed) {
 }
 
 /**
- * Boxes side by side, 3 m apart. `looks`: for each box the number of its picture, or a color. The picture lies differently on every
- * face, as it does on faces that came with a model from another program.
+ * Boxes side by side, 3 m apart. `looks`: for each box the number of its picture, or a color. The picture lies differently on four
+ * faces of six, as it does on faces that came with a model from another program.
  */
 function boxes(names, looks) {
   const m = new M.Model();
@@ -48,18 +48,21 @@ function boxes(names, looks) {
       M.addPolygon(d, [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [0, 0, 1]);
       M.pushPull(d, [...d.faces.keys()][0], 1);
       let k = 0;
-      for (const f of d.faces.values()) f.color = typeof look === 'string' ? look : M.imagePaint(ids[look], [1, 0.5, 0.25, 0.0625 * k], [0.25, -0.5, 1, 0.125 * i + 0.03125 * k++], '#aa5544');
+      for (const f of d.faces.values()) f.color = typeof look === 'string' ? look : M.imagePaint(ids[look], [1, 0.5, 0.25, 0.0625 * (k % 4)], [0.25, -0.5, 1, 0.125 * i + 0.03125 * (k++ % 4)], '#aa5544');
       m.place(m.root, d.id, V.translation([3 * i, 0, 0]));
     });
   });
   return m;
 }
-/** The picture (its bytes) and the place in it, at every corner of every triangle: {box and point → 'picture u v'}, u and v without whole copies. */
-function looks(m) {
+/**
+ * The picture (its bytes; `plain`: its average color, which is what FBX files carry) and the place in it, at every corner of every triangle:
+ * {point and the face's direction → 'picture u v'}, u and v without whole copies.
+ */
+function looks(m, plain = false) {
   const at = new Map(), frac = (x) => { const r = Math.round((x - Math.floor(x)) * 1000); return r === 1000 ? 0 : r; };
   const put = (p, n, paint, uv) => {
-    const im = paint && M.isImagePaint(paint) ? m.images.get(M.imageId(paint)) : null;
-    at.set([...p, ...n].map((x) => Math.round(x * 100) + 0).join(), im ? im.data.slice(-60, -20) + ' ' + uv.map(frac) : paint ? M.paintHex(paint) : '-');
+    const im = paint && M.isImagePaint(paint) && !plain ? m.images.get(M.imageId(paint)) : null, place = plain && uv && M.paintHex(paint) === '#aa5544' ? ' ' + uv.map(frac) : '';
+    at.set([...p, ...n].map((x) => Math.round(x * 100) + 0).join(), im ? im.data.slice(-60, -20) + ' ' + uv.map(frac) : paint ? M.paintHex(paint) + place : '-');
   };
   m.walk((d, wm, _path, pc) => {
     if (d.mesh) {
@@ -96,18 +99,23 @@ const FILES = {
       return into((m) => OB.importObj(m, obj, 'back'));
     },
   },
+  FBX: {
+    plain: true,
+    write: (m) => { const r = FX.exportFbx(m); return { b: r.bytes, materials: r.report.materials }; },
+    read: async ({ b }) => { const scene = await FI.readFbxScene(FP.parseFbx(b)); return into((m) => FI.importFbx(m, scene, 'back')); },
+  },
 };
 for (const [kind, F] of Object.entries(FILES)) {
   // one picture on eighteen faces, each time lying differently, beside a plain color
   const one = boxes(['brick.png'], [0, 0, 0, '#3c2810']), file = F.write(one);
   ok(file.materials === 2, kind + ': one picture and one color are two materials', file.materials);
-  let n = different(looks(one), looks(await F.read(file)));
-  ok(!n, kind + ': every face has its picture as it lay, when the file is opened again', n + ' corners differ');
+  let n = different(looks(one, F.plain), looks(await F.read(file), F.plain));
+  ok(!n, kind + ': every face has its ' + (F.plain ? 'color, and the place in its picture,' : 'picture') + ' as it lay, when the file is opened again', n + ' corners differ');
   // pictures often share a name: image.png, texture.jpg
   const names = boxes(['image.png', 'image.png', 'Image.PNG', 'im age.png'], [0, 1, 2, 3, 1]), many = F.write(names);
   ok(many.materials === 4, kind + ': four pictures are four materials', many.materials);
   if (many.files) ok(new Set(many.files).size === 4, kind + ': pictures of one name are files of their own', many.files.join());
-  n = different(looks(names), looks(await F.read(many)));
+  n = different(looks(names, F.plain), looks(await F.read(many), F.plain));
   ok(!n, kind + ': and each face has its own one when the file is opened again', n + ' corners differ');
 }
 {
@@ -122,11 +130,49 @@ for (const [kind, F] of Object.entries(FILES)) {
   for (const [kind, F] of Object.entries(FILES)) ok(F.write(m).materials === 2, kind + ': a mesh and a group with the same picture share its material', F.write(m).materials);
 }
 {
-  const m = boxes(['brick.png'], [0, 0, '#3c2810']), r = FX.exportFbx(m);
-  ok(r.report.materials === 2, 'FBX: one picture and one color are two materials', r.report.materials);
-  const scene = await FI.readFbxScene(FP.parseFbx(r.bytes)), back = into((x) => FI.importFbx(x, scene, 'back'));
-  const mm = (b) => JSON.stringify([b.min, b.max].map((p) => p.map((x) => Math.round(x * 1000) + 0)));
-  ok(mm(back.bbox()) === mm(m.bbox()), 'FBX: the file opens with the boxes in their places', mm(back.bbox()));
+  // faces of a picture that is not in the model any more have its average color: two of them, two materials
+  const m = boxes(['brick.png'], [0]);
+  m.change('lost', () => { let k = 0; for (const d of m.defs.values()) for (const f of d.faces.values()) f.color = M.imagePaint('gone', [1, 0, 0, 0], [0, 1, 0, 0], k++ % 2 ? '#aa5544' : '#3366cc'); });
+  for (const [kind, F] of Object.entries(FILES)) {
+    const file = F.write(m), n = different(looks(m), looks(await F.read(file)));
+    ok(file.materials === 2, kind + ': two colors of a lost picture are two materials', file.materials);
+    ok(!n, kind + ': and each face of the box has its own color when the file is opened again', n + ' corners differ');
+  }
+}
+{
+  // many pictures of one name, not in Latin letters
+  const many = Array.from({ length: 130 }, (_, i) => i), m = boxes(many.map(() => 'кирпич.png'), many), n = different(looks(m), looks(await FILES.OBJ.read(FILES.OBJ.write(m))));
+  ok(!n, 'OBJ: 130 pictures of one name, and each face has its own one', n + ' corners differ');
+}
+/** Sheets of one painted picture with baked maps. `sheets`: [which baked picture, the sets of coordinates it has]; the maps are read through the last set. */
+function baked(sheets) {
+  const m = new M.Model();
+  m.change('sheets', () => {
+    const pic = m.addImage({ name: 'wood.png', mime: 'image/png', data: png(1), avg: '#aa5544' }), light = [2, 3].map((n) => m.addImage({ name: 'light ' + n, mime: 'image/png', data: png(n) }));
+    sheets.forEach(([which, sets], i) => {
+      const mesh = Mesh.fromLists([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], [[0, 1, 2, 3]]);
+      mesh.setFaceMat(0, mesh.paintIndex(M.imagePaint(pic, [1, 0, 0, i / 8], [0, 1, 0, 0], '#aa5544')));
+      for (const set of sets) { mesh.addAttr(set, 'corner', 2); mesh.attrArray(set).fill(set === 'uv' ? 0.25 : 0.75); }
+      const d = m.newMeshDef(mesh, 'Sheet ' + i);
+      d.maps = { occlusion: light[which], ...(sets.at(-1) === 'uv' ? {} : { set: sets.at(-1) }) };
+      m.place(m.root, d.id, V.translation([3 * i, 0, 0]));
+    });
+  });
+  return m;
+}
+/** Each sheet's baked picture and the place in it its maps are read at, in the order the sheets lie. */
+const light = (m) => {
+  const out = [];
+  m.walk((d, wm) => { if (d.mesh && d.maps) out.push([wm[12] + d.mesh.P[0], m.images.get(d.maps.occlusion).data.slice(-60, -20) + ' ' + [...new Set(Array.from(d.mesh.attrArray(d.maps.set || 'uv').slice(0, d.mesh.nh * 2), (x) => Math.round(x * 100)))]]); });
+  return out.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+};
+for (const [what, sheets, count] of [
+  ['one baked picture', [[0, ['uv']], [0, ['uv']]], 1], ['two baked pictures', [[0, ['uv']], [1, ['uv']]], 2], ['maps in the second set', [[0, ['uv', 'uv.1']], [1, ['uv', 'uv.1']]], 2],
+  ['one sheet without a first set', [[0, ['uv.1']], [0, ['uv', 'uv.1']]], 1], ['the other sheet without a first set', [[0, ['uv', 'uv.1']], [0, ['uv.1']]], 1],
+]) for (const kind of ['glTF', 'FBX']) {
+  const m = baked(sheets), file = FILES[kind].write(m), was = light(m).join(' | '), now = light(await FILES[kind].read(file)).join(' | ');
+  ok(file.materials === count, `${kind}, ${what}: materials for two sheets with one painted picture`, file.materials);
+  ok(was === now, `${kind}, ${what}: each sheet's baked map is read where it was`, now + ' for ' + was);
 }
 
 console.log(`${pass} passed, ${fail} failed`);

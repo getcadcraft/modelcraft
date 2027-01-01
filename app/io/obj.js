@@ -342,7 +342,8 @@ function exportObjFile(model, base, unit) {
       const same = mats.get(paintMaterial(paint));
       if (same) { matNames.set(k, same.nm); return same.nm; }
       let nm = !paint ? 'Default' : isImagePaint(paint) ? 'Texture_' + safe(model.images?.get(imageId(paint))?.name || imageId(paint)).replace(/\.[a-z]+$/i, '') : isMaterialPaint(paint) ? 'Material_' + paint.slice(4) : 'Colour_' + paint.slice(1).toLowerCase();
-      while (named.has(nm)) nm += '_';
+      // pictures often share a name: they are numbered
+      for (let n = 2, stem = nm; named.has(nm); n++) nm = paint && isImagePaint(paint) ? stem + '_' + n : nm + '_';
       named.add(nm);
       matNames.set(k, nm);
       mats.set(paintMaterial(paint), { paint, nm });

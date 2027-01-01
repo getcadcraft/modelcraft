@@ -130,9 +130,11 @@ export function exportFbx(model, { name = 'Model', date = new Date(), gameSet, u
     const order = [];
     const slot = new Map();
     // MW.633: baked maps go on every material of the mesh, naming the UV set they were baked into
-    const maps = d.mesh && d.maps ? { ...d.maps, uvSet: d.maps.set === 'uv.1' && d.mesh.attrArray('uv') ? 'LightMapUV' : 'UVMap' } : null;
+    // (a mesh without a first set has the picture's coordinates there)
+    const second = d.mesh && d.maps?.set === 'uv.1' && !!UV1, first = !!(second && d.mesh.attrArray('uv'));
+    const mapsOf = (p) => (d.mesh && d.maps ? { ...d.maps, uvSet: first || (second && p && isImagePaint(p)) ? 'LightMapUV' : 'UVMap' } : null);
     for (const p of triPaint) if (!slot.has(p)) {
-      const id = material(p, !!COL, maps), at = order.indexOf(id);   // paints with one image share a material
+      const id = material(p, !!COL, mapsOf(p)), at = order.indexOf(id);   // paints with one image share a material
       slot.set(p, at < 0 ? order.push(id) - 1 : at);
     }
     const id = 'g' + meshes.length;

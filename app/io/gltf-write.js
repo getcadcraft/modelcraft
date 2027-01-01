@@ -95,7 +95,9 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
   };
   const matOf = new Map();
   const material = (paint, maps = null) => {
-    const k = paintMaterial(paint) + (maps ? '|' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + (maps.set || '') : '');
+    // the set baked maps are read through: a mesh without a first set has the picture's coordinates there
+    const tc = maps?.set === 'uv.1' && (maps.both || (maps.second && paint && isImagePaint(paint))) ? 1 : 0;
+    const k = paintMaterial(paint) + (maps ? '|' + (maps.normal || '') + '|' + (maps.occlusion || '') + '|' + (maps.set || '') + '|' + tc : '');
     if (matOf.has(k)) return matOf.get(k);
     const pbr = { metallicFactor: 0, roughnessFactor: 0.9 };
     let name = 'Default';   // i18n-ignore: written into the file
@@ -110,7 +112,6 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
     const mat = { name, pbrMetallicRoughness: pbr, doubleSided: true };
     // 0.14 MW.596: baked maps (mesh/bake-maps.js); they are read through the set they were baked from
     if (maps) {
-      const tc = maps.set === 'uv.1' && maps.both ? 1 : 0;
       for (const [key, out] of [['normal', 'normalTexture'], ['occlusion', 'occlusionTexture']]) {
         const ti = maps[key] ? texture(maps[key]) : null;
         if (ti !== null) { mat[out] = { index: ti, ...(tc ? { texCoord: tc } : {}) }; report.maps = (report.maps || 0) + 1; }
@@ -205,7 +206,7 @@ export function exportGltf(model, { lights = true, cameras = true, gameSet, unit
     // a shape drawn far from its group's origin: its points near 0, and the whole meters in its node's matrix (64-bit there)
     const off = farShift([...byPaint.values()].map(({ b }) => b.pos));
     const prims = [];
-    const maps = def.mesh && def.maps ? { ...def.maps, both: !!(def.mesh.attrArray('uv') && def.mesh.attrArray('uv.1')) } : null;
+    const maps = def.mesh && def.maps ? { ...def.maps, both: !!(def.mesh.attrArray('uv') && def.mesh.attrArray('uv.1')), second: !!def.mesh.attrArray('uv.1') } : null;
     for (const { paint, b } of byPaint.values()) if (b.idx.length) prims.push(primitive(b, paint, maps, off));
     if (!prims.length) { meshOf.set(key, null); return null; }
     gltf.meshes.push({ name: def.name || 'Mesh', primitives: prims });   // i18n-ignore: written into the file
