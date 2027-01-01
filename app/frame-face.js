@@ -7,7 +7,7 @@
  * Pure functions, no DOM; failures are Error objects whose `code` the app words (frame.*).
  */
 import { norm, sub, mul, dot, cross, len, dist, mmul, invert, apply, applyDir, ident, EPS } from './vec.js';
-import { faceNormal, isStacked, MESH_HOOKS } from './model.js';
+import { faceNormal, isStacked, MESH_HOOKS, movePaint, movePictures } from './model.js';
 
 const fail = (code) => { const e = new Error(code); e.code = code; return e; };
 
@@ -135,16 +135,17 @@ export function rebase(model, defId, F) {
     } catch (e) { mesh.cancel(); throw e; }
     mesh.end();
     def.shape = null;   // a shape recipe's handles size along the old axes
-    for (const d of model.defs.values()) for (const inst of d.insts.values()) if (inst.def === defId) inst.m = mmul(inst.m, F);
+    for (const d of model.defs.values()) for (const inst of d.insts.values()) if (inst.def === defId) { inst.m = mmul(inst.m, F); if (inst.color) inst.color = movePaint(inst.color, Fi); }
     def.rev++; def._ek = null;
     return true;
   }
   const Fi = invert(F);
   if (!Fi) throw fail('frame.no_object');
   for (const [id, p] of def.verts) def.verts.set(id, apply(Fi, p));
+  movePictures(def.faces.values(), Fi);
   for (const sp of def.splines.values()) sp.pts = sp.pts.map((p) => apply(Fi, p));
   for (const inst of def.insts.values()) inst.m = mmul(Fi, inst.m);
-  for (const d of model.defs.values()) for (const inst of d.insts.values()) if (inst.def === defId) inst.m = mmul(inst.m, F);
+  for (const d of model.defs.values()) for (const inst of d.insts.values()) if (inst.def === defId) { inst.m = mmul(inst.m, F); if (inst.color && def.faces.size) inst.color = movePaint(inst.color, Fi); }
   def._ek = null;
   return true;
 }

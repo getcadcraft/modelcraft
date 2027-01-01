@@ -18,7 +18,7 @@
  *   setZone(def, iids, on)          switch Protected zone on or off for placements
  */
 import { EPS, add, sub, apply, mmul, translation, invert, ident, dot, len, norm, frame, to2 } from './vec.js';
-import { transformSel, selVerts, splitEdge, vAdd, fAdd, faceTris, facePlane, cleanup, isStacked } from './model.js';
+import { transformSel, selVerts, splitEdge, vAdd, fAdd, faceTris, facePlane, cleanup, isStacked, isImagePaint, movePictures } from './model.js';
 import { t } from './i18n.js';
 import { wholeShape, wholeScale, groupScale, groupScope } from './shapes-shelf-resize.js';
 
@@ -172,6 +172,19 @@ function mapVerts(def, vs, W, map, zones) {
     const z = to.get(ids[0])?.z;
     if (ids.every((v) => vs.has(v) && to.get(v).z === z)) sp.pts = sp.pts.map((p) => apply(Wi, map(apply(W, p), z ?? null).p));
     else def.splines.delete(cid);
+  }
+  // a picture goes with a face that moves as one: scaled, or held
+  const carry = new Map(), carrier = (z) => {
+    if (!carry.has(z)) {
+      const at = (p) => apply(Wi, map(apply(W, p), z).p), o = at([0, 0, 0]);
+      carry.set(z, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].flatMap((e) => [...sub(at(e), o), 0]).concat(o, 1));
+    }
+    return carry.get(z);
+  };
+  for (const [, f] of touched) {
+    if (!isImagePaint(f.color)) continue;
+    const ids = f.loops.flat(), z = to.get(ids[0])?.z ?? null;
+    if (ids.every((v) => vs.has(v) && (to.get(v).z ?? null) === z)) movePictures([f], carrier(z));
   }
   // 4 faces: a hole must stay inside its face; a face bent out of its plane folds into triangles
   for (const [fid] of touched) {
