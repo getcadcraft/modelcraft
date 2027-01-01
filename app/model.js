@@ -222,8 +222,8 @@ export function geometryFromMesh(mesh, d) {
   }
   return { faces, split };
 }
-/** Add src's own faces and edges, moved by m, to dst (points welded at 0.01 µm; faces without paint take `paint`). */
-function copyInto(dst, src, m, paint = null) {
+/** Add src's own faces and edges, moved by m, to dst (points welded at 0.01 µm; faces without paint take `paint`). `was`: each moved picture's paint → the one it was. */
+function copyInto(dst, src, m, paint = null, was = new Map()) {
   const grid = dst._grid || (dst._grid = new Map());
   const vmap = new Map(), mirror = det3(m) < 0;
   const cv = (v) => {
@@ -235,12 +235,13 @@ function copyInto(dst, src, m, paint = null) {
     vmap.set(v, id);
     return id;
   };
+  const paints = new Map(), shown = (c) => { if (!paints.has(c)) { const now = movePaint(c, m); paints.set(c, now); if (!was.has(now)) was.set(now, c); } return paints.get(c); };
   for (const e of src.edges.values()) eAdd(dst, cv(e.a), cv(e.b), e.soft, undefined, e.hidden);
   for (const f of src.faces.values()) {
     let loops = f.loops.map((l) => l.map(cv));
     if (mirror) loops = loops.map((l) => l.slice().reverse());
     if (loops.some((l) => new Set(l).size !== l.length)) continue;
-    fAdd(dst, loops, f.color || paint || undefined, undefined, f.hidden);
+    fAdd(dst, loops, shown(f.color || paint || undefined), undefined, f.hidden);
   }
 }
 /**
@@ -1246,6 +1247,7 @@ export function transformVerts(def, vs, m) {
       if (own.length && moved === own.length) sp.pts = sp.pts.map((p) => apply(m, p));
       else if (moved || own.some((e) => vs.has(e.a) || vs.has(e.b))) def.splines.delete(cid);
     }
+    movePictures([...touched].map((fid) => def.faces.get(fid)).filter((f) => f.loops.every((l) => l.every((v) => vs.has(v)))), m);
     for (const fid of touched) {
       const f = def.faces.get(fid);
       if (planar(def, f)) continue;
@@ -1287,6 +1289,7 @@ export function stretch(def, d, cut, delta, { only = null, boxOf = () => null } 
   let bb = null;
   for (const v of only || []) bb = bboxAdd(bb, def.verts.get(v));
   for (const [v, p] of at) def.verts.set(v, p);
+  movePictures([...def.faces.values()].filter((f) => f.loops.every((l) => l.every((v) => vs.has(v)))), translation(mul(d, delta)));
   for (const inst of def.insts.values()) {
     const local = boxOf(inst.def);
     if (!local) continue;
@@ -2019,6 +2022,26 @@ export function toBase64(u8) {
 const r7 = (x) => { const v = Number(x.toPrecision(7)); return Object.is(v, -0) ? 0 : v; };
 /** The paint for image `id` placed by u = U·p + U[3], v = V·p + V[3]; `avg` its colour from afar ('#rrggbb' | null). */
 export function imagePaint(id, U, V, avg = null) { return 'img:' + id + '|' + [...U, ...V].map(r7).join(',') + '|' + (isColor(avg) ? avg.toLowerCase() : ''); }
+const IDENT = ident();
+/** A picture on a face is placed by u = U·p + u0 in its definition's coordinates: the paint after the points are moved by T. Any other paint stays. */
+export function movePaint(c, T) {
+  if (!isImagePaint(c) || T.every((x, i) => Math.abs(x - IDENT[i]) < 1e-9) || Math.abs(det3(T)) < 1e-30) return c;   // unmoved (or flattened): the paint as it is, letter for letter
+  const back = invert(T);
+  const at = (p) => imageUV(c, apply(back, p));
+  const o = at([0, 0, 0]), U = [], V = [];
+  for (let k = 0; k < 3; k++) { const e = [0, 0, 0]; e[k] = 1; const q = at(e); U.push(q[0] - o[0]); V.push(q[1] - o[1]); }
+  const tidy = (x) => (Math.abs(x) < 1e-9 ? 0 : x);
+  return imagePaint(imageId(c), [...U, o[0]].map(tidy), [...V, o[1]].map(tidy), c.slice(c.lastIndexOf('|') + 1) || null);
+}
+/** The pictures on faces whose points were moved by T go with them. */
+export function movePictures(faces, T) {
+  const done = new Map();
+  for (const f of faces) {
+    if (!f || !isImagePaint(f.color)) continue;
+    if (!done.has(f.color)) done.set(f.color, movePaint(f.color, T));
+    f.color = done.get(f.color);
+  }
+}
 /** Where point p (definition coordinates) falls on an image paint's texture: [u, v] in copies of the image. */
 export function imageUV(c, p) {
   const k = c.split('|')[1].split(',').map(Number);
@@ -2935,12 +2958,12 @@ export class Model {
   /** A group or component with everything placed in it as one new mesh in its own space; the model is not changed. → {mesh, loose, dropped} */
   flatMesh(src) {
     // gather the definition and everything placed in it into one scratch definition (their own space)
-    const all = new Def('scratch', 'group', '');
+    const all = new Def('scratch', 'group', ''), was = new Map();
     this.walk((d, m, path, paint) => {
-      if (d.mesh) { const g = meshGeometry(d.shown); copyInto(all, g, m, paint); return; }
-      copyInto(all, d, m, paint);
+      if (d.mesh) { const g = meshGeometry(d.shown); copyInto(all, g, m, paint, was); return; }
+      copyInto(all, d, m, paint, was);
     }, src, ident());
-    return meshFromGeometry(all);
+    return meshFromGeometry(all, null, (c) => was.get(c) ?? c);   // the corners' UVs hold where a picture is: one paint for all copies of it, not one for each
   }
   /** Turn mesh definition `defId` back into push/pull geometry (a group or component as it was placed). → the new id. */
   fromMesh(defId) {
@@ -3193,6 +3216,7 @@ export class Model {
     }
     for (const fid of fids) { const f = def.faces.get(fid); fAdd(nd, f.loops.map((l) => l.map(cv)), f.color, undefined, f.hidden); }
     const back = translation(origin.map((x) => -x));
+    movePictures(nd.faces.values(), back);
     for (const iid of iids) { const inst = def.insts.get(iid); nd.insts.set(nid(nd), { ...inst, m: mmul(back, inst.m) }); def.insts.delete(iid); }
     for (const fid of fids) def.faces.delete(fid);
     const still = edgeFaces(def);
@@ -3227,6 +3251,7 @@ export class Model {
       }
       for (const child of src.insts.values()) { const id = nid(def); def.insts.set(id, { ...child, m: mmul(m, child.m), ...(inst.color && !child.color ? { color: inst.color } : {}) }); out.push({ t: 'i', id }); }
       cleanup(def);
+      movePictures(out.filter((s) => s.t === 'f').map((s) => def.faces.get(s.id)), m);
     }
     this.purge();
     return out.filter((s) => (s.t === 'e' ? def.edges.has(s.id) : s.t === 'f' ? def.faces.has(s.id) : def.insts.has(s.id)));
@@ -3257,7 +3282,7 @@ export class Model {
       for (const [cid, sp] of d.splines) out.splines.set(rc(cid), { ...sp, pts: sp.pts.map((p) => apply(m, p)) });
       for (const f of d.faces.values()) {
         const loops = f.loops.map((l) => l.map((v) => vm.get(v)));
-        fAdd(out, mirror ? loops.map((l) => l.slice().reverse()) : loops, f.color || color, undefined, hidden || f.hidden);
+        fAdd(out, mirror ? loops.map((l) => l.slice().reverse()) : loops, movePaint(f.color || color, m), undefined, hidden || f.hidden);
       }
     };
     for (const i of src.insts.values()) {
@@ -3639,6 +3664,8 @@ export class Model {
       // on the far side, which tears a round shape (one vertex is furthest out along red or green).
       const k = size / cur, lo = bb.min[axis], sc = (p) => { const q = p.slice(); q[axis] = lo + (p[axis] - lo) * k; return q; };
       for (const [id, p] of def.verts) def.verts.set(id, sc(p));
+      const S = ident(); S[axis * 5] = k; S[12 + axis] = lo * (1 - k);
+      movePictures(def.faces.values(), S);
       for (const sp of def.splines.values()) if (sp.pts) sp.pts = sp.pts.map(sc);
       cleanup(def);
       return;

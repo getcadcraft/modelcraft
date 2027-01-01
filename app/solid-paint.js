@@ -2,7 +2,7 @@
 /**
  * solid-paint.js — the paint of faces, carried through the solid tools and the Boolean modifier (MW.1741). DOM-free.
  *
- *   movePaint(c, T)                              → paint c after its points are moved by T (only a picture's mapping changes)
+ *   movePaint(c, T)                              → paint c after its points are moved by T (model.js)
  *   solidBodies(model, d0, m0, color?, into?, bases?, kept?, own?) → [{tris, paint}]  one list per solid under definition d0 placed at m0
  *   mappedPaint(c, pts, uvs, seen)               → paint c as a mesh triangle's own corner UVs map it
  *   onePaint(bodies)                             → the paint all of it shows, or undefined
@@ -10,23 +10,12 @@
  *   carryPaint(tris, bodies, {other?, where?})   → paint for triangles a tool worked out itself (Punch, Channel, …)
  *   cutByPaint(tris, bodies)                     → such triangles, cut where one lies over two paints (Wood joint)
  */
-import { faceTris, isImagePaint, imagePaint, imageUV, imageId } from './model.js';
-import { apply, mmul, invert, ident, det3 } from './vec.js';
+import { faceTris, isImagePaint, imagePaint, imageId, movePaint } from './model.js';
+import { apply, mmul, ident, det3 } from './vec.js';
 import { BoxTree, boxesOf } from './bvh.js';
 import { uvMap, uvAt, planeKey, volume6, holds, overlay } from './solid-union.js';
-
+export { movePaint };
 const IDENT = ident();
-
-/** A picture on a face is placed by u = U·p + u0 in its definition's coordinates: express it again after the points move by T. */
-export function movePaint(c, T) {
-  if (!isImagePaint(c) || T.every((x, i) => Math.abs(x - IDENT[i]) < 1e-9)) return c;   // unmoved: keep the paint as it is, letter for letter
-  const back = invert(T);
-  const at = (p) => imageUV(c, apply(back, p));
-  const o = at([0, 0, 0]), U = [], V = [];
-  for (let k = 0; k < 3; k++) { const e = [0, 0, 0]; e[k] = 1; const q = at(e); U.push(q[0] - o[0]); V.push(q[1] - o[1]); }
-  const tidy = (x) => (Math.abs(x) < 1e-9 ? 0 : x);
-  return imagePaint(imageId(c), [...U, o[0]].map(tidy), [...V, o[1]].map(tidy), c.slice(c.lastIndexOf('|') + 1) || null);
-}
 
 /**
  * The paint of a mesh triangle (corners pts, UVs uvs) whose picture may sit where its UVs say and not where its paint says (an
