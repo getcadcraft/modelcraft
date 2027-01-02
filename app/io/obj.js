@@ -24,7 +24,7 @@
 import { Mesh, FL_SHARP } from '../mesh.js';
 import { unitFor, perMeter, UNIT_WORD } from './mesh-unit.js';   // 0.16 MW.1714
 import { objUnitNote } from './meshfmt/unit-note.js';
-import { faceTris, faceNormal, smoothNormals, paintHex, isImagePaint, isMaterialPaint, imageId, imageUV, imagePaint, toBase64 } from '../model.js';
+import { faceTris, faceNormal, smoothNormals, paintHex, paintMaterial, isImagePaint, isMaterialPaint, imageId, imageUV, imagePaint, toBase64 } from '../model.js';
 import { apply, applyDir, det3, norm, len } from '../vec.js';
 import { sniffImage } from './gltf-read.js';
 import { tgaToPng } from './tga.js';
@@ -332,19 +332,29 @@ function exportObjFile(model, base, unit) {
   lines.add('# ModelCraft OBJ export — ' + UNIT_WORD[unit] + (zUpFile ? ', Z up' : ', Y up (converted from the model\'s Z up)'));   // i18n-ignore: written into the file
   if (painted) lines.add('mtllib ' + safe(base) + '.mtl');
   const report = { objects: 0, faces: 0, textures: 0, brushed: new Set([...brushed.values()].flatMap((b) => b.hex.filter(Boolean))).size };
-  const matNames = new Map();
+  const matNames = new Map();   // paint → name; paints that need one material share its name
+  const mats = new Map(), named = new Set();   // paintMaterial → { paint, nm }
   const images = [];
-  const imageFile = new Map();
+  const imageFile = new Map(), taken = new Set();
   const matName = (paint) => {
     const k = paint || '';
     if (!matNames.has(k)) {
+      const same = mats.get(paintMaterial(paint));
+      if (same) { matNames.set(k, same.nm); return same.nm; }
       let nm = !paint ? 'Default' : isImagePaint(paint) ? 'Texture_' + safe(model.images?.get(imageId(paint))?.name || imageId(paint)).replace(/\.[a-z]+$/i, '') : isMaterialPaint(paint) ? 'Material_' + paint.slice(4) : 'Colour_' + paint.slice(1).toLowerCase();
-      while ([...matNames.values()].includes(nm)) nm += '_';
+      // pictures often share a name: they are numbered
+      for (let n = 2, stem = nm; named.has(nm); n++) nm = paint && isImagePaint(paint) ? stem + '_' + n : nm + '_';
+      named.add(nm);
       matNames.set(k, nm);
+      mats.set(paintMaterial(paint), { paint, nm });
       if (paint && isImagePaint(paint) && !imageFile.has(imageId(paint))) {
         const im = model.images?.get(imageId(paint));
         if (im) {
-          const file = 'textures/' + safe(im.name || imageId(paint)).replace(/\.[a-z]+$/i, '') + '.' + extOf(im.mime);
+          // pictures often share a name (image.png): each needs a file of its own
+          const stem = 'textures/' + safe(im.name || imageId(paint)).replace(/\.[a-z]+$/i, ''), ext = '.' + extOf(im.mime);
+          let file = stem + ext;
+          for (let n = 2; taken.has(file.toLowerCase()); n++) file = stem + '_' + n + ext;
+          taken.add(file.toLowerCase());
           imageFile.set(imageId(paint), file);
           images.push({ name: file, bytes: unb64(im.data) });
           report.textures++;
@@ -433,7 +443,7 @@ function exportObjFile(model, base, unit) {
     report.faces += fl.length;
   });
   const mtl = ['# ModelCraft materials'];   // i18n-ignore: written into the file
-  for (const [paint, nm] of matNames) {
+  for (const { paint, nm } of mats.values()) {
     const h = paint ? paintHex(paint) : null;
     const rgb = h ? [1, 3, 5].map((o) => (parseInt(h.slice(o, o + 2), 16) / 255).toFixed(6)) : ['0.800000', '0.800000', '0.800000'];
     mtl.push('', 'newmtl ' + nm, 'Kd ' + rgb.join(' '), 'Ka 0 0 0', 'Ks 0 0 0', 'd 1', 'illum 1');
