@@ -113,7 +113,7 @@ function build(model, D, { src, cuts }) {
   // each triangle carries one number through manifold: its smooth surface and its paint
   const table = faceTable();
   let next = 1;
-  const numbered = (solid) => { const r = smoothIds(solid.tris, next); next = r.next; return { tris: solid.tris, paint: solid.paint, ids: r.ids.map((id, i) => table.id(id, solid.paint[i])) }; };
+  const numbered = (solid) => { const r = smoothIds(solid.tris, next, solid.side); next = r.next; for (const id of r.flat) table.sides.add(id); return { tris: solid.tris, paint: solid.paint, ids: r.ids.map((id, i) => table.id(id, solid.paint[i])) }; };
   try {
     // the middle of everything, so manifold's 32-bit vertices keep their precision
     const all = [...cuts.values()].flat().flatMap((s) => s.tris).concat(defTris(model, src, ident()));
@@ -134,7 +134,7 @@ function build(model, D, { src, cuts }) {
     };
     // the body moved as a copy: its pictures move with it, and its surfaces are its own
     const copy = (body, m, n) => {
-      const ids = body.ids.map((i) => { const a = table.get(i); return table.id(a.smooth + ':' + n, a.paint && movePaint(a.paint, m)); });
+      const ids = body.ids.map((i) => { const a = table.get(i), id = a.smooth + ':' + n; if (table.sides.has(a.smooth)) table.sides.add(id); return table.id(id, a.paint && movePaint(a.paint, m)); });
       return { tris: moveTris(body.tris, m), ids, paint: ids.map((i) => table.get(i).paint) };
     };
     const source = () => joined(groupMatrices(pend, stackBox(model, src)).flatMap((m) => solidBodies(model, src, m).map(numbered)), src.name);

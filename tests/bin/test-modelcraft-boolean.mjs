@@ -1329,16 +1329,23 @@ else {
     ok(!thin.length, 'every part has a volume', r.iids.map((id) => volumeOf(model, defOf(model, id))).join());
   });
 
-  await part('Punch still refuses parts that lie flush in one another, painted or not', async () => {
+  await part('Punch takes a hole beside the place where two parts run into each other flush, painted or not', async () => {
     const PU = await load('punch-solid.js');
-    const got = [null, RED].map((color) => {
+    const punched = (color, x) => {
       const model = new M.Model(), a = box(model, [0, 0, 0], [1, 0.4, 0.2]), b = box(model, [0.8, 0, 0], [2, 0.4, 0.2]);
       if (color) paintAll(model, a, color);
       const g = model.change('group', (m) => m.makeGroup(m.root, [{ t: 'i', id: a }, { t: 'i', id: b }], 'group'));
-      const r = PU.punchThrough(MF, trisOfPick(model, upright(model, ngon(0.3, 0.2, 0.05, 12), -0.2, 1)), trisOfPick(model, g));
-      return r.ok && !!made(model, r.tris, P.carryPaint(r.tris, bodiesOf(model, g), { other: null }));
+      const r = PU.punchThrough(MF, trisOfPick(model, upright(model, ngon(x, 0.2, 0.05, 12), -0.2, 1)), trisOfPick(model, g));
+      return r.ok && made(model, r.tris, P.carryPaint(r.tris, bodiesOf(model, g), { other: null }));
+    };
+    const got = [null, RED].map((color) => {
+      const d = punched(color, 0.3), info = d && M.solidInfo(d), cap = 6 * 0.05 * 0.05 * Math.sin(Math.PI / 6);
+      const red = d && [...d.faces.values()].filter((f) => f.color === RED).reduce((s, f) => s + M.faceArea(d, f), 0);
+      // (two parts that overlap without being flush were always taken; of flush ones a face went missing and they were refused)
+      return !!d && info.closed && near(info.volume, 0.08 + 0.096 - 0.2 * cap, 1e-6) && near(red, color ? 2 * (0.4 + 0.2 + 0.08) - 2 * cap : 0, 1e-6);
     });
-    ok(got.join() === 'false,false', 'as before, painted as unpainted', got.join());
+    ok(got.join() === 'true,true', 'both parts stay whole beside the hole, and the paint covers what it did', got.join());
+    ok([null, RED].every((color) => !punched(color, 0.9)), 'a hole through the place they share is still refused');
   });
 
   await part('Punch and Wood joint flush with a side keep the paint', async () => {

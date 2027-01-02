@@ -246,7 +246,7 @@ function copyInto(dst, src, m, paint = null, was = new Map()) {
 }
 /**
  * A Mesh from a definition's own push/pull geometry (`def` may be any Def; `m` a matrix applied to its points). Faces
- * without holes become n-gons, faces with holes triangles; hard edges become sharp; paint per face (none = the
+ * without holes become n-gons, faces with holes, or with an outline that passes a corner twice, triangles; hard edges become sharp; paint per face (none = the
  * placement's); an image paint's placement becomes the corner UVs of layer 'uv'. Loose edges are counted, not kept.
  * → {mesh, loose, dropped}. `paintOf` gives the paint a face's mesh face takes, where that is not the one that places its UVs,
  * and `uvFor(paint, points)` a face's corner UVs, or null.
@@ -257,7 +257,7 @@ export function meshFromGeometry(def, m = null, paintOf = (c) => c, uvFor = (c, 
   const faces = [], paints = [], uvs = [], mirror = m && det3(m) < 0;
   let anyUV = false;
   for (const f of def.faces.values()) {
-    const loops = f.loops.length === 1 ? [f.loops[0]] : faceTris(def, f);
+    const loops = f.loops.length === 1 && new Set(f.loops[0]).size === f.loops[0].length ? [f.loops[0]] : faceTris(def, f);
     for (const l of loops) {
       let ring = l.map(vi);
       if (mirror) ring = ring.reverse();
@@ -710,22 +710,31 @@ function candidatePlanes(def, eids) {
 
 /**
  * Rebuild the faces of one plane from its edge arrangement (see the header). `newEdges` may close
- * new faces; `hint` (a direction) picks the side a new face faces.
+ * new faces; `hint` (a direction) picks the side a new face faces. `among` (face ids) leaves every other face alone and
+ * builds these up again without the edges `without`, which the caller then removes; false, and nothing changed, if that
+ * would lose a part of them or, unless `mix` allows it, give one of them another's paint.
  */
-export function reface(def, plane, { newEdges = new Set(), hint = null } = {}) {
+export function reface(def, plane, { newEdges = new Set(), hint = null, among = null, without = null, mix = false } = {}) {
   const fr = frame(plane.n);
-  const onP = new Set();
-  for (const [id, p] of def.verts) if (onPlane(plane, p)) onP.add(id);
-  const old = [];
-  for (const [fid, f] of def.faces) {
-    if (!f.loops.every((l) => l.every((v) => onP.has(v)))) continue;
-    const n = faceNormal(def, f);
-    if (!len(n) || Math.abs(dot(n, plane.n)) < 1 - 1e-6) continue;
-    old.push({ fid, f, s: Math.sign(dot(n, plane.n)), poly: f.loops.map((l) => l.map((v) => to2(fr, def.verts.get(v)))) });
+  const onP = new Set(), old = [], E = new Set();
+  const take = (fid, f, s) => old.push({ fid, f, s, poly: f.loops.map((l) => l.map((v) => to2(fr, def.verts.get(v)))) });
+  if (among) {
+    for (const fid of among) {
+      const f = def.faces.get(fid);
+      for (const [a, b] of loopSegs(f)) { onP.add(a); const id = edgeBetween(def, a, b); if (id !== null && !without.has(id)) E.add(id); }
+      take(fid, f, Math.sign(dot(faceNormal(def, f), plane.n)));
+    }
+  } else {
+    for (const [id, p] of def.verts) if (onPlane(plane, p)) onP.add(id);
+    for (const [fid, f] of def.faces) {
+      if (!f.loops.every((l) => l.every((v) => onP.has(v)))) continue;
+      const n = faceNormal(def, f);
+      if (!len(n) || Math.abs(dot(n, plane.n)) < 1 - 1e-6) continue;
+      take(fid, f, Math.sign(dot(n, plane.n)));
+    }
+    for (const [eid, e] of def.edges) if (onP.has(e.a) && onP.has(e.b)) E.add(eid);
   }
-  const E = [];
-  for (const [eid, e] of def.edges) if (onP.has(e.a) && onP.has(e.b)) E.push(eid);
-  if (!old.length && !E.some((id) => newEdges.has(id))) return false;
+  if (!old.length && ![...E].some((id) => newEdges.has(id))) return false;
   const P2 = new Map();
   for (const v of onP) P2.set(v, to2(fr, def.verts.get(v)));
 
@@ -748,8 +757,7 @@ export function reface(def, plane, { newEdges = new Set(), hint = null } = {}) {
       const b = boxes.get(c);
       if (x0 > b[2] + 1e-9 || x1 < b[0] - 1e-9 || y0 > b[3] + 1e-9 || y1 < b[1] - 1e-9) continue;
       const vs = new Set(c.verts);
-      const probe = h.verts.find((v) => !vs.has(v));
-      if (probe === undefined || !inPoly(P2.get(probe), c.poly)) continue;
+      if (!within(h.verts.filter((v) => !vs.has(v)).map((v) => P2.get(v)), h.poly, c.poly)) continue;
       if (!best || c.area < best.area) best = c;
     }
     if (best) holesOf.get(best).push(h);
@@ -780,11 +788,41 @@ export function reface(def, plane, { newEdges = new Set(), hint = null } = {}) {
     if (sgn < 0) loops = loops.map((l) => l.reverse());
     const fid = inherit && !reused.has(inherit.fid) ? inherit.fid : null;
     if (fid !== null) reused.add(fid);
-    made.push({ fid, loops, color: inherit?.f.color, hidden: inherit?.f.hidden });
+    made.push({ fid, loops, s: sgn, color: inherit?.f.color, hidden: inherit?.f.hidden });
+  }
+  if (among) {   // nothing may go missing: a side that bounds them all together must be a side of what was made (one that two
+    // of them run opposite ways lies inside, or where two skins lie on each other and go)
+    const way = (list) => new Set(list.flatMap((f) => loopSegs(f).map(([a, b]) => a + '>' + b))), was = way(old.map((o) => o.f)), now = way(made);
+    for (const o of old) for (const [a, b] of loopSegs(o.f)) if (!was.has(b + '>' + a) && !now.has(a + '>' + b)) return false;
+    // and no area: what faces one way less what faces the other is as it was, and no paint covers more than it did
+    const size = (loops) => loops.reduce((a, l, i) => a + (i ? -1 : 1) * Math.abs(area2(l)), 0), flat = (m) => m.loops.map((l) => l.map((v) => P2.get(v)));
+    let all = 0, less = 0;
+    const paint = new Map(), put = (s, color, a) => { const k = s + (color || ''); less += s * a; paint.set(k, (paint.get(k) || 0) + a); };
+    for (const o of old) { const a = size(o.poly); all += a; put(o.s, o.f.color, a); }
+    for (const m of made) { const a = -size(flat(m)); less += m.s * a; paint.set(m.s + (m.color || ''), (paint.get(m.s + (m.color || '')) || 0) + a); }
+    const tol = 1e-9 * all + EPS2;
+    if (Math.abs(less) > tol || (!mix && [...paint.values()].some((a) => a < -tol))) return false;
   }
   for (const o of old) def.faces.delete(o.fid);
   for (const m of made) fAdd(def, m.loops, m.color, m.fid ?? undefined, m.hidden);
   return true;
+}
+
+/**
+ * Does an outline `poly` lie in another, by its corners `pts`? One that lies on the other's line tells nothing: then the next, or
+ * the middle of a side. Two that cross, as those of two parts that touch over a corner of each, do not lie in each other.
+ */
+function within(pts, poly, other) {
+  const off = (p) => other.every((a, i) => segDist2(p, a, other[(i + 1) % other.length]) > EPS / 10);
+  const mid = (i) => { const a = poly[i], b = poly[(i + 1) % poly.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  if (!pts.length) return false;
+  let p = pts.find(off);
+  for (let i = 0; !p && i < poly.length; i++) if (off(mid(i))) p = mid(i);
+  if (!inPoly(p || pts[0], other)) return false;
+  const at = (a, b, q) => { const x = b[0] - a[0], y = b[1] - a[1], s = (x * (q[1] - a[1]) - y * (q[0] - a[0])) / (Math.hypot(x, y) || 1); return s > EPS / 10 ? 1 : s < -EPS / 10 ? -1 : 0; };
+  const [x0, y0, x1, y1] = box2(poly), sides = [];
+  other.forEach((a, i) => { const b = other[(i + 1) % other.length]; if (Math.max(a[0], b[0]) >= x0 && Math.min(a[0], b[0]) <= x1 && Math.max(a[1], b[1]) >= y0 && Math.min(a[1], b[1]) <= y1) sides.push([a, b]); });
+  return !poly.some((a, i) => { const b = poly[(i + 1) % poly.length]; return sides.some(([c, d]) => at(a, b, c) * at(a, b, d) < 0 && at(c, d, a) * at(c, d, b) < 0); }) && pts.every((q) => !off(q) || inPoly(q, other));
 }
 
 function pruneDangling(def, live) {
@@ -893,13 +931,17 @@ export function removeLooseVerts(def) {
   pruneSplines(def);
 }
 
-/** A vertex between two collinear edges (and nothing else) disappears; the edges become one. */
-export function healCollinear(def, vids) {
+/**
+ * A vertex between two collinear edges (and nothing else) disappears; the edges become one. Those in `cut` also where they lie
+ * within 2 µm of that line, as the corners a cut leaves along a slanted side lie on their 1 µm grid.
+ */
+export function healCollinear(def, vids, cut = null) {
   // 0.11 PERF.76: the vertex-to-edges map is built once and kept in step with each merge (it was rebuilt from every edge for every vertex),
   // the edge-to-faces map and each vertex's faces too: rebuilding them after every merge took seconds on a result with
   // thousands of faces (a textured mesh cut by a solid)
   const VE = vertEdges(def);
   let ef = null, VF = null;
+  const gone = new Map();   // edge → the points taken out of it: a line may not drift off them one by one
   for (const v of vids) {
     if (!def.verts.has(v)) continue;
     const ve = VE.get(v) || [];
@@ -909,7 +951,9 @@ export function healCollinear(def, vids) {
     if (a === b) continue;
     const V = def.verts.get(v), A = def.verts.get(a), B = def.verts.get(b);
     const u1 = norm(sub(A, V)), u2 = norm(sub(B, V));
-    if (dot(u1, u2) > -1 + 1e-9) continue;
+    if (dot(u1, u2) > -1 + (cut?.has(v) ? 5e-7 : 1e-9)) continue;
+    const along = norm(sub(B, A)), off = (p) => len(cross(sub(p, A), along)) > 2 * EPS, were = [...(gone.get(ve[0]) || []), ...(gone.get(ve[1]) || [])];
+    if ((cut?.has(v) && off(V)) || were.some(off)) continue;
     if (edgeBetween(def, a, b) !== null) continue;
     ef = ef || edgeFaces(def);
     VF = VF || vertFaces(def);
@@ -919,6 +963,7 @@ export function healCollinear(def, vids) {
     eRemove(def, ve[0]); eRemove(def, ve[1]);
     const ne = eAdd(def, a, b, e1.soft && e2.soft, e1.curve === e2.curve ? e1.curve : undefined, e1.hidden && e2.hidden);
     def.verts.delete(v);
+    gone.set(ne, [...were, V]);
     ef.delete(key(v, a)); ef.delete(key(v, b)); ef.set(key(a, b), on); VF.delete(v); VE.delete(v);
     for (const end of [a, b]) { const l = (VE.get(end) || []).filter((x) => x !== ve[0] && x !== ve[1]); if (ne !== null && !l.includes(ne)) l.push(ne); VE.set(end, l); }
   }
@@ -1046,34 +1091,109 @@ export function intersectFaces(model, path, sel, others = 'model') {
   return ctx.def.edges.size - before;
 }
 
+/** Faces that are to be one: their ids, the edges between them, the sum of their area vectors, and a plane that holds them. */
+const partOf = (def, fid) => {
+  let vec = [0, 0, 0];
+  for (const l of def.faces.get(fid).loops) {
+    const P = l.map((v) => def.verts.get(v));
+    for (let i = 1; i + 1 < P.length; i++) vec = add(vec, cross(sub(P[i], P[0]), sub(P[i + 1], P[0])));
+  }
+  return { fids: [fid], eids: [], vec, pl: null };
+};
+
+/** A plane that holds every corner of both parts, all their faces facing its way; null where there is none. */
+function onePlane(def, a, b) {
+  const [big, small] = a.fids.length < b.fids.length ? [b, a] : [a, b];
+  const faces = (p) => p.fids.map((fid) => def.faces.get(fid)), few = faces(small);
+  const along = (f, n) => dot(faceNormal(def, f), n) > 0.9;
+  if (big.pl && few.every((f) => along(f, big.pl.n) && f.loops.every((l) => l.every((v) => onPlane(big.pl, def.verts.get(v)))))) return big.pl;
+  // else the one in the middle of all the corners
+  const n = norm(add(a.vec, b.vec));
+  let lo = Infinity, hi = -Infinity;
+  for (const f of [...few, ...faces(big)]) {
+    for (const l of f.loops) for (const v of l) { const t = dot(n, def.verts.get(v)); if (t < lo) lo = t; if (t > hi) hi = t; }
+    if (!(hi - lo <= 2 * EPS) || !along(f, n)) return null;
+  }
+  return { n, d: (lo + hi) / 2 };
+}
+
+/** → (part) => the parts with a face in its plane that faces the other way and may lie on it. */
+function opposite(def, part) {
+  const all = [...def.faces.keys()], at = (fid) => def.faces.get(fid).loops.flatMap((l) => l.map((v) => def.verts.get(v)));
+  const normals = all.map((fid) => faceNormal(def, def.faces.get(fid))), points = all.map(at), tree = new BoxTree(boxesOf(all.length, (i) => points[i]));
+  return (p) => {
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], out = new Set();
+    for (const fid of p.fids) for (const q of at(fid)) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], q[k]); hi[k] = Math.max(hi[k], q[k]); }
+    tree.box(lo.map((x) => x - EPS), hi.map((x) => x + EPS), (i) => { if (dot(normals[i], p.pl.n) < -0.9 && points[i].every((q) => onPlane(p.pl, q))) out.add(part(all[i])); });
+    return [...out];
+  };
+}
+
+/** Two faces that run on into each other by their normals. */
+const even = (def, f1, f2) => dot(faceNormal(def, f1), faceNormal(def, f2)) >= 1 - 1e-9;
+
 /**
- * Remove the edges of `eids` that lie between two coplanar faces facing the same way, merging those faces. The edges are
- * taken out a plane at a time and each plane is re-faced once (kernel-print, 2026-10-23: one reface per edge made a
- * boolean result of a few thousand triangles take minutes); merging only joins faces of one plane, so an edge that
- * qualifies at the start still does after any other merge on that plane.
+ * Remove the edges of `eids` that lie between two coplanar faces facing the same way, merging those faces. The faces are
+ * first gathered into parts that one plane holds, an edge at a time, and each part is re-faced once (kernel-print,
+ * 2026-10-23: one reface per edge made a boolean result of a few thousand triangles take minutes). Two halves of one side
+ * can lie a hair apart, as a turned solid's do once it is cut: the plane of a part is the one in the middle of its corners,
+ * and an edge that found none is tried again as long as parts grow. That holds for the edges in `one`, known to lie inside one
+ * flat side; any other must have no bend at all, as a fine round bends less than that hair. Where no plane holds both sides the
+ * faces stay two, and the edge between them turns soft, so it is not drawn. Faces that lie on a part facing the other way are
+ * taken with it, and those on them: what two skins share goes, as solids that touch and a wall of no width leave it.
  */
-export function mergeCoplanar(def, eids) {
-  const ef = edgeFaces(def), planes = [];
-  for (const eid of eids) {
-    const e = def.edges.get(eid);
-    if (!e) continue;
-    const fs = ef.get(key(e.a, e.b)) || [];
-    if (fs.length !== 2) continue;
-    const f1 = def.faces.get(fs[0]), f2 = def.faces.get(fs[1]);
-    const p1 = facePlane(def, f1), p2 = facePlane(def, f2);
-    if (dot(p1.n, p2.n) < 1 - 1e-9 || Math.abs(p1.d - p2.d) > EPS) continue;
-    const pl = planeFrom(p1.n, def.verts.get(e.a));
-    let g = planes.find((q) => samePlane(q.pl, pl));
-    if (!g) planes.push((g = { pl, eids: [], ends: [] }));
-    g.eids.push(eid); g.ends.push(e.a, e.b);
+export function mergeCoplanar(def, eids, one = null) {
+  const ef = edgeFaces(def), parts = new Map();
+  const part = (fid) => { let p = parts.get(fid); if (!p) parts.set(fid, (p = partOf(def, fid))); return p; };
+  const facesAt = (eid) => { const e = def.edges.get(eid), fs = e && ef.get(key(e.a, e.b)); return fs?.length === 2 ? fs : null; };
+  const join = (eid) => {
+    let [a, b] = facesAt(eid).map(part);
+    if (a !== b || !a.pl) {
+      const pl = onePlane(def, a, b);
+      if (!pl) return false;
+      if (a.fids.length < b.fids.length) [a, b] = [b, a];
+      a.pl = pl;
+      if (a !== b) {
+        a.vec = add(a.vec, b.vec);
+        for (const fid of b.fids) { a.fids.push(fid); parts.set(fid, a); }
+        for (const id of b.eids) a.eids.push(id);
+      }
+    }
+    a.eids.push(eid);
+    return true;
+  };
+  const level = (eid) => even(def, ...facesAt(eid).map((fid) => def.faces.get(fid)));
+  let apart = [...new Set(eids)].filter((eid) => facesAt(eid) && (one?.has(eid) || level(eid)));
+  for (let n = Infinity; apart.length < n;) { n = apart.length; apart = apart.filter((eid) => !join(eid)); }
+  for (const eid of apart) if (level(eid)) def.edges.get(eid).soft = true;
+  const cut = one && new Set([...one].map((eid) => def.edges.get(eid)).filter(Boolean).flatMap((e) => [e.a, e.b]));
+  const ends = [], made = new Set(), sides = new Set();
+  const build = (pl, list) => {
+    const fids = list.flatMap((p) => p.fids), gone = new Set(list.flatMap((p) => p.eids));
+    const round = fids.flatMap((fid) => loopSegs(def.faces.get(fid)).map(([a, b]) => edgeBetween(def, a, b)));
+    if (!reface(def, pl, { among: fids, without: gone })) return false;
+    for (const eid of gone) { const e = def.edges.get(eid); ends.push(e.a, e.b); eRemove(def, eid); }
+    for (const eid of round) if (def.edges.has(eid)) sides.add(eid);
+    return true;
+  };
+  const facing = opposite(def, part);
+  for (const p of [...new Set(parts.values())]) {
+    if (!p.eids.length || made.has(p)) continue;
+    // with all that lies on it and on that, else with what lies on it, else alone
+    const over = (q) => ((q.pl ||= onePlane(def, q, q)) ? facing(q).filter((r) => !made.has(r)) : []), near = new Set([p]);
+    if (!p.alone) for (const q of near) for (const r of over(q)) near.add(r);
+    const tries = [[...near], [p, ...over(p)], [p]].filter((l, i, all) => !i || l.length < all[i - 1].length);
+    const list = tries.find((l) => build(p.pl, l));
+    if (list !== tries[0]) for (const q of near) q.alone = true;
+    if (!list) for (const eid of p.eids) def.edges.get(eid).soft = true;
+    for (const q of list || [p]) made.add(q);
   }
-  for (const g of planes) {
-    for (const eid of g.eids) eRemove(def, eid);
-    reface(def, g.pl);
-  }
-  if (!planes.length) return;
+  if (!ends.length) return;
+  // where two skins went, the edges only they had go too, and one between two faces that became one another way round
+  const now = edgeFaces(def);
+  for (const eid of sides) { const e = def.edges.get(eid); if (!now.has(key(e.a, e.b))) { ends.push(e.a, e.b); eRemove(def, eid); } }
   removeLooseVerts(def);
-  healCollinear(def, [...new Set(planes.flatMap((g) => g.ends))]);
+  healCollinear(def, [...new Set(ends)], cut);
 }
 
 // ---------------------------------------------------------------------------
@@ -1192,22 +1312,27 @@ export function pushPull(def, fid, distance) {
 
 /** Erase edges: an edge between two coplanar faces merges them; otherwise its faces go too. */
 export function eraseEdges(def, eids) {
-  const ends = [];
+  const ends = [], softened = [];
   for (const eid of eids) {
     const e = def.edges.get(eid);
     if (!e) continue;
     ends.push(e.a, e.b);
     const fs = edgeFaces(def).get(key(e.a, e.b)) || [];
     if (fs.length === 2) {
-      const p1 = facePlane(def, def.faces.get(fs[0])), p2 = facePlane(def, def.faces.get(fs[1]));
-      if (dot(p1.n, p2.n) > 1 - 1e-9 && Math.abs(p1.d - p2.d) <= EPS) {
-        eRemove(def, eid);
-        reface(def, planeFrom(p1.n, def.verts.get(e.a)));
-        continue;
-      }
+      const pl = onePlane(def, ...fs.map((fid) => partOf(def, fid)));
+      if (pl && reface(def, pl, { among: [...new Set(fs)], without: new Set([eid]), mix: true })) { eRemove(def, eid); continue; }
+      // not one face, by a hair: the line goes, both faces stay
+      if (even(def, ...fs.map((fid) => def.faces.get(fid)))) { if (!e.soft) { e.soft = true; softened.push(eid); } continue; }
     }
     for (const fid of fs) def.faces.delete(fid);
     eRemove(def, eid);
+  }
+  if (softened.length) {   // the faces beside such a line can have gone since: then it goes too, or is an outline to be drawn
+    const ef = edgeFaces(def);
+    for (const eid of softened) {
+      const e = def.edges.get(eid), n = e ? (ef.get(key(e.a, e.b)) || []).length : 2;
+      if (!n) eRemove(def, eid); else if (n === 1) delete e.soft;
+    }
   }
   removeLooseVerts(def);
   healCollinear(def, ends);

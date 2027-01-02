@@ -55,21 +55,22 @@ export function mappedPaint(c, pts, uvs, seen) {
  * face itself has. `kept` = d0 stays the object: if it is a mesh with UVs, every face of it is given its corners' mapping,
  * under a stand-in picture where its paint is none. `own` = the object's paint, for a tool that leaves the object's own
  * faces without one (in place of `color`): a part inside it shows that paint mapped in the part's own coordinates, which
- * is paint of its own where the object's would sit elsewhere.
+ * is paint of its own where the object's would sit elsewhere. side[i] = which face of its definition triangle i is of.
  */
 export function solidBodies(model, d0, m0, color = null, into = IDENT, bases = null, kept = false, own = null) {
   const out = [], object = own && movePaint(own, mmul(into, m0));
   const visit = (d, m, col, depth) => {
     if (!d || depth > 32) return;
-    const mirrored = det3(m) < 0, T = mmul(into, m), tris = [], paint = [], done = new Map();
+    const mirrored = det3(m) < 0, T = mmul(into, m), tris = [], paint = [], side = [], done = new Map();
     const moved = (c) => (c ? done.get(c) || done.set(c, movePaint(c, T)).get(c) : undefined);   // the paint of many triangles is one
     // a part inside maps the object's paint by its own points; where that puts it just as the object's sits, it stays the object's
     const inherited = depth ? own : null;
     const at = (c, theirs = !c) => { const p = moved(c || inherited); return theirs && p === object ? undefined : p; };
-    const add = (local, c) => {
+    const add = (local, c, f) => {
       const p = local.map((q) => apply(m, q));
       tris.push(mirrored ? [p[0], p[2], p[1]] : p);
       paint.push(c);
+      side.push(f);
     };
     const mesh = d.mesh && d.shown;
     if (mesh?.attrArray('uv')) {   // a mesh's own picture mapping is in its corners, not in its faces
@@ -83,15 +84,15 @@ export function solidBodies(model, d0, m0, color = null, into = IDENT, bases = n
         const c = isImagePaint(from) ? mappedPaint(from, local, corners.map((h) => mesh.uv(h)), seen) : from;
         const shows = at(c, !face && !col);
         if (c !== shown) bases?.set(shows, every ? face : shown);
-        add(local, shows);
+        add(local, shows, tri.face[i]);
       }
     } else {
-      for (const f of d.faces.values()) {
+      for (const [fid, f] of d.faces) {
         const shows = at(f.color || col);
-        for (const tri of faceTris(d, f)) add(tri.map((v) => d.verts.get(v)), shows);
+        for (const tri of faceTris(d, f)) add(tri.map((v) => d.verts.get(v)), shows, fid);
       }
     }
-    if (tris.length) out.push({ tris, paint });
+    if (tris.length) out.push({ tris, paint, side });
     for (const sub of d.insts.values()) visit(model.def(sub.def), mmul(m, sub.m), sub.color || col, depth + 1);
   };
   visit(d0, m0, color, 0);

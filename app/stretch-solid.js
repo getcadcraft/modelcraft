@@ -259,7 +259,7 @@ export function stretchOp(M, model, path, iid, opts = {}) {
   if (!inst || !isSolid(model, def, iid)) throw new Error(t('app.solid.open', { name: nameOf }));
   const r = opts.result || stretchTris(M, defTris(model, model.def(inst.def), inst.m), opts);
   if (!r.ok) { const e = new Error(t('sx3.err.' + r.code, { name: nameOf })); e.code = r.code; throw e; }
-  const whole = smoothIds(r.tris, 1).ids;
+  const whole = smoothIds(r.tris, 1);
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const tri of r.tris) for (const p of tri) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
   const o = lo.map((x, k) => Math.round((x + hi[k]) / 2 * 1e6) / 1e6);
@@ -269,10 +269,14 @@ export function stretchOp(M, model, path, iid, opts = {}) {
     const into = translation(o.map((v) => -v));   // the new group's origin is at o
     const bodies = solidBodies(m, m.def(old.def), old.m, null, into, null, false, old.color);   // pictures placed as the new faces are
     const color = inst.color && movePaint(inst.color, mmul(into, inst.m));   // a picture on the whole solid stays where it was
-    const { tris: polys, ids } = stripes(r.tris, whole, bodies, opts, r.stats);
-    const rel = polys.map((tri) => tri.map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]));
-    rel.ids = ids;
-    rel.paint = stretchPaint(polys, bodies, opts, r.stats) || undefined;
+    const { tris: polys, ids } = stripes(r.tris, whole.ids, bodies, opts, r.stats);
+    const sides = new Set(whole.flat);
+    const placed = (tris, numbers) => {
+      const out = tris.map((tri) => tri.map((p) => [p[0] - o[0], p[1] - o[1], p[2] - o[2]]));
+      return Object.assign(out, { ids: numbers, sides, paint: stretchPaint(tris, bodies, opts, r.stats) || undefined });
+    };
+    const rel = placed(polys, ids);
+    if (polys !== r.tris) rel.uncut = placed(r.tris, whole.ids);   // for where the lines of paint open the solid
     const keepName = old && m.def(old.def)?.name;
     d.insts.delete(iid);
     m.purge?.();
