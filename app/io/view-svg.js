@@ -154,8 +154,9 @@ function* mergeFaces(polys, corners) {
   const find = (i) => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   const info = new Array(P);
   for (let i = 0; i < P; i++) {
-    const p = polys[i], nw = newell(p.pts), n = unit(nw), c = p.col;
-    info[i] = { n, d: dot(n, p.pts[0]), ok: Math.hypot(nw[0], nw[1], nw[2]) > 1e-18, col: p.cap !== undefined ? -2 - p.cap : c ? (c[0] << 16) | (c[1] << 8) | c[2] : -1 };
+    // the triangles of a cut all lie in its plane, also one so thin that its own direction says nothing: without it, its sides would be drawn
+    const p = polys[i], cap = p.cap !== undefined, nw = cap ? p.n : newell(p.pts), n = unit(nw), c = p.col;
+    info[i] = { n, d: dot(n, p.pts[0]), ok: cap || Math.hypot(nw[0], nw[1], nw[2]) > 1e-18, col: p.cap !== undefined ? -2 - p.cap : c ? (c[0] << 16) | (c[1] << 8) | c[2] : -1 };
     if (pause()) yield;
   }
   const ek = new Map();   // edge → the polygon that has it, or the list of them
@@ -175,7 +176,7 @@ function* mergeFaces(polys, corners) {
     if (typeof l === 'number') continue;
     for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) {
       const i = l[a], j = l[b], A = info[i], B = info[j];
-      if (A.col !== B.col || dot(A.n, B.n) < 1 - 1e-9 || Math.abs(A.d - B.d) > 1e-7) continue;
+      if (A.col !== B.col || (A.col > -2 && (dot(A.n, B.n) < 1 - 1e-9 || Math.abs(A.d - B.d) > 1e-7))) continue;
       parent[find(i)] = find(j);
     }
   }

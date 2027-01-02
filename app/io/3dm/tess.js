@@ -240,11 +240,10 @@ function face(b, f, fi, S, tol, out, edgeCache, maxTriangles, stats) {
     return m;
   };
   const emit = (a, c, d) => {
-    // the triangle turns the way the surface faces (u × v), flipped for a reversed face
+    // the triangle turns the way the surface faces (u × v), as earcut and the splits after it leave it; flipped for a reversed face
     const ar = (vu[c] - vu[a]) * (vv[d] - vv[a]) - (vu[d] - vu[a]) * (vv[c] - vv[a]);
     if (ar === 0) { const n = cross(sub(pos(c), pos(a)), sub(pos(d), pos(a))); if (len(n) === 0) return; }
-    const ccw = ar >= 0;
-    if (ccw !== f.rev) out.tri(base + a, base + c, base + d, fi); else out.tri(base + a, base + d, base + c, fi);
+    if (!f.rev) out.tri(base + a, base + c, base + d, fi); else out.tri(base + a, base + d, base + c, fi);
   };
   const refine = (a, c, d, depth) => {
     if (depth >= MAX_DEPTH) { emit(a, c, d); return; }
@@ -389,9 +388,7 @@ export function tessellateExtrusion(e, { tol = 0.01, mode = 'cached-first', stat
       for (const p of pts) out.add(place(O, p), nn);
       for (let k = 0; k < tris.length; k += 3) {
         const [a, c, d] = [tris[k], tris[k + 1], tris[k + 2]];
-        const ar = (pts[c][0] - pts[a][0]) * (pts[d][1] - pts[a][1]) - (pts[d][0] - pts[a][0]) * (pts[c][1] - pts[a][1]);
-        const up = (ar > 0) === (end === 1);
-        if (up) out.tri(base + a, base + c, base + d, faceId); else out.tri(base + a, base + d, base + c, faceId);
+        if (end === 1) out.tri(base + a, base + c, base + d, faceId); else out.tri(base + a, base + d, base + c, faceId);
       }
     }
   }

@@ -6,7 +6,7 @@
  * triangle lies on their far side. DOM-free, our own code.
  *
  *   insertPoints(X, Y, tris, points) → tris   X, Y: growable arrays of coordinates (the new points are pushed onto them),
- *       tris: [a, b, c, …] from earcut (any turn), points: [[x, y], …]; returns the new triangle list (counter-clockwise)
+ *       tris: [a, b, c, …] from earcut (counter-clockwise), points: [[x, y], …]; returns the new triangle list (counter-clockwise)
  *   flipAll(X, Y, tris) → tris   the same flips with no new points (makes earcut's fans Delaunay)
  */
 
@@ -20,13 +20,7 @@ function inCircle(X, Y, a, b, c, d) {
 class Mesh2 {
   constructor(X, Y, tris) {
     this.X = X; this.Y = Y; this.T = []; this.he = new Map();
-    for (let k = 0; k < tris.length; k += 3) {
-      let [a, b, c] = [tris[k], tris[k + 1], tris[k + 2]];
-      const o = orient(X, Y, a, b, c);
-      if (o === 0) continue;
-      if (o < 0) [b, c] = [c, b];
-      this.put(this.T.length, a, b, c);
-    }
+    for (let k = 0; k < tris.length; k += 3) this.put(this.T.length, tris[k], tris[k + 1], tris[k + 2]);
     this.last = 0;
   }
   key(a, b) { return a * 4294967296 + b; }
