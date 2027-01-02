@@ -10,7 +10,7 @@ import { valueText } from './decimal-comma.js';   // MW.1746
 import { switcher as wsSwitcher, listWorkspaces, toolbarGroups, getWorkspace, workspaceOfCmd } from './workspaces.js';
 import { dist, mmul, invert, apply } from './vec.js';
 import { Mesh } from './mesh.js';
-import { takeFaces } from './mesh/pieces.js';
+import { takeFaces, replaceMesh } from './mesh/pieces.js';
 import { formatLength, parseLength } from './units.js';
 import { textCurve } from './ws-curve.js';
 import { GROUP_TYPES, setModifiers, modifierDef } from './group-mods.js';
@@ -314,10 +314,7 @@ export function mountContextMenu(mnt) {
           }
           try {
             model.meshEdit(id, mnt.t('app.mod.undo.apply'), (me, dd) => {
-              const all = [];
-              for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
-              if (all.length) me.removeFaces(all);
-              me.appendMesh(made);
+              replaceMesh(me, made);
               dd.mods = dd.mods.slice(i + 1);
               dd.curve = null;   // a curve object (MD.6) becomes the mesh it made
               dd.soft = null;
@@ -338,10 +335,7 @@ export function mountContextMenu(mnt) {
               const dd = mm.def(id), me = dd.mesh;
               me.begin();
               try {
-                const all = [];
-                for (let f = 0; f < me.nf; f++) if (!me.faceDead(f)) all.push(f);
-                if (all.length) me.removeFaces(all);
-                me.appendMesh(bodyMesh);
+                replaceMesh(me, bodyMesh);
                 dd.mods = dd.mods.slice(i + 1); dd.curve = null; dd.soft = null; dd.grow = null;
               } catch (e) { me.cancel(); throw e; }
               me.end();
@@ -356,11 +350,18 @@ export function mountContextMenu(mnt) {
           print(mnt.t('app.mod.relief.part_made'));
           redraw();
         };
+        // with a modifier that failed nothing is applied; pieces that could not be joined are said, as they are to stay so
+        const work = (opts) => {
+          const r = modEval.now(d, { upTo: i, ...opts });
+          if (r.notes.includes('failed')) { print(mnt.t('app.mod.not_applied')); return; }
+          if (r.notes.includes('join')) print(mnt.t('app.mod.note.join'));
+          put(r.mesh);
+        };
         const made = modEval.done(d, i);
         if (made) put(made);
         // MW.812: a Decimate to a count can take seconds: the busy card paints first, then the page works
-        else if (d.mods.slice(0, i + 1).some((m) => m.on && m.type === 'decimate' && m.params.mode === 'count')) busy({ title: mnt.t('app.mod.decimate.working'), delayMs: 0 }, async () => { await painted(); put(modEval.now(d, { upTo: i }).mesh); }).catch((e) => print(e.message));
-        else put(modEval.now(d, { upTo: i, full: true }).mesh);
+        else if (d.mods.slice(0, i + 1).some((m) => m.on && m.type === 'decimate' && m.params.mode === 'count')) busy({ title: mnt.t('app.mod.decimate.working'), delayMs: 0 }, async () => { await painted(); work({}); }).catch((e) => print(e.message));
+        else work({ full: true });
       },
       addLattice(i) {
         const d = model.def(id), W = worldOf(model, id);

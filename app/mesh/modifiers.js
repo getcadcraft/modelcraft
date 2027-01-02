@@ -26,7 +26,7 @@
  * References are to other definitions in the model ('d12'; a curve: 'd12/curve:7'); the page resolves them into this
  * mesh's own space (resolveRef in mod-eval.js) and passes plain arrays in `refs`.
  */
-import { Mesh, FL_SHARP, LIMITS } from '../mesh.js';
+import { Mesh, MeshError, FL_SHARP, LIMITS } from '../mesh.js';
 import * as O from './ops.js';
 import { wallGuard } from './decimate-guard.js';
 import { subdivide, limitPositions } from './subdiv.js';
@@ -114,6 +114,148 @@ export function refsOf(mods) {
 // ---- helpers ----
 const P3 = (m, v) => [m.P[v * 3], m.P[v * 3 + 1], m.P[v * 3 + 2]];
 const norm = (a) => { const l = len(a); return l > 0 ? mul(a, 1 / l) : [0, 0, 0]; };
+/** What tells whether joining went well: open sides, sides that two faces run along the same way, volume and area. `c`: the point the volume is taken from. */
+function measure(m, c = null) {
+  const b = m.bounds(), sides = new Set(), N = [0, 0, 0], r = { open: 0, twice: 0, volume: 0, area: 0, c: c || (b ? mul(add(b.min, b.max), 0.5) : [0, 0, 0]), size: b ? len(sub(b.max, b.min)) : 0 };
+  for (let h = 0; h < m.nh; h++) {
+    if (m.heDead(h)) continue;
+    const k = m.hV[h] * 4294967296 + m.head(h);
+    if (sides.has(k)) r.twice++; else sides.add(k);
+    if (m.hTw[h] < 0) r.open++;
+  }
+  for (let f = 0; f < m.nf; f++) {
+    if (m.faceDead(f)) continue;
+    const vs = m.faceVerts(f, []), mid = mul(vs.reduce((t, v) => add(t, sub(P3(m, v), r.c)), [0, 0, 0]), 1 / vs.length);
+    m.faceNormalRaw(f, N);
+    r.volume += dot(N, mid) / 6; r.area += len(N) / 2;
+  }
+  return r;
+}
+/**
+ * The mesh `make` gives, its points joined by `join(mesh, walls)` (walls: also take out the sides that then lie back to back; → how
+ * far a point went at most). A result is only taken when it is sound: nothing opened, no edge with faces on top of each other, and
+ * no more volume won or lost than the points' way explains. Else the sides stay, else the pieces stay apart, and a note says so.
+ * `loose`: a mesh that is open already may open further, as Weld does on one.
+ */
+function joined(make, join, notes, loose = false) {
+  let m = make();
+  const was = measure(m);
+  for (const walls of [true, false]) {
+    try {
+      const far = join(m, walls), now = measure(m, was.c);
+      if (now.twice <= was.twice && (now.open <= was.open || (loose && was.open)) && Math.abs(now.volume - was.volume) <= was.area * (far + 1e-9 * was.size)) {
+        if (!walls && !notes.includes('join')) notes.push('join');
+        return m;
+      }
+    } catch (e) { if (!(e instanceof MeshError)) throw e; }
+    m = make();
+  }
+  if (!notes.includes('join')) notes.push('join');
+  return m;
+}
+/**
+ * The vertices of different copies in one mesh that meet: Map vertex → the one it becomes. `copyOf`: a vertex → the number of its
+ * copy. Two are a pair when they are within `dist`, neither has a nearer one in the other's copy, and no other copy has one that
+ * is nearer to both. So a part thinner than `dist` keeps its thickness, also in a stack, and a mesh finer than `dist` its rows:
+ * what lies behind the side that meets has its partner there.
+ */
+function pairCopies(m, dist, copyOf) {
+  // the vertices at one place: within 1 µm, as 32-bit corners turned round an axis come back up to some tenths of one off it
+  // (never nothing, and far away never less than what a number can tell apart there: the cells are counted through)
+  let far = 0;
+  for (const x of m.P.subarray(0, m.nv * 3)) far = Math.max(far, Math.abs(x));
+  const TOL = Math.max(Math.min(dist, 1e-6), 1e-9, far * 1e-12), places = [], cells = new Map(), placeOf = new Int32Array(m.nv).fill(-1), cell = (...n) => n.join();
+  const near = (p, r) => {
+    const lo = p.map((x) => Math.floor((x - r) / (4 * TOL))), hi = p.map((x) => Math.floor((x + r) / (4 * TOL))), out = [];
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) for (const i of cells.get(cell(x, y, z)) || []) if (len(sub(places[i].p, p)) <= r) out.push(i);
+    return out;
+  };
+  for (let v = 0; v < m.nv; v++) {
+    if (m.vertDead(v) || m.vHe[v] < 0) continue;
+    const p = P3(m, v);
+    let i = near(p, TOL)[0];
+    if (i === undefined) {
+      const k = cell(...p.map((x) => Math.floor(x / (4 * TOL))));
+      i = places.length; places.push({ p, vs: [], copies: new Set(), up: null });
+      if (cells.has(k)) cells.get(k).push(i); else cells.set(k, [i]);
+    }
+    places[i].vs.push(v); places[i].copies.add(copyOf(v)); placeOf[v] = i;
+  }
+  // a place that only one copy has goes to the nearest of another; one that several have takes in what is right beside it
+  const one = (q) => (q.copies.size === 1 ? [...q.copies][0] : -2);
+  const box = (list) => new BoxTree(Float64Array.from(list.flatMap((q) => [...q.p, ...q.p]))), tree = box(places).group(Int32Array.from(places, one));
+  const own = new Map(), pairs = [];
+  for (const q of places) if (q.copies.size === 1 && !own.has(one(q))) own.set(one(q), { list: [], tree: null });
+  for (const q of places) for (const c of q.copies) own.get(c)?.list.push(q);
+  places.forEach((q, i) => {
+    if (q.copies.size > 1) { for (const o of near(q.p, Math.min(3 * TOL, Math.max(dist, TOL)))) if (o !== i) pairs.push([len(sub(places[o].p, q.p)), Math.min(i, o), Math.max(i, o)]); return; }
+    const { d, at } = tree.nearest(q.p, dist, one(q)), mine = own.get(one(q));
+    for (const o of at) {
+      const x = (mine.tree ||= box(mine.list)).nearest(places[o].p, d);
+      if (!x.at.length || x.d >= d - 1e-9) pairs.push([d, Math.min(i, o), Math.max(i, o)]);   // else that one has a nearer one here
+    }
+  });
+  pairs.sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[2] - y[2]);
+  const find = (q) => { while (q.up) q = q.up; return q; };
+  for (const [, a, b] of pairs) {
+    const x = find(places[a]), y = find(places[b]), into = x.vs[0] < y.vs[0] ? x : y, from = into === x ? y : x;
+    if (into === from || [...from.copies].some((c) => into.copies.has(c))) continue;   // one place of each copy
+    from.up = into;
+    for (const c of from.copies) into.copies.add(c);
+  }
+  // the vertices that meet, in clusters with one of each copy: two of one copy, as where two of its parts touch, each go with
+  // those that run on to the same places
+  const at = places.map(find), meet = new Map(), map = new Map(), next = new Map(), spot = (v) => at[placeOf[v]];
+  for (let v = 0; v < m.nv; v++) if (placeOf[v] >= 0) { const q = spot(v); if (meet.has(q)) meet.get(q).push(v); else meet.set(q, [v]); }
+  const many = new Set([...meet].filter(([q, vs]) => q.copies.size > 1 && vs.length > q.copies.size).map(([q]) => q));
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) for (const [v, w] of [[m.hV[h], m.head(h)], [m.head(h), m.hV[h]]]) if (many.has(spot(v))) { if (!next.has(v)) next.set(v, new Set()); next.get(v).add(spot(w)); }
+  for (const [q, vs] of meet) {
+    if (q.copies.size < 2) continue;
+    const sets = [], fit = (v, w) => [...next.get(v)].filter((x) => next.get(w).has(x)).length;
+    for (const v of vs) {
+      const c = copyOf(v);
+      let free = null, best = -1;
+      for (const x of sets) if (!x.copies.has(c)) { const n = many.has(q) ? fit(v, x.v) : 0; if (n > best) { best = n; free = x; } if (!many.has(q)) break; }
+      if (free) { free.copies.add(c); map.set(v, free.v); } else sets.push({ v, copies: new Set([c]) });
+    }
+  }
+  return map;
+}
+/** How far the farthest point of a Map vertex → vertex goes. */
+const farthest = (m, map) => { let d = 0; for (const [v, w] of map) d = Math.max(d, len(sub(P3(m, v), P3(m, w)))); return d; };
+/** How far from the plane across axis `k` the connected piece with vertex v reaches: → (v) => distance. */
+function reachFrom(m, k) {
+  const up = Int32Array.from({ length: m.nv }, (_, i) => i), find = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h)) up[find(m.hV[h])] = find(m.head(h));
+  const far = new Float64Array(m.nv);
+  for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) { const r = find(v); far[r] = Math.max(far[r], Math.abs(m.P[v * 3 + k])); }
+  return (v) => far[find(v)];
+}
+/**
+ * The points of a mesh that Mirror across axis `k` joins with their own image: those within `dist` of the plane, but not one that
+ * has a neighbor nearer to the plane, straight on the way there: so a thin piece keeps its thickness and a fine mesh its rows.
+ * A border that runs along the plane may go up and down: there only one that the border passes on its way to the plane is left out.
+ */
+function onMirror(m, k, dist) {
+  const reach = reachFrom(m, k), out = [], off = (v) => Math.abs(m.P[v * 3 + k]), behind = new Uint8Array(m.nv);
+  const back = new Map(), on = new Map();
+  for (let h = 0; h < m.nh; h++) if (!m.heDead(h) && m.hTw[h] < 0) { back.set(m.head(h), m.hV[h]); on.set(m.hV[h], m.head(h)); }
+  // does the border come down to v from a and on to b, each time more down than along, and from farther than one point up?
+  const falls = (a, b, part) => off(a) - off(b) > part * len(sub(P3(m, a), P3(m, b)));
+  const down = (a, v, b, way) => a !== undefined && b !== undefined && falls(a, v, 0.5) && falls(v, b, 0.5) && falls(a, b, 0.6) && (off(a) > dist || off(way.get(a) ?? v) > off(a));
+  for (let h = 0; h < m.nh; h++) {
+    if (m.heDead(h)) continue;
+    if (m.hTw[h] < 0) {
+      const v = m.hV[h], a = back.get(v), b = m.head(h);
+      if (down(a, v, b, back) || down(b, v, a, on)) behind[v] = 1;
+      continue;
+    }
+    const v = m.hV[h], w = m.head(h), d = off(v) - off(w), l = len(sub(P3(m, v), P3(m, w)));
+    if (d > l / 2) behind[v] = 1; else if (-d > l / 2) behind[w] = 1;
+  }
+  for (let v = 0; v < m.nv; v++) if (!m.vertDead(v) && m.vHe[v] >= 0 && !behind[v] && off(v) <= Math.min(dist, reach(v) / 4)) out.push(v);
+  return out;
+}
 const AX = { x: 0, y: 1, z: 2 };
 
 /**
@@ -141,10 +283,11 @@ export function combine(parts) {
         // a mirrored face: the corners in reverse, each keeping its own vertex's data; the edge flags shift by one
         const src = pt.flip ? c + ((n - q) % n) : c + q;
         fi[co + c + q] = vo + a.fi[src];
-        hf[co + c + q] = pt.flip ? a.hf[c + ((n - q - 1 + n) % n)] : a.hf[src];
+        const side = pt.flip ? c + ((n - q - 1 + n) % n) : src;
+        hf[co + c + q] = a.hf[side];
         for (let L = 0; L < names.length; L++) if (names[L].domain === 'corner' || names[L].domain === 'edge') {
-          const sl = a.attrs.find((M) => M.name === names[L].name), s = sl.size;
-          for (let j = 0; j < s; j++) attrs[L].data[(co + c + q) * s + j] = sl.data[src * s + j];
+          const sl = a.attrs.find((M) => M.name === names[L].name), s = sl.size, from = names[L].domain === 'edge' ? side : src;
+          for (let j = 0; j < s; j++) attrs[L].data[(co + c + q) * s + j] = sl.data[from * s + j];
         }
       }
       c += n;
@@ -161,7 +304,7 @@ const bounds = (m) => m.bounds() || { min: [0, 0, 0], max: [0, 0, 0] };
 /** A copy with its normals per vertex (for moving along them). */
 const vnormals = (m) => O.vertexNormals(m);
 /** A mesh from triangles (positions, indices), sharp where faces bend more than `deg`; `paint`: each triangle's, when painted. */
-function fromTris(pos, tri, deg = 30, paint = null, maps = null, weld = true) {
+function fromTris(pos, tri, deg = 30, paint = null, maps = null, weld = true, notes = null) {
   const pts = [], faces = [];
   for (let i = 0; i < pos.length / 3; i++) pts.push([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
   for (let i = 0; i < tri.length; i += 3) faces.push([tri[i], tri[i + 1], tri[i + 2]]);
@@ -173,8 +316,7 @@ function fromTris(pos, tri, deg = 30, paint = null, maps = null, weld = true) {
   let m = make();
   // corners at one place become one; where a cut face would not allow that (parts touching along a line), they stay as they are. Without
   // `weld` the triangles are joined as they should be already, and corners that only meet in one place stay apart
-  if (weld && !paint) O.mergeByDistance(m, 1e-9, null);
-  else if (weld) try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); }
+  if (weld) try { O.mergeByDistance(m, 1e-9, null); } catch { m = make(); notes?.push('join'); }
   const lim = Math.cos((deg * Math.PI) / 180), A = [0, 0, 0], B = [0, 0, 0];
   for (let h = 0; h < m.nh; h++) { const t = m.hTw[h]; if (m.heDead(h) || t < h) continue; m.faceNormal(m.hF[h], A); m.faceNormal(m.hF[t], B); if (dot(A, B) < lim) { m.hFl[h] |= FL_SHARP; m.hFl[t] |= FL_SHARP; } }
   return m;
@@ -646,10 +788,19 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       let cur = mesh;
       for (const ax of ['x', 'y', 'z']) {
         if (!p[ax]) continue;
-        const k = AX[ax];
-        const part = cur.clone();
-        cur = combine([{ mesh: cur }, { mesh: part, map: (q) => { const r = q.slice(); r[k] = -r[k]; return r; }, flip: true }]);
-        if (p.merge) { const onPlane = []; for (let v = 0; v < cur.nv; v++) if (!cur.vertDead(v) && Math.abs(cur.P[v * 3 + k]) <= p.dist) onPlane.push(v); if (onPlane.length) O.mergeByDistance(cur, Math.max(p.dist * 2, 1e-12), onPlane); }
+        const k = AX[ax], half = cur;
+        const both = () => combine([{ mesh: half }, { mesh: half, map: (q) => { const r = q.slice(); r[k] = -r[k]; return r; }, flip: true }]);
+        if (!p.merge) { cur = both(); continue; }
+        // a piece that lies flat on the plane is its own image
+        const own = (m, from) => { const reach = reachFrom(m, k), fs = []; for (let f = from; f < m.nf; f++) if (!m.faceDead(f) && reach(m.hV[m.fHe[f]]) <= 1e-9) fs.push(f); return fs; };
+        if (own(half, 0).length === half.faceCount) continue;
+        cur = joined(() => { const m = both(), fs = own(m, m.nf / 2); if (fs.length) m.removeFaces(fs); return m; }, (m, walls) => {
+          const nv = m.nv / 2, map = new Map();
+          let far = 0;
+          for (const v of onMirror(m, k, p.dist)) if (v < nv && !m.vertDead(v + nv)) { map.set(v + nv, v); far = Math.max(far, Math.abs(m.P[v * 3 + k])); m.P[v * 3 + k] = 0; }
+          O.mergeInto(m, map, { walls: walls ? { copyOf: (v) => (v < nv ? 0 : 1) } : null });
+          return far;
+        }, notes);
       }
       return cur;
     }
@@ -673,9 +824,12 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
         for (let i = 0; i < n; i++) parts.push({ mesh, map: (q) => add(q, mul(d, i)) });
       }
       if (!parts.length) return mesh.clone();
-      const out = combine(parts);
-      if (p.merge) O.mergeByDistance(out, p.dist, null);
-      return out;
+      if (!p.merge) return combine(parts);
+      return joined(() => combine(parts), (m, walls) => {
+        const nv = m.nv / parts.length, copyOf = (v) => Math.floor(v / nv), map = pairCopies(m, p.dist, copyOf), far = farthest(m, map);
+        O.mergeInto(m, map, { walls: walls ? { copyOf } : null });
+        return far;
+      }, notes);
     }
     case 'subsurf': {
       // the view's level comes down on a big mesh (adaptive: the computer's face budget); renders keep theirs, on the limit surface
@@ -693,13 +847,14 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       return m;
     }
     case 'solidify': {
-      const N = vnormals(mesh), t = p.thickness, o1 = (t * (p.offset + 1)) / 2, o2 = (t * (p.offset - 1)) / 2;
+      // a thickness below zero goes the other way: the copy further out along the normals is the outside all the same
+      const N = vnormals(mesh), t = p.thickness, [o2, o1] = [(t * (p.offset + 1)) / 2, (t * (p.offset - 1)) / 2].sort((a, b) => a - b);
       const along = (d) => (q, v) => [q[0] + N[v * 3] * d, q[1] + N[v * 3 + 1] * d, q[2] + N[v * 3 + 2] * d];
       // the vertex index is needed: shift copies by hand
       const outer = mesh.clone(), inner = mesh.clone();
       for (const [m, d] of [[outer, o1], [inner, o2]]) { const f = along(d); for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) { const q = f(P3(m, v), v); m.P[v * 3] = q[0]; m.P[v * 3 + 1] = q[1]; m.P[v * 3 + 2] = q[2]; } }
       const nvOuter = outer.toArrays().nv;
-      const out = combine([{ mesh: outer }, { mesh: inner, flip: true }]);
+      const two = () => combine([{ mesh: outer }, { mesh: inner, flip: true }]), out = two();
       if (p.rim) {
         // the open border of the outer copy, joined to the same border of the inner one
         const adds = [];
@@ -709,7 +864,7 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
           if (a >= nvOuter || b >= nvOuter) continue;
           adds.push({ verts: [b, a, a + nvOuter, b + nvOuter], mat: out.fMat[out.hF[h]], from: out.hF[h], corners: [out.hNx[h], h, h, out.hNx[h]] });
         }
-        try { out.replaceFaces([], adds); } catch (e) { notes.push('solidify'); }
+        try { out.replaceFaces([], adds); } catch (e) { notes.push('solidify'); return two(); }
       }
       return out;
     }
@@ -762,7 +917,11 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       info.pattern = r.info;
       return r.mesh;
     }
-    case 'weld': { const m = mesh.clone(); O.mergeByDistance(m, p.dist, null); return m; }
+    case 'weld': return joined(() => mesh.clone(), (m, walls) => {
+      const map = O.closeVerts(m, p.dist), far = farthest(m, map);
+      O.mergeInto(m, map, { walls: walls ? { reach: p.dist / 20 } : null });
+      return far;
+    }, notes, true);
     case 'decimate': {
       const byCount = p.mode === 'count';
       if (!byCount && p.ratio >= 1) return mesh.clone();
@@ -775,8 +934,7 @@ export function applyMod(mesh, mod, { render = false, ref = null, manifold = nul
       if (byCount && target >= before) return mesh.clone();
       const r = decimateTris(t.pos, t.tri, target, { manifold: true, guard: byCount });
       info.decimate.got = r.tri.length / 3;
-      if (open) try { return fromTris(r.pos, r.tri); } catch { /* parts that touch along a line: they stay apart */ }
-      return fromTris(r.pos, r.tri, 30, null, null, false);
+      return fromTris(r.pos, r.tri, 30, null, null, open, notes);
     }
     case 'smooth': { const m = mesh.clone(), vs = []; for (let v = 0; v < m.nv; v++) if (!m.vertDead(v)) vs.push(v); O.smoothVerts(m, vs, { factor: p.factor, repeat: p.repeat }); return m; }
     case 'lattice': {
@@ -846,7 +1004,11 @@ export function evaluate(mesh, mods, { render = false, refs = new Map(), manifol
   const notes = [], info = [];
   mods.forEach((m, i) => {
     if (i > upTo || !m.on || !(render ? m.render : m.view)) return;
-    cur = applyMod(cur, m, { render, ref: refs.get(i) || null, manifold, notes, budget, info: (info[i] = {}) });
+    try { cur = applyMod(cur, m, { render, ref: refs.get(i) || null, manifold, notes, budget, info: (info[i] = {}) }); } catch (e) {
+      // the view asks for this while it draws: a mesh one modifier cannot take shows without that modifier
+      if (!(e instanceof MeshError)) throw e;
+      notes.push('failed');
+    }
   });
   return { mesh: cur === mesh ? mesh : cur, notes, info };
 }
